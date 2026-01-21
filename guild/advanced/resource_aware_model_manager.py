@@ -10,6 +10,7 @@ This extends the Guild Model Manager with resource-aware capabilities that:
 """
 
 import asyncio
+import os
 import psutil
 import aiohttp
 from typing import Dict, Any, List, Optional, Tuple
@@ -93,6 +94,7 @@ class RemoteModelEndpoint:
     id: str
     name: str
     endpoint_url: str
+    provider: str = "openai"
     api_key: Optional[str] = None
     model_name: str = ""
     cost_per_token: float = 0.0
@@ -106,6 +108,7 @@ class RemoteModelEndpoint:
             "id": self.id,
             "name": self.name,
             "endpoint_url": self.endpoint_url,
+            "provider": self.provider,
             "model_name": self.model_name,
             "cost_per_token": self.cost_per_token,
             "max_tokens": self.max_tokens,
@@ -204,12 +207,26 @@ class ResourceAwareModelManager(ModelManager):
     
     async def _initialize_remote_endpoints(self):
         """Initialize remote model endpoints"""
+        openai_key = (
+            getattr(self.config, "openai_api_key", "") or os.getenv("OPENAI_API_KEY")
+            or os.getenv("OPENAI_PROJECT_API_KEY")
+        )
+        anthropic_key = (
+            getattr(self.config, "anthropic_api_key", "") or os.getenv("ANTHROPIC_API_KEY")
+        )
+        gemini_key = (
+            getattr(self.config, "google_api_key", "") or os.getenv("GEMINI_API_KEY")
+            or os.getenv("GOOGLE_API_KEY")
+        )
+
         # Example remote endpoints (would be configured via settings)
         remote_configs = [
             {
                 "id": "openai_gpt4",
                 "name": "OpenAI GPT-4",
                 "endpoint_url": "https://api.openai.com/v1/chat/completions",
+                "provider": "openai",
+                "api_key": openai_key or None,
                 "model_name": "gpt-4",
                 "cost_per_token": 0.00003,  # $0.03 per 1K tokens
                 "capabilities": ["text_generation", "reasoning", "coding", "analysis"]
@@ -218,6 +235,8 @@ class ResourceAwareModelManager(ModelManager):
                 "id": "anthropic_claude",
                 "name": "Anthropic Claude",
                 "endpoint_url": "https://api.anthropic.com/v1/messages",
+                "provider": "anthropic",
+                "api_key": anthropic_key or None,
                 "model_name": "claude-3-sonnet-20240229",
                 "cost_per_token": 0.000015,  # $0.015 per 1K tokens
                 "capabilities": ["text_generation", "reasoning", "analysis", "creative_writing"]
@@ -226,6 +245,8 @@ class ResourceAwareModelManager(ModelManager):
                 "id": "google_gemini",
                 "name": "Google Gemini Pro",
                 "endpoint_url": "https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent",
+                "provider": "gemini",
+                "api_key": gemini_key or None,
                 "model_name": "gemini-pro",
                 "cost_per_token": 0.0000005,  # $0.0005 per 1K tokens
                 "capabilities": ["text_generation", "reasoning", "multimodal"]
@@ -323,6 +344,16 @@ class ResourceAwareModelManager(ModelManager):
     
     async def _determine_routing_strategy(self, metrics: ResourceMetrics) -> ModelRoutingStrategy:
         """Determine optimal routing strategy based on resource metrics"""
+        forced = os.getenv("AAS_ROUTING_STRATEGY") or os.getenv(
+            "AAS_MODEL_ROUTING_STRATEGY"
+        )
+        if forced:
+            forced_value = forced.strip().lower()
+            for strategy in ModelRoutingStrategy:
+                if strategy.value == forced_value:
+                    return strategy
+            logger.warning(f"Unknown AAS_ROUTING_STRATEGY: {forced}")
+
         threshold_level = metrics.get_threshold_level()
         
         # Get strategy from threshold configuration
@@ -684,14 +715,36 @@ class ResourceAwareModelManager(ModelManager):
     
     async def _prepare_remote_payload(self, task: ParallelTask, endpoint: RemoteModelEndpoint) -> Dict[str, Any]:
         """Prepare payload for remote API call"""
-        # This would be customized based on the specific API
-        # For now, using OpenAI-compatible format
+        max_tokens = min(task.max_tokens, endpoint.max_tokens)
+        provider = (endpoint.provider or "openai").lower()
+
+        if provider == "anthropic":
+            return {
+                "model": endpoint.model_name,
+                "max_tokens": max_tokens,
+                "temperature": task.temperature,
+                "messages": [
+                    {"role": "user", "content": task.prompt}
+                ],
+            }
+
+        if provider == "gemini":
+            return {
+                "contents": [
+                    {"parts": [{"text": task.prompt}]}
+                ],
+                "generationConfig": {
+                    "maxOutputTokens": max_tokens,
+                    "temperature": task.temperature,
+                },
+            }
+
         return {
             "model": endpoint.model_name,
             "messages": [
                 {"role": "user", "content": task.prompt}
             ],
-            "max_tokens": min(task.max_tokens, endpoint.max_tokens),
+            "max_tokens": max_tokens,
             "temperature": task.temperature
         }
     
@@ -700,9 +753,16 @@ class ResourceAwareModelManager(ModelManager):
         headers = {
             "Content-Type": "application/json"
         }
-        
+
+        provider = (endpoint.provider or "openai").lower()
         if endpoint.api_key:
-            headers["Authorization"] = f"Bearer {endpoint.api_key}"
+            if provider == "anthropic":
+                headers["x-api-key"] = endpoint.api_key
+                headers.setdefault("anthropic-version", "2023-06-01")
+            elif provider == "gemini":
+                headers["x-goog-api-key"] = endpoint.api_key
+            else:
+                headers["Authorization"] = f"Bearer {endpoint.api_key}"
         
         return headers
     

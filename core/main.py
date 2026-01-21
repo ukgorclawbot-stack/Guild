@@ -1,5 +1,6 @@
 import sys
 import argparse
+import asyncio
 from datetime import datetime
 from pathlib import Path
 from loguru import logger
@@ -222,6 +223,35 @@ def run_cli(args: list[str]) -> int:
     return 1
 
 
+async def _register_plugins(hub: ManagerHub) -> None:
+    """Register all available plugins with the Hub using PluginManager."""
+    try:
+        from core.plugin_manager import PluginManager
+        
+        plugin_mgr = PluginManager(hub)
+        discovered = plugin_mgr.discover()
+        logger.info(f"Discovered {len(discovered)} plugin(s)")
+        
+        await plugin_mgr.start_all()
+        
+        # Log enabled plugins
+        enabled = [p for p in plugin_mgr.list_plugins() if p.get('enabled')]
+        for plugin in enabled:
+            state = plugin.get('state', 'unknown')
+            if state == 'running':
+                logger.info(f"✓ {plugin['name']} plugin registered")
+            elif state == 'failed':
+                logger.warning(f"✗ {plugin['name']} failed: {plugin.get('error', 'Unknown error')}")
+            else:
+                logger.debug(f"  {plugin['name']} state: {state}")
+        
+        # Store plugin manager in hub for runtime access
+        hub._plugin_manager = plugin_mgr
+        
+    except Exception as e:
+        logger.error(f"Failed to initialize plugin system: {e}")
+
+
 def main() -> None:
     """Main entry point for AAS Hub or CLI."""
     if len(sys.argv) > 1:
@@ -234,6 +264,9 @@ def main() -> None:
         health = hub.get_health_summary()
         overall = health.get("overall_status", health.get("status", "unknown"))
         logger.info(f"System Health: {overall}")
+
+        # Register plugins
+        asyncio.run(_register_plugins(hub))
 
         # In a real scenario, this would start the web server, IPC server, etc.
         logger.info("AAS Hub is running. Press Ctrl+C to stop.")

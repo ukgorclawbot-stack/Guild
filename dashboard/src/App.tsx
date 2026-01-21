@@ -133,6 +133,22 @@ interface MerlinStatus {
   [key: string]: unknown;
 }
 
+interface MerlinSeedStatus {
+  status?: string;
+  target?: number;
+  increment?: number;
+  current_total?: number;
+  batch_index?: number;
+  elapsed_seconds?: number;
+  eta_seconds?: number | null;
+  throughput_per_min?: number;
+  eta_seconds_rolling?: number | null;
+  throughput_per_min_rolling?: number;
+  updated_at?: string;
+  prompt_set?: string;
+  [key: string]: unknown;
+}
+
 interface MaelstromStatus {
   success?: boolean;
   sync?: string;
@@ -329,6 +345,7 @@ function App() {
   const [githubJobs, setGithubJobs] = useState<GitJob[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
   const [merlinStatus, setMerlinStatus] = useState<MerlinStatus | null>(null);
+  const [merlinSeedStatus, setMerlinSeedStatus] = useState<MerlinSeedStatus | null>(null);
   const [maelstromStatus, setMaelstromStatus] = useState<MaelstromStatus | null>(null);
   const [maelstromScripts, setMaelstromScripts] = useState<MaelstromScriptsResponse | null>(null);
   const [maelstromMacros, setMaelstromMacros] = useState<MaelstromMacrosResponse | null>(null);
@@ -421,6 +438,20 @@ function App() {
     return value ? 'Yes' : 'No';
   };
 
+  const formatDuration = (seconds?: number | null): string => {
+    if (seconds === null || seconds === undefined) return '—';
+    if (seconds < 60) return `${Math.round(seconds)}s`;
+    const mins = Math.floor(seconds / 60);
+    const hrs = Math.floor(mins / 60);
+    const remMins = mins % 60;
+    return hrs > 0 ? `${hrs}h ${remMins}m` : `${mins}m`;
+  };
+
+  const formatRate = (value?: number | null): string => {
+    if (value === null || value === undefined) return '—';
+    return `${value.toFixed(1)}/min`;
+  };
+
   const fetchJson = async <T,>(url: string, signal: AbortSignal): Promise<T | null> => {
     try {
       const res = await fetch(url, { signal });
@@ -437,6 +468,7 @@ function App() {
     try {
       const [
         merlinData,
+        merlinSeedData,
         maelstromStatusData,
         maelstromScriptsData,
         maelstromMacrosData,
@@ -446,6 +478,7 @@ function App() {
         maelstromOverlayData
       ] = await Promise.all([
         fetchJson<MerlinStatus>(`${API_BASE}/merlin/status`, controller.signal),
+        fetchJson<MerlinSeedStatus>(`${API_BASE}/merlin/seed/status`, controller.signal),
         fetchJson<MaelstromStatus>(`${API_BASE}/maelstrom/status`, controller.signal),
         fetchJson<MaelstromScriptsResponse>(`${API_BASE}/maelstrom/scripts`, controller.signal),
         fetchJson<MaelstromMacrosResponse>(`${API_BASE}/maelstrom/macros`, controller.signal),
@@ -455,6 +488,7 @@ function App() {
         fetchJson<MaelstromOverlayResponse>(`${API_BASE}/maelstrom/overlay`, controller.signal)
       ]);
       setMerlinStatus(merlinData);
+      setMerlinSeedStatus(merlinSeedData);
       setMaelstromStatus(maelstromStatusData);
       setMaelstromScripts(maelstromScriptsData);
       setMaelstromMacros(maelstromMacrosData);
@@ -1838,6 +1872,30 @@ function App() {
                     >
                       Restart
                     </button>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-bold text-white">Merlin Seed</h4>
+                    <span className={`px-2 py-1 rounded text-xs font-semibold border ${
+                      merlinSeedStatus?.status === 'complete'
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        : merlinSeedStatus?.status === 'running'
+                          ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                          : 'bg-slate-700 text-slate-400 border-slate-600'
+                    }`}>
+                      {formatMaybe(merlinSeedStatus?.status)}
+                    </span>
+                  </div>
+                  <div className="space-y-2 text-sm text-slate-300">
+                    <p>Progress: <span className="text-white">{formatMaybe(merlinSeedStatus?.current_total)}</span> / <span className="text-white">{formatMaybe(merlinSeedStatus?.target)}</span></p>
+                    <p>Batch: <span className="text-white">{formatMaybe(merlinSeedStatus?.batch_index)}</span></p>
+                    <p>Increment: <span className="text-white">{formatMaybe(merlinSeedStatus?.increment)}</span></p>
+                    <p>Elapsed: <span className="text-white">{formatDuration(merlinSeedStatus?.elapsed_seconds)}</span></p>
+                    <p>ETA: <span className="text-white">{formatDuration(merlinSeedStatus?.eta_seconds_rolling ?? merlinSeedStatus?.eta_seconds)}</span></p>
+                    <p>Throughput: <span className="text-white">{formatRate(merlinSeedStatus?.throughput_per_min_rolling ?? merlinSeedStatus?.throughput_per_min)}</span></p>
+                    <p className="text-xs text-slate-500 break-all">{formatMaybe(merlinSeedStatus?.prompt_set)}</p>
                   </div>
                 </div>
 

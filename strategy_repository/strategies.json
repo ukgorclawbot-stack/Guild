@@ -1,0 +1,697 @@
+[
+  {
+    "id": "perf_strategy_0",
+    "name": "Performance Strategy 0",
+    "description": "Strategy with performance data 0",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.55,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.208194"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.208189",
+    "last_modified": "2026-01-20T21:18:13.208196",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_1",
+    "name": "Performance Strategy 1",
+    "description": "Strategy with performance data 1",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.5700000000000001,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.208198"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.208198",
+    "last_modified": "2026-01-20T21:18:13.208199",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_2",
+    "name": "Performance Strategy 2",
+    "description": "Strategy with performance data 2",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.5900000000000001,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.208200"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.208199",
+    "last_modified": "2026-01-20T21:18:13.208200",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_3",
+    "name": "Performance Strategy 3",
+    "description": "Strategy with performance data 3",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.6100000000000001,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.208201"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.208201",
+    "last_modified": "2026-01-20T21:18:13.208202",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_4",
+    "name": "Performance Strategy 4",
+    "description": "Strategy with performance data 4",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.4,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.208203"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.208202",
+    "last_modified": "2026-01-20T21:18:13.208203",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_5",
+    "name": "Performance Strategy 5",
+    "description": "Strategy with performance data 5",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.38,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.208204"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.208204",
+    "last_modified": "2026-01-20T21:18:13.208205",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_6",
+    "name": "Performance Strategy 6",
+    "description": "Strategy with performance data 6",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.36000000000000004,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.208206"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.208205",
+    "last_modified": "2026-01-20T21:18:13.208206",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_7",
+    "name": "Performance Strategy 7",
+    "description": "Strategy with performance data 7",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.34,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.208207"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.208206",
+    "last_modified": "2026-01-20T21:18:13.208207",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_8",
+    "name": "Performance Strategy 8",
+    "description": "Strategy with performance data 8",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.322647058012743,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.200004"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.200004",
+    "last_modified": "2026-01-20T21:18:13.200005",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strategy_9",
+    "name": "Performance Strategy 9",
+    "description": "Strategy with performance data 9",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01,
+      "max_iterations": 1000
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.32133890356642353,
+        "context": "test_context",
+        "timestamp": "2026-01-20T21:18:13.184378"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "classification",
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:13.184378",
+    "last_modified": "2026-01-20T21:18:13.184378",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_0_0",
+    "name": "Performance Strategy 0",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.75,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:51.065969"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:51.065967",
+    "last_modified": "2026-01-20T21:18:51.065971",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_0_1",
+    "name": "Performance Strategy 1",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.75,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:51.067235"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:51.067232",
+    "last_modified": "2026-01-20T21:18:51.067236",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_0_2",
+    "name": "Performance Strategy 2",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.75,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:51.068507"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:51.068504",
+    "last_modified": "2026-01-20T21:18:51.068508",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_0_3",
+    "name": "Performance Strategy 3",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.75,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:51.070424"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:51.070420",
+    "last_modified": "2026-01-20T21:18:51.070426",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_0_4",
+    "name": "Performance Strategy 4",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.75,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:51.072250"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:51.072247",
+    "last_modified": "2026-01-20T21:18:51.072251",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_0_5",
+    "name": "Performance Strategy 5",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.8513678053801291,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:50.721363"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:50.721358",
+    "last_modified": "2026-01-20T21:18:50.721365",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_1_0",
+    "name": "Performance Strategy 0",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.6623760481507459,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.251370"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.251367",
+    "last_modified": "2026-01-20T21:18:19.251372",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_1_1",
+    "name": "Performance Strategy 1",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.6623760481507459,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.253356"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.253351",
+    "last_modified": "2026-01-20T21:18:19.253358",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_1_2",
+    "name": "Performance Strategy 2",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.6623760481507459,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.255546"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.255541",
+    "last_modified": "2026-01-20T21:18:19.255549",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_1_3",
+    "name": "Performance Strategy 3",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.6623760481507459,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.257681"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.257678",
+    "last_modified": "2026-01-20T21:18:19.257683",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_1_4",
+    "name": "Performance Strategy 4",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.6623760481507459,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.259568"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.259564",
+    "last_modified": "2026-01-20T21:18:19.259569",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_1_5",
+    "name": "Performance Strategy 5",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.6623760481507459,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.261558"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.261554",
+    "last_modified": "2026-01-20T21:18:19.261559",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_2_0",
+    "name": "Performance Strategy 0",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.7830633165860725,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.268820"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.268818",
+    "last_modified": "2026-01-20T21:18:19.268822",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_2_1",
+    "name": "Performance Strategy 1",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.7830633165860725,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.271259"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.271252",
+    "last_modified": "2026-01-20T21:18:19.271262",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  },
+  {
+    "id": "perf_strat_2_2",
+    "name": "Performance Strategy 2",
+    "description": "Strategy with performance",
+    "algorithm_type": "supervised",
+    "parameters": {
+      "learning_rate": 0.01
+    },
+    "performance_history": [
+      {
+        "name": "accuracy",
+        "value": 0.7830633165860725,
+        "context": "test",
+        "timestamp": "2026-01-20T21:18:19.273853"
+      }
+    ],
+    "synthesis_lineage": null,
+    "domain_applicability": [
+      "general"
+    ],
+    "created_timestamp": "2026-01-20T21:18:19.273846",
+    "last_modified": "2026-01-20T21:18:19.273856",
+    "version": "1.0.0",
+    "tags": [],
+    "author": "meta_learning_system",
+    "validation_status": "pending"
+  }
+]

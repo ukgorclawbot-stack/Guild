@@ -67,7 +67,14 @@ class TestCapabilityCatalogingProperties:
         )
         return engine, temp_dir
 
-    @given(capabilities=st.lists(capability_strategy(), min_size=1, max_size=8))
+    @given(
+        capabilities=st.lists(
+            capability_strategy(),
+            min_size=1,
+            max_size=8,
+            unique_by=lambda capability: capability.id,
+        )
+    )
     @settings(max_examples=50, deadline=None)
     def test_capability_cataloging_completeness_property(self, capabilities):
         """

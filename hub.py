@@ -1749,6 +1749,10 @@ async def main():
         await asyncio.gather(*tasks)
     except asyncio.CancelledError:
         logger.info("AAS Hub shutting down...")
+        ipc_task.cancel()
+        with contextlib.suppress(Exception):
+            await ipc_task
+        web_server.should_exit = True
         if batch_monitor_task:
             batch_monitor_task.cancel()
         health_cache_task.cancel()

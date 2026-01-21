@@ -425,6 +425,13 @@ def load_config(use_db: bool = True) -> AASConfig:
             config = AASConfig()  # type: ignore
         logger.info("✓ Resilient Configuration System loaded successfully")
 
+        try:
+            from core.integrations.honeybadger import configure_honeybadger_logging
+
+            configure_honeybadger_logging(tags=["aas"])
+        except Exception as exc:
+            logger.debug(f"Honeybadger logging not configured: {exc}")
+
         # Allow AAS_* IPC env vars to override config for runtime alignment.
         env_ipc_port = os.getenv("AAS_IPC_PORT")
         if env_ipc_port:

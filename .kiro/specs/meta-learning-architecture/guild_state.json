@@ -1,0 +1,4069 @@
+{
+  "tasks": [
+    {
+      "task_id": "12.1",
+      "title": "PluginDiscoveryEngine",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "PluginDiscoveryEngine with Zyte + Mimic integration",
+      "codex_file": null
+    },
+    {
+      "task_id": "12.2",
+      "title": "CapabilitySynthesisEngine",
+      "status": "completed",
+      "assigned_agent": "agent-claude-001",
+      "priority": 1,
+      "dependencies": [
+        "12.1"
+      ],
+      "started_at": 1768970448.4709637,
+      "completed_at": 1768970499.244916,
+      "description": "Revolutionary capability fusion engine",
+      "codex_file": "codex_task_12_core_orchestration_engine.md"
+    },
+    {
+      "task_id": "12.3",
+      "title": "PluginCommunicationHub",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "12.2"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "Inter-plugin communication and coordination",
+      "codex_file": null
+    },
+    {
+      "task_id": "12.4",
+      "title": "EvolutionController Integration",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "12.3"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "Integrate evolution controller with orchestration",
+      "codex_file": null
+    },
+    {
+      "task_id": "13.1",
+      "title": "Advanced Integration Patterns",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "12.4"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "Sophisticated plugin integration strategies",
+      "codex_file": "codex_task_13_enhanced_plugin_integration.md"
+    },
+    {
+      "task_id": "6.1",
+      "title": "Capability Discovery Data Models",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "Foundation for capability fusion",
+      "codex_file": "codex_task_6_1_data_models.md"
+    },
+    {
+      "task_id": "8.1",
+      "title": "Recursive Meta-Optimizer",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "Genuine recursive self-improvement",
+      "codex_file": "codex_task_8_1_recursive_meta_optimizer.md"
+    },
+    {
+      "task_id": "AAS-001",
+      "title": "Build a Multi-Modal Research Agent",
+      "status": "available",
+      "assigned_agent": "Sixth",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Build a Multi-Modal Research Agent",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-002",
+      "title": "Build a Multi-Modal Research Agent",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Build a Multi-Modal Research Agent",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-003",
+      "title": "Implement Pydantic RCS",
+      "status": "completed",
+      "assigned_agent": "Copilot",
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Pydantic RCS",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-004",
+      "title": "Connect Linear API (Bi-directional Sync)",
+      "status": "available",
+      "assigned_agent": "Sixth",
+      "priority": 1,
+      "dependencies": [
+        "AAS-003"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Connect Linear API (Bi-directional Sync)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-005",
+      "title": "Add Task Dependencies to Handoff",
+      "status": "blocked",
+      "assigned_agent": "Copilot",
+      "priority": 1,
+      "dependencies": [
+        "AAS-001"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Add Task Dependencies to Handoff",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-006",
+      "title": "Enhance Health Monitoring",
+      "status": "available",
+      "assigned_agent": "Copilot",
+      "priority": 1,
+      "dependencies": [
+        "AAS-005"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Enhance Health Monitoring",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-007",
+      "title": "Integrate LangGraph for Agentic Workflows",
+      "status": "available",
+      "assigned_agent": "Sixth",
+      "priority": 1,
+      "dependencies": [
+        "AAS-003"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Integrate LangGraph for Agentic Workflows",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-008",
+      "title": "Local LLM Support (Ollama)",
+      "status": "available",
+      "assigned_agent": "Copilot",
+      "priority": 2,
+      "dependencies": [
+        "AAS-003"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Local LLM Support (Ollama)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-009",
+      "title": "Home Assistant Integration",
+      "status": "available",
+      "assigned_agent": "Sixth",
+      "priority": 1,
+      "dependencies": [
+        "AAS-003"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Home Assistant Integration",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-010",
+      "title": "Multi-Modal Vision Research",
+      "status": "available",
+      "assigned_agent": "Sixth",
+      "priority": 1,
+      "dependencies": [
+        "AAS-007"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Multi-Modal Vision Research",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-011",
+      "title": "Autonomous SysAdmin",
+      "status": "available",
+      "assigned_agent": "Sixth",
+      "priority": 1,
+      "dependencies": [
+        "AAS-006"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Autonomous SysAdmin",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-012",
+      "title": "AutoWizard101 Migration",
+      "status": "available",
+      "assigned_agent": "Sixth",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[GAME] AutoWizard101 Migration",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-013",
+      "title": "Deimos-Wizard101 Port",
+      "status": "available",
+      "assigned_agent": "Sixth",
+      "priority": 3,
+      "dependencies": [
+        "AAS-012"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[GAME] Deimos-Wizard101 Port",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-104",
+      "title": "Integrate OpenAI Agents SDK",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Integrate OpenAI Agents SDK",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-105",
+      "title": "Build ChatKit Agent Dashboard",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Build ChatKit Agent Dashboard",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-107",
+      "title": "Implement CLI Task Management",
+      "status": "available",
+      "assigned_agent": "Copilot",
+      "priority": 1,
+      "dependencies": [
+        "AAS-003"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement CLI Task Management",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-109",
+      "title": "Integrate Penpot Design System",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Integrate Penpot Design System",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-110",
+      "title": "Integrate DevToys SDK Extensions",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Integrate DevToys SDK Extensions",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-112",
+      "title": "Integrate ngrok Tunneling for Development",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Integrate ngrok Tunneling for Development",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-113",
+      "title": "Build Unified Task Manager with Workspace Monitor",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Build Unified Task Manager with Workspace Monitor",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-114",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-119",
+      "title": "Implement Live Event Stream (WebSockets)",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Live Event Stream (WebSockets)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-201",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-203",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-207",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-208",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-211",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP_INTEGRATION.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] AaroneousAutomationSuite/docs/ROADMAP_INTEGRATION.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-212",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-213",
+      "title": "Implement Live Event Stream (WebSockets)",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Live Event Stream (WebSockets)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-214",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-220",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-223",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/docs/ROADMAP.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-225",
+      "title": "Implement Background Task Queue",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Background Task Queue",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-226",
+      "title": "WebSocket Test Task",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] WebSocket Test Task",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-227",
+      "title": "AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-228",
+      "title": "Build Integration Engine",
+      "status": "assigned",
+      "assigned_agent": "Codex",
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Build Integration Engine",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-229",
+      "title": "Implement API Integration",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Implement API Integration",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-230",
+      "title": "Design UI Components",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Design UI Components",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-231",
+      "title": "Implement State Management",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement State Management",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-232",
+      "title": "Add Error Handling and Loading States",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add Error Handling and Loading States",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-233",
+      "title": "Deploy the Application",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Deploy the Application",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-234",
+      "title": "Create Code Generator Module",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-227"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Create Code Generator Module",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-235",
+      "title": "Create File Applier Module",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-227"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Create File Applier Module",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-236",
+      "title": "Create Validation Module",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-227"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Create Validation Module",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-237",
+      "title": "Build Jinja2 Plugin Templates",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AAS-234"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Build Jinja2 Plugin Templates",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-238",
+      "title": "Implement Batch Result Parser",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-227"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Batch Result Parser",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-239",
+      "title": "Integrate Implementation Engine with Batch Monitor",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-227",
+        "AAS-235"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Integrate Implementation Engine with Batch Monitor",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-240",
+      "title": "Add Auto-Update for ACTIVE_TASKS.md",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-239"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Auto-Update for ACTIVE_TASKS.md",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-241",
+      "title": "Build Pipeline State Machine",
+      "status": "assigned",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-228"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Build Pipeline State Machine",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-242",
+      "title": "Create Pipeline Stages Module",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-241"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Create Pipeline Stages Module",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-243",
+      "title": "Build Notification System",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-228"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Build Notification System",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-244",
+      "title": "Implement Pipeline Recovery",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-241"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Implement Pipeline Recovery",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-245",
+      "title": "Create Pipeline Monitoring Dashboard",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-241",
+        "AAS-214"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Create Pipeline Monitoring Dashboard",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-246",
+      "title": "Add CLI Interface for Orchestrator",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-228"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add CLI Interface for Orchestrator",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-247",
+      "title": "Implement Cost Tracking",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-228"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Cost Tracking",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-248",
+      "title": "Create Automation Metrics Collection",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AAS-241"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[GAME] Create Automation Metrics Collection",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-249",
+      "title": "Implement Structured Logging",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Structured Logging",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-250",
+      "title": "Add Database Connection Pooling",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Database Connection Pooling",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-251",
+      "title": "Implement Configuration Hot-Reload",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-201"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Implement Configuration Hot-Reload",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-252",
+      "title": "Add Health Check Endpoints",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Health Check Endpoints",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-253",
+      "title": "Implement Graceful Shutdown",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Graceful Shutdown",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-254",
+      "title": "Add Rate Limiting Framework",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Rate Limiting Framework",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-255",
+      "title": "Implement Retry Logic with Exponential Backoff",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Retry Logic with Exponential Backoff",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-256",
+      "title": "Create Dependency Injection Container",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Create Dependency Injection Container",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-257",
+      "title": "Add Environment-Specific Configurations",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-201"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Add Environment-Specific Configurations",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-258",
+      "title": "Implement Circuit Breaker Pattern",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-255"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Implement Circuit Breaker Pattern",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-260",
+      "title": "Add IPC Command Authentication",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Add IPC Command Authentication",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-261",
+      "title": "Implement IPC Message Encryption",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Implement IPC Message Encryption",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-262",
+      "title": "Add IPC Rate Limiting",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-254"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add IPC Rate Limiting",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-263",
+      "title": "Implement IPC Connection Pooling",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement IPC Connection Pooling",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-264",
+      "title": "Add IPC Command Queueing",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 1,
+      "dependencies": [
+        "AAS-225"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add IPC Command Queueing",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-265",
+      "title": "Create IPC Monitoring Dashboard",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Create IPC Monitoring Dashboard",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-266",
+      "title": "Implement IPC Heartbeat Protocol",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement IPC Heartbeat Protocol",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-268",
+      "title": "Add Plugin Versioning System",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Plugin Versioning System",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-269",
+      "title": "Create Plugin Manifest Standard",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Create Plugin Manifest Standard",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-270",
+      "title": "Implement Plugin Dependency Resolution",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-269"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Implement Plugin Dependency Resolution",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-271",
+      "title": "Add Plugin Sandboxing",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Add Plugin Sandboxing",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-272",
+      "title": "Create Plugin Marketplace API",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Create Plugin Marketplace API",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-273",
+      "title": "Implement Plugin Auto-Updates",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AAS-272"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Implement Plugin Auto-Updates",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-274",
+      "title": "Add Plugin Configuration UI",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Add Plugin Configuration UI",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-275",
+      "title": "Create Plugin Template Generator",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AAS-237"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Create Plugin Template Generator",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-276",
+      "title": "Implement Plugin Event Bus",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Implement Plugin Event Bus",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-277",
+      "title": "Add Plugin Performance Monitoring",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Add Plugin Performance Monitoring",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-278",
+      "title": "Create Plugin Testing Framework",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-220"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Create Plugin Testing Framework",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-279",
+      "title": "Integrate Local LLM Support (Ollama)",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Integrate Local LLM Support (Ollama)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-280",
+      "title": "Implement RAG Pipeline",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Implement RAG Pipeline",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-281",
+      "title": "Add Conversation Memory",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Conversation Memory",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-282",
+      "title": "Implement Code-Aware Completions",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-113"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Code-Aware Completions",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-283",
+      "title": "Add Voice Input/Output",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add Voice Input/Output",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-284",
+      "title": "Create AI Tool Registry",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Create AI Tool Registry",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-285",
+      "title": "Implement Multi-Agent Conversations",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Implement Multi-Agent Conversations",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-286",
+      "title": "Add AI Prompt Templates",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add AI Prompt Templates",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-287",
+      "title": "Implement AI Context Summarization",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Implement AI Context Summarization",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-288",
+      "title": "Create AI Agent Analytics",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Create AI Agent Analytics",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-289",
+      "title": "Complete Home Assistant Integration",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Complete Home Assistant Integration",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-290",
+      "title": "Implement Voice Command Bridge",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-283"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Implement Voice Command Bridge",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-291",
+      "title": "Add Device Discovery",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-289"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Device Discovery",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-292",
+      "title": "Create Home Automation Scenes",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AAS-289"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[GAME] Create Home Automation Scenes",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-293",
+      "title": "Implement Presence Detection",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-289"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Presence Detection",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-294",
+      "title": "Add Energy Monitoring",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-289"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Energy Monitoring",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-295",
+      "title": "Create Mobile App Integration",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Create Mobile App Integration",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-296",
+      "title": "Implement Smart Notifications",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-295"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Smart Notifications",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-297",
+      "title": "Integrate Existing DanceBot Code",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[GAME] Integrate Existing DanceBot Code",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-298",
+      "title": "Add Visual Debugging Mode",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-297"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Visual Debugging Mode",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-299",
+      "title": "Implement Performance Metrics",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-297"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Performance Metrics",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-300",
+      "title": "Add Multi-Monitor Support",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-297"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Multi-Monitor Support",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-305",
+      "title": "Add Custom Node Creation",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Custom Node Creation",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-306",
+      "title": "Implement Workflow Execution Engine",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Workflow Execution Engine",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-307",
+      "title": "Add Workflow Debugging",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-306"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Workflow Debugging",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-308",
+      "title": "Create Workflow Templates",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-306"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Create Workflow Templates",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-309",
+      "title": "Implement Workflow Sharing",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-272",
+        "AAS-306"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Workflow Sharing",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-310",
+      "title": "Add Workflow Version Control",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-306"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Workflow Version Control",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-311",
+      "title": "Implement Screen Recording Pipeline",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Implement Screen Recording Pipeline",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-312",
+      "title": "Add Action Annotation Tool",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-311"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Action Annotation Tool",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-313",
+      "title": "Create Behavioral Cloning Model",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-312"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Create Behavioral Cloning Model",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-314",
+      "title": "Implement Model Inference Engine",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-313"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Model Inference Engine",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-315",
+      "title": "Add Reinforcement Learning Loop",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-314"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add Reinforcement Learning Loop",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-316",
+      "title": "Create Training Dashboard",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-313"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Create Training Dashboard",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-318",
+      "title": "Implement Integration Tests",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Implement Integration Tests",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-319",
+      "title": "Add Continuous Integration (CI)",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Add Continuous Integration (CI)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-320",
+      "title": "Create Load Testing Suite",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Create Load Testing Suite",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-321",
+      "title": "Implement Fuzz Testing",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Implement Fuzz Testing",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-322",
+      "title": "Add Code Quality Gates",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-319"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add Code Quality Gates",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-323",
+      "title": "Create Test Data Generators",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Create Test Data Generators",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-324",
+      "title": "Implement Regression Testing",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-319"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Implement Regression Testing",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-326",
+      "title": "Create Getting Started Guide",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[DOCS] Create Getting Started Guide",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-327",
+      "title": "Write Plugin Development Guide",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-269"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Write Plugin Development Guide",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-328",
+      "title": "Add Video Tutorials",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[DOCS] Add Video Tutorials",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-329",
+      "title": "Create Architecture Diagrams",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Create Architecture Diagrams",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-330",
+      "title": "Implement Secret Rotation",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Implement Secret Rotation",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-331",
+      "title": "Add Audit Logging",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AAS-249"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Add Audit Logging",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-332",
+      "title": "Implement Role-Based Access Control (RBAC)",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Implement Role-Based Access Control (RBAC)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-333",
+      "title": "Conduct Security Audit",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Conduct Security Audit",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-804",
+      "title": "Validate Datadog log forwarding with correct DD_SITE/API key",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Validate Datadog log forwarding with correct DD_SITE/API key",
+      "codex_file": null
+    },
+    {
+      "task_id": "AAS-805",
+      "title": "Configure MCP auth token/API key and verify ping",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Configure MCP auth token/API key and verify ping",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-001",
+      "title": "Add Gradle wrapper and verify scaffold builds",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add Gradle wrapper and verify scaffold builds",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-002",
+      "title": "Implement API client to AAS/MyFortress",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 1,
+      "dependencies": [
+        "AD-001"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement API client to AAS/MyFortress",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-003",
+      "title": "Add instrumentation smoke tests",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [
+        "AD-001"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add instrumentation smoke tests",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-004",
+      "title": "Add CI pipeline (Gradle lint/test/build)",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [
+        "AD-001"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Add CI pipeline (Gradle lint/test/build)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-005",
+      "title": "Add basic UI for status/health from AAS/MyFortress",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [
+        "AD-002"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add basic UI for status/health from AAS/MyFortress",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-006",
+      "title": "Add Android/Gradle .gitignore",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Add Android/Gradle .gitignore",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-007",
+      "title": "Add module proguard rules file",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add module proguard rules file",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-008",
+      "title": "Add base color resources for theme",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add base color resources for theme",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-009",
+      "title": "Add shared spacing dimens",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Add shared spacing dimens",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-010",
+      "title": "Add network security config for local dev",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Add network security config for local dev",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-011",
+      "title": "Update manifest with internet/exported config",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Update manifest with internet/exported config",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-012",
+      "title": "Expand string resources (labels + base URL)",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Expand string resources (labels + base URL)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-013",
+      "title": "Refresh activity layout for status screen",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Refresh activity layout for status screen",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-014",
+      "title": "Enable viewBinding for XML layout wiring",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Enable viewBinding for XML layout wiring",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-015",
+      "title": "Replace Compose placeholder with XML + viewBinding",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Replace Compose placeholder with XML + viewBinding",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-016",
+      "title": "Add AAS config constants",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add AAS config constants",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-017",
+      "title": "Add AAS endpoint builder helpers",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [
+        "AD-016"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add AAS endpoint builder helpers",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-018",
+      "title": "Add URL normalization helper",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add URL normalization helper",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-019",
+      "title": "Add health status data model",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add health status data model",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-020",
+      "title": "Add status repository interface",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [
+        "AD-019"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add status repository interface",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-021",
+      "title": "Add fake repository for stub data",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [
+        "AD-020"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add fake repository for stub data",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-022",
+      "title": "Wire status repository into MainActivity",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [
+        "AD-021"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Wire status repository into MainActivity",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-023",
+      "title": "Add unit test for UrlUtils",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 2,
+      "dependencies": [
+        "AD-018"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add unit test for UrlUtils",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-024",
+      "title": "Add Android goals doc",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Add Android goals doc",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-025",
+      "title": "Add API contracts doc + README refresh",
+      "status": "completed",
+      "assigned_agent": "Android Agent",
+      "priority": 3,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[DOCS] Add API contracts doc + README refresh",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-026",
+      "title": "Align MyFortress health endpoint with contract (/health)",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 1,
+      "dependencies": [
+        "AD-002"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Align MyFortress health endpoint with contract (/health)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-027",
+      "title": "Add separate hub/gateway base URL config with persistence",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 1,
+      "dependencies": [
+        "AD-026"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add separate hub/gateway base URL config with persistence",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-028",
+      "title": "Replace status strings with structured status model",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 1,
+      "dependencies": [
+        "AD-027"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Replace status strings with structured status model",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-029",
+      "title": "Add hub/gateway base URL inputs to status screen",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-027"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add hub/gateway base URL inputs to status screen",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-030",
+      "title": "Add status display mapping with color-coded text",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-028"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Add status display mapping with color-coded text",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-031",
+      "title": "Add offline detection for refresh flow",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-027"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add offline detection for refresh flow",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-032",
+      "title": "Add error detail line for status failures",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-028"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add error detail line for status failures",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-033",
+      "title": "Add refresh in-progress state handling",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-027"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add refresh in-progress state handling",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-034",
+      "title": "Add unit tests for endpoint builders",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-026"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add unit tests for endpoint builders",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-035",
+      "title": "Add unit tests for status mapping",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-030"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Add unit tests for status mapping",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-036",
+      "title": "Expand URL normalization tests (scheme/blank)",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-018"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Expand URL normalization tests (scheme/blank)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-037",
+      "title": "Update instrumentation smoke test for new fields",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Update instrumentation smoke test for new fields",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-038",
+      "title": "Update string resources for status labels + hints",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-012"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Update string resources for status labels + hints",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-039",
+      "title": "Add status color resources for UI",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-008"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add status color resources for UI",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-040",
+      "title": "Add NetworkUtils helper for connectivity checks",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-031"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add NetworkUtils helper for connectivity checks",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-041",
+      "title": "Update API contract docs for base URLs/endpoints",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-025"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Update API contract docs for base URLs/endpoints",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-042",
+      "title": "Update README with in-app base URL config note",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-025"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Update README with in-app base URL config note",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-043",
+      "title": "Add gateway base URL default for local dev",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-027"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add gateway base URL default for local dev",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-044",
+      "title": "Add error formatting string + UI label",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-032"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add error formatting string + UI label",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-045",
+      "title": "Add status code-aware healthy label",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-030"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add status code-aware healthy label",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-046",
+      "title": "Add inline base URL validation + disable refresh on invalid input",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 1,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add inline base URL validation + disable refresh on invalid input",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-047",
+      "title": "Migrate base URL persistence to DataStore",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-027"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Migrate base URL persistence to DataStore",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-048",
+      "title": "Add clear buttons for base URL inputs",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add clear buttons for base URL inputs",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-049",
+      "title": "Add swipe-to-refresh gesture",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-033"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add swipe-to-refresh gesture",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-050",
+      "title": "Add periodic auto-refresh with interval selector",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-033"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add periodic auto-refresh with interval selector",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-051",
+      "title": "Add elapsed time since last refresh",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-033"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add elapsed time since last refresh",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-052",
+      "title": "Add status icons beside hub/gateway labels",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-030"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add status icons beside hub/gateway labels",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-053",
+      "title": "Add copy-to-clipboard actions for base URLs",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add copy-to-clipboard actions for base URLs",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-054",
+      "title": "Add paste-from-clipboard shortcut for inputs",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add paste-from-clipboard shortcut for inputs",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-055",
+      "title": "Add helper text describing URL format",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add helper text describing URL format",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-056",
+      "title": "Add reset-to-defaults action for URLs",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add reset-to-defaults action for URLs",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-057",
+      "title": "Add settings screen for URLs and refresh options",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add settings screen for URLs and refresh options",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-058",
+      "title": "Add navigation to settings from main screen",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-057"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add navigation to settings from main screen",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-059",
+      "title": "Tune light theme status colors for accessibility",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-030"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Tune light theme status colors for accessibility",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-060",
+      "title": "Add dark theme status color mapping",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-030"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Add dark theme status color mapping",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-061",
+      "title": "Replace HttpURLConnection with OkHttp client",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 1,
+      "dependencies": [
+        "AD-028"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Replace HttpURLConnection with OkHttp client",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-062",
+      "title": "Add request logging with correlation ID",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add request logging with correlation ID",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-063",
+      "title": "Add retry with backoff for transient errors",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add retry with backoff for transient errors",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-064",
+      "title": "Add per-endpoint timeout configuration",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add per-endpoint timeout configuration",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-065",
+      "title": "Add MyFortress API key header support",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add MyFortress API key header support",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-066",
+      "title": "Add Hub auth token header support",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[SECURITY] Add Hub auth token header support",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-067",
+      "title": "Add user agent header with app version",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add user agent header with app version",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-068",
+      "title": "Add gzip accept header for requests",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add gzip accept header for requests",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-069",
+      "title": "Add optional TLS pinning configuration",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add optional TLS pinning configuration",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-070",
+      "title": "Enforce HTTPS-only for release builds",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Enforce HTTPS-only for release builds",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-071",
+      "title": "Allow cleartext traffic only in debug builds",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-070"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Allow cleartext traffic only in debug builds",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-072",
+      "title": "Expand base URL validation for IPv6/localhost",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-046"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Expand base URL validation for IPv6/localhost",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-073",
+      "title": "Detect captive portal/network without internet",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-031"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Detect captive portal/network without internet",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-074",
+      "title": "Add explicit status for DNS failures",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Add explicit status for DNS failures",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-075",
+      "title": "Add mock server support for dev builds",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add mock server support for dev builds",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-076",
+      "title": "Add status history log (last 20 checks)",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-033"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add status history log (last 20 checks)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-077",
+      "title": "Persist status history locally",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-076"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Persist status history locally",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-078",
+      "title": "Add simple success/failure chart",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-077"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add simple success/failure chart",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-079",
+      "title": "Track per-endpoint last checked timestamp",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-033"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Track per-endpoint last checked timestamp",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-080",
+      "title": "Track last error timestamp per endpoint",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-032"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Track last error timestamp per endpoint",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-081",
+      "title": "Add status summary banner",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-030"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add status summary banner",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-082",
+      "title": "Add expandable detail section",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-081"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add expandable detail section",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-083",
+      "title": "Surface response code detail in UI",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-028"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Surface response code detail in UI",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-084",
+      "title": "Add offline mode message",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-031"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add offline mode message",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-085",
+      "title": "Add pause auto-refresh toggle",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-050"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add pause auto-refresh toggle",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-086",
+      "title": "Add notifications for status changes",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-076"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add notifications for status changes",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-087",
+      "title": "Add WorkManager for periodic checks",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-086"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add WorkManager for periodic checks",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-088",
+      "title": "Add quick tile or widget for status",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-087"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add quick tile or widget for status",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-089",
+      "title": "Add shareable status snapshot",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-076"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add shareable status snapshot",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-090",
+      "title": "Add export logs to file",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-062"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add export logs to file",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-091",
+      "title": "Add MockWebServer tests for HttpStatusRepository",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Add MockWebServer tests for HttpStatusRepository",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-092",
+      "title": "Add unit tests for offline status builder",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-031"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add unit tests for offline status builder",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-093",
+      "title": "Add tests for status display mapping errors",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-030"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Add tests for status display mapping errors",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-094",
+      "title": "Add tests for AasConfig defaults",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-026"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add tests for AasConfig defaults",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-095",
+      "title": "Add UI test for editing URLs + refresh flow",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add UI test for editing URLs + refresh flow",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-096",
+      "title": "Add UI test for error detail text",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-032"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add UI test for error detail text",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-097",
+      "title": "Add instrumentation test for offline banner",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-084"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add instrumentation test for offline banner",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-098",
+      "title": "Add screenshot tests for main screen",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add screenshot tests for main screen",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-099",
+      "title": "Add lint baseline and enforce lint",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-004"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add lint baseline and enforce lint",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-100",
+      "title": "Add ktlint or detekt for Kotlin style",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-004"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Add ktlint or detekt for Kotlin style",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-101",
+      "title": "Add unified Gradle task for lint + test",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-004"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add unified Gradle task for lint + test",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-102",
+      "title": "Add JaCoCo coverage report",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-101"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add JaCoCo coverage report",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-103",
+      "title": "Add contract smoke test against local services",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Add contract smoke test against local services",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-104",
+      "title": "Add CI cache for Gradle dependencies",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-004"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Add CI cache for Gradle dependencies",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-105",
+      "title": "Add tests for invalid URL validation",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-046"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add tests for invalid URL validation",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-106",
+      "title": "Add concurrency test to prevent double refresh",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-033"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add concurrency test to prevent double refresh",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-107",
+      "title": "Add unit test for URL scheme enforcement",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-036"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add unit test for URL scheme enforcement",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-108",
+      "title": "Add tests for StatusDisplayMapper defaults",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-035"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Add tests for StatusDisplayMapper defaults",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-109",
+      "title": "Add UI test for disabled refresh while loading",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-033"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add UI test for disabled refresh while loading",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-110",
+      "title": "Add accessibility checks to UI tests",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-095"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add accessibility checks to UI tests",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-111",
+      "title": "Add versioning strategy for release builds",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-004"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add versioning strategy for release builds",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-112",
+      "title": "Add release signing config template",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-111"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add release signing config template",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-113",
+      "title": "Add product flavors (dev/stage/prod)",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-111"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add product flavors (dev/stage/prod)",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-114",
+      "title": "Add BuildConfig fields for base URLs",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-113"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add BuildConfig fields for base URLs",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-115",
+      "title": "Review proguard rules for networking",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Review proguard rules for networking",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-116",
+      "title": "Enable shrink/obfuscation for release",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-112"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Enable shrink/obfuscation for release",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-117",
+      "title": "Customize APK output naming",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-111"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Customize APK output naming",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-118",
+      "title": "Add GitHub Actions cache for build",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-104"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add GitHub Actions cache for build",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-119",
+      "title": "Add CI job for connected tests",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-003"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Add CI job for connected tests",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-120",
+      "title": "Add release checklist documentation",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-111"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[DOCS] Add release checklist documentation",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-121",
+      "title": "Gate CI on lint + unit tests",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-099"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[INFRA] Gate CI on lint + unit tests",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-123",
+      "title": "Add optional build scan config",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-004"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add optional build scan config",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-124",
+      "title": "Add reproducible build config",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-111"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add reproducible build config",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-125",
+      "title": "Add dependency update automation",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-004"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[GAME] Add dependency update automation",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-126",
+      "title": "Update docs for structured status model",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-028"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Update docs for structured status model",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-127",
+      "title": "Add troubleshooting guide for connectivity",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 3,
+      "dependencies": [
+        "AD-031"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add troubleshooting guide for connectivity",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-128",
+      "title": "Document MyFortress API key usage",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-065"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Document MyFortress API key usage",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-129",
+      "title": "Add onboarding setup screen",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-029"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add onboarding setup screen",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-130",
+      "title": "Add About dialog with version info",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-111"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add About dialog with version info",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-131",
+      "title": "Update app icon for AAS branding",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-008"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[MOBILE] Update app icon for AAS branding",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-132",
+      "title": "Add localization scaffolding",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-038"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add localization scaffolding",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-133",
+      "title": "Add string lint for hardcoded text",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-100"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add string lint for hardcoded text",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-134",
+      "title": "Add analytics opt-in toggle",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-057"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add analytics opt-in toggle",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-135",
+      "title": "Add privacy policy placeholder",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-134"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add privacy policy placeholder",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-136",
+      "title": "Add error log export and sharing",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-090"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add error log export and sharing",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-137",
+      "title": "Add /system/info display from MyFortress",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add /system/info display from MyFortress",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-138",
+      "title": "Add /snapshot summary view",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-061"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add /snapshot summary view",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-139",
+      "title": "Add UI for MyFortress API key entry",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-065"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add UI for MyFortress API key entry",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-140",
+      "title": "Add UI for Hub auth token entry",
+      "status": "completed",
+      "assigned_agent": "Codex",
+      "priority": 2,
+      "dependencies": [
+        "AD-066"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add UI for Hub auth token entry",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-141",
+      "title": "Add configuration import/export",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-057"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add configuration import/export",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-142",
+      "title": "Add QA runbook for release validation",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-120"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[TESTING] Add QA runbook for release validation",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-143",
+      "title": "Add demo mode with seeded status data",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-021"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add demo mode with seeded status data",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-144",
+      "title": "Add status color legend in UI",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 3,
+      "dependencies": [
+        "AD-030"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add status color legend in UI",
+      "codex_file": null
+    },
+    {
+      "task_id": "AD-145",
+      "title": "Add notification channels for alerts",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [
+        "AD-086"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Add notification channels for alerts",
+      "codex_file": null
+    },
+    {
+      "task_id": "GUI-001",
+      "title": "Add GUI CLI/task helper and docs entry",
+      "status": "available",
+      "assigned_agent": "GUI Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add GUI CLI/task helper and docs entry",
+      "codex_file": null
+    },
+    {
+      "task_id": "GUI-002",
+      "title": "Implement tray/status + DND/focus toggle (M1)",
+      "status": "available",
+      "assigned_agent": "GUI Agent",
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement tray/status + DND/focus toggle (M1)",
+      "codex_file": null
+    },
+    {
+      "task_id": "GUI-003",
+      "title": "Hook GUI to HomeGateway/Hub APIs",
+      "status": "available",
+      "assigned_agent": "GUI Agent",
+      "priority": 2,
+      "dependencies": [
+        "GUI-002"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Hook GUI to HomeGateway/Hub APIs",
+      "codex_file": null
+    },
+    {
+      "task_id": "GUI-004",
+      "title": "Surface HomeGateway health/device data in dashboard",
+      "status": "available",
+      "assigned_agent": "GUI Agent",
+      "priority": 2,
+      "dependencies": [
+        "GUI-003"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Surface HomeGateway health/device data in dashboard",
+      "codex_file": null
+    },
+    {
+      "task_id": "GUI-005",
+      "title": "Add GUI CLI entry and task wrapper",
+      "status": "available",
+      "assigned_agent": "GUI Agent",
+      "priority": 2,
+      "dependencies": [
+        "GUI-001"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add GUI CLI entry and task wrapper",
+      "codex_file": null
+    },
+    {
+      "task_id": "HG-001",
+      "title": "Define standalone service layout (gateway/core/api, config)",
+      "status": "completed",
+      "assigned_agent": "MyFortress Agent",
+      "priority": 1,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Define standalone service layout (gateway/core/api, config)",
+      "codex_file": null
+    },
+    {
+      "task_id": "HG-002",
+      "title": "Extract AAS plugin logic into service; expose gRPC/HTTP",
+      "status": "completed",
+      "assigned_agent": "MyFortress Agent",
+      "priority": 1,
+      "dependencies": [
+        "HG-001"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Extract AAS plugin logic into service; expose gRPC/HTTP",
+      "codex_file": null
+    },
+    {
+      "task_id": "HG-003",
+      "title": "Update AAS plugin to consume standalone API",
+      "status": "assigned",
+      "assigned_agent": "AAS Agent",
+      "priority": 2,
+      "dependencies": [
+        "HG-002"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Update AAS plugin to consume standalone API",
+      "codex_file": null
+    },
+    {
+      "task_id": "HG-004",
+      "title": "Add CI/build scripts + health checks",
+      "status": "completed",
+      "assigned_agent": "MyFortress Agent",
+      "priority": 2,
+      "dependencies": [
+        "HG-001"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[UI] Add CI/build scripts + health checks",
+      "codex_file": null
+    },
+    {
+      "task_id": "HG-005",
+      "title": "Implement Home Merlin + Frigate API endpoints",
+      "status": "completed",
+      "assigned_agent": "MyFortress Agent",
+      "priority": 1,
+      "dependencies": [
+        "HG-001"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Implement Home Merlin + Frigate API endpoints",
+      "codex_file": null
+    },
+    {
+      "task_id": "HG-006",
+      "title": "Publish client contract (HTTP/gRPC) + Python client for AAS",
+      "status": "completed",
+      "assigned_agent": "AAS Agent",
+      "priority": 1,
+      "dependencies": [
+        "HG-002"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Publish client contract (HTTP/gRPC) + Python client for AAS",
+      "codex_file": null
+    },
+    {
+      "task_id": "HG-007",
+      "title": "Add integration tests for connectors/API",
+      "status": "completed",
+      "assigned_agent": "MyFortress Agent",
+      "priority": 2,
+      "dependencies": [
+        "HG-005"
+      ],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[PLUGIN] Add integration tests for connectors/API",
+      "codex_file": null
+    },
+    {
+      "task_id": "MM-003",
+      "title": "Unknown",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Unknown",
+      "codex_file": null
+    },
+    {
+      "task_id": "MM-004",
+      "title": "Unknown",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Unknown",
+      "codex_file": null
+    },
+    {
+      "task_id": "MM-019",
+      "title": "Unknown",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Unknown",
+      "codex_file": null
+    },
+    {
+      "task_id": "MM-020",
+      "title": "Unknown",
+      "status": "completed",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[CORE] Unknown",
+      "codex_file": null
+    },
+    {
+      "task_id": "PM-001",
+      "title": "Convert Bot Execution Loops to Async/Await Patterns",
+      "status": "available",
+      "assigned_agent": null,
+      "priority": 2,
+      "dependencies": [],
+      "started_at": null,
+      "completed_at": null,
+      "description": "[AI] Convert Bot Execution Loops to Async/Await Patterns",
+      "codex_file": null
+    }
+  ],
+  "agents": [
+    {
+      "agent_id": "agent-claude-001",
+      "status": "available",
+      "current_task": null,
+      "started_at": 1768970448.4709642,
+      "last_update": 1768970499.244919,
+      "completed_tasks": [
+        "12.2"
+      ]
+    }
+  ],
+  "last_updated": 1768975741.797562,
+  "cleanup_applied": true,
+  "cleanup_stats": {
+    "removed": 149,
+    "consolidated": 3,
+    "reprioritized": 89,
+    "clarified": 0
+  }
+}

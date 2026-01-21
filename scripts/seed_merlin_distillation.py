@@ -14,6 +14,13 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
+try:
+    import psutil
+
+    RESOURCE_MONITOR_AVAILABLE = True
+except ImportError:
+    RESOURCE_MONITOR_AVAILABLE = False
+
 
 def _load_json(path: Path) -> Dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -57,6 +64,22 @@ def _infer_difficulty(category: str) -> str:
     if category in {"code", "reasoning"}:
         return "medium"
     return "hard"
+
+
+def _wait_for_resources(cpu_max: float, mem_max: float, wait_seconds: float) -> None:
+    if not RESOURCE_MONITOR_AVAILABLE:
+        return
+
+    while True:
+        cpu = psutil.cpu_percent(interval=0.2)
+        mem = psutil.virtual_memory().percent
+        if (cpu_max and cpu > cpu_max) or (mem_max and mem > mem_max):
+            print(
+                f"Resource high (cpu {cpu:.1f}%, mem {mem:.1f}%), sleeping {wait_seconds:.1f}s"
+            )
+            time.sleep(wait_seconds)
+            continue
+        return
 
 
 def main() -> int:
@@ -121,6 +144,14 @@ def main() -> int:
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument("--temperature", type=float, default=0.2)
     parser.add_argument("--sleep", type=float, default=0.0, help="Sleep between prompts")
+    parser.add_argument(
+        "--resource-aware",
+        action="store_true",
+        help="Pause when CPU/memory exceeds thresholds",
+    )
+    parser.add_argument("--cpu-max", type=float, default=85.0)
+    parser.add_argument("--mem-max", type=float, default=85.0)
+    parser.add_argument("--resource-wait", type=float, default=5.0)
     args = parser.parse_args()
 
     endpoint = args.endpoint.rstrip("/")
@@ -170,6 +201,8 @@ def main() -> int:
     run_id = time.strftime("%Y%m%d-%H%M%S")
 
     for prompt in prompts:
+        if args.resource_aware:
+            _wait_for_resources(args.cpu_max, args.mem_max, args.resource_wait)
         prompt_id = prompt.get("id", "unknown")
         category = prompt.get("category", "chat")
         system_prompt = prompt.get("system")

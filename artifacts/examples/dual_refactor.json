@@ -1,0 +1,48 @@
+{
+  "schemaName": "MultiWindowOrchestration",
+  "schemaVersion": "1.0.0",
+  "session_id": "dual-refactor-session",
+  "windows": [
+    {
+      "window_id": "before",
+      "editor_path": "code",
+      "workspace_path": ".",
+      "position": [
+        0,
+        0
+      ],
+      "size": [
+        960,
+        1080
+      ],
+      "extensions": [
+        "github.copilot"
+      ],
+      "contract_path": "contracts/examples/refactor-before.json"
+    },
+    {
+      "window_id": "after",
+      "editor_path": "code",
+      "workspace_path": ".",
+      "position": [
+        960,
+        0
+      ],
+      "size": [
+        960,
+        1080
+      ],
+      "extensions": [
+        "github.copilot"
+      ],
+      "contract_path": "contracts/examples/refactor-after.json"
+    }
+  ],
+  "mode": "parallel",
+  "retry_policy": {
+    "max_retries": 3,
+    "initial_delay": 2.0,
+    "backoff_multiplier": 2.0,
+    "jitter": true
+  }
+}

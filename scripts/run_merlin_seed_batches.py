@@ -75,6 +75,14 @@ def main() -> int:
         help="Sleep between prompts",
     )
     parser.add_argument(
+        "--resource-aware",
+        action="store_true",
+        help="Pause when CPU/memory exceeds thresholds",
+    )
+    parser.add_argument("--cpu-max", type=float, default=85.0)
+    parser.add_argument("--mem-max", type=float, default=85.0)
+    parser.add_argument("--resource-wait", type=float, default=5.0)
+    parser.add_argument(
         "--delay",
         type=float,
         default=5.0,
@@ -123,6 +131,11 @@ def main() -> int:
             cmd.extend(["--category", args.category])
         if args.sleep:
             cmd.extend(["--sleep", str(args.sleep)])
+        if args.resource_aware:
+            cmd.append("--resource-aware")
+            cmd.extend(["--cpu-max", str(args.cpu_max)])
+            cmd.extend(["--mem-max", str(args.mem_max)])
+            cmd.extend(["--resource-wait", str(args.resource_wait)])
 
         print(f"\n=== Teacher: {teacher} ===")
         print(" ".join(cmd))

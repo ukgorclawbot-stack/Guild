@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\discovery\capability_discovery_engine.py
+# hypothesis_version: 6.150.2
+
+[0.0, 0.1, 0.3, 0.6, 0.75, 1.0, 'behavior_monitor', 'capability', 'capability_catalog', 'capability_discovery', 'capability_type', 'catalog.json', 'catalog_search_limit', 'catalog_storage_path', 'description', 'discovered_at', 'discovery_engine', 'domain', 'domain match', 'domain_applicability', 'evidence_score', 'general', 'id', 'indexed_at', 'last_validated', 'metadata', 'metrics', 'name', 'notes', 'optimization', 'passed', 'query', 'r', 'recommendation_count', 'scores', 'search_tags', 'source_behaviors', 'task_domain', 'text', 'transfer', 'transfer_engine', 'utf-8', 'validated_at', 'validation_results', 'validation_score', 'validation_threshold', 'value', 'w']

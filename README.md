@@ -48,10 +48,77 @@ AAS acts as an integration hub, orchestrating multiple agents and adapters via s
 ## Key Features
 - **Resilient Configuration:** Type-safe validation with Pydantic and secure local secret management.
 - **Autonomous Handoff Protocol (AHP):** A seamless development loop between Linear, ChatGPT 5.2 Pro, and Sixth.
+- **Plugin Ecosystem:** Dynamic plugin discovery, auto-registration, and capability-based architecture with 30+ plugins.
 - **Onboard AI Assistant:** Integrated GPT-5.2 Pro for real-time strategy and code generation.
 - **Watch and Learn:** Imitation learning plugin to record and automate player actions in any game (see [Game Automation Roadmap](docs/GAME_AUTOMATION_ROADMAP.md)).
 - **AAS Dev Studio:** Internal code editor and terminal for self-building capabilities.
 - **IPC System:** Schema-validated messaging for reliable inter-component communication.
+
+## Plugin System
+
+AAS features a robust plugin ecosystem with automatic discovery and lifecycle management.
+
+### Plugin Management CLI
+
+Manage plugins with the dedicated CLI tool:
+
+```bash
+# List all discovered plugins
+python scripts/plugin_cli.py list
+
+# List with detailed information
+python scripts/plugin_cli.py list --verbose
+
+# Test a specific plugin
+python scripts/plugin_cli.py test zyte_repo_discovery
+
+# Validate plugin structure and manifests
+python scripts/plugin_cli.py validate
+
+# Show all plugin capabilities
+python scripts/plugin_cli.py capabilities
+```
+
+### Available Plugins
+
+Key plugins in the ecosystem:
+
+- **zyte_repo_discovery**: GitHub repository discovery and analysis using Zyte API
+- **ai_assistant**: GPT-powered coding assistant and strategy advisor
+- **imitation_learning**: Record and automate game actions through ML
+- **home_server**: Home automation integration (Home Assistant, IoT)
+- **dev_studio**: Internal code editor and development environment
+- **maelstrom**: Game automation for Wizard101 (memory editing, UI automation)
+- **playwright_automation**: Browser automation for web scraping
+
+See `plugins/` directory for full list. Each plugin includes:
+- `aas-plugin.json`: Manifest with capabilities, version, dependencies
+- `README.md`: Usage documentation and integration guide
+- `config.schema.json`: Configuration schema for validation
+
+### Plugin Configuration
+
+Configure plugins in `config.yaml`:
+
+```yaml
+plugins:
+  auto_discover: true
+  auto_start: true
+  timeout_seconds: 30
+  
+  zyte_repo_discovery:
+    enabled: true
+    scheduled_discovery:
+      enabled: true
+      frequency: "weekly"
+```
+
+Environment-specific settings go in `.env`:
+
+```bash
+ZYTE_API_KEY=your_key_here
+LINEAR_API_KEY=your_key_here
+```
 
 ## Getting Started
 1. Validate contracts: `eng/validate-contracts.ps1`

@@ -1,0 +1,13 @@
+{
+  "status": "running",
+  "target": 50000,
+  "increment": 500,
+  "current_total": 240,
+  "batch_index": 0,
+  "prompt_set": "scripts/eval/prompts_guild.json",
+  "eta_seconds": 207,
+  "throughput_per_min": 14400.0,
+  "eta_seconds_rolling": null,
+  "throughput_per_min_rolling": 0.0,
+  "updated_at": "2026-01-21T00:05:50Z"
+}

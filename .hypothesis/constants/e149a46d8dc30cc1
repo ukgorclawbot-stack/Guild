@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\integration\bidirectional_communication_hub.py
+# hypothesis_version: 6.150.2
+
+[500, 'broadcast', 'inbound', 'message_count', 'message_id', 'message_limit', 'outbound', 'sent', 'targets']

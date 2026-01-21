@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import grpc
 import time
 from loguru import logger
@@ -214,9 +215,16 @@ async def serve_ipc(
             await server.start()
             await server.wait_for_termination()
             return
+        except asyncio.CancelledError:
+            logger.info("IPC bridge shutdown requested")
+            with contextlib.suppress(Exception):
+                await server.stop(grace=1)
+            raise
         except Exception as e:
             last_error = e
             logger.warning(f"IPC bind failed on port {p}: {e}")
+            with contextlib.suppress(Exception):
+                await server.stop(grace=0)
             # Try next port
             continue
 

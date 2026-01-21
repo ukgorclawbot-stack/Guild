@@ -1,0 +1,86 @@
+{
+  "schemaName": "MultiWindowOrchestration",
+  "schemaVersion": "1.0.0",
+  "session_id": "sequential-pipeline",
+  "windows": [
+    {
+      "window_id": "stage-design",
+      "editor_path": "code",
+      "workspace_path": ".",
+      "position": [
+        0,
+        0
+      ],
+      "size": [
+        1920,
+        250
+      ],
+      "extensions": [
+        "github.copilot"
+      ],
+      "contract_path": "contracts/pipeline/design.json"
+    },
+    {
+      "window_id": "stage-implement",
+      "editor_path": "code",
+      "workspace_path": ".",
+      "position": [
+        0,
+        270
+      ],
+      "size": [
+        1920,
+        250
+      ],
+      "extensions": [
+        "github.copilot"
+      ],
+      "contract_path": "contracts/pipeline/implement.json"
+    },
+    {
+      "window_id": "stage-test",
+      "editor_path": "code",
+      "workspace_path": ".",
+      "position": [
+        0,
+        540
+      ],
+      "size": [
+        1920,
+        250
+      ],
+      "extensions": [
+        "github.copilot"
+      ],
+      "contract_path": "contracts/pipeline/test.json"
+    },
+    {
+      "window_id": "stage-document",
+      "editor_path": "code",
+      "workspace_path": ".",
+      "position": [
+        0,
+        810
+      ],
+      "size": [
+        1920,
+        250
+      ],
+      "extensions": [
+        "github.copilot"
+      ],
+      "contract_path": "contracts/pipeline/document.json"
+    }
+  ],
+  "mode": "sequential",
+  "retry_policy": {
+    "max_retries": 3,
+    "initial_delay": 1.0,
+    "backoff_multiplier": 2.0
+  },
+  "coordination": {
+    "shared_state_path": "artifacts/pipeline_state.json",
+    "wait_for_completion": true
+  },
+  "on_failure": "abort_all"
+}

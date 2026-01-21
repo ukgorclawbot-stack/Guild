@@ -69,7 +69,9 @@ class EmergentBehaviorMonitor(BaseComponent):
             return False
         return True
 
-    def monitor_synthesis_process(self, synthesis_session: Any) -> List[EmergentBehavior]:
+    def monitor_synthesis_process(
+        self, synthesis_session: Any
+    ) -> List[EmergentBehavior]:
         """Monitor a synthesis session and detect emergent behaviors."""
         try:
             results = self._normalize_results(synthesis_session)
@@ -77,7 +79,9 @@ class EmergentBehaviorMonitor(BaseComponent):
                 return []
 
             behaviors: List[EmergentBehavior] = []
-            performances = [r["performance"] for r in results if r.get("performance") is not None]
+            performances = [
+                r["performance"] for r in results if r.get("performance") is not None
+            ]
             if len(performances) < 2:
                 return []
 
@@ -102,15 +106,21 @@ class EmergentBehaviorMonitor(BaseComponent):
                     "metadata": result.get("metadata", {}),
                 }
 
-                behavior = self._detect_statistical_behavior(result, z_score, detection_context)
+                behavior = self._detect_statistical_behavior(
+                    result, z_score, detection_context
+                )
                 if behavior:
                     behaviors.append(behavior)
 
-                novelty_behavior = self._detect_novelty_behavior(result, detection_context)
+                novelty_behavior = self._detect_novelty_behavior(
+                    result, detection_context
+                )
                 if novelty_behavior:
                     behaviors.append(novelty_behavior)
 
-                cross_domain_behavior = self._detect_cross_domain_behavior(result, detection_context, mean, std)
+                cross_domain_behavior = self._detect_cross_domain_behavior(
+                    result, detection_context, mean, std
+                )
                 if cross_domain_behavior:
                     behaviors.append(cross_domain_behavior)
 
@@ -150,7 +160,9 @@ class EmergentBehaviorMonitor(BaseComponent):
         for behavior_type, items in grouped.items():
             if not items:
                 continue
-            cap_type = behavior_to_capability.get(behavior_type, CapabilityType.EMERGENT)
+            cap_type = behavior_to_capability.get(
+                behavior_type, CapabilityType.EMERGENT
+            )
             avg_delta = sum(b.performance_delta for b in items) / len(items)
             avg_confidence = sum(b.confidence_score for b in items) / len(items)
             domains = {
@@ -169,7 +181,9 @@ class EmergentBehaviorMonitor(BaseComponent):
                     "average_delta": avg_delta,
                     "average_confidence": avg_confidence,
                 },
-                domain_applicability=sorted(domains) if domains else ["general"],
+                domain_applicability=sorted(filter(None, domains))
+                if domains
+                else ["general"],
                 transferability_score=min(1.0, max(0.0, avg_confidence)),
                 validation_results=[],
                 discovered_at=datetime.now(),
@@ -256,7 +270,9 @@ class EmergentBehaviorMonitor(BaseComponent):
             "novelty_score": strategy.parameters.get("novelty_score"),
             "fitness_score": strategy.parameters.get("fitness_score"),
             "validation_status": strategy.validation_status,
-            "algorithm_type": getattr(strategy.algorithm_type, "value", str(strategy.algorithm_type)),
+            "algorithm_type": getattr(
+                strategy.algorithm_type, "value", str(strategy.algorithm_type)
+            ),
         }
 
         return {
@@ -296,13 +312,17 @@ class EmergentBehaviorMonitor(BaseComponent):
             return None
 
         behavior_type = (
-            BehaviorType.UNEXPECTED_SUCCESS if z_score > 0 else BehaviorType.PERFORMANCE_ANOMALY
+            BehaviorType.UNEXPECTED_SUCCESS
+            if z_score > 0
+            else BehaviorType.PERFORMANCE_ANOMALY
         )
 
         confidence = min(1.0, abs(z_score) / (self.statistical_threshold * 1.5))
         significance = min(1.0, abs(z_score) / (self.statistical_threshold * 2.0))
         description = (
-            "Unexpected performance spike" if z_score > 0 else "Significant performance drop"
+            "Unexpected performance spike"
+            if z_score > 0
+            else "Significant performance drop"
         )
 
         return EmergentBehavior(
@@ -370,7 +390,7 @@ class EmergentBehaviorMonitor(BaseComponent):
     def _calculate_stats(self, values: List[float]) -> tuple[float, float]:
         mean = sum(values) / len(values)
         variance = sum((value - mean) ** 2 for value in values) / len(values)
-        std = variance ** 0.5
+        std = variance**0.5
         return mean, std
 
     def _calculate_trend(self, values: List[float]) -> str:

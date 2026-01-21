@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\recursive\human_oversight_interface.py
+# hypothesis_version: 6.150.2
+
+[0.0, 0.9, 1.0, 100, 'auto_approved', 'human_oversight', 'medium', 'pending', 'pending_requests', 'proceed', 'queue_limit', 'resolved', 'total_requests']

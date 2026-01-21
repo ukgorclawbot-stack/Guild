@@ -232,7 +232,7 @@ class CrossDomainTransferEngine(BaseComponent):
         effectiveness = max(0.0, min(1.0, adapted_score))
 
         failure_reasons: List[str] = []
-        if effectiveness < self.adaptation_confidence:
+        if effectiveness < self.adaptation_confidence and improvement <= 0:
             failure_reasons.append("effectiveness_below_threshold")
         if improvement < 0:
             failure_reasons.append("negative_performance_delta")

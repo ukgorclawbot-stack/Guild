@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\integration\plugin_connector.py
+# hypothesis_version: 6.150.2
+
+['available_plugins', 'capabilities', 'connected', 'connected_plugins', 'connection_timeout', 'disconnected', 'id', 'name', 'plugin_connector', 'plugin_id', 'timestamp', 'unknown']

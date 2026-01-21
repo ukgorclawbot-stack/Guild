@@ -190,3 +190,14 @@ This workspace tracks **3 repositories**:
 ---
 
 For detailed workspace coordination features, see [WORKSPACE_COORDINATION.md](WORKSPACE_COORDINATION.md).
+
+
+## 🏰 Task Coordination
+
+All task coordination now happens through the **Guild System**:
+
+- **Quick Start**: `.kiro/specs/meta-learning-architecture/AGENT_QUICK_START.md`
+- **Master Registry**: `.kiro/specs/meta-learning-architecture/GUILD_MASTER_TASK_REGISTRY.md`
+- **CLI Tool**: `python guild_checkin.py help`
+
+The Guild system manages **456 tasks** across all projects with real-time coordination and conflict prevention.

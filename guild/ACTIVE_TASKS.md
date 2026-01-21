@@ -65,7 +65,7 @@ Updated: 2026-01-19 03:03 UTC
 | AAS-231 | Medium | Implement State Management | - | Queued | - | - | - | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-232 | Medium | Add Error Handling and Loading States | - | Queued | - | - | - | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-233 | High | Deploy the Application | - | Queued | - | - | - | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
-| AAS-234 | Urgent | Create Code Generator Module | AAS-227 | Queued | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
+| AAS-234 | Urgent | Create Code Generator Module | AAS-227 | Done | Codex | - | 2026-01-21 | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-235 | Urgent | Create File Applier Module | AAS-227 | Queued | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-236 | Urgent | Create Validation Module | AAS-227 | Queued | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-237 | High | Build Jinja2 Plugin Templates | AAS-234 | Queued | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
@@ -84,7 +84,7 @@ Updated: 2026-01-19 03:03 UTC
 | AAS-250 | High | Add Database Connection Pooling | - | Unknown | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-251 | Medium | Implement Configuration Hot-Reload | AAS-201 | Unknown | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-252 | High | Add Health Check Endpoints | - | Unknown | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
-| AAS-253 | Medium | Implement Graceful Shutdown | - | Unknown | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
+| AAS-253 | Medium | Implement Graceful Shutdown | - | Done | Codex | - | 2026-01-21 | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-254 | Medium | Add Rate Limiting Framework | - | Unknown | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-255 | High | Implement Retry Logic with Exponential Backoff | - | Unknown | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-256 | Low | Create Dependency Injection Container | - | Unknown | - | - | - | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
@@ -182,8 +182,8 @@ Updated: 2026-01-19 03:03 UTC
 | AAS-801 | Unknown | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md | - | Queued | - | - | - | AaroneousAutomationSuite/docs/DESKTOP_GUI_ROADMAP.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-802 | Unknown | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md | - | Queued | - | - | - | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AAS-803 | Unknown | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md | - | Queued | - | - | - | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
-| AAS-804 | Medium | Validate Datadog log forwarding with correct DD_SITE/API key | - | Queued | - | - | - | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
-| AAS-805 | Medium | Configure MCP auth token/API key and verify ping | - | Queued | - | - | - | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
+| AAS-804 | Medium | Validate Datadog log forwarding with correct DD_SITE/API key | - | Done | Codex | - | 2026-01-21 | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
+| AAS-805 | Medium | Configure MCP auth token/API key and verify ping | - | Blocked | Codex | - | 2026-01-21 | AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AD-001 | High | Add Gradle wrapper and verify scaffold builds | - | Done | Android Agent | 2026-01-11 | 2026-01-11 | AaroneousAutomationSuite/AndroidApp/artifacts/handoff/ACTIVE_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AD-002 | High | Implement API client to AAS/MyFortress | AD-001 | Done | Android Agent | 2026-01-11 | 2026-01-11 | AaroneousAutomationSuite/AndroidApp/artifacts/handoff/ACTIVE_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |
 | AD-003 | Medium | Add instrumentation smoke tests | AD-001 | Done | Android Agent | 2026-01-11 | 2026-01-11 | AaroneousAutomationSuite/AndroidApp/artifacts/handoff/ACTIVE_TASKS.md, AaroneousAutomationSuite/guild/ACTIVE_TASKS.md |

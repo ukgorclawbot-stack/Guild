@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\system\emergent_intelligence_coordinator.py
+# hypothesis_version: 6.150.2
+
+[0.0, 0.7, 1.0, 200, 'emergence_score', 'emergent_performance', 'history_limit', 'signal_count', 'signal_threshold']

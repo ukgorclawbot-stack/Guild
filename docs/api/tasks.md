@@ -1,108 +1,57 @@
-# TaskManager
+# DEPRECATED - MIGRATED TO GUILD SYSTEM
 
-Unified Task Manager combining Handoff, AutoBatch, and Task Tracking.
+This task file has been migrated to the Guild coordination system.
 
-Responsibilities:
-- Task discovery and claiming (FCFS)
-- Task status management
-- Batch processing orchestration
-- Task health monitoring
-- Linear synchronization
+**Original file**: `docs\api\tasks.md`  
+**Archived to**: `backups/legacy_tasks/tasks.md`
 
-## Methods
+## 🏰 Use Guild System Instead
 
-### `add_task(self, priority: str, title: str, description: str, depends_on: str = '-', task_type: str = 'feature') -> str`
+All task coordination now happens through the Guild system:
 
-Add a new task to the system (DB + Markdown).
+```bash
+# Check Guild status
+python guild_checkin.py status
 
-### `batch_multiple_tasks(self, max_tasks: int = 10) -> Optional[str]`
+# View available tasks  
+python guild_checkin.py tasks
 
-Batch multiple unbatched tasks.
+# Check in as an agent
+python guild_checkin.py checkin <your-agent-id>
 
-### `batch_task(self, task_id: str) -> Optional[str]`
+# Assign yourself a task
+python guild_checkin.py assign <agent-id> <task-id>
 
-Batch a single task for planning.
+# Complete a task
+python guild_checkin.py complete <agent-id> <task-id>
+```
 
-### `check_client_timeouts(self, timeout_seconds: int = 90)`
+## 📚 Guild Documentation
 
-Check for timed-out clients and release their tasks.
+- **Quick Start Guide**: `.kiro/specs/meta-learning-architecture/AGENT_QUICK_START.md`
+- **Master Task Registry**: `.kiro/specs/meta-learning-architecture/GUILD_MASTER_TASK_REGISTRY.md`
+- **Consolidated Tasks**: `.kiro/specs/meta-learning-architecture/CONSOLIDATED_TASKS.md`
+- **Migration Plan**: `.kiro/specs/meta-learning-architecture/TASK_MIGRATION_PLAN.md`
 
-### `claim_task(self, task_id: Optional[str] = None, actor_name: str = 'GitHub Copilot') -> Optional[Dict[str, Any]]`
+## 🎯 Current Task Status
 
-Claim a task (either specific task or next available) using DB locking.
+The Guild system now manages **456 tasks** across all projects:
 
-Args:
-    task_id: Specific task ID to claim, or None for next available
-    actor_name: Name of the actor claiming the task
-    
-Returns:
-    Claimed task dict or None
+- ✅ **Completed**: 109 tasks (23.9%)
+- 🟡 **Assigned**: 3 tasks  
+- 🟢 **Available**: 341 tasks
+- 🔴 **Blocked**: 3 tasks
 
-### `complete_task(self, task_id: str) -> bool`
+## 🚀 Benefits of Guild System
 
-Mark a task as completed in DB and sync to Markdown.
+- **No Conflicts**: Only one agent per task
+- **Real-time Status**: Live progress tracking
+- **Dependency Management**: Tasks unlock automatically
+- **Priority System**: P1 (Critical), P2 (Advanced), P3 (Nice to have)
+- **Agent Coordination**: Prevent duplicate work
 
-### `find_next_claimable_task(self, exclude_batched: bool = True) -> Optional[Dict[str, Any]]`
+---
 
-Find the next task that can be claimed according to FCFS rules.
+**🏰 All task coordination now happens through the Guild system!**
 
-Args:
-    exclude_batched: If True, exclude tasks that have been batched
-    
-Returns:
-    Task dict or None
-
-### `find_unbatched_tasks(self, max_count: int = 10) -> List[Dict[str, Any]]`
-
-Find tasks that are eligible for batching but haven't been batched yet.
-
-Criteria:
-- Status: queued
-- Priority: Medium or Low (High/Urgent handled manually)
-- Dependencies: None or all dependencies completed
-- Not already batched
-
-Args:
-    max_count: Maximum number of tasks to return
-    
-Returns:
-    List of task dicts
-
-### `generate_health_report(self) -> str`
-
-Generate comprehensive health report.
-
-### `get_health_summary(self) -> Dict[str, Any]`
-
-Get comprehensive health summary of all tasks.
-
-### `get_status(self) -> Dict[str, Any]`
-
-Return TaskManager status and metrics.
-
-### `get_task_status(self, task_id: str) -> Dict[str, Any]`
-
-Get comprehensive status for a task including batch processing status.
-
-Returns:
-    Dict with task info, status, batch info, etc.
-
-### `register_client(self, client_id: str, hostname: str, client_type: str = 'worker') -> bool`
-
-Register a local client in the database.
-
-### `start_worker(self)`
-
-Start the background task worker.
-
-### `stop_worker(self)`
-
-Stop the background task worker.
-
-### `update_heartbeat(self, client_id: str, cpu_usage: Optional[int] = None, mem_usage: Optional[int] = None) -> bool`
-
-Update a client's heartbeat and metrics.
-
-### `validate(self) -> bool`
-
-Validate TaskManager configuration and state.
+For questions or issues, check the Guild documentation or run `python guild_checkin.py help`.

@@ -4,8 +4,9 @@ import asyncio
 import base64
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from fastapi import FastAPI, Request, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
@@ -65,6 +66,43 @@ def create_app(hub: ManagerHub) -> FastAPI:
             auth_gate.authenticate_request(request)
         response = await call_next(request)
         return response
+
+    @app.middleware("http")
+    async def report_honeybadger(request: Request, call_next):
+        try:
+            return await call_next(request)
+        except HTTPException as exc:
+            if exc.status_code < 500:
+                raise
+            _notify_honeybadger(request, exc)
+            raise
+        except RequestValidationError:
+            raise
+        except Exception as exc:
+            _notify_honeybadger(request, exc)
+            raise
+
+    def _notify_honeybadger(request: Request, exc: Exception) -> None:
+        try:
+            from core.integrations.honeybadger import (
+                honeybadger_configured,
+                notify_honeybadger_exception,
+            )
+        except Exception:
+            return
+        if not honeybadger_configured():
+            return
+        context = {
+            "path": request.url.path,
+            "method": request.method,
+            "client": request.client.host if request.client else None,
+            "query": request.url.query or None,
+        }
+        notify_honeybadger_exception(
+            exc,
+            context=context,
+            tags=["fastapi", "aas-hub"],
+        )
 
     # WebSocket routes
     setup_websocket_routes(app)
@@ -232,6 +270,17 @@ def create_app(hub: ManagerHub) -> FastAPI:
     @app.get("/merlin/status")
     async def merlin_status():
         return hub.merlin.status()
+
+    @app.get("/merlin/seed/status")
+    async def merlin_seed_status():
+        status_file = Path("artifacts/merlin_seed_status.json")
+        if not status_file.exists():
+            return {"status": "missing"}
+        try:
+            return json.loads(status_file.read_text(encoding="utf-8"))
+        except Exception as e:
+            logger.error(f"Web: Failed to read Merlin seed status: {e}")
+            raise HTTPException(status_code=500, detail="Failed to read Merlin seed status")
 
     @app.get("/plugins/list")
     async def list_plugins():
@@ -1538,10 +1587,12 @@ def create_app(hub: ManagerHub) -> FastAPI:
         )
         try:
             from core.integrations.datadog import datadog_configured
+            from core.integrations.honeybadger import honeybadger_configured
             from core.integrations.docker_registry import docker_configured
             from core.presets import mcp_bundle
         except Exception:
             datadog_configured = lambda: False
+            honeybadger_configured = lambda: False
             docker_configured = lambda: False
             mcp_bundle = None
         return {
@@ -1564,6 +1615,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
             "ngrok_configured": ngrok_configured,
             "encryption_enabled": _has_encryption_key(),
             "datadog_configured": datadog_configured(),
+            "honeybadger_configured": honeybadger_configured(),
             "docker_configured": docker_configured(),
             "mcp_server_configured": mcp_bundle.configured() if mcp_bundle else False,
             "fake_maelstrom_stream": _fake_maelstrom_enabled(),

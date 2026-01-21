@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\discovery\transfer_engine.py
+# hypothesis_version: 6.150.2
+
+[0.0, 0.2, 0.5, 0.6, 0.8, 1.0, 'accuracy', 'adapted', 'adapted_performance', 'algorithm_type', 'baseline', 'baseline_performance', 'capability_discovery', 'confidence', 'forbidden_parameters', 'general', 'general_domain', 'max_parameters', 'novelty_score', 'novelty_signal', 'parameter_keys', 'parameter_overlap', 'performance', 'required_parameters', 'similarity_threshold', 'strategy_id', 'tags', 'transfer', 'transfer_engine', 'uncertain', 'validated', 'validated_strategy', 'value']

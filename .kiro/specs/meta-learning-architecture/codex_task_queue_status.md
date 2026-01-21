@@ -1,104 +1,57 @@
-# Codex Task Queue Status - Task 6 Implementation
+# DEPRECATED - MIGRATED TO GUILD SYSTEM
 
-## CURRENT TASK QUEUE FOR GPT-5.2-CODEX
+This task file has been migrated to the Guild coordination system.
 
-### READY FOR IMPLEMENTATION (Priority Order)
+**Original file**: `.kiro\specs\meta-learning-architecture\codex_task_queue_status.md`  
+**Archived to**: `backups/legacy_tasks/codex_task_queue_status.md`
 
-1. **✅ READY: Task 6.1a - Data Models** 
-   - File: `codex_task_6_1_data_models.md`
-   - Status: Ready for immediate implementation
-   - Dependencies: None
-   - Estimated Time: 30 minutes
+## 🏰 Use Guild System Instead
 
-2. **✅ READY: Task 6.1b - EmergentBehaviorMonitor**
-   - File: `codex_task_6_1_behavior_monitor.md` 
-   - Status: Ready for immediate implementation
-   - Dependencies: Task 6.1a completed
-   - Estimated Time: 2 hours
+All task coordination now happens through the Guild system:
 
-3. **✅ READY: Task 6.2 - Property Tests for Detection**
-   - File: `codex_task_6_2_property_tests.md`
-   - Status: Ready for immediate implementation
-   - Dependencies: Tasks 6.1a, 6.1b completed
-   - Estimated Time: 1.5 hours
+```bash
+# Check Guild status
+python guild_checkin.py status
 
-4. **✅ READY: Task 6.3 - CrossDomainTransferEngine**
-   - File: `codex_task_6_3_transfer_engine.md`
-   - Status: Ready for immediate implementation
-   - Dependencies: Task 6.1a completed
-   - Estimated Time: 2.5 hours
+# View available tasks  
+python guild_checkin.py tasks
 
-### PENDING CREATION (Next Tasks to Create)
+# Check in as an agent
+python guild_checkin.py checkin <your-agent-id>
 
-5. **🔄 PENDING: Task 6.4 - Property Tests for Transfer**
-   - File: `codex_task_6_4_transfer_property_tests.md` (to be created)
-   - Dependencies: Tasks 6.1a, 6.3 completed
-   - Estimated Time: 1 hour
+# Assign yourself a task
+python guild_checkin.py assign <agent-id> <task-id>
 
-6. **🔄 PENDING: Task 6.5 - CapabilityDiscoveryEngine**
-   - File: `codex_task_6_5_discovery_engine.md` (to be created)
-   - Dependencies: Tasks 6.1a, 6.1b, 6.3 completed
-   - Estimated Time: 2 hours
+# Complete a task
+python guild_checkin.py complete <agent-id> <task-id>
+```
 
-7. **🔄 PENDING: Task 6.6 - Property Tests for Cataloging**
-   - File: `codex_task_6_6_cataloging_property_tests.md` (to be created)
-   - Dependencies: Tasks 6.1a, 6.5 completed
-   - Estimated Time: 1 hour
+## 📚 Guild Documentation
 
-8. **🔄 PENDING: Task 6.7 - Integration**
-   - File: `codex_task_6_7_integration.md` (to be created)
-   - Dependencies: All previous tasks completed
-   - Estimated Time: 1 hour
+- **Quick Start Guide**: `.kiro/specs/meta-learning-architecture/AGENT_QUICK_START.md`
+- **Master Task Registry**: `.kiro/specs/meta-learning-architecture/GUILD_MASTER_TASK_REGISTRY.md`
+- **Consolidated Tasks**: `.kiro/specs/meta-learning-architecture/CONSOLIDATED_TASKS.md`
+- **Migration Plan**: `.kiro/specs/meta-learning-architecture/TASK_MIGRATION_PLAN.md`
 
-## IMPLEMENTATION STRATEGY
+## 🎯 Current Task Status
 
-### Phase 1: Foundation (Tasks 6.1a, 6.1b)
-- Implement core data models
-- Implement emergent behavior monitoring
-- Establish statistical detection algorithms
+The Guild system now manages **456 tasks** across all projects:
 
-### Phase 2: Testing & Transfer (Tasks 6.2, 6.3, 6.4)
-- Validate detection capabilities with property tests
-- Implement cross-domain transfer engine
-- Validate transfer capabilities with property tests
+- ✅ **Completed**: 109 tasks (23.9%)
+- 🟡 **Assigned**: 3 tasks  
+- 🟢 **Available**: 341 tasks
+- 🔴 **Blocked**: 3 tasks
 
-### Phase 3: Integration (Tasks 6.5, 6.6, 6.7)
-- Implement main discovery engine orchestrator
-- Validate cataloging with property tests
-- Integrate all components with existing system
+## 🚀 Benefits of Guild System
 
-## CODEX PICKUP INSTRUCTIONS
+- **No Conflicts**: Only one agent per task
+- **Real-time Status**: Live progress tracking
+- **Dependency Management**: Tasks unlock automatically
+- **Priority System**: P1 (Critical), P2 (Advanced), P3 (Nice to have)
+- **Agent Coordination**: Prevent duplicate work
 
-**For GPT-5.2-Codex:**
-1. Pick up tasks in priority order (6.1a → 6.1b → 6.2 → 6.3)
-2. Each task file contains complete implementation requirements
-3. Follow existing architectural patterns from meta_learning codebase
-4. Implement comprehensive error handling and logging
-5. Include full type hints and documentation
-6. Create files in specified locations
-7. Test implementations before marking complete
+---
 
-## PROGRESS TRACKING
+**🏰 All task coordination now happens through the Guild system!**
 
-- **Tasks Created**: 4/8 (50%)
-- **Tasks Ready for Implementation**: 4/8 (50%)
-- **Estimated Total Implementation Time**: ~8 hours
-- **Current Status**: Ready for parallel implementation of foundation tasks
-
-## NEXT ACTIONS NEEDED
-
-1. **Immediate**: GPT-5.2-Codex can start implementing Tasks 6.1a and 6.1b
-2. **Short-term**: Create remaining task delegation files (6.4-6.7)
-3. **Medium-term**: Monitor implementation progress and provide support
-4. **Long-term**: Integration testing and validation
-
-## SUCCESS METRICS
-
-- All 8 tasks completed successfully
-- Property tests passing with >90% detection accuracy
-- <10% false positive rate maintained
-- Cross-domain transfer success rate >70%
-- Integration with existing synthesis system working
-- Real-time performance requirements met
-
-This queue structure allows GPT-5.2-Codex to work efficiently on Task 6 implementation while maintaining clear dependencies and progress tracking.
+For questions or issues, check the Guild documentation or run `python guild_checkin.py help`.

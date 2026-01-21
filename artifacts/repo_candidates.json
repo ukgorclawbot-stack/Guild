@@ -1,0 +1,72 @@
+[
+  {
+    "full_name": "home-assistant/core",
+    "category": "automation",
+    "fit_score": 0.7699999999999999,
+    "use_case": "Create plugin for task orchestration/scheduling",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "ansible/ansible",
+    "category": "automation",
+    "fit_score": 0.7699999999999999,
+    "use_case": "Create plugin for task orchestration/scheduling",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "harry0703/MoneyPrinterTurbo",
+    "category": "unknown",
+    "fit_score": 0.6799999999999999,
+    "use_case": "Requires manual evaluation",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "apache/airflow",
+    "category": "automation",
+    "fit_score": 0.7699999999999999,
+    "use_case": "Create plugin for task orchestration/scheduling",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "khoj-ai/khoj",
+    "category": "automation",
+    "fit_score": 0.7699999999999999,
+    "use_case": "Create plugin for task orchestration/scheduling",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "feder-cr/Jobs_Applier_AI_Agent_AIHawk",
+    "category": "unknown",
+    "fit_score": 0.6799999999999999,
+    "use_case": "Requires manual evaluation",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "assafelovic/gpt-researcher",
+    "category": "unknown",
+    "fit_score": 0.6799999999999999,
+    "use_case": "Requires manual evaluation",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "PrefectHQ/prefect",
+    "category": "automation",
+    "fit_score": 0.7699999999999999,
+    "use_case": "Create plugin for task orchestration/scheduling",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "Skyvern-AI/skyvern",
+    "category": "automation",
+    "fit_score": 0.7699999999999999,
+    "use_case": "Create plugin for task orchestration/scheduling",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  },
+  {
+    "full_name": "netbox-community/netbox",
+    "category": "automation",
+    "fit_score": 0.7699999999999999,
+    "use_case": "Create plugin for task orchestration/scheduling",
+    "recommendation": "Medium fit - Evaluate for adaptation as plugin"
+  }
+]

@@ -26,3 +26,39 @@ capability_discovery:
     validation_threshold: 0.75
     catalog_search_limit: 50
     recommendation_count: 5
+
+# Plugin System Configuration
+plugins:
+  # Global plugin settings
+  auto_discover: true
+  auto_start: true
+  timeout_seconds: 30
+  
+  # Plugin-specific configuration
+  zyte_repo_discovery:
+    enabled: true
+    timeout: 30
+    retries: 3
+    cache_ttl_days: 30
+    scheduled_discovery:
+      enabled: false
+      frequency: "weekly"
+      criteria:
+        language: "python"
+        topics: ["automation", "orchestration"]
+        min_stars: 50
+  
+  ai_assistant:
+    enabled: true
+    model: "gpt-4"
+    max_tokens: 4096
+  
+  imitation_learning:
+    enabled: true
+    recording_interval_ms: 100
+    auto_train: false
+  
+  home_server:
+    enabled: false
+    host: "localhost"
+    port: 8123

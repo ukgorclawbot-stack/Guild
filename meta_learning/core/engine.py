@@ -1,9 +1,9 @@
 """Meta Learning Engine - the central orchestrator for meta-learning processes."""
 
+import asyncio
 import logging
 from typing import List, Dict, Any, Optional, Callable
 from datetime import datetime
-import numpy as np
 
 from .base import BaseComponent, LearningTask, TaskAnalysis
 from .types import AlgorithmType, Domain, TaskContext, ComputationalRequirements
@@ -11,6 +11,11 @@ from ..strategy import LearningStrategy, StrategyRepository
 from ..config import get_config
 from ..utils.monitoring import PerformanceTracker
 from ..discovery import CapabilityDiscoveryEngine
+from ..safety import UltimateSafetyGuardian
+from ..integration import AASIntegrationOrchestrator
+from ..synthesis import StrategySynthesizer
+from ..recursive import RevolutionaryRecursiveOptimizer, RecursiveIntegrationOrchestrator
+from ..system import UltimateSystemOrchestrator
 
 
 class MetaLearningEngine(BaseComponent):
@@ -23,6 +28,28 @@ class MetaLearningEngine(BaseComponent):
         self.strategy_repository = StrategyRepository()
         self.performance_tracker = PerformanceTracker()
         self.capability_discovery_engine = CapabilityDiscoveryEngine()
+        self.strategy_synthesizer = StrategySynthesizer(
+            self.config.get("strategy_synthesizer", {})
+        )
+        self.safety_guardian = UltimateSafetyGuardian(
+            self.config.get("safety_guardian", {})
+        )
+        self.aas_integration = AASIntegrationOrchestrator(
+            self.config.get("aas_integration", {})
+        )
+        self.recursive_integration = RecursiveIntegrationOrchestrator(
+            self.config.get("recursive_integration", {})
+        )
+        self.system_orchestrator = UltimateSystemOrchestrator(
+            self.config.get("system_orchestrator", {})
+        )
+        recursive_config = dict(self.config.get("recursive_optimizer", {}))
+        recursive_config.setdefault("max_recursion_depth", self.global_config.max_recursive_depth)
+        recursive_config.setdefault(
+            "improvement_threshold", self.global_config.performance_improvement_threshold
+        )
+        self.recursive_optimizer = RevolutionaryRecursiveOptimizer(recursive_config)
+        self.recursive_optimizer.strategy_synthesizer = self.strategy_synthesizer
         
         # Task analysis components
         self._task_analyzers: Dict[str, Callable] = {}
@@ -51,6 +78,53 @@ class MetaLearningEngine(BaseComponent):
             self.capability_discovery_engine.initialize()
         except Exception as e:
             self.logger.warning(f"Capability discovery engine initialization failed: {e}")
+
+        # Initialize safety guardian
+        try:
+            self.safety_guardian.initialize()
+        except Exception as e:
+            self.logger.warning(f"Safety guardian initialization failed: {e}")
+
+        # Initialize AAS integration orchestrator
+        try:
+            self.aas_integration.meta_learning_engine = self
+            self.aas_integration.strategy_synthesizer = self.strategy_synthesizer
+            self.aas_integration.capability_discovery_engine = self.capability_discovery_engine
+            self.aas_integration.initialize()
+        except Exception as e:
+            self.logger.warning(f"AAS integration initialization failed: {e}")
+
+        # Initialize recursive integration orchestrator
+        try:
+            self.recursive_integration.connect_components(
+                meta_learning_engine=self,
+                strategy_synthesizer=self.strategy_synthesizer,
+                capability_discovery_engine=self.capability_discovery_engine,
+            )
+            self.recursive_integration.initialize()
+        except Exception as e:
+            self.logger.warning(f"Recursive integration initialization failed: {e}")
+
+        # Initialize system orchestrator
+        try:
+            self.system_orchestrator.meta_learning_engine = self
+            self.system_orchestrator.strategy_synthesizer = self.strategy_synthesizer
+            self.system_orchestrator.capability_discovery_engine = self.capability_discovery_engine
+            self.system_orchestrator.recursive_orchestrator = self.recursive_integration
+            self.system_orchestrator.safety_guardian = self.safety_guardian
+            self.system_orchestrator.aas_integration = self.aas_integration
+            self.system_orchestrator.initialize()
+        except Exception as e:
+            self.logger.warning(f"System orchestrator initialization failed: {e}")
+
+        # Initialize recursive optimizer
+        try:
+            self.recursive_optimizer.meta_learning_engine = self
+            self.recursive_optimizer.strategy_synthesizer = self.strategy_synthesizer
+            self.recursive_optimizer.capability_discovery_engine = self.capability_discovery_engine
+            self.recursive_optimizer.initialize()
+        except Exception as e:
+            self.logger.warning(f"Recursive optimizer initialization failed: {e}")
         
         # Initialize strategy repository
         self.logger.info("Loading strategy repository")
@@ -237,31 +311,47 @@ class MetaLearningEngine(BaseComponent):
             self.logger.error(f"Error in learning cycle {cycle_id}: {e}")
             raise
     
-    def trigger_recursive_improvement(self) -> None:
+    def trigger_recursive_improvement(self) -> Dict[str, Any]:
         """Trigger recursive improvement of the meta-learning process itself."""
         self.logger.info("Triggering recursive improvement process")
         
-        # This is a placeholder for the recursive improvement logic
-        # Will be implemented when the RecursiveOptimizer is available
         operation_id = self.performance_tracker.start_operation("recursive_improvement")
         
         try:
-            # Analyze current meta-learning performance
-            current_performance = self._analyze_meta_performance()
-            
-            # Identify improvement opportunities
-            improvement_opportunities = self._identify_improvement_opportunities(current_performance)
-            
-            self.logger.info(f"Identified {len(improvement_opportunities)} improvement opportunities")
-            
-            # For now, just log the opportunities
-            for opportunity in improvement_opportunities:
-                self.logger.info(f"Improvement opportunity: {opportunity}")
-            
-            self.performance_tracker.end_operation(operation_id, success=True)
-            
+            if not self.recursive_optimizer._initialized:
+                self.recursive_optimizer.initialize()
+
+            meta_state = self._build_recursive_meta_state()
+            meta_analysis = asyncio.run(
+                self.recursive_optimizer.analyze_meta_process(meta_state)
+            )
+
+            optimizer_state = self._build_recursive_optimizer_state(meta_state)
+            optimization_result = asyncio.run(
+                self.recursive_optimizer.optimize_optimizer(optimizer_state)
+            )
+
+            summary = {
+                "meta_analysis": meta_analysis,
+                "optimization_result": optimization_result,
+                "timestamp": datetime.now().isoformat(),
+            }
+
+            self.performance_tracker.end_operation(
+                operation_id,
+                success=True,
+                final_metrics={
+                    "improvements": optimization_result.get("improvements_implemented", 0),
+                    "recursion_depth": optimization_result.get("recursion_depth", 0),
+                },
+            )
+
+            return summary
+
         except Exception as e:
-            self.performance_tracker.end_operation(operation_id, success=False, error_message=str(e))
+            self.performance_tracker.end_operation(
+                operation_id, success=False, error_message=str(e)
+            )
             self.logger.error(f"Error in recursive improvement: {e}")
             raise
     
@@ -278,7 +368,7 @@ class MetaLearningEngine(BaseComponent):
             1.0 - context.accuracy_requirements  # Higher accuracy req = higher complexity
         ]
         
-        complexity_score = np.mean(complexity_factors)
+        complexity_score = sum(complexity_factors) / len(complexity_factors)
         
         # Recommend algorithms based on domain and complexity
         recommended_algorithms = []
@@ -482,7 +572,138 @@ class MetaLearningEngine(BaseComponent):
             "strategy_repository_stats": self.strategy_repository.get_repository_stats(),
             "performance_stats": self.performance_tracker.get_operation_stats(),
             "active_learning_cycles": len(self._active_learning_cycles),
-            "total_cycles_executed": self._cycle_counter
+            "total_cycles_executed": self._cycle_counter,
+            "recursive_optimizer": {
+                "initialized": self.recursive_optimizer._initialized,
+                "recursion_depth": self.recursive_optimizer.optimization_state.recursion_depth,
+                "optimization_active": self.recursive_optimizer.optimization_active,
+                "metrics": self.recursive_optimizer.recursive_metrics,
+            },
+            "safety_guardian": {
+                "initialized": self.safety_guardian._initialized,
+                "current_safety_level": self.safety_guardian.safety_state.current_safety_level.value,
+                "active_threats": len(self.safety_guardian.safety_state.active_threats),
+                "monitoring_active": self.safety_guardian.monitoring_active,
+            },
+            "aas_integration": {
+                "initialized": self.aas_integration._initialized,
+                "connected_components": len(self.aas_integration.connected_components),
+                "auto_discovery_enabled": self.aas_integration.auto_discovery_enabled,
+            },
+            "system_orchestrator": {
+                "initialized": self.system_orchestrator._initialized,
+                "system_state": self.system_orchestrator.system_state.system_state.value,
+                "intelligence_level": self.system_orchestrator.system_state.intelligence_level.value,
+            },
         })
         
         return base_status
+
+    def _build_recursive_meta_state(self) -> Dict[str, Any]:
+        operation_stats = self.performance_tracker.get_operation_stats()
+        repo_stats = self.strategy_repository.get_repository_stats()
+
+        success_rate = float(operation_stats.get("success_rate", 0.0))
+        avg_duration = operation_stats.get("average_duration_seconds")
+        speed_score = self._normalize_duration_score(avg_duration)
+        strategy_quality = float(repo_stats.get("average_ranking", 0.0))
+
+        synthesis_stats = self.strategy_synthesizer.get_synthesis_stats()
+        synthesis_success_rate = float(synthesis_stats.get("success_rate", 0.0))
+        avg_synthesis_time = synthesis_stats.get("average_synthesis_time", 0.0)
+        synthesis_speed_score = self._normalize_duration_score(avg_synthesis_time)
+
+        performance_history = [
+            {
+                "success_rate": success_rate,
+                "speed_score": speed_score,
+                "strategy_quality": strategy_quality,
+                "synthesis_success_rate": synthesis_success_rate,
+                "synthesis_speed_score": synthesis_speed_score,
+            }
+        ]
+
+        learning_trajectory = self._collect_learning_trajectory()
+        system_health = max(
+            0.0,
+            min(
+                1.0,
+                (success_rate + speed_score + strategy_quality + synthesis_success_rate) / 4.0,
+            ),
+        )
+
+        improvement_opportunities = self._identify_improvement_opportunities(
+            self._analyze_meta_performance()
+        )
+
+        current_strategies = [
+            {
+                "id": strategy.id,
+                "algorithm_type": strategy.algorithm_type.value,
+                "ranking": self.strategy_repository.get_strategy_ranking(strategy.id),
+            }
+            for strategy in self.strategy_repository.get_ranked_strategies(limit=10)
+        ]
+        if not current_strategies:
+            current_strategies = [
+                {"id": strategy.id, "algorithm_type": strategy.algorithm_type.value, "ranking": 0.0}
+                for strategy in self.strategy_repository.get_all_strategies()[:10]
+            ]
+
+        return {
+            "current_strategies": current_strategies,
+            "performance_history": performance_history,
+            "learning_trajectory": learning_trajectory,
+            "system_health": system_health,
+            "recursive_depth": self.recursive_optimizer.optimization_state.recursion_depth,
+            "optimization_opportunities": len(improvement_opportunities),
+            "synthesis_stats": {
+                "success_rate": synthesis_success_rate,
+                "average_synthesis_time": avg_synthesis_time,
+                "average_synthesis_speed_score": synthesis_speed_score,
+                "total_requests": synthesis_stats.get("total_synthesis_requests", 0),
+            },
+        }
+
+    def _build_recursive_optimizer_state(self, meta_state: Dict[str, Any]) -> Dict[str, Any]:
+        performance_history = meta_state.get("performance_history", [{}])
+        latest_metrics = performance_history[-1] if performance_history else {}
+
+        synthesis_stats = meta_state.get("synthesis_stats", {})
+        synthesis_success_rate = float(synthesis_stats.get("success_rate", 0.0))
+        synthesis_speed_score = float(
+            synthesis_stats.get("average_synthesis_speed_score", 0.0)
+        )
+        current_effectiveness = (
+            latest_metrics.get("success_rate", 0.0) + synthesis_success_rate
+        ) / 2.0
+
+        return {
+            "optimization_algorithms": {
+                "meta_optimizer": {
+                    "learning_rate": 0.01,
+                    "momentum": 0.9,
+                }
+            },
+            "performance_metrics": {
+                "stability": meta_state.get("system_health", 1.0),
+                "accuracy": latest_metrics.get("strategy_quality", 0.0),
+                "convergence_speed": latest_metrics.get("speed_score", 0.0),
+                "synthesis_success_rate": synthesis_success_rate,
+                "synthesis_speed_score": synthesis_speed_score,
+            },
+            "optimization_history": list(self.recursive_optimizer.optimization_state.optimization_history),
+            "current_effectiveness": current_effectiveness,
+            "stability_score": meta_state.get("system_health", 1.0),
+        }
+
+    def _normalize_duration_score(self, avg_duration: Optional[float]) -> float:
+        if avg_duration is None:
+            return 0.5
+        normalized = 1.0 - min(avg_duration / 60.0, 1.0)
+        return max(0.0, min(1.0, normalized))
+
+    def _collect_learning_trajectory(self) -> List[float]:
+        ranked = self.strategy_repository.get_ranked_strategies(limit=10)
+        trajectory = [self.strategy_repository.get_strategy_ranking(s.id) for s in ranked]
+        return trajectory or [0.0]

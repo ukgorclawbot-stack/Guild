@@ -56,6 +56,9 @@ class MetaLearningConfig:
         }
     )
 
+    # Plugin system settings
+    plugins: Dict[str, Any] = field(default_factory=dict)
+
 
 class ConfigManager:
     """Manages configuration loading and validation."""

@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\recursive\performance_delta_analyzer.py
+# hypothesis_version: 6.150.2
+
+[0.0, 0.01, 0.5, 0.7, 1.0, 2.0, 'delta_threshold', 'min_confidence']

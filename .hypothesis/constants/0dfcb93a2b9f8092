@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\recursive\safety_circuit_breaker.py
+# hypothesis_version: 6.150.2
+
+[300, 'can_proceed', 'cooldown_seconds', 'failure_count', 'failure_threshold', 'is_open', 'last_failure', 'open_until', 'opened_at', 'recovery_successes', 'state']
