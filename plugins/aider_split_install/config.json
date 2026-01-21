@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "template_path": "",
+    "venv_path": "",
+    "timeout_s": 60
+  }
+}

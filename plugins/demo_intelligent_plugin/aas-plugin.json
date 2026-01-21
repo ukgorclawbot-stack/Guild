@@ -1,0 +1,26 @@
+{
+  "name": "demo_intelligent",
+  "version": "1.0.0",
+  "description": "Demo plugin showcasing intelligent mesh capabilities",
+  "entry": "plugin.py",
+  "enabled": true,
+  "capabilities": [
+    {
+      "name": "text_analysis",
+      "version": "1.0.0",
+      "description": "Analyze text for sentiment, keywords, and complexity"
+    },
+    {
+      "name": "data_transformation", 
+      "version": "1.0.0",
+      "description": "Transform data between different formats"
+    },
+    {
+      "name": "simple_math",
+      "version": "1.0.0", 
+      "description": "Perform basic mathematical operations"
+    }
+  ],
+  "mesh_enabled": true,
+  "collaboration_enabled": true
+}

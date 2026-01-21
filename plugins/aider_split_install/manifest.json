@@ -1,0 +1,32 @@
+{
+  "name": "aider_split_install",
+  "version": "1.0.0",
+  "description": "Repo prep and patch workflows inspired by aider_split_install.",
+  "plugin_type": "mimic",
+  "capabilities": [
+    "Prepare Repo",
+    "Apply Patch Set",
+    "Run Validation"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/dubaigit/aider_split_install",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "template_path": {
+        "type": "string"
+      },
+      "venv_path": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

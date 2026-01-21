@@ -34,6 +34,25 @@ class BackgroundWorker:
             ]
         logger.info(f"BackgroundWorker started with {len(self.workers)} priority lanes")
 
+        # Dynamic Lane Scaling: Monitor queues and scale workers
+        asyncio.create_task(self._monitor_and_scale())
+
+    async def _monitor_and_scale(self):
+        """Periodically check queue sizes and scale workers if needed."""
+        while self.is_running:
+            try:
+                await asyncio.sleep(60)
+                for priority, queue in self.queues.items():
+                    size = queue.qsize()
+                    if size > 5 and len(self.workers[priority]) < self.max_workers:
+                        logger.info(
+                            f"Dynamic Scaling: Scaling up {priority} lane (queue size: {size})"
+                        )
+                        new_worker = asyncio.create_task(self.process_queue(priority))
+                        self.workers[priority].append(new_worker)
+            except Exception as e:
+                logger.error(f"Lane scaling error: {e}")
+
     async def stop(self) -> None:
         """Stop the background workers."""
         self.is_running = False

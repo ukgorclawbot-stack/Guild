@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\core\types.py
+# hypothesis_version: 6.150.2
+
+['classification', 'computer_vision', 'game_playing', 'general', 'hybrid', 'meta_learning', 'natural_language', 'optimization', 'planning', 'reasoning', 'regression', 'reinforcement', 'robotics', 'supervised', 'synthesized', 'unsupervised']

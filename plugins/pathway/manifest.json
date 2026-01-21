@@ -1,0 +1,35 @@
+{
+  "name": "pathway",
+  "version": "1.0.0",
+  "description": "Streaming data pipeline plugin inspired by Pathway.",
+  "plugin_type": "mimic",
+  "capabilities": [
+    "Create Pipeline",
+    "Run Pipeline",
+    "Stream Updates"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/pathwaycom/pathway",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "base_url": {
+        "type": "string"
+      },
+      "api_key_env": {
+        "type": "string"
+      },
+      "pipeline_id": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

@@ -1,0 +1,571 @@
+{
+  "total_plugins": 17,
+  "compatible_plugins": 0,
+  "needs_upgrade": 1,
+  "needs_migration": 16,
+  "git_integration_candidates": 1,
+  "chimera_synthesis_opportunities": 6,
+  "evaluation_timestamp": "2026-01-20T05:08:41.428733",
+  "plugins": {
+    "aas_installer_ui_refresh": {
+      "name": "aas_installer_ui_refresh",
+      "path": "plugins\\aas_installer_ui_refresh",
+      "has_manifest": false,
+      "has_plugin_py": true,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "utility",
+      "complexity_score": 0,
+      "intelligence_potential": 0.0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation"
+      ]
+    },
+    "ai_assistant": {
+      "name": "ai_assistant",
+      "path": "plugins\\ai_assistant",
+      "has_manifest": true,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": true,
+      "needs_migration": false,
+      "capabilities": [
+        "chat",
+        "strategy_generation",
+        "research"
+      ],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "autoscrap_mimic": {
+      "name": "autoscrap_mimic",
+      "path": "plugins\\autoscrap_mimic",
+      "has_manifest": false,
+      "has_plugin_py": true,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": true,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [
+        "Scrape Url",
+        "Batch Scrape",
+        "Scrape With Semaphore",
+        "Get Learned Patterns",
+        "Clear Cache",
+        "Get Plugin",
+        "Execute",
+        "Get Merlin Plugin"
+      ],
+      "plugin_type": "intelligence",
+      "complexity_score": 7,
+      "intelligence_potential": 0.7,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83d\udd17 Consider Git integration for automated updates"
+      ]
+    },
+    "dance_bot": {
+      "name": "dance_bot",
+      "path": "plugins\\dance_bot",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "demo_intelligent_plugin": {
+      "name": "demo_intelligent_plugin",
+      "path": "plugins\\demo_intelligent_plugin",
+      "has_manifest": false,
+      "has_plugin_py": true,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "utility",
+      "complexity_score": 0,
+      "intelligence_potential": 0.0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation"
+      ]
+    },
+    "devlibrary_evaluator": {
+      "name": "devlibrary_evaluator",
+      "path": "plugins\\devlibrary_evaluator",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "devtoys": {
+      "name": "devtoys",
+      "path": "plugins\\devtoys",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "dev_studio": {
+      "name": "dev_studio",
+      "path": "plugins\\dev_studio",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "game_automation": {
+      "name": "game_automation",
+      "path": "plugins\\game_automation",
+      "has_manifest": false,
+      "has_plugin_py": true,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [
+        "Handle Move To",
+        "Handle Follow Route",
+        "Handle Send Key",
+        "Handle Get Position",
+        "Handle List Routes",
+        "Handle Trainer Start",
+        "Handle Trainer Stop",
+        "Handle Trainer Status",
+        "Handle Trainer Calibrate",
+        "Handle Trainer List"
+      ],
+      "plugin_type": "automation",
+      "complexity_score": 6,
+      "intelligence_potential": 0.4,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\u26a1 Add intelligent automation and collaboration features"
+      ]
+    },
+    "home_assistant": {
+      "name": "home_assistant",
+      "path": "plugins\\home_assistant",
+      "has_manifest": false,
+      "has_plugin_py": true,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [
+        "Get Entity Status",
+        "Toggle Device",
+        "Run Automation"
+      ],
+      "plugin_type": "automation",
+      "complexity_score": 0,
+      "intelligence_potential": 0.2,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration"
+      ]
+    },
+    "home_server": {
+      "name": "home_server",
+      "path": "plugins\\home_server",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "imitation_learning": {
+      "name": "imitation_learning",
+      "path": "plugins\\imitation_learning",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "maelstrom": {
+      "name": "maelstrom",
+      "path": "plugins\\maelstrom",
+      "has_manifest": false,
+      "has_plugin_py": true,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [
+        "Start Maelstrom",
+        "Stop Maelstrom",
+        "Restart Maelstrom",
+        "Handle Status",
+        "Handle Start",
+        "Handle Stop",
+        "Handle Restart",
+        "Handle Snapshot",
+        "Handle Home Gateway Update",
+        "Handle Home Gateway Status"
+      ],
+      "plugin_type": "automation",
+      "complexity_score": 9,
+      "intelligence_potential": 0.3,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\u26a1 Add intelligent automation and collaboration features"
+      ]
+    },
+    "ngrok_plugin": {
+      "name": "ngrok_plugin",
+      "path": "plugins\\ngrok_plugin",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "penpot": {
+      "name": "penpot",
+      "path": "plugins\\penpot",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    },
+    "sysadmin": {
+      "name": "sysadmin",
+      "path": "plugins\\sysadmin",
+      "has_manifest": false,
+      "has_plugin_py": true,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [
+        "Get System Stats",
+        "Check Health",
+        "Run Maintenance"
+      ],
+      "plugin_type": "intelligence",
+      "complexity_score": 0,
+      "intelligence_potential": 0.1,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration"
+      ]
+    },
+    "_deprecated": {
+      "name": "_deprecated",
+      "path": "plugins\\_deprecated",
+      "has_manifest": false,
+      "has_plugin_py": false,
+      "has_unified_base": false,
+      "intelligence_compatible": false,
+      "mesh_integration": false,
+      "git_integration_candidate": false,
+      "needs_upgrade": false,
+      "needs_migration": true,
+      "capabilities": [],
+      "plugin_type": "unknown",
+      "complexity_score": 0,
+      "intelligence_potential": 0,
+      "recommendations": [
+        "\ud83d\udd27 Create manifest.json with plugin metadata",
+        "\ud83d\udd04 Migrate to UnifiedPluginBase for intelligence integration",
+        "\ud83e\udde0 Enable intelligence features and mesh integration",
+        "\ud83c\udfaf Expand plugin capabilities for better mesh participation",
+        "\ud83c\udff7\ufe0f Define clear plugin type and purpose"
+      ]
+    }
+  },
+  "chimera_opportunities": [
+    {
+      "type": "chimera_synthesis",
+      "parent_plugins": [
+        "ai_assistant",
+        "dance_bot"
+      ],
+      "combined_capabilities": [
+        "strategy_generation",
+        "research",
+        "chat"
+      ],
+      "plugin_type": "unknown",
+      "potential_score": 0.0,
+      "description": "Synthesize ai_assistant and dance_bot for enhanced unknown capabilities"
+    },
+    {
+      "type": "chimera_synthesis",
+      "parent_plugins": [
+        "ai_assistant",
+        "devlibrary_evaluator"
+      ],
+      "combined_capabilities": [
+        "strategy_generation",
+        "research",
+        "chat"
+      ],
+      "plugin_type": "unknown",
+      "potential_score": 0.0,
+      "description": "Synthesize ai_assistant and devlibrary_evaluator for enhanced unknown capabilities"
+    },
+    {
+      "type": "chimera_synthesis",
+      "parent_plugins": [
+        "autoscrap_mimic",
+        "sysadmin"
+      ],
+      "combined_capabilities": [
+        "Execute",
+        "Get Learned Patterns",
+        "Scrape Url",
+        "Get Merlin Plugin",
+        "Check Health",
+        "Get System Stats",
+        "Run Maintenance",
+        "Clear Cache",
+        "Batch Scrape",
+        "Scrape With Semaphore",
+        "Get Plugin"
+      ],
+      "plugin_type": "intelligence",
+      "potential_score": 0.39999999999999997,
+      "description": "Synthesize autoscrap_mimic and sysadmin for enhanced intelligence capabilities"
+    },
+    {
+      "type": "chimera_synthesis",
+      "parent_plugins": [
+        "game_automation",
+        "maelstrom"
+      ],
+      "combined_capabilities": [
+        "Handle Stop",
+        "Handle Trainer Calibrate",
+        "Start Maelstrom",
+        "Handle Send Key",
+        "Handle List Routes",
+        "Handle Start",
+        "Handle Follow Route",
+        "Handle Trainer Status",
+        "Handle Snapshot",
+        "Handle Home Gateway Update",
+        "Handle Trainer Start",
+        "Handle Trainer List",
+        "Restart Maelstrom",
+        "Handle Trainer Stop",
+        "Handle Status",
+        "Handle Home Gateway Status",
+        "Handle Get Position",
+        "Handle Restart",
+        "Stop Maelstrom",
+        "Handle Move To"
+      ],
+      "plugin_type": "automation",
+      "potential_score": 0.35,
+      "description": "Synthesize game_automation and maelstrom for enhanced automation capabilities"
+    },
+    {
+      "type": "chimera_synthesis",
+      "parent_plugins": [
+        "game_automation",
+        "home_assistant"
+      ],
+      "combined_capabilities": [
+        "Run Automation",
+        "Handle Send Key",
+        "Handle List Routes",
+        "Handle Trainer Start",
+        "Handle Trainer List",
+        "Handle Trainer Stop",
+        "Handle Get Position",
+        "Handle Follow Route",
+        "Toggle Device",
+        "Handle Move To",
+        "Handle Trainer Status",
+        "Get Entity Status",
+        "Handle Trainer Calibrate"
+      ],
+      "plugin_type": "automation",
+      "potential_score": 0.30000000000000004,
+      "description": "Synthesize game_automation and home_assistant for enhanced automation capabilities"
+    },
+    {
+      "type": "chimera_synthesis",
+      "parent_plugins": [
+        "maelstrom",
+        "home_assistant"
+      ],
+      "combined_capabilities": [
+        "Handle Snapshot",
+        "Run Automation",
+        "Handle Home Gateway Update",
+        "Handle Stop",
+        "Restart Maelstrom",
+        "Handle Start",
+        "Handle Status",
+        "Toggle Device",
+        "Handle Home Gateway Status",
+        "Handle Restart",
+        "Stop Maelstrom",
+        "Get Entity Status",
+        "Start Maelstrom"
+      ],
+      "plugin_type": "automation",
+      "potential_score": 0.25,
+      "description": "Synthesize maelstrom and home_assistant for enhanced automation capabilities"
+    }
+  ]
+}

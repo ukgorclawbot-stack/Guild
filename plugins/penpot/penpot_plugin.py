@@ -2,17 +2,30 @@
 
 from loguru import logger
 import aiohttp
+import asyncio
+from pathlib import Path
 from typing import Dict, List, Any, Optional
 from .config import PenpotConfig
+from .design_asset_manager import DesignAssetManager
+from .event_dispatcher import EventDispatcher
 
 
 class PenpotPlugin:
     """Manages interaction with Penpot API."""
 
-    def __init__(self, config: PenpotConfig):
+    def __init__(
+        self,
+        config: PenpotConfig,
+        asset_manager: Optional[DesignAssetManager] = None,
+        event_dispatcher: Optional[EventDispatcher] = None,
+    ):
         self.config = config
         self._session: Optional[aiohttp.ClientSession] = None
         self._cache: Dict[str, Any] = {}
+        if asset_manager is None:
+            asset_manager = DesignAssetManager(Path("artifacts") / "penpot")
+        self._asset_manager = asset_manager
+        self._event_dispatcher = event_dispatcher or EventDispatcher()
         logger.info("Penpot Plugin initialized")
 
     async def __aenter__(self):
@@ -56,6 +69,10 @@ class PenpotPlugin:
         """
         if not self._session:
             await self.start()
+        session = self._session
+        if session is None:
+            logger.error("Penpot API session unavailable")
+            return []
 
         try:
             cache_key = f"assets_{project_id or 'all'}"
@@ -70,7 +87,7 @@ class PenpotPlugin:
             if project_id:
                 url += f"?project_id={project_id}"
 
-            async with self._session.get(url) as response:
+            async with session.get(url) as response:
                 response.raise_for_status()
                 assets = await response.json()
 
@@ -100,11 +117,15 @@ class PenpotPlugin:
         """
         if not self._session:
             await self.start()
+        session = self._session
+        if session is None:
+            logger.error("Penpot API session unavailable")
+            return None
 
         try:
             url = f"{self.config.api_url}/assets/{asset_id}"
 
-            async with self._session.put(url, json=data) as response:
+            async with session.put(url, json=data) as response:
                 response.raise_for_status()
                 updated_asset = await response.json()
 
@@ -132,14 +153,42 @@ class PenpotPlugin:
                 logger.warning("No assets to synchronize")
                 return False
 
-            # TODO: Implement synchronization logic with AAS components
-            # This would integrate with ai_assistant, home_server, etc.
+            asset_dict: Dict[str, Any] = {}
+            skipped_assets = 0
 
-            logger.info(f"Synchronized {len(assets)} design assets")
+            for index, asset in enumerate(assets):
+                if not isinstance(asset, dict):
+                    skipped_assets += 1
+                    continue
+                asset_id = asset.get("id") or f"asset_{index}"
+                asset_dict[str(asset_id)] = asset
+
+            if skipped_assets:
+                logger.warning(f"Skipped {skipped_assets} non-dict assets during sync")
+
+            saved = await self._asset_manager.save_assets(asset_dict)
+            if not saved:
+                await self._event_dispatcher.dispatch_event(
+                    "sync_failed", {"error": "asset storage failed"}
+                )
+                return False
+
+            await self._event_dispatcher.dispatch_event(
+                "assets_synced",
+                {
+                    "count": len(asset_dict),
+                    "timestamp": asyncio.get_event_loop().time(),
+                },
+            )
+
+            logger.info(f"Synchronized {len(asset_dict)} design assets")
             return True
 
         except Exception as e:
             logger.error(f"Asset synchronization failed: {e}")
+            await self._event_dispatcher.dispatch_event(
+                "sync_failed", {"error": str(e)}
+            )
             return False
 
     def clear_cache(self):

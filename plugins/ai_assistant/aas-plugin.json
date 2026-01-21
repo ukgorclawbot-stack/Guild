@@ -1,6 +1,34 @@
 {
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
   "name": "ai_assistant",
+  "version": "0.1.0",
   "description": "Core AI assistant utilities",
   "entry": "assistant.py",
-  "enabled": true
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "assistant.chat",
+      "version": "1.0.0",
+      "description": "Chat responses and assistant dialog"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "assistant.strategy",
+      "version": "1.0.0",
+      "description": "Strategy and planning generation"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "assistant.research",
+      "version": "1.0.0",
+      "description": "Research support and analysis"
+    }
+  ],
+  "tags": ["assistant", "ai"]
 }

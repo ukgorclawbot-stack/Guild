@@ -1,252 +1,499 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema",
   "version": "1.0.0",
-  "last_updated": "2026-01-06T00:00:00Z",
+  "last_updated": "2026-01-19T03:03:50Z",
   "metadata": {
     "description": "Task registry for AAS Autonomous Handoff Protocol",
-    "source": "handoff/ACTIVE_TASKS.md",
-    "agents": ["Sixth", "CodeGPT", "GitHub Copilot", "Copilot"]
+    "source": "guild/ACTIVE_TASKS.md",
+    "agents": [
+      "Sixth",
+      "CodeGPT",
+      "GitHub Copilot",
+      "Copilot"
+    ]
   },
   "tasks": {
+    "AAS-001": {
+      "id": "AAS-001",
+      "priority": "Urgent",
+      "title": "Build a Multi-Modal Research Agent",
+      "status": "Queued",
+      "assignee": "Sixth",
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
     "AAS-002": {
       "id": "AAS-002",
       "priority": "High",
-      "title": "Test FCFS Claiming",
+      "title": "Build a Multi-Modal Research Agent",
       "status": "Done",
-      "assignee": "CodeGPT",
-      "dependencies": ["AAS-001"],
-      "created": "2026-01-02",
-      "updated": "2026-01-02"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-003": {
+      "id": "AAS-003",
+      "priority": "Urgent",
+      "title": "Implement Pydantic RCS",
+      "status": "Done",
+      "assignee": "Copilot",
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-004": {
+      "id": "AAS-004",
+      "priority": "High",
+      "title": "Connect Linear API (Bi-directional Sync)",
+      "status": "Unknown",
+      "assignee": "Sixth",
+      "dependencies": [
+        "AAS-003"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-005": {
+      "id": "AAS-005",
+      "priority": "Urgent",
+      "title": "Add Task Dependencies to Handoff",
+      "status": "Blocked",
+      "assignee": "Copilot",
+      "dependencies": [
+        "AAS-001"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-006": {
+      "id": "AAS-006",
+      "priority": "High",
+      "title": "Enhance Health Monitoring",
+      "status": "Unknown",
+      "assignee": "Copilot",
+      "dependencies": [
+        "AAS-005"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-007": {
+      "id": "AAS-007",
+      "priority": "High",
+      "title": "Integrate LangGraph for Agentic Workflows",
+      "status": "Unknown",
+      "assignee": "Sixth",
+      "dependencies": [
+        "AAS-003"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-008": {
+      "id": "AAS-008",
+      "priority": "Medium",
+      "title": "Local LLM Support (Ollama)",
+      "status": "Unknown",
+      "assignee": "Copilot",
+      "dependencies": [
+        "AAS-003"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-009": {
+      "id": "AAS-009",
+      "priority": "Medium",
+      "title": "Home Assistant Integration",
+      "status": "Unknown",
+      "assignee": "Sixth",
+      "dependencies": [
+        "AAS-003"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-010": {
+      "id": "AAS-010",
+      "priority": "Medium",
+      "title": "Multi-Modal Vision Research",
+      "status": "Unknown",
+      "assignee": "Sixth",
+      "dependencies": [
+        "AAS-007"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-011": {
+      "id": "AAS-011",
+      "priority": "Medium",
+      "title": "Autonomous SysAdmin",
+      "status": "Unknown",
+      "assignee": "Sixth",
+      "dependencies": [
+        "AAS-006"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-012": {
+      "id": "AAS-012",
+      "priority": "Medium",
+      "title": "AutoWizard101 Migration",
+      "status": "Unknown",
+      "assignee": "Sixth",
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-013": {
+      "id": "AAS-013",
+      "priority": "Low",
+      "title": "Deimos-Wizard101 Port",
+      "status": "Unknown",
+      "assignee": "Sixth",
+      "dependencies": [
+        "AAS-012"
+      ],
+      "created": null,
+      "updated": null
     },
     "AAS-014": {
       "id": "AAS-014",
       "priority": "Low",
       "title": "DanceBot Integration",
-      "status": "queued",
+      "status": "Queued",
       "assignee": null,
-      "dependencies": ["AAS-012", "AAS-013"],
-      "created": "2026-01-02",
-      "updated": "2026-01-02"
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-104": {
       "id": "AAS-104",
       "priority": "High",
       "title": "Integrate OpenAI Agents SDK",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-003"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-105": {
       "id": "AAS-105",
       "priority": "Medium",
       "title": "Build ChatKit Agent Dashboard",
       "status": "Done",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-106": {
+      "id": "AAS-106",
+      "priority": "High",
+      "title": "Migrate to OpenAI Responses API",
+      "status": "Unknown",
       "assignee": "Sixth",
-      "dependencies": ["AAS-104"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "dependencies": [
+        "AAS-003"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-107": {
+      "id": "AAS-107",
+      "priority": "Urgent",
+      "title": "Implement CLI Task Management",
+      "status": "Unknown",
+      "assignee": "Copilot",
+      "dependencies": [
+        "AAS-003"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-108": {
+      "id": "AAS-108",
+      "priority": "High",
+      "title": "Build a Multi-Modal Research Agent",
+      "status": "Unknown",
+      "assignee": "Sixth",
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-109": {
       "id": "AAS-109",
       "priority": "Medium",
       "title": "Integrate Penpot Design System",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-003"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-110": {
       "id": "AAS-110",
       "priority": "Medium",
       "title": "Integrate DevToys SDK Extensions",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-003"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-112": {
       "id": "AAS-112",
       "priority": "Medium",
       "title": "Integrate ngrok Tunneling for Development",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-003"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-113": {
       "id": "AAS-113",
       "priority": "Medium",
       "title": "Build Unified Task Manager with Workspace Monitor",
       "status": "Done",
-      "assignee": "GitHub Copilot",
+      "assignee": null,
       "dependencies": [],
-      "created": "2026-01-02",
-      "updated": "2026-01-02"
+      "created": null,
+      "updated": null
     },
     "AAS-114": {
       "id": "AAS-114",
       "priority": "High",
-      "title": "Implement gRPC Task Broadcasting",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-113"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-119": {
       "id": "AAS-119",
       "priority": "High",
       "title": "Implement Live Event Stream (WebSockets)",
       "status": "Done",
-      "assignee": "Sixth",
+      "assignee": null,
       "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-03"
+      "created": null,
+      "updated": null
     },
     "AAS-201": {
       "id": "AAS-201",
       "priority": "Medium",
-      "title": "Centralized Config Service",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-113"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-203": {
+      "id": "AAS-203",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-205": {
+      "id": "AAS-205",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-207": {
       "id": "AAS-207",
       "priority": "High",
-      "title": "Implement Multi-Modal Knowledge Graph",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-113"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-208": {
       "id": "AAS-208",
       "priority": "High",
-      "title": "Implement Agentic Self-Healing Protocol",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-207"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-209": {
+      "id": "AAS-209",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-211": {
       "id": "AAS-211",
       "priority": "Medium",
-      "title": "Automated Task Decomposition",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP_INTEGRATION.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-113"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-212": {
       "id": "AAS-212",
       "priority": "Medium",
-      "title": "Implement Agent Handoff Protocol",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-113"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-213": {
       "id": "AAS-213",
       "priority": "High",
       "title": "Implement Live Event Stream (WebSockets)",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-113"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-214": {
       "id": "AAS-214",
       "priority": "High",
-      "title": "Scaffold Mission Control Dashboard",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-213"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-215": {
+      "id": "AAS-215",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-216": {
+      "id": "AAS-216",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-220": {
       "id": "AAS-220",
       "priority": "Medium",
-      "title": "Create Plugin Test Suite",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-113"],
-      "created": "2026-01-02",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-221": {
+      "id": "AAS-221",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-222": {
+      "id": "AAS-222",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-223": {
       "id": "AAS-223",
       "priority": "Medium",
-      "title": "Automated Documentation Generator",
+      "title": "AaroneousAutomationSuite/docs/ROADMAP.md",
       "status": "Done",
-      "assignee": "Sixth",
-      "dependencies": ["AAS-113"],
-      "created": "2026-01-03",
-      "updated": "2026-01-03"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-224": {
       "id": "AAS-224",
       "priority": "Low",
-      "title": "Implement Community Forge (Marketplace)",
-      "status": "queued",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
       "assignee": null,
-      "dependencies": ["AAS-214"],
-      "created": "2026-01-02",
-      "updated": "2026-01-02"
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-225": {
       "id": "AAS-225",
       "priority": "High",
       "title": "Implement Background Task Queue",
       "status": "Done",
-      "assignee": "GitHub Copilot",
+      "assignee": null,
       "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-03"
+      "created": null,
+      "updated": null
     },
     "AAS-226": {
       "id": "AAS-226",
       "priority": "Low",
       "title": "WebSocket Test Task",
-      "status": "queued",
-      "assignee": null,
+      "status": "Done",
+      "assignee": "Codex",
       "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-03"
+      "created": null,
+      "updated": "2026-01-18"
     },
     "AAS-227": {
       "id": "AAS-227",
       "priority": "High",
-      "title": "Build Automated Implementation Engine",
+      "title": "AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md",
       "status": "Done",
-      "assignee": "GitHub-Copilot-Test",
-      "dependencies": ["AAS-211"],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     },
     "AAS-228": {
       "id": "AAS-228",
       "priority": "High",
       "title": "Build Integration Engine",
-      "status": "queued",
-      "assignee": null,
-      "dependencies": ["AAS-227"],
-      "created": "2026-01-03",
-      "updated": "2026-01-03"
+      "status": "In Progress",
+      "assignee": "Codex",
+      "dependencies": [],
+      "created": null,
+      "updated": "2026-01-18"
     },
     "AAS-229": {
       "id": "AAS-229",
@@ -255,8 +502,8 @@
       "status": "Queued",
       "assignee": null,
       "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "created": null,
+      "updated": null
     },
     "AAS-230": {
       "id": "AAS-230",
@@ -265,8 +512,8 @@
       "status": "Queued",
       "assignee": null,
       "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "created": null,
+      "updated": null
     },
     "AAS-231": {
       "id": "AAS-231",
@@ -275,8 +522,8 @@
       "status": "Queued",
       "assignee": null,
       "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "created": null,
+      "updated": null
     },
     "AAS-232": {
       "id": "AAS-232",
@@ -285,8 +532,8 @@
       "status": "Queued",
       "assignee": null,
       "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "created": null,
+      "updated": null
     },
     "AAS-233": {
       "id": "AAS-233",
@@ -295,95 +542,4410 @@
       "status": "Queued",
       "assignee": null,
       "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "created": null,
+      "updated": null
     },
     "AAS-234": {
       "id": "AAS-234",
-      "priority": "High",
-      "title": "Select and Configure Weather API",
-      "status": "queued",
+      "priority": "Urgent",
+      "title": "Create Code Generator Module",
+      "status": "Queued",
       "assignee": null,
-      "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-03"
+      "dependencies": [
+        "AAS-227"
+      ],
+      "created": null,
+      "updated": null
     },
     "AAS-235": {
       "id": "AAS-235",
-      "priority": "High",
-      "title": "Set Up Frontend Framework",
+      "priority": "Urgent",
+      "title": "Create File Applier Module",
       "status": "Queued",
       "assignee": null,
-      "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "dependencies": [
+        "AAS-227"
+      ],
+      "created": null,
+      "updated": null
     },
     "AAS-236": {
       "id": "AAS-236",
-      "priority": "High",
-      "title": "Implement API Data Fetching",
+      "priority": "Urgent",
+      "title": "Create Validation Module",
       "status": "Queued",
       "assignee": null,
-      "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "dependencies": [
+        "AAS-227"
+      ],
+      "created": null,
+      "updated": null
     },
     "AAS-237": {
       "id": "AAS-237",
-      "priority": "Medium",
-      "title": "Design User Interface",
+      "priority": "High",
+      "title": "Build Jinja2 Plugin Templates",
       "status": "Queued",
       "assignee": null,
-      "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "dependencies": [
+        "AAS-234"
+      ],
+      "created": null,
+      "updated": null
     },
     "AAS-238": {
       "id": "AAS-238",
-      "priority": "Medium",
-      "title": "Implement Error Handling",
+      "priority": "High",
+      "title": "Implement Batch Result Parser",
       "status": "Queued",
       "assignee": null,
-      "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "dependencies": [
+        "AAS-227"
+      ],
+      "created": null,
+      "updated": null
     },
     "AAS-239": {
       "id": "AAS-239",
-      "priority": "Medium",
-      "title": "Set Up Deployment Pipeline",
+      "priority": "Urgent",
+      "title": "Integrate Implementation Engine with Batch Monitor",
       "status": "Queued",
       "assignee": null,
-      "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "dependencies": [
+        "AAS-227",
+        "AAS-235"
+      ],
+      "created": null,
+      "updated": null
     },
     "AAS-240": {
       "id": "AAS-240",
-      "priority": "Medium",
-      "title": "Test Application Functionality",
+      "priority": "High",
+      "title": "Add Auto-Update for ACTIVE_TASKS.md",
       "status": "Queued",
       "assignee": null,
-      "dependencies": [],
-      "created": "2026-01-03",
-      "updated": "2026-01-04"
+      "dependencies": [
+        "AAS-239"
+      ],
+      "created": null,
+      "updated": null
     },
     "AAS-241": {
       "id": "AAS-241",
-      "priority": "High",
-      "title": "Test Task",
+      "priority": "Urgent",
+      "title": "Build Pipeline State Machine",
       "status": "In Progress",
-      "assignee": "Copilot",
+      "assignee": null,
+      "dependencies": [
+        "AAS-228"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-242": {
+      "id": "AAS-242",
+      "priority": "High",
+      "title": "Create Pipeline Stages Module",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-241"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-243": {
+      "id": "AAS-243",
+      "priority": "Medium",
+      "title": "Build Notification System",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-228"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-244": {
+      "id": "AAS-244",
+      "priority": "High",
+      "title": "Implement Pipeline Recovery",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-241"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-245": {
+      "id": "AAS-245",
+      "priority": "Medium",
+      "title": "Create Pipeline Monitoring Dashboard",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-241",
+        "AAS-214"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-246": {
+      "id": "AAS-246",
+      "priority": "High",
+      "title": "Add CLI Interface for Orchestrator",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-228"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-247": {
+      "id": "AAS-247",
+      "priority": "Medium",
+      "title": "Implement Cost Tracking",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-228"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-248": {
+      "id": "AAS-248",
+      "priority": "Low",
+      "title": "Create Automation Metrics Collection",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-241"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-249": {
+      "id": "AAS-249",
+      "priority": "High",
+      "title": "Implement Structured Logging",
+      "status": "Unknown",
+      "assignee": null,
       "dependencies": [],
-      "created": "2026-01-04",
-      "updated": "2026-01-04"
+      "created": null,
+      "updated": null
+    },
+    "AAS-250": {
+      "id": "AAS-250",
+      "priority": "High",
+      "title": "Add Database Connection Pooling",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-251": {
+      "id": "AAS-251",
+      "priority": "Medium",
+      "title": "Implement Configuration Hot-Reload",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-201"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-252": {
+      "id": "AAS-252",
+      "priority": "High",
+      "title": "Add Health Check Endpoints",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-253": {
+      "id": "AAS-253",
+      "priority": "Medium",
+      "title": "Implement Graceful Shutdown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-254": {
+      "id": "AAS-254",
+      "priority": "Medium",
+      "title": "Add Rate Limiting Framework",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-255": {
+      "id": "AAS-255",
+      "priority": "High",
+      "title": "Implement Retry Logic with Exponential Backoff",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-256": {
+      "id": "AAS-256",
+      "priority": "Low",
+      "title": "Create Dependency Injection Container",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-257": {
+      "id": "AAS-257",
+      "priority": "Medium",
+      "title": "Add Environment-Specific Configurations",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-201"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-258": {
+      "id": "AAS-258",
+      "priority": "Medium",
+      "title": "Implement Circuit Breaker Pattern",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-255"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-259": {
+      "id": "AAS-259",
+      "priority": "Urgent",
+      "title": "AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-260": {
+      "id": "AAS-260",
+      "priority": "High",
+      "title": "Add IPC Command Authentication",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-259"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-261": {
+      "id": "AAS-261",
+      "priority": "Medium",
+      "title": "Implement IPC Message Encryption",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-259"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-262": {
+      "id": "AAS-262",
+      "priority": "Medium",
+      "title": "Add IPC Rate Limiting",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-254"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-263": {
+      "id": "AAS-263",
+      "priority": "Low",
+      "title": "Implement IPC Connection Pooling",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-264": {
+      "id": "AAS-264",
+      "priority": "Medium",
+      "title": "Add IPC Command Queueing",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-225"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-265": {
+      "id": "AAS-265",
+      "priority": "Low",
+      "title": "Create IPC Monitoring Dashboard",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-266": {
+      "id": "AAS-266",
+      "priority": "High",
+      "title": "Implement IPC Heartbeat Protocol",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-267": {
+      "id": "AAS-267",
+      "priority": "High",
+      "title": "AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-268": {
+      "id": "AAS-268",
+      "priority": "Medium",
+      "title": "Add Plugin Versioning System",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-269": {
+      "id": "AAS-269",
+      "priority": "High",
+      "title": "Create Plugin Manifest Standard",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-270": {
+      "id": "AAS-270",
+      "priority": "Medium",
+      "title": "Implement Plugin Dependency Resolution",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-269"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-271": {
+      "id": "AAS-271",
+      "priority": "High",
+      "title": "Add Plugin Sandboxing",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-272": {
+      "id": "AAS-272",
+      "priority": "Medium",
+      "title": "Create Plugin Marketplace API",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-224"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-273": {
+      "id": "AAS-273",
+      "priority": "Low",
+      "title": "Implement Plugin Auto-Updates",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-272"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-274": {
+      "id": "AAS-274",
+      "priority": "Medium",
+      "title": "Add Plugin Configuration UI",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-275": {
+      "id": "AAS-275",
+      "priority": "Low",
+      "title": "Create Plugin Template Generator",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-237"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-276": {
+      "id": "AAS-276",
+      "priority": "High",
+      "title": "Implement Plugin Event Bus",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-277": {
+      "id": "AAS-277",
+      "priority": "Low",
+      "title": "Add Plugin Performance Monitoring",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-278": {
+      "id": "AAS-278",
+      "priority": "High",
+      "title": "Create Plugin Testing Framework",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-220"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-279": {
+      "id": "AAS-279",
+      "priority": "High",
+      "title": "Integrate Local LLM Support (Ollama)",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-280": {
+      "id": "AAS-280",
+      "priority": "High",
+      "title": "Implement RAG Pipeline",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-281": {
+      "id": "AAS-281",
+      "priority": "Medium",
+      "title": "Add Conversation Memory",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-282": {
+      "id": "AAS-282",
+      "priority": "Medium",
+      "title": "Implement Code-Aware Completions",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-113"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-283": {
+      "id": "AAS-283",
+      "priority": "Medium",
+      "title": "Add Voice Input/Output",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-222"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-284": {
+      "id": "AAS-284",
+      "priority": "High",
+      "title": "Create AI Tool Registry",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-285": {
+      "id": "AAS-285",
+      "priority": "Low",
+      "title": "Implement Multi-Agent Conversations",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-286": {
+      "id": "AAS-286",
+      "priority": "Low",
+      "title": "Add AI Prompt Templates",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-287": {
+      "id": "AAS-287",
+      "priority": "Medium",
+      "title": "Implement AI Context Summarization",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-288": {
+      "id": "AAS-288",
+      "priority": "Low",
+      "title": "Create AI Agent Analytics",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-289": {
+      "id": "AAS-289",
+      "priority": "High",
+      "title": "Complete Home Assistant Integration",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-290": {
+      "id": "AAS-290",
+      "priority": "High",
+      "title": "Implement Voice Command Bridge",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-283"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-291": {
+      "id": "AAS-291",
+      "priority": "Medium",
+      "title": "Add Device Discovery",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-289"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-292": {
+      "id": "AAS-292",
+      "priority": "Low",
+      "title": "Create Home Automation Scenes",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-289"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-293": {
+      "id": "AAS-293",
+      "priority": "Medium",
+      "title": "Implement Presence Detection",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-289"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-294": {
+      "id": "AAS-294",
+      "priority": "Low",
+      "title": "Add Energy Monitoring",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-289"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-295": {
+      "id": "AAS-295",
+      "priority": "Medium",
+      "title": "Create Mobile App Integration",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-214"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-296": {
+      "id": "AAS-296",
+      "priority": "Low",
+      "title": "Implement Smart Notifications",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-295"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-297": {
+      "id": "AAS-297",
+      "priority": "High",
+      "title": "Integrate Existing DanceBot Code",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-014"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-298": {
+      "id": "AAS-298",
+      "priority": "Medium",
+      "title": "Add Visual Debugging Mode",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-297"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-299": {
+      "id": "AAS-299",
+      "priority": "Low",
+      "title": "Implement Performance Metrics",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-297"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-300": {
+      "id": "AAS-300",
+      "priority": "Low",
+      "title": "Add Multi-Monitor Support",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-297"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-301": {
+      "id": "AAS-301",
+      "priority": "Medium",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AAS-297"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-302": {
+      "id": "AAS-302",
+      "priority": "Medium",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md, AaroneousAutomationSuite/docs/ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AAS-297"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-303": {
+      "id": "AAS-303",
+      "priority": "High",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AAS-215"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-304": {
+      "id": "AAS-304",
+      "priority": "High",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AAS-303"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-305": {
+      "id": "AAS-305",
+      "priority": "Medium",
+      "title": "Add Custom Node Creation",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-304"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-306": {
+      "id": "AAS-306",
+      "priority": "Urgent",
+      "title": "Implement Workflow Execution Engine",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-303"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-307": {
+      "id": "AAS-307",
+      "priority": "Medium",
+      "title": "Add Workflow Debugging",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-306"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-308": {
+      "id": "AAS-308",
+      "priority": "Low",
+      "title": "Create Workflow Templates",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-306"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-309": {
+      "id": "AAS-309",
+      "priority": "Low",
+      "title": "Implement Workflow Sharing",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-272",
+        "AAS-306"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-310": {
+      "id": "AAS-310",
+      "priority": "Low",
+      "title": "Add Workflow Version Control",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-306"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-311": {
+      "id": "AAS-311",
+      "priority": "High",
+      "title": "Implement Screen Recording Pipeline",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-312": {
+      "id": "AAS-312",
+      "priority": "Medium",
+      "title": "Add Action Annotation Tool",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-311"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-313": {
+      "id": "AAS-313",
+      "priority": "High",
+      "title": "Create Behavioral Cloning Model",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-312"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-314": {
+      "id": "AAS-314",
+      "priority": "High",
+      "title": "Implement Model Inference Engine",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-313"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-315": {
+      "id": "AAS-315",
+      "priority": "Medium",
+      "title": "Add Reinforcement Learning Loop",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-314"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-316": {
+      "id": "AAS-316",
+      "priority": "Low",
+      "title": "Create Training Dashboard",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-313"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-317": {
+      "id": "AAS-317",
+      "priority": "Urgent",
+      "title": "AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-220"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-318": {
+      "id": "AAS-318",
+      "priority": "High",
+      "title": "Implement Integration Tests",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-317"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-319": {
+      "id": "AAS-319",
+      "priority": "High",
+      "title": "Add Continuous Integration (CI)",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-317"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-320": {
+      "id": "AAS-320",
+      "priority": "Medium",
+      "title": "Create Load Testing Suite",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-321": {
+      "id": "AAS-321",
+      "priority": "Low",
+      "title": "Implement Fuzz Testing",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-322": {
+      "id": "AAS-322",
+      "priority": "Medium",
+      "title": "Add Code Quality Gates",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-319"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-323": {
+      "id": "AAS-323",
+      "priority": "Low",
+      "title": "Create Test Data Generators",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-317"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-324": {
+      "id": "AAS-324",
+      "priority": "Medium",
+      "title": "Implement Regression Testing",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-319"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-325": {
+      "id": "AAS-325",
+      "priority": "High",
+      "title": "AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-223"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-326": {
+      "id": "AAS-326",
+      "priority": "High",
+      "title": "Create Getting Started Guide",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-327": {
+      "id": "AAS-327",
+      "priority": "Medium",
+      "title": "Write Plugin Development Guide",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-269"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-328": {
+      "id": "AAS-328",
+      "priority": "Low",
+      "title": "Add Video Tutorials",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-329": {
+      "id": "AAS-329",
+      "priority": "Medium",
+      "title": "Create Architecture Diagrams",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-330": {
+      "id": "AAS-330",
+      "priority": "High",
+      "title": "Implement Secret Rotation",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-331": {
+      "id": "AAS-331",
+      "priority": "High",
+      "title": "Add Audit Logging",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [
+        "AAS-249"
+      ],
+      "created": null,
+      "updated": null
+    },
+    "AAS-332": {
+      "id": "AAS-332",
+      "priority": "Medium",
+      "title": "Implement Role-Based Access Control (RBAC)",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-333": {
+      "id": "AAS-333",
+      "priority": "High",
+      "title": "Conduct Security Audit",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-401": {
+      "id": "AAS-401",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/DESKTOP_GUI_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-402": {
+      "id": "AAS-402",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-403": {
+      "id": "AAS-403",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-404": {
+      "id": "AAS-404",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-501": {
+      "id": "AAS-501",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-502": {
+      "id": "AAS-502",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-503": {
+      "id": "AAS-503",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-504": {
+      "id": "AAS-504",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-601": {
+      "id": "AAS-601",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-602": {
+      "id": "AAS-602",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-603": {
+      "id": "AAS-603",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-701": {
+      "id": "AAS-701",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-702": {
+      "id": "AAS-702",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-703": {
+      "id": "AAS-703",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-801": {
+      "id": "AAS-801",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-802": {
+      "id": "AAS-802",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-803": {
+      "id": "AAS-803",
+      "priority": "Unknown",
+      "title": "AaroneousAutomationSuite/docs/MASTER_ROADMAP.md",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-804": {
+      "id": "AAS-804",
+      "priority": "Medium",
+      "title": "Validate Datadog log forwarding with correct DD_SITE/API key",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AAS-805": {
+      "id": "AAS-805",
+      "priority": "Medium",
+      "title": "Configure MCP auth token/API key and verify ping",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "AD-001": {
+      "id": "AD-001",
+      "priority": "High",
+      "title": "Add Gradle wrapper and verify scaffold builds",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-002": {
+      "id": "AD-002",
+      "priority": "High",
+      "title": "Implement API client to AAS/MyFortress",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-001"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-003": {
+      "id": "AD-003",
+      "priority": "Medium",
+      "title": "Add instrumentation smoke tests",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-001"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-004": {
+      "id": "AD-004",
+      "priority": "Medium",
+      "title": "Add CI pipeline (Gradle lint/test/build)",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-001"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-005": {
+      "id": "AD-005",
+      "priority": "Medium",
+      "title": "Add basic UI for status/health from AAS/MyFortress",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-002"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-006": {
+      "id": "AD-006",
+      "priority": "Low",
+      "title": "Add Android/Gradle .gitignore",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-007": {
+      "id": "AD-007",
+      "priority": "Low",
+      "title": "Add module proguard rules file",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-008": {
+      "id": "AD-008",
+      "priority": "Low",
+      "title": "Add base color resources for theme",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-009": {
+      "id": "AD-009",
+      "priority": "Low",
+      "title": "Add shared spacing dimens",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-010": {
+      "id": "AD-010",
+      "priority": "Medium",
+      "title": "Add network security config for local dev",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-011": {
+      "id": "AD-011",
+      "priority": "High",
+      "title": "Update manifest with internet/exported config",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-012": {
+      "id": "AD-012",
+      "priority": "Medium",
+      "title": "Expand string resources (labels + base URL)",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-013": {
+      "id": "AD-013",
+      "priority": "Medium",
+      "title": "Refresh activity layout for status screen",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-014": {
+      "id": "AD-014",
+      "priority": "Medium",
+      "title": "Enable viewBinding for XML layout wiring",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-015": {
+      "id": "AD-015",
+      "priority": "High",
+      "title": "Replace Compose placeholder with XML + viewBinding",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-016": {
+      "id": "AD-016",
+      "priority": "Medium",
+      "title": "Add AAS config constants",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-017": {
+      "id": "AD-017",
+      "priority": "Medium",
+      "title": "Add AAS endpoint builder helpers",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-016"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-018": {
+      "id": "AD-018",
+      "priority": "Medium",
+      "title": "Add URL normalization helper",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-019": {
+      "id": "AD-019",
+      "priority": "Medium",
+      "title": "Add health status data model",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-020": {
+      "id": "AD-020",
+      "priority": "Medium",
+      "title": "Add status repository interface",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-019"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-021": {
+      "id": "AD-021",
+      "priority": "Medium",
+      "title": "Add fake repository for stub data",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-020"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-022": {
+      "id": "AD-022",
+      "priority": "Medium",
+      "title": "Wire status repository into MainActivity",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-021"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-023": {
+      "id": "AD-023",
+      "priority": "Medium",
+      "title": "Add unit test for UrlUtils",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [
+        "AD-018"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-024": {
+      "id": "AD-024",
+      "priority": "Low",
+      "title": "Add Android goals doc",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-025": {
+      "id": "AD-025",
+      "priority": "Low",
+      "title": "Add API contracts doc + README refresh",
+      "status": "Done",
+      "assignee": "Android Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-026": {
+      "id": "AD-026",
+      "priority": "High",
+      "title": "Align MyFortress health endpoint with contract (/health)",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-002"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-027": {
+      "id": "AD-027",
+      "priority": "High",
+      "title": "Add separate hub/gateway base URL config with persistence",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-026"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-028": {
+      "id": "AD-028",
+      "priority": "High",
+      "title": "Replace status strings with structured status model",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-027"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-029": {
+      "id": "AD-029",
+      "priority": "Medium",
+      "title": "Add hub/gateway base URL inputs to status screen",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-027"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-030": {
+      "id": "AD-030",
+      "priority": "Medium",
+      "title": "Add status display mapping with color-coded text",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-028"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-031": {
+      "id": "AD-031",
+      "priority": "Medium",
+      "title": "Add offline detection for refresh flow",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-027"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-032": {
+      "id": "AD-032",
+      "priority": "Medium",
+      "title": "Add error detail line for status failures",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-028"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-033": {
+      "id": "AD-033",
+      "priority": "Medium",
+      "title": "Add refresh in-progress state handling",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-027"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-034": {
+      "id": "AD-034",
+      "priority": "Medium",
+      "title": "Add unit tests for endpoint builders",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-026"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-035": {
+      "id": "AD-035",
+      "priority": "Medium",
+      "title": "Add unit tests for status mapping",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-030"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-036": {
+      "id": "AD-036",
+      "priority": "Medium",
+      "title": "Expand URL normalization tests (scheme/blank)",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-018"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-037": {
+      "id": "AD-037",
+      "priority": "Low",
+      "title": "Update instrumentation smoke test for new fields",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-038": {
+      "id": "AD-038",
+      "priority": "Low",
+      "title": "Update string resources for status labels + hints",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-012"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-039": {
+      "id": "AD-039",
+      "priority": "Low",
+      "title": "Add status color resources for UI",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-008"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-040": {
+      "id": "AD-040",
+      "priority": "Low",
+      "title": "Add NetworkUtils helper for connectivity checks",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-031"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-041": {
+      "id": "AD-041",
+      "priority": "Low",
+      "title": "Update API contract docs for base URLs/endpoints",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-025"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-042": {
+      "id": "AD-042",
+      "priority": "Low",
+      "title": "Update README with in-app base URL config note",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-025"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-043": {
+      "id": "AD-043",
+      "priority": "Low",
+      "title": "Add gateway base URL default for local dev",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-027"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-044": {
+      "id": "AD-044",
+      "priority": "Low",
+      "title": "Add error formatting string + UI label",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-032"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-045": {
+      "id": "AD-045",
+      "priority": "Low",
+      "title": "Add status code-aware healthy label",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-030"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-046": {
+      "id": "AD-046",
+      "priority": "High",
+      "title": "Add inline base URL validation + disable refresh on invalid input",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-047": {
+      "id": "AD-047",
+      "priority": "Medium",
+      "title": "Migrate base URL persistence to DataStore",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-027"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-048": {
+      "id": "AD-048",
+      "priority": "Medium",
+      "title": "Add clear buttons for base URL inputs",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-049": {
+      "id": "AD-049",
+      "priority": "Medium",
+      "title": "Add swipe-to-refresh gesture",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-033"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-050": {
+      "id": "AD-050",
+      "priority": "High",
+      "title": "Add periodic auto-refresh with interval selector",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-033"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-051": {
+      "id": "AD-051",
+      "priority": "Low",
+      "title": "Add elapsed time since last refresh",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-033"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-052": {
+      "id": "AD-052",
+      "priority": "Medium",
+      "title": "Add status icons beside hub/gateway labels",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-030"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-053": {
+      "id": "AD-053",
+      "priority": "Medium",
+      "title": "Add copy-to-clipboard actions for base URLs",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-054": {
+      "id": "AD-054",
+      "priority": "Low",
+      "title": "Add paste-from-clipboard shortcut for inputs",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-055": {
+      "id": "AD-055",
+      "priority": "Medium",
+      "title": "Add helper text describing URL format",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-056": {
+      "id": "AD-056",
+      "priority": "Low",
+      "title": "Add reset-to-defaults action for URLs",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-057": {
+      "id": "AD-057",
+      "priority": "Medium",
+      "title": "Add settings screen for URLs and refresh options",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-058": {
+      "id": "AD-058",
+      "priority": "Low",
+      "title": "Add navigation to settings from main screen",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-057"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-059": {
+      "id": "AD-059",
+      "priority": "Low",
+      "title": "Tune light theme status colors for accessibility",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-030"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-060": {
+      "id": "AD-060",
+      "priority": "Low",
+      "title": "Add dark theme status color mapping",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-030"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-061": {
+      "id": "AD-061",
+      "priority": "High",
+      "title": "Replace HttpURLConnection with OkHttp client",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-028"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-062": {
+      "id": "AD-062",
+      "priority": "Medium",
+      "title": "Add request logging with correlation ID",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-063": {
+      "id": "AD-063",
+      "priority": "Medium",
+      "title": "Add retry with backoff for transient errors",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-064": {
+      "id": "AD-064",
+      "priority": "Medium",
+      "title": "Add per-endpoint timeout configuration",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-065": {
+      "id": "AD-065",
+      "priority": "Medium",
+      "title": "Add MyFortress API key header support",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-066": {
+      "id": "AD-066",
+      "priority": "Medium",
+      "title": "Add Hub auth token header support",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-067": {
+      "id": "AD-067",
+      "priority": "Medium",
+      "title": "Add user agent header with app version",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-068": {
+      "id": "AD-068",
+      "priority": "Low",
+      "title": "Add gzip accept header for requests",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-069": {
+      "id": "AD-069",
+      "priority": "Medium",
+      "title": "Add optional TLS pinning configuration",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-070": {
+      "id": "AD-070",
+      "priority": "Medium",
+      "title": "Enforce HTTPS-only for release builds",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-071": {
+      "id": "AD-071",
+      "priority": "Medium",
+      "title": "Allow cleartext traffic only in debug builds",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-070"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-072": {
+      "id": "AD-072",
+      "priority": "Low",
+      "title": "Expand base URL validation for IPv6/localhost",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-046"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-073": {
+      "id": "AD-073",
+      "priority": "Medium",
+      "title": "Detect captive portal/network without internet",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-031"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-074": {
+      "id": "AD-074",
+      "priority": "Medium",
+      "title": "Add explicit status for DNS failures",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-075": {
+      "id": "AD-075",
+      "priority": "Medium",
+      "title": "Add mock server support for dev builds",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-076": {
+      "id": "AD-076",
+      "priority": "High",
+      "title": "Add status history log (last 20 checks)",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-033"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-077": {
+      "id": "AD-077",
+      "priority": "Medium",
+      "title": "Persist status history locally",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-076"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-078": {
+      "id": "AD-078",
+      "priority": "Medium",
+      "title": "Add simple success/failure chart",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-077"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-079": {
+      "id": "AD-079",
+      "priority": "Medium",
+      "title": "Track per-endpoint last checked timestamp",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-033"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-080": {
+      "id": "AD-080",
+      "priority": "Medium",
+      "title": "Track last error timestamp per endpoint",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-032"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-081": {
+      "id": "AD-081",
+      "priority": "Medium",
+      "title": "Add status summary banner",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-030"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-082": {
+      "id": "AD-082",
+      "priority": "Low",
+      "title": "Add expandable detail section",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-081"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-083": {
+      "id": "AD-083",
+      "priority": "Medium",
+      "title": "Surface response code detail in UI",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-028"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-084": {
+      "id": "AD-084",
+      "priority": "Medium",
+      "title": "Add offline mode message",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-031"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-085": {
+      "id": "AD-085",
+      "priority": "Low",
+      "title": "Add pause auto-refresh toggle",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-050"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-086": {
+      "id": "AD-086",
+      "priority": "Medium",
+      "title": "Add notifications for status changes",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-076"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-087": {
+      "id": "AD-087",
+      "priority": "Medium",
+      "title": "Add WorkManager for periodic checks",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-086"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-088": {
+      "id": "AD-088",
+      "priority": "Medium",
+      "title": "Add quick tile or widget for status",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-087"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-089": {
+      "id": "AD-089",
+      "priority": "Low",
+      "title": "Add shareable status snapshot",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-076"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-090": {
+      "id": "AD-090",
+      "priority": "Low",
+      "title": "Add export logs to file",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-062"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-091": {
+      "id": "AD-091",
+      "priority": "High",
+      "title": "Add MockWebServer tests for HttpStatusRepository",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-092": {
+      "id": "AD-092",
+      "priority": "Medium",
+      "title": "Add unit tests for offline status builder",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-031"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-093": {
+      "id": "AD-093",
+      "priority": "Medium",
+      "title": "Add tests for status display mapping errors",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-030"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-094": {
+      "id": "AD-094",
+      "priority": "Medium",
+      "title": "Add tests for AasConfig defaults",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-026"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-095": {
+      "id": "AD-095",
+      "priority": "Medium",
+      "title": "Add UI test for editing URLs + refresh flow",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-096": {
+      "id": "AD-096",
+      "priority": "Medium",
+      "title": "Add UI test for error detail text",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-032"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-097": {
+      "id": "AD-097",
+      "priority": "Medium",
+      "title": "Add instrumentation test for offline banner",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-084"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-098": {
+      "id": "AD-098",
+      "priority": "Low",
+      "title": "Add screenshot tests for main screen",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-099": {
+      "id": "AD-099",
+      "priority": "Medium",
+      "title": "Add lint baseline and enforce lint",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-004"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-100": {
+      "id": "AD-100",
+      "priority": "Medium",
+      "title": "Add ktlint or detekt for Kotlin style",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-004"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-101": {
+      "id": "AD-101",
+      "priority": "Medium",
+      "title": "Add unified Gradle task for lint + test",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-004"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-102": {
+      "id": "AD-102",
+      "priority": "Low",
+      "title": "Add JaCoCo coverage report",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-101"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-103": {
+      "id": "AD-103",
+      "priority": "Medium",
+      "title": "Add contract smoke test against local services",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-104": {
+      "id": "AD-104",
+      "priority": "Low",
+      "title": "Add CI cache for Gradle dependencies",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-004"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-105": {
+      "id": "AD-105",
+      "priority": "Medium",
+      "title": "Add tests for invalid URL validation",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-046"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-106": {
+      "id": "AD-106",
+      "priority": "Medium",
+      "title": "Add concurrency test to prevent double refresh",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-033"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-107": {
+      "id": "AD-107",
+      "priority": "Low",
+      "title": "Add unit test for URL scheme enforcement",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-036"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-108": {
+      "id": "AD-108",
+      "priority": "Medium",
+      "title": "Add tests for StatusDisplayMapper defaults",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-035"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-109": {
+      "id": "AD-109",
+      "priority": "Low",
+      "title": "Add UI test for disabled refresh while loading",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-033"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-110": {
+      "id": "AD-110",
+      "priority": "Low",
+      "title": "Add accessibility checks to UI tests",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-095"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-111": {
+      "id": "AD-111",
+      "priority": "High",
+      "title": "Add versioning strategy for release builds",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-004"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-112": {
+      "id": "AD-112",
+      "priority": "High",
+      "title": "Add release signing config template",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-111"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-113": {
+      "id": "AD-113",
+      "priority": "Medium",
+      "title": "Add product flavors (dev/stage/prod)",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-111"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-114": {
+      "id": "AD-114",
+      "priority": "Medium",
+      "title": "Add BuildConfig fields for base URLs",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-113"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-115": {
+      "id": "AD-115",
+      "priority": "Medium",
+      "title": "Review proguard rules for networking",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-116": {
+      "id": "AD-116",
+      "priority": "Medium",
+      "title": "Enable shrink/obfuscation for release",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-112"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-117": {
+      "id": "AD-117",
+      "priority": "Low",
+      "title": "Customize APK output naming",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-111"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-118": {
+      "id": "AD-118",
+      "priority": "Medium",
+      "title": "Add GitHub Actions cache for build",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-104"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-119": {
+      "id": "AD-119",
+      "priority": "Medium",
+      "title": "Add CI job for connected tests",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-003"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-120": {
+      "id": "AD-120",
+      "priority": "Low",
+      "title": "Add release checklist documentation",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-111"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-121": {
+      "id": "AD-121",
+      "priority": "Medium",
+      "title": "Gate CI on lint + unit tests",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-099"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-122": {
+      "id": "AD-122",
+      "priority": "Low",
+      "title": "Add Gradle wrapper validation in CI",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-004"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-123": {
+      "id": "AD-123",
+      "priority": "Medium",
+      "title": "Add optional build scan config",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-004"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-124": {
+      "id": "AD-124",
+      "priority": "Low",
+      "title": "Add reproducible build config",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-111"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-125": {
+      "id": "AD-125",
+      "priority": "Medium",
+      "title": "Add dependency update automation",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-004"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-126": {
+      "id": "AD-126",
+      "priority": "Medium",
+      "title": "Update docs for structured status model",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-028"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-127": {
+      "id": "AD-127",
+      "priority": "Low",
+      "title": "Add troubleshooting guide for connectivity",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-031"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-128": {
+      "id": "AD-128",
+      "priority": "Medium",
+      "title": "Document MyFortress API key usage",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-065"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-129": {
+      "id": "AD-129",
+      "priority": "Medium",
+      "title": "Add onboarding setup screen",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-029"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-130": {
+      "id": "AD-130",
+      "priority": "Low",
+      "title": "Add About dialog with version info",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-111"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-131": {
+      "id": "AD-131",
+      "priority": "Low",
+      "title": "Update app icon for AAS branding",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-008"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-132": {
+      "id": "AD-132",
+      "priority": "Medium",
+      "title": "Add localization scaffolding",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-038"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-133": {
+      "id": "AD-133",
+      "priority": "Low",
+      "title": "Add string lint for hardcoded text",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-100"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-134": {
+      "id": "AD-134",
+      "priority": "Medium",
+      "title": "Add analytics opt-in toggle",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-057"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-135": {
+      "id": "AD-135",
+      "priority": "Medium",
+      "title": "Add privacy policy placeholder",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-134"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-136": {
+      "id": "AD-136",
+      "priority": "Medium",
+      "title": "Add error log export and sharing",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-090"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-137": {
+      "id": "AD-137",
+      "priority": "Medium",
+      "title": "Add /system/info display from MyFortress",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-138": {
+      "id": "AD-138",
+      "priority": "Medium",
+      "title": "Add /snapshot summary view",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-061"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-139": {
+      "id": "AD-139",
+      "priority": "Medium",
+      "title": "Add UI for MyFortress API key entry",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-065"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-140": {
+      "id": "AD-140",
+      "priority": "Medium",
+      "title": "Add UI for Hub auth token entry",
+      "status": "Done",
+      "assignee": "Codex",
+      "dependencies": [
+        "AD-066"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-141": {
+      "id": "AD-141",
+      "priority": "Low",
+      "title": "Add configuration import/export",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-057"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-142": {
+      "id": "AD-142",
+      "priority": "Low",
+      "title": "Add QA runbook for release validation",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-120"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-143": {
+      "id": "AD-143",
+      "priority": "Medium",
+      "title": "Add demo mode with seeded status data",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-021"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-144": {
+      "id": "AD-144",
+      "priority": "Low",
+      "title": "Add status color legend in UI",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-030"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AD-145": {
+      "id": "AD-145",
+      "priority": "Medium",
+      "title": "Add notification channels for alerts",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [
+        "AD-086"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "AES-256": {
+      "id": "AES-256",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "GUI-001": {
+      "id": "GUI-001",
+      "priority": "High",
+      "title": "Add GUI CLI/task helper and docs entry",
+      "status": "Queued",
+      "assignee": "GUI Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "GUI-002": {
+      "id": "GUI-002",
+      "priority": "High",
+      "title": "Implement tray/status + DND/focus toggle (M1)",
+      "status": "Queued",
+      "assignee": "GUI Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "GUI-003": {
+      "id": "GUI-003",
+      "priority": "Medium",
+      "title": "Hook GUI to HomeGateway/Hub APIs",
+      "status": "Queued",
+      "assignee": "GUI Agent",
+      "dependencies": [
+        "GUI-002"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "GUI-004": {
+      "id": "GUI-004",
+      "priority": "Medium",
+      "title": "Surface HomeGateway health/device data in dashboard",
+      "status": "Queued",
+      "assignee": "GUI Agent",
+      "dependencies": [
+        "GUI-003"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "GUI-005": {
+      "id": "GUI-005",
+      "priority": "Medium",
+      "title": "Add GUI CLI entry and task wrapper",
+      "status": "Queued",
+      "assignee": "GUI Agent",
+      "dependencies": [
+        "GUI-001"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "HG-001": {
+      "id": "HG-001",
+      "priority": "High",
+      "title": "Define standalone service layout (gateway/core/api, config)",
+      "status": "Done",
+      "assignee": "MyFortress Agent",
+      "dependencies": [],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "HG-002": {
+      "id": "HG-002",
+      "priority": "High",
+      "title": "Extract AAS plugin logic into service; expose gRPC/HTTP",
+      "status": "Done",
+      "assignee": "MyFortress Agent",
+      "dependencies": [
+        "HG-001"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "HG-003": {
+      "id": "HG-003",
+      "priority": "High",
+      "title": "Update AAS plugin to consume standalone API",
+      "status": "In Progress",
+      "assignee": "AAS Agent",
+      "dependencies": [
+        "HG-002"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "HG-004": {
+      "id": "HG-004",
+      "priority": "Medium",
+      "title": "Add CI/build scripts + health checks",
+      "status": "Done",
+      "assignee": "MyFortress Agent",
+      "dependencies": [
+        "HG-001"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "HG-005": {
+      "id": "HG-005",
+      "priority": "High",
+      "title": "Implement Home Merlin + Frigate API endpoints",
+      "status": "Done",
+      "assignee": "MyFortress Agent",
+      "dependencies": [
+        "HG-001"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "HG-006": {
+      "id": "HG-006",
+      "priority": "High",
+      "title": "Publish client contract (HTTP/gRPC) + Python client for AAS",
+      "status": "Done",
+      "assignee": "AAS Agent",
+      "dependencies": [
+        "HG-002"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "HG-007": {
+      "id": "HG-007",
+      "priority": "Medium",
+      "title": "Add integration tests for connectors/API",
+      "status": "Done",
+      "assignee": "MyFortress Agent",
+      "dependencies": [
+        "HG-005"
+      ],
+      "created": "2026-01-11",
+      "updated": "2026-01-11"
+    },
+    "MM-001": {
+      "id": "MM-001",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Blocked",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-002": {
+      "id": "MM-002",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-003": {
+      "id": "MM-003",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Done",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-004": {
+      "id": "MM-004",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Done",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-005": {
+      "id": "MM-005",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-006": {
+      "id": "MM-006",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-007": {
+      "id": "MM-007",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-008": {
+      "id": "MM-008",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-009": {
+      "id": "MM-009",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-010": {
+      "id": "MM-010",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-011": {
+      "id": "MM-011",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-012": {
+      "id": "MM-012",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-013": {
+      "id": "MM-013",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-014": {
+      "id": "MM-014",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-015": {
+      "id": "MM-015",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-016": {
+      "id": "MM-016",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-017": {
+      "id": "MM-017",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-018": {
+      "id": "MM-018",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Queued",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-019": {
+      "id": "MM-019",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Done",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-020": {
+      "id": "MM-020",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Done",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-021": {
+      "id": "MM-021",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-022": {
+      "id": "MM-022",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-023": {
+      "id": "MM-023",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-024": {
+      "id": "MM-024",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-025": {
+      "id": "MM-025",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-026": {
+      "id": "MM-026",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-027": {
+      "id": "MM-027",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-028": {
+      "id": "MM-028",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-029": {
+      "id": "MM-029",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-030": {
+      "id": "MM-030",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-031": {
+      "id": "MM-031",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-032": {
+      "id": "MM-032",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-033": {
+      "id": "MM-033",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-034": {
+      "id": "MM-034",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-035": {
+      "id": "MM-035",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-036": {
+      "id": "MM-036",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-037": {
+      "id": "MM-037",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-038": {
+      "id": "MM-038",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-039": {
+      "id": "MM-039",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-040": {
+      "id": "MM-040",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-041": {
+      "id": "MM-041",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-042": {
+      "id": "MM-042",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-043": {
+      "id": "MM-043",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-044": {
+      "id": "MM-044",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-045": {
+      "id": "MM-045",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-046": {
+      "id": "MM-046",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-047": {
+      "id": "MM-047",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-048": {
+      "id": "MM-048",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-049": {
+      "id": "MM-049",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Blocked",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-050": {
+      "id": "MM-050",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-051": {
+      "id": "MM-051",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-052": {
+      "id": "MM-052",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-053": {
+      "id": "MM-053",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-054": {
+      "id": "MM-054",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-055": {
+      "id": "MM-055",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-056": {
+      "id": "MM-056",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-057": {
+      "id": "MM-057",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-058": {
+      "id": "MM-058",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-059": {
+      "id": "MM-059",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-060": {
+      "id": "MM-060",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-061": {
+      "id": "MM-061",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-062": {
+      "id": "MM-062",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-063": {
+      "id": "MM-063",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-064": {
+      "id": "MM-064",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-065": {
+      "id": "MM-065",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-066": {
+      "id": "MM-066",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-067": {
+      "id": "MM-067",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-068": {
+      "id": "MM-068",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-069": {
+      "id": "MM-069",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-070": {
+      "id": "MM-070",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-071": {
+      "id": "MM-071",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-072": {
+      "id": "MM-072",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-073": {
+      "id": "MM-073",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-074": {
+      "id": "MM-074",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-075": {
+      "id": "MM-075",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-076": {
+      "id": "MM-076",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-077": {
+      "id": "MM-077",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-078": {
+      "id": "MM-078",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-079": {
+      "id": "MM-079",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-080": {
+      "id": "MM-080",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-081": {
+      "id": "MM-081",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-082": {
+      "id": "MM-082",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-083": {
+      "id": "MM-083",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-084": {
+      "id": "MM-084",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-085": {
+      "id": "MM-085",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-086": {
+      "id": "MM-086",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-087": {
+      "id": "MM-087",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-088": {
+      "id": "MM-088",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-089": {
+      "id": "MM-089",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-090": {
+      "id": "MM-090",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-091": {
+      "id": "MM-091",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-092": {
+      "id": "MM-092",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-093": {
+      "id": "MM-093",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-094": {
+      "id": "MM-094",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-095": {
+      "id": "MM-095",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-096": {
+      "id": "MM-096",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-097": {
+      "id": "MM-097",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-098": {
+      "id": "MM-098",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-099": {
+      "id": "MM-099",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-100": {
+      "id": "MM-100",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-101": {
+      "id": "MM-101",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-102": {
+      "id": "MM-102",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-103": {
+      "id": "MM-103",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-104": {
+      "id": "MM-104",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-105": {
+      "id": "MM-105",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-106": {
+      "id": "MM-106",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-107": {
+      "id": "MM-107",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-108": {
+      "id": "MM-108",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-109": {
+      "id": "MM-109",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-110": {
+      "id": "MM-110",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-111": {
+      "id": "MM-111",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-112": {
+      "id": "MM-112",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-113": {
+      "id": "MM-113",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-114": {
+      "id": "MM-114",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-115": {
+      "id": "MM-115",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-116": {
+      "id": "MM-116",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-117": {
+      "id": "MM-117",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-118": {
+      "id": "MM-118",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-119": {
+      "id": "MM-119",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "MM-120": {
+      "id": "MM-120",
+      "priority": "Unknown",
+      "title": "Unknown",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
+    },
+    "PM-001": {
+      "id": "PM-001",
+      "priority": "Unknown",
+      "title": "Convert Bot Execution Loops to Async/Await Patterns",
+      "status": "Unknown",
+      "assignee": null,
+      "dependencies": [],
+      "created": null,
+      "updated": null
     }
   },
   "statistics": {
-    "total_tasks": 37,
-    "completed": 18,
-    "in_progress": 1,
-    "queued": 18,
+    "total_tasks": 449,
+    "completed": 107,
+    "in_progress": 3,
+    "queued": 134,
     "agents_active": 4
   }
 }

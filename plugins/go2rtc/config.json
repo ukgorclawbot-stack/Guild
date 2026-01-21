@@ -1,0 +1,30 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "base_url": "http://localhost:1984",
+    "api_key_env": "GO2RTC_API_KEY",
+    "timeout_s": 30,
+    "endpoint_map": {
+      "List Streams": {
+        "method": "GET",
+        "path": "/api/streams"
+      },
+      "Start Stream": {
+        "method": "POST",
+        "path": "/api/streams",
+        "params_from_data": true
+      },
+      "Stop Stream": {
+        "method": "DELETE",
+        "path": "/api/streams",
+        "params_from_data": true
+      },
+      "Stream Status": {
+        "method": "GET",
+        "path": "/api/streams",
+        "params_from_data": true
+      }
+    }
+  }
+}

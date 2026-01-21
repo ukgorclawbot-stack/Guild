@@ -92,7 +92,7 @@ Full walkthrough of a complete agent session showing:
 ### For AI Agents Starting Work
 1. Read quick reference: `AGENTS.md`
 2. Check in using the template
-3. Review `handoff/ACTIVE_TASKS.md`
+3. Review `guild/ACTIVE_TASKS.md`
 4. Acknowledge other active agents
 5. Follow the 8-step workflow
 
@@ -176,7 +176,7 @@ Full walkthrough of a complete agent session showing:
 
 - `docs/AGENT_COLLABORATION.md` - Technical collaboration system
 - `docs/LEAVE_IT_BETTER_POLICY.md` - Policy evaluation and framework
-- `handoff/ACTIVE_TASKS.md` - Current task tracking
+- `guild/ACTIVE_TASKS.md` - Current task tracking
 - `artifacts/handoff/reports/HEALTH_REPORT.md` - System health
 
 ---

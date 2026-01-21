@@ -1,0 +1,33 @@
+{
+  "name": "chimera_automation_enhanced",
+  "version": "1.0.0",
+  "description": "Chimera plugin synthesized from maelstrom, home_assistant",
+  "plugin_type": "chimera",
+  "capabilities": [
+    "Handle Snapshot",
+    "Run Automation",
+    "Handle Home Gateway Update",
+    "Handle Stop",
+    "Restart Maelstrom",
+    "Handle Start",
+    "Handle Status",
+    "Toggle Device",
+    "Handle Home Gateway Status",
+    "Handle Restart",
+    "Stop Maelstrom",
+    "Get Entity Status",
+    "Start Maelstrom"
+  ],
+  "dependencies": [],
+  "git_repository": null,
+  "mimic_source": null,
+  "chimera_parents": [
+    "maelstrom",
+    "home_assistant"
+  ],
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {},
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

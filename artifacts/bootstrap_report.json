@@ -1,0 +1,37 @@
+{
+  "timestamp": "2026-01-20T04:16:32",
+  "instance": {
+    "id": "primary",
+    "web_host": "127.0.0.1",
+    "web_port": 8000,
+    "ipc_port": 50051
+  },
+  "checks": [
+    {
+      "name": "lm_studio",
+      "status": "ok",
+      "detail": "LM Studio reachable at http://100.110.74.113:1234/v1/models",
+      "action": ""
+    },
+    {
+      "name": "docker",
+      "status": "ok",
+      "detail": "Docker daemon responding",
+      "action": ""
+    },
+    {
+      "name": "network",
+      "status": "ok",
+      "detail": "Network reachable",
+      "action": ""
+    }
+  ],
+  "llm_routing": {
+    "status": "local",
+    "reason": "ok",
+    "cpu": "5.3",
+    "memory": "6.1",
+    "gpu": "19.0",
+    "gpu_memory": "79.7"
+  }
+}

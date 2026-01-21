@@ -1,0 +1,35 @@
+{
+  "name": "lingo_dev",
+  "version": "1.0.0",
+  "description": "Localization sync plugin inspired by lingo.dev.",
+  "plugin_type": "mimic",
+  "capabilities": [
+    "Extract Strings",
+    "Sync Localization",
+    "Apply Translations"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/lingodotdev/lingo.dev",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "base_url": {
+        "type": "string"
+      },
+      "api_key_env": {
+        "type": "string"
+      },
+      "project_id": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

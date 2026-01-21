@@ -18,6 +18,7 @@ import httpx
 @dataclass
 class Subtask:
     """Represents a decomposed subtask from ARGO."""
+
     id: str
     title: str
     description: str
@@ -30,6 +31,7 @@ class Subtask:
 @dataclass
 class TaskResult:
     """Result of a task execution."""
+
     subtask_id: str
     status: str  # "success", "failure", "partial"
     output: str
@@ -51,7 +53,7 @@ class ARGOClient:
         model_endpoint: str = "http://localhost:11434",
         memory_path: str = "artifacts/argo/memory",
         max_iterations: int = 10,
-        tool_registry: Optional[Dict[str, Any]] = None
+        tool_registry: Optional[Dict[str, Any]] = None,
     ):
         """
         Initialize ARGO client.
@@ -72,9 +74,7 @@ class ARGOClient:
         logger.info(f"ARGO client initialized with memory at {self.memory_path}")
 
     async def decompose_task(
-        self,
-        task: str,
-        constraints: Optional[Dict[str, Any]] = None
+        self, task: str, constraints: Optional[Dict[str, Any]] = None
     ) -> List[Subtask]:
         """
         Decompose a high-level task into subtasks.
@@ -97,11 +97,7 @@ class ARGOClient:
             try:
                 response = await client.post(
                     f"{self.model_endpoint}/api/generate",
-                    json={
-                        "model": "mistral",
-                        "prompt": prompt,
-                        "stream": False
-                    }
+                    json={"model": "mistral", "prompt": prompt, "stream": False},
                 )
                 response.raise_for_status()
                 result = response.json()
@@ -110,11 +106,14 @@ class ARGOClient:
                 subtasks = self._parse_subtasks(result["response"])
 
                 # Store in memory
-                self._save_to_memory("decomposition", {
-                    "task": task,
-                    "constraints": constraints,
-                    "subtasks": [vars(st) for st in subtasks]
-                })
+                self._save_to_memory(
+                    "decomposition",
+                    {
+                        "task": task,
+                        "constraints": constraints,
+                        "subtasks": [vars(st) for st in subtasks],
+                    },
+                )
 
                 logger.info(f"Decomposed into {len(subtasks)} subtasks")
                 return subtasks
@@ -144,11 +143,7 @@ class ARGOClient:
             try:
                 response = await client.post(
                     f"{self.model_endpoint}/api/generate",
-                    json={
-                        "model": "codellama",
-                        "prompt": prompt,
-                        "stream": False
-                    }
+                    json={"model": "codellama", "prompt": prompt, "stream": False},
                 )
                 response.raise_for_status()
                 result = response.json()
@@ -162,14 +157,13 @@ class ARGOClient:
                     output=result["response"],
                     artifacts=[],
                     errors=[],
-                    execution_time=execution_time
+                    execution_time=execution_time,
                 )
 
                 # Store in memory
-                self._save_to_memory("execution", {
-                    "subtask_id": subtask.id,
-                    "result": vars(task_result)
-                })
+                self._save_to_memory(
+                    "execution", {"subtask_id": subtask.id, "result": vars(task_result)}
+                )
 
                 logger.info(f"Subtask completed in {execution_time:.2f}s")
                 return task_result
@@ -183,13 +177,11 @@ class ARGOClient:
                     output="",
                     artifacts=[],
                     errors=[str(e)],
-                    execution_time=execution_time
+                    execution_time=execution_time,
                 )
 
     async def execute_goal(
-        self,
-        goal: str,
-        context: Optional[Dict[str, Any]] = None
+        self, goal: str, context: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Execute a high-level goal end-to-end.
@@ -226,7 +218,7 @@ class ARGOClient:
             "completed": sum(1 for r in results if r.status == "success"),
             "failed": sum(1 for r in results if r.status == "failure"),
             "output": final_result,
-            "results": [vars(r) for r in results]
+            "results": [vars(r) for r in results],
         }
 
     async def synthesize_results(self, results: List[TaskResult]) -> str:
@@ -242,10 +234,13 @@ class ARGOClient:
         logger.info("Synthesizing results from subtasks")
 
         # Build synthesis prompt
-        outputs = "\n\n".join([
-            f"Subtask {r.subtask_id}:\n{r.output}"
-            for r in results if r.status == "success"
-        ])
+        outputs = "\n\n".join(
+            [
+                f"Subtask {r.subtask_id}:\n{r.output}"
+                for r in results
+                if r.status == "success"
+            ]
+        )
 
         prompt = f"""Synthesize the following subtask results into a coherent summary:
 
@@ -257,11 +252,7 @@ Provide a comprehensive summary that integrates all completed work."""
             try:
                 response = await client.post(
                     f"{self.model_endpoint}/api/generate",
-                    json={
-                        "model": "mistral",
-                        "prompt": prompt,
-                        "stream": False
-                    }
+                    json={"model": "mistral", "prompt": prompt, "stream": False},
                 )
                 response.raise_for_status()
                 result = response.json()
@@ -271,9 +262,7 @@ Provide a comprehensive summary that integrates all completed work."""
                 return "Failed to synthesize results."
 
     def _build_decomposition_prompt(
-        self,
-        task: str,
-        constraints: Dict[str, Any]
+        self, task: str, constraints: Dict[str, Any]
     ) -> str:
         """Build prompt for task decomposition."""
         max_subtasks = constraints.get("max_subtasks", 5)
@@ -330,29 +319,33 @@ Provide detailed steps and output for completing this subtask."""
 
             subtasks = []
             for item in data:
-                subtasks.append(Subtask(
-                    id=item.get("id", f"ST-{len(subtasks)+1:03d}"),
-                    title=item.get("title", "Untitled"),
-                    description=item.get("description", ""),
-                    dependencies=item.get("dependencies", []),
-                    estimated_time=item.get("estimated_time", "unknown"),
-                    has_clear_goal=bool(item.get("description")),
-                    tools_required=item.get("tools_required", [])
-                ))
+                subtasks.append(
+                    Subtask(
+                        id=item.get("id", f"ST-{len(subtasks)+1:03d}"),
+                        title=item.get("title", "Untitled"),
+                        description=item.get("description", ""),
+                        dependencies=item.get("dependencies", []),
+                        estimated_time=item.get("estimated_time", "unknown"),
+                        has_clear_goal=bool(item.get("description")),
+                        tools_required=item.get("tools_required", []),
+                    )
+                )
 
             return subtasks
         except (json.JSONDecodeError, ValueError) as e:
             logger.warning(f"Failed to parse subtasks JSON: {e}")
             # Fallback: create single subtask
-            return [Subtask(
-                id="ST-001",
-                title="Original Task",
-                description=response[:200],
-                dependencies=[],
-                estimated_time="unknown",
-                has_clear_goal=True,
-                tools_required=[]
-            )]
+            return [
+                Subtask(
+                    id="ST-001",
+                    title="Original Task",
+                    description=response[:200],
+                    dependencies=[],
+                    estimated_time="unknown",
+                    has_clear_goal=True,
+                    tools_required=[],
+                )
+            ]
 
     def _save_to_memory(self, category: str, data: Dict[str, Any]) -> None:
         """Save data to persistent memory."""

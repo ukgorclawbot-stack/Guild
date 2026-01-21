@@ -31,8 +31,18 @@ except Exception:
 class TaskCLI:
     """CLI interface for task management operations"""
 
-    def __init__(self, task_manager):
+    def __init__(self, task_manager, hub=None):
         self.task_manager = task_manager
+        self.hub = hub
+
+    async def accept_quest(self, goal: str, priority: str = "Medium"):
+        """Accept a high-level goal as a Quest"""
+        quest_id = await self.task_manager.accept_quest(goal=goal, priority=priority)
+        print(f"\n[OK] Accepted Quest {quest_id}: {goal}")
+        print(
+            "     Decomposed into sub-tasks. Check 'python hub.py task list' for details.\n"
+        )
+        return quest_id
 
     def create_task(
         self,
@@ -54,6 +64,30 @@ class TaskCLI:
 
     def start_task(self, task_id: str, actor: str = "Copilot"):
         """Start (claim) a task"""
+        if self.task_manager.guild:
+            _, tasks, status_map = self.task_manager.guild.parse_board()
+            task_info = next((t for t in tasks if t["id"] == task_id), None)
+            if task_info:
+                status = task_info["status"]
+                if status.lower() != "queued":
+                    print(
+                        f"\n[ERROR] Task {task_id} is not queued (status: {status})\n"
+                    )
+                    return False
+                depends_on = task_info.get("depends_on", "-")
+                if depends_on and depends_on != "-":
+                    dep_ids = [d.strip() for d in depends_on.split(",") if d.strip()]
+                    unmet = [
+                        dep
+                        for dep in dep_ids
+                        if status_map.get(dep, "").lower() != "done"
+                    ]
+                    if unmet:
+                        print(
+                            f"\n[BLOCKED] Task {task_id} is blocked by: {', '.join(unmet)}\n"
+                        )
+                        return False
+
         task = self.task_manager.claim_task(task_id=task_id, actor_name=actor)
         if not task:
             print(f"\n[ERROR] Task {task_id} not found or cannot be claimed\n")
@@ -63,6 +97,142 @@ class TaskCLI:
         print(f"     Title: {task['title']}")
         print(f"     Artifacts: artifacts/guild/{task_id}/\n")
         return True
+
+
+class PluginCLI:
+    def __init__(self, hub):
+        self.hub = hub
+
+    @staticmethod
+    def _parse_json(raw: Optional[str], label: str) -> Optional[dict]:
+        if raw is None:
+            return {}
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError as exc:
+            print(f"\n[ERROR] Invalid {label} JSON: {exc}\n")
+            return None
+
+    def list_installed(self):
+        specs = self.hub.plugin_runtime.list_installed()
+        running = self.hub.plugin_runtime.list_running()
+        if not specs:
+            print("\nNo runtime plugins installed.\n")
+            return
+        print("\nInstalled runtime plugins:")
+        for plugin_id in sorted(specs.keys()):
+            spec = specs[plugin_id]
+            state = "running" if plugin_id in running else "stopped"
+            print(f"  - {plugin_id} v{spec.version} ({state})")
+            print(f"    venv: {spec.venv_path}")
+            if spec.entry_point:
+                print(f"    entry: {spec.entry_point}")
+        print("")
+
+    def list_catalog(self):
+        entries = self.hub.plugin_runtime.list_catalog()
+        if not entries:
+            print("\nNo catalog entries found.\n")
+            return
+        print("\nCatalog plugins:")
+        for entry in entries:
+            auto_update = "auto" if entry.auto_update else "manual"
+            print(f"  - {entry.plugin_id} ({auto_update})")
+            print(f"    url: {entry.url}")
+            print(f"    ref: {entry.ref}")
+            if entry.description:
+                print(f"    desc: {entry.description}")
+        print("")
+
+    def install_git(self, plugin_id: str, url: str, ref: str):
+        record = self.hub.plugin_installer.install_git(plugin_id, url, ref)
+        print(f"\n[OK] Installed {record.id} v{record.version}")
+        print(f"     Runtime: {record.runtime_path}\n")
+
+    def install_from_catalog(self, plugin_id: str, ref: Optional[str] = None):
+        record = self.hub.plugin_runtime.install_from_catalog(plugin_id, ref=ref)
+        print(f"\n[OK] Installed {record.id} v{record.version}")
+        print(f"     Runtime: {record.runtime_path}\n")
+
+    async def check_updates(self, plugin_id: Optional[str] = None):
+        updates = await self.hub.plugin_runtime.check_updates(plugin_id)
+        if not updates:
+            print("\nNo git-based plugins found.\n")
+            return
+        available = [u for u in updates if u.get("update_available")]
+        print("\nPlugin update status:")
+        for entry in updates:
+            status = "update" if entry.get("update_available") else "current"
+            auto = "auto" if entry.get("auto_update") else "manual"
+            print(
+                f"  - {entry.get('id')} ({status}, {auto}) "
+                f"{entry.get('current_commit')} -> {entry.get('latest_commit')}"
+            )
+        if available:
+            print(f"\nUpdates available: {len(available)}\n")
+        else:
+            print("\nAll plugins are current.\n")
+
+    async def update_plugins(
+        self,
+        plugin_id: Optional[str] = None,
+        auto_only: bool = False,
+        check_only: bool = False,
+    ):
+        if check_only:
+            await self.check_updates(plugin_id)
+            return
+        results = await self.hub.plugin_runtime.update_plugins(
+            plugin_id=plugin_id, respect_auto_update=auto_only
+        )
+        if not results:
+            print("\nNo updates applied.\n")
+            return
+        print("\nUpdated plugins:")
+        for record in results:
+            print(f"  - {record.get('id')} v{record.get('version')}")
+            print(f"    runtime: {record.get('runtime', {}).get('path')}")
+        print("")
+
+    def describe(self, plugin_id: str):
+        details = self.hub.plugin_runtime.describe_plugin(plugin_id)
+        if details is None:
+            print(f"\n[ERROR] Plugin {plugin_id} is not running.\n")
+            return
+        print(json.dumps(details, indent=2))
+
+    async def start(self, plugin_id: str, detach: bool = False):
+        process = await self.hub.plugin_runtime.start_plugin(plugin_id)
+        if detach:
+            print(f"\n[OK] Started {plugin_id} (PID {process.process.pid})\n")
+            return
+        print(f"\n[OK] Started {plugin_id}. Press Ctrl+C to stop.\n")
+        try:
+            await process.process.wait()
+        except KeyboardInterrupt:
+            await self.hub.plugin_runtime.stop_plugin(plugin_id)
+
+    async def stop(self, plugin_id: str):
+        await self.hub.plugin_runtime.stop_plugin(plugin_id)
+        print(f"\n[OK] Stopped {plugin_id}\n")
+
+    async def invoke_command(self, plugin_id: str, command: str, raw_args: Optional[str]):
+        args = self._parse_json(raw_args, "args")
+        if args is None:
+            return
+        result = await self.hub.plugin_runtime.invoke_command(
+            plugin_id, command, args=args
+        )
+        print(json.dumps(result, indent=2))
+
+    async def run_job(self, plugin_id: str, job_id: str, raw_payload: Optional[str]):
+        payload = self._parse_json(raw_payload, "payload")
+        if payload is None:
+            return
+        result = await self.hub.plugin_runtime.run_job(
+            plugin_id, job_id, payload=payload
+        )
+        print(json.dumps(result, indent=2))
 
     def complete_task(self, task_id: str):
         """Mark task as complete"""
@@ -149,6 +319,35 @@ class TaskCLI:
         print("-" * 100)
         print(f"\nUse: python hub.py task start {task['id']} [actor_name]\n")
 
+    async def run_mission(self, context: str):
+        """Manually trigger a Mimic's Mission"""
+        if not self.hub:
+            from core.managers import ManagerHub
+
+            self.hub = ManagerHub.create()
+
+        print(f"\n[*] Starting Mimic's Mission for: '{context}'...")
+        await self.hub.mimic.start_mimic_mission(context_query=context)
+        print(
+            "[OK] Mission complete. Check 'python hub.py task list --status pending' for proposals.\n"
+        )
+
+    async def siphon_ui(self, source_exe: str, target_project: str):
+        """Trigger UI mimicry for a specific executable"""
+        if not self.hub:
+            from core.managers import ManagerHub
+
+            self.hub = ManagerHub.create()
+
+        print(f"\n[*] Siphoning UI from '{source_exe}' for '{target_project}'...")
+        result = await self.hub.mimic.siphon_ui(
+            source_exe=source_exe, target_project=target_project
+        )
+        print(f"[OK] UI Mimicry proposed. Metadata: {result.get('metadata')}")
+        print(
+            "     Check 'python hub.py task list --status pending' for the proposal.\n"
+        )
+
 
 async def main():
     # Single-process mode by default; disable with --no-tray
@@ -156,6 +355,7 @@ async def main():
     if "--no-tray" in sys.argv:
         inline_tray = False
         sys.argv = [a for a in sys.argv if a != "--no-tray"]
+    cli_mode = len(sys.argv) > 1
 
     def create_inline_tray_icon():
         """Create a lightweight tray icon for inline mode."""
@@ -307,6 +507,11 @@ async def main():
     config.ipc_port = preflight.ipc_port
     resolved_ipc_ports = preflight.ipc_ports
 
+    # Align runtime env with resolved ports so internal checks hit the active API.
+    os.environ["AAS_WEB_HOST"] = str(web_host)
+    os.environ["AAS_WEB_PORT"] = str(web_port)
+    os.environ["AAS_IPC_PORT"] = str(preflight.ipc_port)
+
     # 1c. Persist runtime metadata for discovery (tray/dashboard/tests)
     try:
         runtime_file = Path("artifacts/runtime.json")
@@ -322,6 +527,14 @@ async def main():
                 "AAS_WEB_HOST": os.getenv("AAS_WEB_HOST"),
                 "AAS_WEB_PORT": os.getenv("AAS_WEB_PORT"),
                 "AAS_GRPC_PORT": os.getenv("AAS_GRPC_PORT"),
+            },
+            "llm_routing": {
+                "status": os.getenv("AAS_LLM_ROUTE_STATUS"),
+                "reason": os.getenv("AAS_LLM_ROUTE_REASON"),
+                "cpu": os.getenv("AAS_LLM_ROUTE_CPU"),
+                "memory": os.getenv("AAS_LLM_ROUTE_MEMORY"),
+                "gpu": os.getenv("AAS_LLM_ROUTE_GPU"),
+                "gpu_memory": os.getenv("AAS_LLM_ROUTE_GPU_MEMORY"),
             },
             "pid_file": str(Path("artifacts/hub.pid").resolve()),
         }
@@ -356,12 +569,17 @@ async def main():
         try:
             existing = int(pid_file.read_text(encoding="utf-8").strip())
             if existing and existing != os.getpid() and _pid_alive(existing):
-                logger.critical(
-                    f"Another Hub appears to be running (PID {existing}); aborting startup."
-                )
-                # Auto-recovery: if it's a stale PID file, we'll overwrite it later
-                # but if it's actually alive, we must stop.
-                return
+                if cli_mode:
+                    logger.info(
+                        f"Hub already running (PID {existing}); proceeding in CLI-only mode."
+                    )
+                else:
+                    logger.critical(
+                        f"Another Hub appears to be running (PID {existing}); aborting startup."
+                    )
+                    # Auto-recovery: if it's a stale PID file, we'll overwrite it later
+                    # but if it's actually alive, we must stop.
+                    return
         except Exception:
             # Corrupt PID file, safe to ignore and overwrite
             pass
@@ -440,7 +658,8 @@ async def main():
         logger.warning(f"GitHub integration not initialized: {e}")
 
     # 3. Initialize Task CLI
-    task_cli = TaskCLI(hub.tasks)
+    task_cli = TaskCLI(hub.tasks, hub=hub)
+    plugin_cli = PluginCLI(hub)
 
     # 3b. Start inline tray if requested (single-process mode)
     if inline_tray:
@@ -458,6 +677,7 @@ async def main():
             if len(sys.argv) < 3:
                 print("\nUsage: python hub.py task <command> [args]")
                 print("\nCommands:")
+                print("  quest <goal> [--priority High] - Accept a high-level goal")
                 print(
                     "  create <title> [--priority High] [--depends AAS-001,AAS-002] [--description 'text']"
                 )
@@ -466,12 +686,26 @@ async def main():
                 print("  list [--status queued] [--priority High] [--assignee Copilot]")
                 print("  show <task_id>")
                 print("  available")
+                print("  mission <context> - Trigger a Mimic's Mission")
+                print("  siphon-ui <exe_path> <target_name> - Mimic an app's UI")
                 print("\n")
                 return
 
             subcmd = sys.argv[2].lower()
 
-            if subcmd == "create":
+            if subcmd == "quest":
+                if len(sys.argv) < 4:
+                    print(
+                        "\nUsage: python hub.py task quest <goal> [--priority High]\n"
+                    )
+                    return
+                goal = sys.argv[3]
+                priority = "Medium"
+                if len(sys.argv) > 5 and sys.argv[4] == "--priority":
+                    priority = sys.argv[5]
+                await task_cli.accept_quest(goal, priority)
+
+            elif subcmd == "create":
                 if len(sys.argv) < 4:
                     print(
                         "\nUsage: python hub.py task create <title> [--priority High] [--depends AAS-001]\n"
@@ -549,9 +783,293 @@ async def main():
             elif subcmd == "available":
                 task_cli.available_tasks()
 
+            elif subcmd == "mission":
+                if len(sys.argv) < 4:
+                    print("\nUsage: python hub.py task mission <context>\n")
+                    return
+                context = sys.argv[3]
+                await task_cli.run_mission(context)
+
+            elif subcmd == "siphon-ui":
+                if len(sys.argv) < 5:
+                    print(
+                        "\nUsage: python hub.py task siphon-ui <exe_path> <target_name>\n"
+                    )
+                    return
+                exe_path = sys.argv[3]
+                target_name = sys.argv[4]
+                await task_cli.siphon_ui(exe_path, target_name)
+
             else:
                 print(f"\n[ERROR] Unknown task command: {subcmd}\n")
 
+            return
+
+        if cmd in {"plugin", "plugins"}:
+            if len(sys.argv) < 3:
+                print("\nUsage: python hub.py plugins <command> [args]")
+                print("\nCommands:")
+                print("  list")
+                print("  catalog")
+                print("  install <plugin_id> [git_url] [--ref <ref>]")
+                print("  start <plugin_id> [--detach]")
+                print("  stop <plugin_id>")
+                print("  describe <plugin_id>")
+                print("  command <plugin_id> <command> [--args '{\"key\":\"value\"}']")
+                print("  job <plugin_id> <job_id> [--payload '{\"key\":\"value\"}']")
+                print("  update [plugin_id] [--auto] [--check]")
+                print("  schedule add <plugin_id> <job_id> <interval_sec> [--payload '{\"key\":\"value\"}']")
+                print("  schedule start")
+                print("  schedule stop")
+                print("\n")
+                return
+
+            subcmd = sys.argv[2].lower()
+
+            if subcmd == "list":
+                plugin_cli.list_installed()
+            elif subcmd == "catalog":
+                plugin_cli.list_catalog()
+            elif subcmd == "install":
+                if len(sys.argv) < 4:
+                    print(
+                        "\nUsage: python hub.py plugins install <plugin_id> [git_url] [--ref <ref>]\n"
+                    )
+                    return
+                plugin_id = sys.argv[3]
+                spec = None
+                if len(sys.argv) >= 5 and not sys.argv[4].startswith("--"):
+                    spec = sys.argv[4]
+                ref = None
+                if "--ref" in sys.argv[4:]:
+                    ref_index = sys.argv.index("--ref")
+                    if ref_index + 1 < len(sys.argv):
+                        ref = sys.argv[ref_index + 1]
+                if spec:
+                    install_ref = ref or "main"
+                    if spec.startswith("git+") and "@" in spec:
+                        spec, install_ref = spec.rsplit("@", 1)
+                    plugin_cli.install_git(plugin_id, spec, install_ref)
+                else:
+                    plugin_cli.install_from_catalog(plugin_id, ref=ref)
+            elif subcmd == "start":
+                if len(sys.argv) < 4:
+                    print("\nUsage: python hub.py plugins start <plugin_id> [--detach]\n")
+                    return
+                plugin_id = sys.argv[3]
+                detach = "--detach" in sys.argv[4:]
+                await plugin_cli.start(plugin_id, detach=detach)
+            elif subcmd == "stop":
+                if len(sys.argv) < 4:
+                    print("\nUsage: python hub.py plugins stop <plugin_id>\n")
+                    return
+                plugin_id = sys.argv[3]
+                await plugin_cli.stop(plugin_id)
+            elif subcmd == "describe":
+                if len(sys.argv) < 4:
+                    print("\nUsage: python hub.py plugins describe <plugin_id>\n")
+                    return
+                plugin_id = sys.argv[3]
+                plugin_cli.describe(plugin_id)
+            elif subcmd == "command":
+                if len(sys.argv) < 5:
+                    print(
+                        "\nUsage: python hub.py plugins command <plugin_id> <command> [--args '{\"key\":\"value\"}']\n"
+                    )
+                    return
+                plugin_id = sys.argv[3]
+                command = sys.argv[4]
+                raw_args = None
+                if "--args" in sys.argv[5:]:
+                    args_index = sys.argv.index("--args")
+                    if args_index + 1 < len(sys.argv):
+                        raw_args = sys.argv[args_index + 1]
+                await plugin_cli.invoke_command(plugin_id, command, raw_args)
+            elif subcmd == "job":
+                if len(sys.argv) < 5:
+                    print(
+                        "\nUsage: python hub.py plugins job <plugin_id> <job_id> [--payload '{\"key\":\"value\"}']\n"
+                    )
+                    return
+                plugin_id = sys.argv[3]
+                job_id = sys.argv[4]
+                raw_payload = None
+                if "--payload" in sys.argv[5:]:
+                    payload_index = sys.argv.index("--payload")
+                    if payload_index + 1 < len(sys.argv):
+                        raw_payload = sys.argv[payload_index + 1]
+                await plugin_cli.run_job(plugin_id, job_id, raw_payload)
+            elif subcmd == "schedule":
+                if len(sys.argv) < 4:
+                    print(
+                        "\nUsage: python hub.py plugins schedule <add|start|stop> [args]\n"
+                    )
+                    return
+                sched_cmd = sys.argv[3].lower()
+                if sched_cmd == "add":
+                    if len(sys.argv) < 7:
+                        print(
+                            "\nUsage: python hub.py plugins schedule add <plugin_id> <job_id> <interval_sec> [--payload '{\"key\":\"value\"}']\n"
+                        )
+                        return
+                    plugin_id = sys.argv[4]
+                    job_id = sys.argv[5]
+                    interval = int(sys.argv[6])
+                    raw_payload = None
+                    if "--payload" in sys.argv[7:]:
+                        payload_index = sys.argv.index("--payload")
+                        if payload_index + 1 < len(sys.argv):
+                            raw_payload = sys.argv[payload_index + 1]
+                    payload = plugin_cli._parse_json(raw_payload, "payload")
+                    if payload is None:
+                        return
+                    hub.plugin_runtime.add_scheduled_job(
+                        plugin_id, job_id, interval, payload
+                    )
+                    print(f"\n[OK] Scheduled {plugin_id}:{job_id} every {interval}s\n")
+                elif sched_cmd == "start":
+                    hub.plugin_runtime.enable_scheduler()
+                    print("\n[OK] Plugin scheduler started\n")
+                elif sched_cmd == "stop":
+                    await hub.plugin_runtime.disable_scheduler()
+                    print("\n[OK] Plugin scheduler stopped\n")
+                else:
+                    print(f"\n[ERROR] Unknown schedule command: {sched_cmd}\n")
+            elif subcmd == "update":
+                plugin_id = None
+                auto_only = "--auto" in sys.argv[3:]
+                check_only = "--check" in sys.argv[3:]
+                if len(sys.argv) >= 4 and not sys.argv[3].startswith("--"):
+                    plugin_id = sys.argv[3]
+                await plugin_cli.update_plugins(
+                    plugin_id=plugin_id, auto_only=auto_only, check_only=check_only
+                )
+            else:
+                print(f"\n[ERROR] Unknown plugins command: {subcmd}\n")
+            return
+
+        # Merlin lifecycle management
+        if cmd == "merlin":
+            if len(sys.argv) < 3:
+                print("\nUsage: python hub.py merlin <command>")
+                print("Commands: status | start | stop [--force] | restart\n")
+                return
+
+            subcmd = sys.argv[2].lower()
+            if subcmd == "status":
+                status = hub.merlin.status()
+                running = "RUNNING" if status.get("running") else "STOPPED"
+                print(f"\nMerlin status: {running}")
+                print(f"  Available: {status.get('available')}")
+                print(f"  PID: {status.get('pid')}")
+                print(f"  Launcher: {status.get('launcher')}")
+                print(f"  Log: {status.get('log_file')}\n")
+            elif subcmd == "start":
+                result = hub.merlin.start()
+                if result.get("ok"):
+                    print(f"\n[OK] Merlin started (PID {result.get('pid')})\n")
+                else:
+                    print(f"\n[ERROR] Merlin start failed: {result.get('error')}\n")
+            elif subcmd == "stop":
+                force = "--force" in sys.argv[3:]
+                result = hub.merlin.stop(force=force)
+                if result.get("ok"):
+                    print(f"\n[OK] Merlin stopped (PID {result.get('pid')})\n")
+                else:
+                    print(f"\n[ERROR] Merlin stop failed: {result.get('status')}\n")
+            elif subcmd == "restart":
+                result = hub.merlin.restart()
+                if result.get("ok"):
+                    print(f"\n[OK] Merlin restarted (PID {result.get('pid')})\n")
+                else:
+                    print(f"\n[ERROR] Merlin restart failed: {result.get('error')}\n")
+            else:
+                print(f"\n[ERROR] Unknown merlin command: {subcmd}\n")
+            return
+
+        # Remote access audit and planning
+        if cmd == "remote":
+            if len(sys.argv) < 3:
+                print("\nUsage: python hub.py remote <command> [args]")
+                print("Commands:")
+                print("  audit [--domain <domain>] [--github] [--github-query <query>]")
+                print(
+                    "  plan [--domain <domain>] [--github] [--github-query <query>] [--no-mimic]"
+                )
+                print("\n")
+                return
+
+            subcmd = sys.argv[2].lower()
+            domain = None
+            include_github = False
+            github_query = None
+            run_mimic = True
+
+            i = 3
+            while i < len(sys.argv):
+                if sys.argv[i] == "--domain" and i + 1 < len(sys.argv):
+                    domain = sys.argv[i + 1]
+                    i += 2
+                elif sys.argv[i] == "--github":
+                    include_github = True
+                    i += 1
+                elif sys.argv[i] == "--github-query" and i + 1 < len(sys.argv):
+                    github_query = sys.argv[i + 1]
+                    i += 2
+                elif sys.argv[i] == "--no-mimic":
+                    run_mimic = False
+                    i += 1
+                else:
+                    i += 1
+
+            if subcmd == "audit":
+                report = hub.remote_access.audit(
+                    domain=domain,
+                    include_github=include_github,
+                    github_query=github_query,
+                )
+                missing = report.get("missing_capabilities", [])
+                print("\nREMOTE ACCESS AUDIT")
+                print("-" * 80)
+                print(f"Domain: {report.get('domain') or '-'}")
+                print(f"Missing: {', '.join(missing) if missing else 'None'}")
+                redundancy = report.get("redundancy", {})
+                print(
+                    "Redundancy: desktop="
+                    f"{redundancy.get('remote_desktop_redundant')} "
+                    f"files={redundancy.get('remote_files_redundant')}"
+                )
+                print("-" * 80 + "\n")
+            elif subcmd == "plan":
+                report = hub.remote_access.audit(
+                    domain=domain,
+                    include_github=include_github,
+                    github_query=github_query,
+                )
+                tasks = hub.remote_access.build_task_plan(report)
+                created = []
+                for task in tasks:
+                    created.append(
+                        hub.tasks.add_task(
+                            priority=task["priority"],
+                            title=task["title"],
+                            description=task["description"],
+                        )
+                    )
+                if run_mimic:
+                    query = (
+                        github_query
+                        or "remote access remote desktop reverse proxy oauth"
+                    )
+                    await hub.mimic.start_mimic_mission(context_query=query)
+                print("\nREMOTE ACCESS PLAN")
+                print("-" * 80)
+                print(f"Tasks created: {len(created)}")
+                if created:
+                    print(f"Task IDs: {', '.join(created)}")
+                print("-" * 80 + "\n")
+            else:
+                print(f"\n[ERROR] Unknown remote command: {subcmd}\n")
             return
 
         # Workspace hygiene and health
@@ -996,7 +1514,20 @@ async def main():
 
     # Start FastAPI in a separate thread or as a task
     app = create_app(hub)
-    web_config = uvicorn.Config(app, host=web_host, port=web_port, log_level="info")
+    ssl_certfile = os.getenv("AAS_SSL_CERTFILE")
+    ssl_keyfile = os.getenv("AAS_SSL_KEYFILE")
+    ssl_kwargs = {}
+    if ssl_certfile and ssl_keyfile:
+        ssl_kwargs = {"ssl_certfile": ssl_certfile, "ssl_keyfile": ssl_keyfile}
+    elif ssl_certfile or ssl_keyfile:
+        logger.warning(
+            "Both AAS_SSL_CERTFILE and AAS_SSL_KEYFILE are required for HTTPS. "
+            "Continuing without TLS."
+        )
+
+    web_config = uvicorn.Config(
+        app, host=web_host, port=web_port, log_level="info", **ssl_kwargs
+    )
     web_server = uvicorn.Server(web_config)
 
     # 5. Start background batch monitor (always running, checks config dynamically)
@@ -1021,7 +1552,10 @@ async def main():
                     )
                     active_batches = []
                     with contextlib.suppress(Exception):
-                        active_batches = hub.batch_manager.list_active_batches()
+                        # Avoid blocking the event loop on network-bound batch API calls.
+                        active_batches = await asyncio.to_thread(
+                            hub.batch_manager.list_active_batches
+                        )
 
                     # When batches exist, use the tighter check interval if configured
                     if active_batches:
@@ -1046,7 +1580,10 @@ async def main():
                     min_tasks = max(
                         1, int(getattr(hub.config, "batch_monitor_min_tasks", 3))
                     )
-                    unbatched = hub.tasks.find_unbatched_tasks(max_count=max_tasks)
+                    # parse_board does file I/O; keep it off the event loop.
+                    unbatched = await asyncio.to_thread(
+                        hub.tasks.find_unbatched_tasks, max_tasks
+                    )
 
                     if len(unbatched) >= min_tasks:  # Batch when threshold is met
                         logger.info(
@@ -1070,7 +1607,20 @@ async def main():
 
         batch_monitor_task = asyncio.create_task(run_batch_monitor())
 
-    # 6. Health/agent broadcaster for WebSocket clients (push vs. polling)
+    # 6. Health cache refresher
+    async def run_health_cache():
+        interval = int(os.getenv("AAS_HEALTH_CACHE_INTERVAL", "10"))
+        interval = max(5, interval)
+        while True:
+            try:
+                await asyncio.to_thread(hub.refresh_health_cache)
+            except Exception as e:
+                logger.debug(f"Health cache error: {e}")
+            await asyncio.sleep(interval)
+
+    health_cache_task = asyncio.create_task(run_health_cache())
+
+    # 7. Health/agent broadcaster for WebSocket clients (push vs. polling)
     async def run_ws_broadcaster():
         last_health_hash = None
         last_agents_hash = None
@@ -1079,8 +1629,9 @@ async def main():
                 await asyncio.sleep(15)
                 if not hub.ws:
                     continue
-                health = hub.get_health_summary()
-                agents = hub.collaboration.get_active_agents()
+                # Offload sync health/agent aggregation to keep the loop responsive.
+                health = await asyncio.to_thread(hub.get_health_summary_cached)
+                agents = await asyncio.to_thread(hub.collaboration.get_active_agents)
                 # Hash payloads to avoid spam
                 h_bytes = json.dumps(health, sort_keys=True).encode()
                 a_bytes = json.dumps(agents, sort_keys=True).encode()
@@ -1104,7 +1655,7 @@ async def main():
 
     ws_broadcast_task = asyncio.create_task(run_ws_broadcaster())
 
-    # 7. GitHub poller + OpenAI reconcile (if configured)
+    # 8. GitHub poller + OpenAI reconcile (if configured)
     async def run_github_loop():
         if not getattr(hub, "github", None):
             return
@@ -1144,7 +1695,7 @@ async def main():
 
     github_task = asyncio.create_task(run_github_loop())
 
-    # 8. Game Mode idle timeout monitor
+    # 9. Game Mode idle timeout monitor
     async def run_game_mode_monitor():
         """Background task to check game mode idle timeout."""
         logger.debug("Game Mode monitor started")
@@ -1161,6 +1712,19 @@ async def main():
 
     game_mode_task = asyncio.create_task(run_game_mode_monitor())
 
+    # 10. Autonomous Workspace Maintenance (Daily)
+    async def run_maintenance_loop():
+        while True:
+            try:
+                logger.info("Triggering autonomous workspace maintenance...")
+                # Run maintenance off the event loop so startup stays responsive.
+                await asyncio.to_thread(hub.workspace.auto_maintain_workspace)
+            except Exception as e:
+                logger.error(f"Maintenance loop error: {e}")
+            await asyncio.sleep(86400)  # 24 hours
+
+    maintenance_task = asyncio.create_task(run_maintenance_loop())
+
     logger.success(
         f"AAS Hub is now running (IPC candidates: {ipc_ports}, Web: {web_host}:{web_port})"
     )
@@ -1174,9 +1738,11 @@ async def main():
         tasks = [
             ipc_task,
             web_server.serve(),
+            health_cache_task,
             ws_broadcast_task,
             github_task,
             game_mode_task,
+            maintenance_task,
         ]
         if batch_monitor_task:
             tasks.append(batch_monitor_task)
@@ -1185,6 +1751,7 @@ async def main():
         logger.info("AAS Hub shutting down...")
         if batch_monitor_task:
             batch_monitor_task.cancel()
+        health_cache_task.cancel()
         ws_broadcast_task.cancel()
         github_task.cancel()
         game_mode_task.cancel()

@@ -22,7 +22,7 @@ These guidelines establish professional conduct standards for AI agents (GitHub 
 ```
 
 **Checklist**:
-- [ ] Review active tasks in `handoff/ACTIVE_TASKS.md`
+- [ ] Review active tasks in `guild/ACTIVE_TASKS.md`
 - [ ] Check for other active agents (look for recent check-ins)
 - [ ] Read latest `artifacts/handoff/reports/HEALTH_REPORT.md`
 - [ ] Verify no conflicts with ongoing work
@@ -387,7 +387,7 @@ This will:
 ### HandoffManager
 - Use `handoff.report_event()` for all significant events
 - Check `artifacts/handoff/reports/HEALTH_REPORT.md` regularly
-- Update `handoff/ACTIVE_TASKS.md` with your progress
+- Update `guild/ACTIVE_TASKS.md` with your progress
 
 ### Linear Integration
 - Critical errors auto-create Linear issues

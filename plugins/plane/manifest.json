@@ -1,0 +1,38 @@
+{
+  "name": "plane",
+  "version": "1.0.0",
+  "description": "Plane project management integration.",
+  "plugin_type": "integration",
+  "capabilities": [
+    "List Projects",
+    "Create Issue",
+    "Update Issue"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/makeplane/plane",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "base_url": {
+        "type": "string"
+      },
+      "api_key_env": {
+        "type": "string"
+      },
+      "workspace_id": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      },
+      "endpoint_map": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

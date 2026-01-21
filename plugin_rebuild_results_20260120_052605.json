@@ -1,0 +1,140 @@
+{
+  "total_plugins": 19,
+  "successfully_rebuilt": 0,
+  "failed_rebuilds": 16,
+  "skipped_plugins": 3,
+  "compliance_issues_fixed": 0,
+  "rebuild_timestamp": "2026-01-20T05:26:05.075032",
+  "results": {
+    "aas_installer_ui_refresh": {
+      "success": false,
+      "skipped": false,
+      "fixes_applied": [],
+      "backup_created": true,
+      "compliance_score": 0.0,
+      "backup_path": "backups\\plugin_rebuild\\aas_installer_ui_refresh_20260120_052605",
+      "error": "'PluginComplianceRebuilder' object has no attribute 'name'",
+      "restored_from_backup": true
+    },
+    "autoscrap_mimic": {
+      "success": false,
+      "skipped": false,
+      "fixes_applied": [],
+      "backup_created": true,
+      "compliance_score": 0.0,
+      "backup_path": "backups\\plugin_rebuild\\autoscrap_mimic_20260120_052605",
+      "error": "'PluginComplianceRebuilder' object has no attribute 'name'",
+      "restored_from_backup": true
+    },
+    "chimera_automation_enhanced": {
+      "success": false,
+      "skipped": true,
+      "fixes_applied": [],
+      "backup_created": false,
+      "compliance_score": 0.0,
+      "reason": "Chimera plugin - already compliant"
+    },
+    "chimera_intelligence_enhanced": {
+      "success": false,
+      "skipped": true,
+      "fixes_applied": [],
+      "backup_created": false,
+      "compliance_score": 0.0,
+      "reason": "Chimera plugin - already compliant"
+    },
+    "chimera_unknown_enhanced": {
+      "success": false,
+      "skipped": true,
+      "fixes_applied": [],
+      "backup_created": false,
+      "compliance_score": 0.0,
+      "reason": "Chimera plugin - already compliant"
+    },
+    "dance_bot": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    },
+    "demo_intelligent_plugin": {
+      "success": false,
+      "skipped": false,
+      "fixes_applied": [],
+      "backup_created": true,
+      "compliance_score": 0.2,
+      "backup_path": "backups\\plugin_rebuild\\demo_intelligent_plugin_20260120_052605",
+      "error": "'PluginComplianceRebuilder' object has no attribute 'name'",
+      "restored_from_backup": true
+    },
+    "devlibrary_evaluator": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    },
+    "devtoys": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    },
+    "dev_studio": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    },
+    "game_automation": {
+      "success": false,
+      "skipped": false,
+      "fixes_applied": [],
+      "backup_created": true,
+      "compliance_score": 0.0,
+      "backup_path": "backups\\plugin_rebuild\\game_automation_20260120_052605",
+      "error": "'PluginComplianceRebuilder' object has no attribute 'name'",
+      "restored_from_backup": true
+    },
+    "home_assistant": {
+      "success": false,
+      "skipped": false,
+      "fixes_applied": [],
+      "backup_created": true,
+      "compliance_score": 0.0,
+      "backup_path": "backups\\plugin_rebuild\\home_assistant_20260120_052605",
+      "error": "'PluginComplianceRebuilder' object has no attribute 'name'",
+      "restored_from_backup": true
+    },
+    "home_server": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    },
+    "imitation_learning": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    },
+    "maelstrom": {
+      "success": false,
+      "skipped": false,
+      "fixes_applied": [],
+      "backup_created": true,
+      "compliance_score": 0.0,
+      "backup_path": "backups\\plugin_rebuild\\maelstrom_20260120_052605",
+      "error": "'PluginComplianceRebuilder' object has no attribute 'name'",
+      "restored_from_backup": true
+    },
+    "ngrok_plugin": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    },
+    "penpot": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    },
+    "sysadmin": {
+      "success": false,
+      "skipped": false,
+      "fixes_applied": [],
+      "backup_created": true,
+      "compliance_score": 0.0,
+      "backup_path": "backups\\plugin_rebuild\\sysadmin_20260120_052605",
+      "error": "'PluginComplianceRebuilder' object has no attribute 'name'",
+      "restored_from_backup": true
+    },
+    "_deprecated": {
+      "success": false,
+      "error": "'PluginTemplateGenerator' object has no attribute 'name'"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "plugins": {
+    "go2rtc": {
+      "base_url": "http://localhost:1984",
+      "endpoint_map": {
+        "List Streams": {"method": "GET", "path": "/api/streams"},
+        "Start Stream": {"method": "POST", "path": "/api/streams", "params_from_data": true},
+        "Stop Stream": {"method": "DELETE", "path": "/api/streams", "params_from_data": true},
+        "Stream Status": {"method": "GET", "path": "/api/streams", "params_from_data": true}
+      }
+    }
+  }
+}

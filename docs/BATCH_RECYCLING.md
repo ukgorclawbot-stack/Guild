@@ -352,7 +352,7 @@ tail -f artifacts/batch/recycled_batches.json
 ## Integration with Task Manager
 
 Recycled tasks automatically:
-- ✓ Appear in `handoff/ACTIVE_TASKS.md`
+- ✓ Appear in `guild/ACTIVE_TASKS.md`
 - ✓ Stored in SQLite database (`artifacts/aas.db`)
 - ✓ Linked to parent task (via dependencies)
 - ✓ Set to "queued" status

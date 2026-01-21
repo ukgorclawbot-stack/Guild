@@ -9,7 +9,7 @@ Timestamp: 2026-01-06T03:51:49.0985958-05:00
 - Not re-evaluated in this run.
 
 ### Unassigned High-Priority Tasks
-- Review `handoff/ACTIVE_TASKS.md` and `handoff/registry.json` for alignment; not re-evaluated in this run.
+- Review `guild/ACTIVE_TASKS.md` and `guild/registry.json` for alignment; not re-evaluated in this run.
 
 ### Artifact Directories
 - Not re-checked in this run.
@@ -24,4 +24,4 @@ Timestamp: 2026-01-06T03:51:49.0985958-05:00
 - None found.
 
 ## Recommended Actions
-- Review task board alignment between `handoff/ACTIVE_TASKS.md` and `handoff/registry.json`.
+- Review task board alignment between `guild/ACTIVE_TASKS.md` and `guild/registry.json`.

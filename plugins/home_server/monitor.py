@@ -1,19 +1,23 @@
 import psutil
 from loguru import logger
 
+
 class SystemMonitor:
     """
     Home Server Monitoring Plugin.
     Tracks CPU, RAM, and Disk usage for the AAS Hub.
     """
+
     def get_stats(self) -> dict:
         stats = {
             "cpu_percent": psutil.cpu_percent(interval=1),
             "memory_percent": psutil.virtual_memory().percent,
             "disk_usage": psutil.disk_usage("/").percent,
-            "boot_time": psutil.boot_time()
+            "boot_time": psutil.boot_time(),
         }
-        logger.debug(f"SystemMonitor: CPU {stats['cpu_percent']}% | RAM {stats['memory_percent']}%")
+        logger.debug(
+            f"SystemMonitor: CPU {stats['cpu_percent']}% | RAM {stats['memory_percent']}%"
+        )
         return stats
 
     def check_health(self) -> bool:

@@ -1,0 +1,112 @@
+{
+  "endpoint": "http://100.110.74.113:1234",
+  "models": {
+    "openai/gpt-oss-120b": {
+      "model": "openai/gpt-oss-120b",
+      "prompts": [
+        {
+          "id": "format_json_sum",
+          "category": "format",
+          "runs": [
+            {
+              "error": "HTTPConnectionPool(host='100.110.74.113', port=1234): Read timed out. (read timeout=120)",
+              "latency_ms": 126927.78396606445,
+              "checks_total": 0,
+              "checks_passed": 0
+            }
+          ]
+        },
+        {
+          "id": "math_number",
+          "category": "reasoning",
+          "runs": [
+            {
+              "error": "400 Client Error: Bad Request for url: http://100.110.74.113:1234/v1/chat/completions",
+              "latency_ms": 308.7887763977051,
+              "checks_total": 0,
+              "checks_passed": 0
+            }
+          ]
+        },
+        {
+          "id": "code_python",
+          "category": "code",
+          "runs": [
+            {
+              "error": "HTTPConnectionPool(host='100.110.74.113', port=1234): Read timed out. (read timeout=120)",
+              "latency_ms": 126944.33784484863,
+              "checks_total": 0,
+              "checks_passed": 0
+            }
+          ]
+        },
+        {
+          "id": "code_sql",
+          "category": "code",
+          "runs": [
+            {
+              "error": "HTTPConnectionPool(host='100.110.74.113', port=1234): Read timed out. (read timeout=120)",
+              "latency_ms": 126894.94442939758,
+              "checks_total": 0,
+              "checks_passed": 0
+            }
+          ]
+        },
+        {
+          "id": "one_sentence",
+          "category": "chat",
+          "runs": [
+            {
+              "error": "HTTPConnectionPool(host='100.110.74.113', port=1234): Read timed out. (read timeout=120)",
+              "latency_ms": 126990.72241783142,
+              "checks_total": 0,
+              "checks_passed": 0
+            }
+          ]
+        },
+        {
+          "id": "json_array",
+          "category": "format",
+          "runs": [
+            {
+              "error": "400 Client Error: Bad Request for url: http://100.110.74.113:1234/v1/chat/completions",
+              "latency_ms": 46.60844802856445,
+              "checks_total": 0,
+              "checks_passed": 0
+            }
+          ]
+        },
+        {
+          "id": "bullets_debug",
+          "category": "reasoning",
+          "runs": [
+            {
+              "error": "HTTPConnectionPool(host='100.110.74.113', port=1234): Read timed out. (read timeout=120)",
+              "latency_ms": 126995.42784690857,
+              "checks_total": 0,
+              "checks_passed": 0
+            }
+          ]
+        },
+        {
+          "id": "word_count",
+          "category": "chat",
+          "runs": [
+            {
+              "error": "400 Client Error: Bad Request for url: http://100.110.74.113:1234/v1/chat/completions",
+              "latency_ms": 101.55057907104492,
+              "checks_total": 0,
+              "checks_passed": 0
+            }
+          ]
+        }
+      ],
+      "avg_latency_ms": 0.0,
+      "avg_tokens_per_sec": 0.0,
+      "quality_score": 0.0
+    }
+  },
+  "summary": {
+    "routing": {}
+  }
+}

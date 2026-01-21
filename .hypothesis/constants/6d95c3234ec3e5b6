@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\strategy\strategy.py
+# hypothesis_version: 6.150.2
+
+['1.0.0', 'LearningStrategy', 'algorithm_type', 'author', 'context', 'created_timestamp', 'description', 'domain_applicability', 'id', 'last_modified', 'meta_learning_system', 'name', 'parameters', 'pending', 'performance_history', 'synthesis_lineage', 'tags', 'timestamp', 'validation_status', 'value', 'version']

@@ -1,0 +1,11 @@
+{
+  "schemaName": "CommandBatch",
+  "schemaVersion": "1.0.0",
+  "commands": [
+    {
+      "delayMs": 1,
+      "type": "delay"
+    }
+  ],
+  "issuedUtc": "2026-01-16T02:28:37.6115793Z"
+}

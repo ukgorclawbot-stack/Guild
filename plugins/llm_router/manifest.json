@@ -1,0 +1,36 @@
+{
+  "name": "llm_router",
+  "version": "1.0.0",
+  "description": "LLM routing and fallback policies inspired by llm-router.",
+  "plugin_type": "mimic",
+  "capabilities": [
+    "Route LLM Request",
+    "Select Model",
+    "Failover Policy",
+    "Route Metrics"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/kcolemangt/llm-router",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "default_provider": {
+        "type": "string"
+      },
+      "fallback_provider": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      },
+      "max_retries": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

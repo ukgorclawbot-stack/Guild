@@ -1,48 +1,101 @@
 {
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
   "name": "maelstrom",
-  "display_name": "Project Maelstrom",
   "version": "0.1.0",
   "description": "Bridge to Project Maelstrom C# game client for Wizard101 automation",
-  "author": "AAS Team",
   "entry": "plugin.py",
-  "dependencies": ["game_automation"],
+  "type": "plugin",
+  "enabled": true,
+  "owner": "AAS Team",
   "capabilities": [
-    "game_bridge",
-    "input_injection",
-    "screen_capture",
-    "ocr",
-    "template_matching"
-  ],
-  "config_schema": {
-    "maelstrom_root": {
-      "type": "string",
-      "description": "Path to Maelstrom installation",
-      "default": null
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "game.snapshot",
+      "version": "1.0.0",
+      "description": "Publish game state snapshots",
+      "contracts": [
+        {
+          "id": "https://aas.local/contracts/snapshot/v1",
+          "name": "GameStateSnapshot",
+          "version": "1.0.0",
+          "direction": "produces"
+        }
+      ]
     },
-    "maelstrom_start_cmd": {
-      "type": "string",
-      "description": "Command to launch Maelstrom",
-      "default": null
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "game.command",
+      "version": "1.0.0",
+      "description": "Execute game commands via IPC bridge",
+      "contracts": [
+        {
+          "id": "https://aas.local/contracts/command-batch/v1",
+          "name": "CommandBatch",
+          "version": "1.0.0",
+          "direction": "consumes"
+        }
+      ]
     },
-    "auto_launch": {
-      "type": "boolean",
-      "description": "Auto-start Maelstrom with Hub",
-      "default": false
-    },
-    "snapshot_interval_ms": {
-      "type": "integer",
-      "description": "Game state snapshot interval",
-      "default": 100
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "maelstrom.lifecycle",
+      "version": "1.0.0",
+      "description": "Manage Maelstrom process lifecycle"
     }
-  },
-  "ipc_commands": [
-    "maelstrom.status",
-    "maelstrom.start",
-    "maelstrom.stop",
-    "maelstrom.restart",
-    "maelstrom.snapshot",
-    "maelstrom.plugins.list",
-    "maelstrom.plugins.enable",
-    "maelstrom.plugins.disable"
-  ]
+  ],
+  "dependencies": [
+    {
+      "type": "plugin",
+      "name": "game_automation",
+      "version": "0.2.0",
+      "optional": true,
+      "reason": "Shared game automation utilities"
+    }
+  ],
+  "interfaces": [
+    {
+      "type": "grpc",
+      "version": "1.0.0",
+      "endpoint": "localhost:50051"
+    }
+  ],
+  "tags": ["game", "integration"],
+  "extensions": {
+    "ipc_commands": [
+      "maelstrom.status",
+      "maelstrom.start",
+      "maelstrom.stop",
+      "maelstrom.restart",
+      "maelstrom.snapshot",
+      "maelstrom.plugins.list",
+      "maelstrom.plugins.enable",
+      "maelstrom.plugins.disable"
+    ],
+    "config_schema": {
+      "maelstrom_root": {
+        "type": "string",
+        "description": "Path to Maelstrom installation",
+        "default": null
+      },
+      "maelstrom_start_cmd": {
+        "type": "string",
+        "description": "Command to launch Maelstrom",
+        "default": null
+      },
+      "auto_launch": {
+        "type": "boolean",
+        "description": "Auto-start Maelstrom with Hub",
+        "default": false
+      },
+      "snapshot_interval_ms": {
+        "type": "integer",
+        "description": "Game state snapshot interval",
+        "default": 100
+      }
+    }
+  }
 }

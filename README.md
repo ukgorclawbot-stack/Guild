@@ -6,10 +6,44 @@ AAS serves as the **central integration hub** for the Aaroneous Dev Library, ena
 - **AAS Hub (Python):** The central orchestrator for plugins, AI assistance, and home server management.
 - **Project Maelstrom (C#):** Located in `game_manager/maelstrom`, handling memory-level state and UI automation.
 - **Deimos (Python):** Located in `core/deimos`, providing advanced logic and questing capabilities.
-- **DanceBot (Python):** Located in `plugins/dance_bot`, specialized automation for game mini-games.
+- **DanceBot (Python):** Deprecated; archived in `plugins/_deprecated/dance_bot`.
 - **IPC Backbone (C#):** File-based messaging system for cross-project data exchange.
 
 For a detailed project index, see [docs/INDEX.md](docs/INDEX.md).
+
+## High-Level Architecture
+AAS acts as an integration hub, orchestrating multiple agents and adapters via schema-based contracts. It centralizes entry points under `eng/` and `tools/`.
+
+### Canonical Models & Capabilities
+- Canonical model scope and taxonomy: `Library/ARCHITECTURE.md`
+- Capability provider inventory: `Library/CAPABILITY_INVENTORY.md`
+
+### Contracts
+- All contracts are defined in `contracts/`.
+- Schemas use JSON Schema (draft 2020-12) and live in `contracts/schema/`.
+- Examples for validation live in `contracts/examples/`.
+- Contract registry: `contracts/contracts.json`.
+
+### Orchestration & IPC
+- Scripts in `eng/` manage contract validation, IPC routing, consumer loops, and orchestration.
+- Adapters and agent priorities are configured in `tools/`.
+
+### Redundancy & Divide-and-Conquer
+- Multiple agents/adapters can process contracts in parallel.
+- Agent priority and plugin registry are managed in `tools/opencode_adapter/adapter_config.json` and `tools/master_adapter/adapter_registry.json`.
+
+### Extending AAS
+- To add a new contract: create schema and example, update `contracts/contracts.json`.
+- To add a new adapter: register in `tools/master_adapter/adapter_registry.json`.
+- See [docs/adapter_extensibility.md](docs/adapter_extensibility.md) for a step-by-step guide.
+
+### Integration Testing
+- See [tests/orchestration_integration_test.md](tests/orchestration_integration_test.md) for orchestration test template and instructions.
+
+### Best Practices
+- Prefer additive/backwards-compatible contract changes.
+- Validate all contract examples in CI.
+- Centralize entry points and avoid ad-hoc scripts.
 
 ## Key Features
 - **Resilient Configuration:** Type-safe validation with Pydantic and secure local secret management.
@@ -18,6 +52,38 @@ For a detailed project index, see [docs/INDEX.md](docs/INDEX.md).
 - **Watch and Learn:** Imitation learning plugin to record and automate player actions in any game (see [Game Automation Roadmap](docs/GAME_AUTOMATION_ROADMAP.md)).
 - **AAS Dev Studio:** Internal code editor and terminal for self-building capabilities.
 - **IPC System:** Schema-validated messaging for reliable inter-component communication.
+
+## Getting Started
+1. Validate contracts: `eng/validate-contracts.ps1`
+2. Orchestrate contract processing: `eng/opencode_orchestrate.ps1`
+3. IPC routing: `eng/ipc-router.ps1`, `eng/ipc-consumer-loop.ps1`, `eng/ipc-claim.ps1`
+
+## Dependency Management
+Install dependencies with a shared lock for reproducible builds:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt -c constraints.txt
+```
+
+Refresh the lock to the latest versions within safe bounds:
+
+```powershell
+.\eng\upgrade-deps.ps1 -RunTests
+```
+
+## Launch Hub
+Use the orchestrator to pre-stage dependencies (LM Studio, Docker, network) and start
+the Hub with runtime registry support:
+
+```powershell
+python scripts/aas_orchestrator.py launch
+```
+
+Runtime discovery is available at `/.well-known/aas-runtime` once the Hub is up.
+The unified launcher + Mission Control UI is served at `/` (view toggle for Classic vs Unified).
+Bootstrap preflight data is available at `/.well-known/aas-bootstrap`.
+The launcher UI shows the Merlin Gate Sequence before transitioning into Mission Control.
 
 ## IPC Quick Start
 
@@ -37,14 +103,6 @@ For a detailed project index, see [docs/INDEX.md](docs/INDEX.md).
 ```
 
 See [docs/ipc/IPC_CONVENTIONS.md](docs/ipc/IPC_CONVENTIONS.md) for full IPC guide.
-
-## Getting Started
-1. Install Python 3.12 and create a venv: `py -3.12 -m venv .venv`
-2. Activate the venv: `.\.venv\Scripts\activate` (Windows) or `source .venv/bin/activate` (macOS/Linux)
-3. Install dependencies: `python -m pip install -r requirements.txt`
-4. Configure your local environment in `.env` (OpenAI API Key, etc.)
-5. Start the Hub: `python hub.py`
-6. Recommended: one-step launch with prep & readiness checks: `python scripts/aas_launcher.py launch --wait`
 
 ## Project Maelstrom (Game Automation)
 The Wizard101/Maelstrom game automation stack has been split into its own repo: https://github.com/Aarogaming/AutoWizard101.git. Use that project for game-side bots, server, and toolkit; AAS will integrate via plugins/APIs when needed.

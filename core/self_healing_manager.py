@@ -30,7 +30,7 @@ class SelfHealingManager:
         Attempt to heal a failure.
         1. Capture diagnostics.
         2. Search knowledge graph for solutions.
-        3. (Future) Apply automated fix.
+        3. Apply automated recovery (e.g., re-queueing).
         """
         logger.warning(f"Self-healing triggered for error: {error_message[:100]}...")
 
@@ -40,17 +40,76 @@ class SelfHealingManager:
         # 2. Search for solutions
         solutions = self.knowledge.find_solutions(error_message)
 
+        # 3. Automated Recovery Logic
+        healed = False
+        recovery_action = None
+
+        if task_id:
+            # If a task failed, mark it as failed in DB and potentially re-queue
+            try:
+                from core.db_manager import get_db_manager
+                from core.db_models import Task, TaskStatus
+
+                db = get_db_manager()
+                with db.get_session() as session:
+                    task = session.query(Task).filter(Task.id == task_id).first()
+                    if task:
+                        task.status = TaskStatus.FAILED
+                        # Simple recovery: if it's a transient error, re-queue once
+                        if (
+                            "timeout" in error_message.lower()
+                            or "rate limit" in error_message.lower()
+                        ):
+                            task.status = TaskStatus.QUEUED
+                            recovery_action = "Re-queued due to transient error"
+                            healed = True
+                        session.commit()
+            except Exception as e:
+                logger.error(f"Failed to update task status during healing: {e}")
+
         result = {
             "error": error_message,
             "diagnostic_pack": diag_path,
             "suggested_solutions": solutions,
-            "healed": False,  # Placeholder for automated fix logic
+            "healed": healed,
+            "recovery_action": recovery_action,
         }
 
-        if solutions:
+        if healed:
+            logger.success(f"Self-healing applied: {recovery_action}")
+        elif solutions:
             logger.info(
                 f"Found {len(solutions)} potential solutions in knowledge graph."
             )
+
+            # Autonomous Patching: If a high-confidence solution exists, attempt to apply it
+            if len(solutions) == 1 and task_id:
+                logger.info(
+                    f"Attempting autonomous patch for {task_id} based on knowledge graph..."
+                )
+                try:
+                    from core.managers import ManagerHub
+
+                    hub = ManagerHub.create(config=self.config)
+                    solution = solutions[0]["content"]
+
+                    # If the solution looks like a module reload instruction
+                    if "reload" in solution.lower():
+                        import re
+
+                        match = re.search(
+                            r"reload\s+([\w\.]+)", solution, re.IGNORECASE
+                        )
+                        if match:
+                            module_to_reload = match.group(1)
+                            hub.patch.reload_module(module_to_reload)
+                            recovery_action = (
+                                f"Auto-patched: reloaded module {module_to_reload}"
+                            )
+                            healed = True
+                except Exception as pe:
+                    logger.warning(f"Autonomous patching failed: {pe}")
+
         else:
             logger.info(
                 "No matching solutions found. Manual intervention may be required."

@@ -1,0 +1,14 @@
+aas_compatibility_check: true
+aas_plugin_timeout: 30
+enable_performance_logging: true
+enable_safety_tests: true
+log_file: meta_learning.log
+log_level: INFO
+max_recursive_depth: 5
+max_strategies_in_repository: 1000
+performance_improvement_threshold: 0.05
+property_test_iterations: 100
+resource_limit_cpu_percent: 80.0
+resource_limit_memory_mb: 8192
+safety_check_interval: 10
+strategy_synthesis_threshold: 0.7

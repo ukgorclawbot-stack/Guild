@@ -1,0 +1,14 @@
+{
+  "name": "sysadmin",
+  "version": "1.0.0",
+  "description": "Autonomous SysAdmin Plugin for AAS.\n    Monitors system resources and performs basic maintenance.",
+  "plugin_type": "intelligence",
+  "capabilities": [
+    "Get System Stats",
+    "Check Health",
+    "Run Maintenance"
+  ],
+  "dependencies": [],
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

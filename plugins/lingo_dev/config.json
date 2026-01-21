@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "base_url": "",
+    "api_key_env": "LINGO_API_KEY",
+    "project_id": "",
+    "timeout_s": 30
+  }
+}

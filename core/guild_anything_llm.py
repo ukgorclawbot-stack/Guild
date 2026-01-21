@@ -15,6 +15,7 @@ from loguru import logger
 @dataclass
 class QueryResponse:
     """Response from AnythingLLM query."""
+
     text: str
     sources: List[Dict[str, Any]]
     confidence: float
@@ -24,6 +25,7 @@ class QueryResponse:
 @dataclass
 class Workspace:
     """Represents an AnythingLLM workspace."""
+
     id: str
     name: str
     slug: str
@@ -35,6 +37,7 @@ class Workspace:
 @dataclass
 class Document:
     """Represents a document in AnythingLLM."""
+
     id: str
     name: str
     type: str  # "pdf", "markdown", "txt", etc.
@@ -52,9 +55,7 @@ class AnythingLLMClient:
     """
 
     def __init__(
-        self,
-        base_url: str = "http://localhost:3001",
-        api_key: Optional[str] = None
+        self, base_url: str = "http://localhost:3001", api_key: Optional[str] = None
     ):
         """
         Initialize AnythingLLM client.
@@ -66,9 +67,7 @@ class AnythingLLMClient:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
 
-        self.headers = {
-            "Content-Type": "application/json"
-        }
+        self.headers = {"Content-Type": "application/json"}
         if api_key:
             self.headers["Authorization"] = f"Bearer {api_key}"
 
@@ -79,7 +78,7 @@ class AnythingLLMClient:
         workspace_id: str,
         question: str,
         mode: str = "query",
-        include_sources: bool = True
+        include_sources: bool = True,
     ) -> QueryResponse:
         """
         Query a workspace with a question.
@@ -97,18 +96,11 @@ class AnythingLLMClient:
 
         logger.info(f"Querying workspace '{workspace_id}': {question[:50]}...")
 
-        payload = {
-            "message": question,
-            "mode": mode
-        }
+        payload = {"message": question, "mode": mode}
 
         async with httpx.AsyncClient(timeout=60.0) as client:
             try:
-                response = await client.post(
-                    url,
-                    json=payload,
-                    headers=self.headers
-                )
+                response = await client.post(url, json=payload, headers=self.headers)
                 response.raise_for_status()
 
                 data = response.json()
@@ -118,10 +110,12 @@ class AnythingLLMClient:
                     text=data.get("textResponse", ""),
                     sources=data.get("sources", []) if include_sources else [],
                     confidence=data.get("confidence", 0.0),
-                    workspace_id=workspace_id
+                    workspace_id=workspace_id,
                 )
 
-                logger.info(f"Query completed with {len(query_response.sources)} sources")
+                logger.info(
+                    f"Query completed with {len(query_response.sources)} sources"
+                )
                 return query_response
 
             except httpx.HTTPError as e:
@@ -129,9 +123,7 @@ class AnythingLLMClient:
                 raise
 
     async def create_workspace(
-        self,
-        name: str,
-        documents: Optional[List[str]] = None
+        self, name: str, documents: Optional[List[str]] = None
     ) -> Workspace:
         """
         Create a new workspace.
@@ -151,11 +143,7 @@ class AnythingLLMClient:
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             try:
-                response = await client.post(
-                    url,
-                    json=payload,
-                    headers=self.headers
-                )
+                response = await client.post(url, json=payload, headers=self.headers)
                 response.raise_for_status()
 
                 data = response.json()
@@ -167,7 +155,7 @@ class AnythingLLMClient:
                     slug=workspace_data.get("slug", name.lower().replace(" ", "-")),
                     document_count=0,
                     chat_mode="query",
-                    created_at=workspace_data.get("createdAt", "")
+                    created_at=workspace_data.get("createdAt", ""),
                 )
 
                 # Add documents if provided
@@ -182,11 +170,7 @@ class AnythingLLMClient:
                 logger.error(f"Failed to create workspace: {e}")
                 raise
 
-    async def upload_document(
-        self,
-        workspace_id: str,
-        file_path: str
-    ) -> Document:
+    async def upload_document(self, workspace_id: str, file_path: str) -> Document:
         """
         Upload a document to a workspace.
 
@@ -203,16 +187,22 @@ class AnythingLLMClient:
         if not file_path_obj.exists():
             raise FileNotFoundError(f"Document not found: {file_path}")
 
-        logger.info(f"Uploading document to workspace '{workspace_id}': {file_path_obj.name}")
+        logger.info(
+            f"Uploading document to workspace '{workspace_id}': {file_path_obj.name}"
+        )
 
         async with httpx.AsyncClient(timeout=120.0) as client:
             try:
                 with file_path_obj.open("rb") as f:
-                    files = {"file": (file_path_obj.name, f, "application/octet-stream")}
+                    files = {
+                        "file": (file_path_obj.name, f, "application/octet-stream")
+                    }
                     response = await client.post(
                         url,
                         files=files,
-                        headers={k: v for k, v in self.headers.items() if k != "Content-Type"}
+                        headers={
+                            k: v for k, v in self.headers.items() if k != "Content-Type"
+                        },
                     )
                 response.raise_for_status()
 
@@ -225,7 +215,7 @@ class AnythingLLMClient:
                     type=file_path_obj.suffix.lstrip("."),
                     location=doc_data.get("location", ""),
                     workspace_id=workspace_id,
-                    cached=False
+                    cached=False,
                 )
 
                 logger.info(f"Document uploaded: {document.name}")
@@ -255,14 +245,16 @@ class AnythingLLMClient:
                 workspaces = []
 
                 for ws in data.get("workspaces", []):
-                    workspaces.append(Workspace(
-                        id=ws.get("id", ""),
-                        name=ws.get("name", ""),
-                        slug=ws.get("slug", ""),
-                        document_count=len(ws.get("documents", [])),
-                        chat_mode=ws.get("chatMode", "query"),
-                        created_at=ws.get("createdAt", "")
-                    ))
+                    workspaces.append(
+                        Workspace(
+                            id=ws.get("id", ""),
+                            name=ws.get("name", ""),
+                            slug=ws.get("slug", ""),
+                            document_count=len(ws.get("documents", [])),
+                            chat_mode=ws.get("chatMode", "query"),
+                            created_at=ws.get("createdAt", ""),
+                        )
+                    )
 
                 logger.info(f"Found {len(workspaces)} workspaces")
                 return workspaces
@@ -299,7 +291,7 @@ class AnythingLLMClient:
                     slug=ws.get("slug", ""),
                     document_count=len(ws.get("documents", [])),
                     chat_mode=ws.get("chatMode", "query"),
-                    created_at=ws.get("createdAt", "")
+                    created_at=ws.get("createdAt", ""),
                 )
 
             except httpx.HTTPError as e:
@@ -354,9 +346,9 @@ WORKSPACE_TEMPLATES = {
         "documents": [
             "docs/COMBAT_MECHANICS.md",
             "core/deimos/src/combat_new.py",
-            "artifacts/research/spell_analysis.pdf"
+            "artifacts/research/spell_analysis.pdf",
         ],
-        "description": "Knowledge base for Wizard101 combat mechanics and spell optimization"
+        "description": "Knowledge base for Wizard101 combat mechanics and spell optimization",
     },
     "aas_documentation": {
         "name": "AAS Project Documentation",
@@ -364,19 +356,19 @@ WORKSPACE_TEMPLATES = {
             "README.md",
             "ROADMAP.md",
             "docs/LOCAL_AGENTS.md",
-            ".github/copilot-instructions.md"
+            ".github/copilot-instructions.md",
         ],
-        "description": "Central knowledge base for AAS project documentation"
+        "description": "Central knowledge base for AAS project documentation",
     },
     "plugin_development": {
         "name": "Plugin Development Guide",
         "documents": [
             "plugins/ai_assistant/assistant.py",
             "plugins/home_assistant/connector.py",
-            "plugins/dev_studio/studio.py"
+            "plugins/dev_studio/studio.py",
         ],
-        "description": "Reference for AAS plugin development patterns"
-    }
+        "description": "Reference for AAS plugin development patterns",
+    },
 }
 
 

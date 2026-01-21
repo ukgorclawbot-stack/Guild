@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "launcher_path": "",
+    "allow_fuzzy": true,
+    "timeout_s": 10
+  }
+}

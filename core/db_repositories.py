@@ -8,7 +8,8 @@ working with database models using Pydantic schemas.
 from typing import List, Optional, Any
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 from sqlalchemy.orm import Session
 from loguru import logger
 from cryptography.fernet import Fernet
@@ -25,7 +26,7 @@ from .db_models import (
     PluginStatus,
     KnowledgeNode,
     KnowledgeEdge,
-    Guild,
+    Handoff,
 )
 
 
@@ -89,9 +90,9 @@ class TaskRepository:
             if assignee:
                 task.assignee = assignee  # type: ignore
             if status == TaskStatus.IN_PROGRESS and task.started_at is None:
-                task.started_at = datetime.utcnow()  # type: ignore
+                task.started_at = datetime.now(timezone.utc)  # type: ignore
             if status == TaskStatus.DONE:
-                task.completed_at = datetime.utcnow()  # type: ignore
+                task.completed_at = datetime.now(timezone.utc)  # type: ignore
             session.commit()
             session.refresh(task)
             logger.info(f"Updated task {task_id} status to {status.value}")
@@ -142,10 +143,16 @@ class TaskExecutionRepository:
 
         if execution:
             execution.status = status  # type: ignore
-            execution.completed_at = datetime.utcnow()  # type: ignore
+            execution.completed_at = datetime.now(timezone.utc)  # type: ignore
             if execution.started_at is not None:
+                started_at = execution.started_at
+                completed_at = execution.completed_at
+                if started_at.tzinfo is None:
+                    started_at = started_at.replace(tzinfo=timezone.utc)
+                if completed_at.tzinfo is None:
+                    completed_at = completed_at.replace(tzinfo=timezone.utc)
                 execution.duration_seconds = int(  # type: ignore
-                    (execution.completed_at - execution.started_at).total_seconds()
+                    (completed_at - started_at).total_seconds()
                 )
             execution.output = output  # type: ignore
             execution.error_message = error_message  # type: ignore
@@ -266,7 +273,7 @@ class PluginRepository:
             plugin.status = status  # type: ignore
             plugin.last_error = error  # type: ignore
             if status != PluginStatus.ERROR:
-                plugin.last_loaded_at = datetime.utcnow()  # type: ignore
+                plugin.last_loaded_at = datetime.now(timezone.utc)  # type: ignore
             session.commit()
             session.refresh(plugin)
             logger.info(f"Updated plugin {name} status to {status.value}")
@@ -283,6 +290,21 @@ class ConfigRepository:
         """Initialize or return the Fernet instance for encryption."""
         if cls._fernet is None:
             key = os.getenv("AAS_ENCRYPTION_KEY")
+            if not key:
+                key_path = os.getenv("ENCRYPTION_KEY_FILE")
+                if key_path:
+                    try:
+                        key = Path(key_path).read_text(
+                            encoding="utf-8", errors="ignore"
+                        ).strip()
+                        if not key:
+                            logger.warning(
+                                "ENCRYPTION_KEY_FILE is empty; falling back to temp key."
+                            )
+                    except OSError as exc:
+                        logger.warning(
+                            f"Failed to read ENCRYPTION_KEY_FILE ({key_path}): {exc}"
+                        )
             if not key:
                 logger.warning(
                     "AAS_ENCRYPTION_KEY not found in environment. Generating a temporary one."
@@ -442,20 +464,58 @@ class KnowledgeRepository:
         node_type: Optional[str] = None,
     ) -> List[KnowledgeNode]:
         """
-        Search for similar nodes using vector similarity.
-        Note: This is a placeholder for actual sqlite-vec integration.
+        Search for similar nodes using true Semantic Vector Search (sqlite-vec).
         """
-        # For now, return all nodes of type if specified, or just all nodes
-        query = session.query(KnowledgeNode)
-        if node_type:
-            query = query.filter(KnowledgeNode.node_type == node_type)
+        logger.info(f"Performing semantic search (limit={limit}, type={node_type})...")
 
-        # In a real implementation, we'd use sqlite-vec's distance functions here
-        return query.limit(limit).all()
+        # sqlite-vec integration: Use the vec_distance_L2 function
+        # Note: This requires the sqlite-vec extension to be loaded
+        try:
+            import json
+
+            embedding_json = json.dumps(query_embedding)
+
+            sql = """
+            SELECT id, content, node_type, metadata_json, source_task_id, created_at
+            FROM knowledge_nodes
+            WHERE 1=1
+            """
+            params = []
+            if node_type:
+                sql += " AND node_type = ?"
+                params.append(node_type)
+
+            sql += " ORDER BY vec_distance_L2(embedding, ?) ASC LIMIT ?"
+            params.extend([embedding_json, limit])
+
+            results = session.execute(__import__("sqlalchemy").text(sql), params).all()
+
+            # Map back to KnowledgeNode objects
+            nodes = []
+            for r in results:
+                nodes.append(
+                    KnowledgeNode(
+                        id=r[0],
+                        content=r[1],
+                        node_type=r[2],
+                        metadata_json=r[3],
+                        source_task_id=r[4],
+                        created_at=r[5],
+                    )
+                )
+            return nodes
+        except Exception as e:
+            logger.warning(
+                f"Semantic search failed ({e}), falling back to keyword search."
+            )
+            query = session.query(KnowledgeNode)
+            if node_type:
+                query = query.filter(KnowledgeNode.node_type == node_type)
+            return query.limit(limit).all()
 
 
 class GuildRepository:
-    """Repository for Guild model operations."""
+    """Repository for Guild (Handoff) model operations."""
 
     @staticmethod
     def create(
@@ -467,15 +527,15 @@ class GuildRepository:
         technical_details: Optional[dict] = None,
         relevant_files: Optional[List[str]] = None,
         pending_actions: Optional[List[str]] = None,
-    ) -> Guild:
-        """Create a new guild record."""
+    ) -> Handoff:
+        """Create a new handoff record."""
         # Ensure uuid is imported or use fallback
         import uuid
 
-        guild_id = f"guild-{uuid.uuid4().hex[:12]}"
+        handoff_id = f"handoff-{uuid.uuid4().hex[:12]}"
 
-        guild = Guild(
-            id=guild_id,
+        handoff = Handoff(
+            id=handoff_id,
             task_id=task_id,
             source_agent=source_agent,
             target_agent=target_agent,
@@ -484,18 +544,18 @@ class GuildRepository:
             relevant_files=relevant_files or [],
             pending_actions=pending_actions or [],
         )
-        session.add(guild)
+        session.add(handoff)
         session.commit()
-        session.refresh(guild)
-        logger.info(f"Created guild record: {guild_id} for {task_id}")
-        return guild
+        session.refresh(handoff)
+        logger.info(f"Created handoff record: {handoff_id} for {task_id}")
+        return handoff
 
     @staticmethod
-    def get_by_task(session: Session, task_id: str) -> List[Guild]:
-        """Get all guilds for a task."""
+    def get_by_task(session: Session, task_id: str) -> List[Handoff]:
+        """Get all handoffs for a task."""
         return (
-            session.query(Guild)
-            .filter(Guild.task_id == task_id)
-            .order_by(Guild.created_at.desc())
+            session.query(Handoff)
+            .filter(Handoff.task_id == task_id)
+            .order_by(Handoff.created_at.desc())
             .all()
         )

@@ -89,14 +89,14 @@ def test_responses_api():
         # Create a stateful response
         response = client.responses.create(
             model=config.openai_model,
-            messages=[{"role": "user", "content": "Hello! This is a test."}],
+            input=[{"role": "user", "content": "Hello! This is a test."}],
+            temperature=0,
         )
 
         logger.success("✓ Responses API test successful!")
         logger.info(f"  Response ID: {response.id}")
-        logger.info(
-            f"  Message: {response.output[0].content[0].text if response.output else 'No output'}"
-        )
+        message_text = getattr(response, "output_text", None)
+        logger.info(f"  Message: {message_text or 'No output'}")
 
     except Exception as e:
         logger.warning(f"⚠ Responses API test failed (may not be available yet): {e}")

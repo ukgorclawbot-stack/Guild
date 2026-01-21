@@ -34,6 +34,11 @@ def test_health_aggregator_includes_overall_status(monkeypatch):
     assert "overall_status" in summary
     assert summary["overall_status"] in {"healthy", "warning", "critical"}
     assert summary["components"]["database"] in {"connected", "error"}
-    assert summary["components"]["workspace"] in {"healthy", "warning", "error", "unknown"}
+    assert summary["components"]["workspace"] in {
+        "healthy",
+        "warning",
+        "error",
+        "unknown",
+    }
     # Ensure DB check ran
     assert agg._db_manager.checked is True

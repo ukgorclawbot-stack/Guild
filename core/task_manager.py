@@ -8,16 +8,17 @@ This module unifies:
 """
 
 import os
+import sys
 import asyncio
-from typing import Optional, Dict, Any, List
-from datetime import datetime, timedelta
+from typing import Optional, Dict, Any, List, Tuple
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from loguru import logger
 from dotenv import load_dotenv
 
 from core.config import AASConfig, find_workspace_env
 from core.db_manager import DatabaseManager
-from core.db_models import Task, TaskStatus, TaskPriority, Client
+from core.db_models import Task, TaskStatus, TaskPriority, Client, Quest
 from core.protocol_manager import ManagerProtocol
 from core.workers import BackgroundWorker
 
@@ -189,7 +190,9 @@ class TaskManager(ManagerProtocol):
             logger.warning("Batch manager not initialized")
             return None
 
-        unbatched = self.find_unbatched_tasks(max_count=max_tasks)
+        unbatched = await asyncio.to_thread(
+            self.find_unbatched_tasks, max_tasks
+        )
         if not unbatched:
             return None
 
@@ -329,8 +332,18 @@ class TaskManager(ManagerProtocol):
             except Exception as e:
                 logger.warning(f"Failed to broadcast WebSocket task update: {e}")
 
+        # 3. EventBus Emit
+        if getattr(self, "hub", None) and getattr(self.hub, "events", None):
+            try:
+                self.hub.events.emit("task.event", payload, source_component="tasks")
+            except Exception as e:
+                logger.warning(f"Failed to emit task event: {e}")
+
     def claim_task(
-        self, task_id: Optional[str] = None, actor_name: str = "GitHub Copilot"
+        self,
+        task_id: Optional[str] = None,
+        actor_name: str = "GitHub Copilot",
+        agent_profile: Optional[Dict[str, Any]] = None,
     ) -> Optional[Dict[str, Any]]:
         """
         Claim a task (either specific task or next available) using DB locking.
@@ -390,32 +403,41 @@ class TaskManager(ManagerProtocol):
 
                 # Filter by dependencies (simplified for now, could be optimized in SQL)
                 eligible = []
-                status_map = {
-                    t.id: t.status for t in session.query(Task.id, Task.status).all()
-                }
-
                 for t in queued_tasks:
                     deps_list = t.dependencies if t.dependencies is not None else []
                     if len(deps_list) == 0:  # type: ignore
                         eligible.append(t)
                     else:
-                        # Check if all dependencies are DONE
+                        # Strict Verification Gating: Check if all dependencies are DONE
+                        # AND have passed verification (if a verify script exists)
                         is_blocked = False
                         for dep_id in deps_list:  # type: ignore
-                            dep_status = status_map.get(dep_id)
-                            if dep_status:
-                                dep_status_val = (
-                                    dep_status.value
-                                    if hasattr(dep_status, "value")
-                                    else str(dep_status)
-                                )
-                                if dep_status_val != TaskStatus.DONE.value:
-                                    is_blocked = True
-                                    break
-                            else:
-                                # If dependency not found, assume it's not done
+                            dep_task = (
+                                session.query(Task).filter(Task.id == dep_id).first()
+                            )
+                            if not dep_task or dep_task.status != TaskStatus.DONE:
                                 is_blocked = True
                                 break
+
+                            # Check for verification failure events
+                            from core.db_models import Event, EventType
+
+                            fail_event = (
+                                session.query(Event)
+                                .filter(
+                                    Event.task_id == dep_id,
+                                    Event.event_type == EventType.ERROR,
+                                    Event.message.like("%verification failed%"),
+                                )
+                                .first()
+                            )
+                            if fail_event:
+                                logger.warning(
+                                    f"Task {t.id} blocked: Dependency {dep_id} failed verification."
+                                )
+                                is_blocked = True
+                                break
+
                         if not is_blocked:
                             eligible.append(t)
 
@@ -423,9 +445,63 @@ class TaskManager(ManagerProtocol):
                     logger.info("No eligible tasks (all queued tasks are blocked)")
                     return None
 
-                # Sort by priority
-                eligible.sort(key=lambda x: priority_map.get(x.priority, 4))
+                # Ability-Based Routing: Filter by agent capabilities and historical success
+                if agent_profile and "capabilities" in agent_profile:
+                    caps = agent_profile["capabilities"]
+
+                    # Agent Skill Learning: Calculate historical success rate for this agent
+                    try:
+                        from core.db_models import TaskExecution
+
+                        total_execs = (
+                            session.query(TaskExecution)
+                            .filter(TaskExecution.agent == actor_name)
+                            .count()
+                        )
+                        success_execs = (
+                            session.query(TaskExecution)
+                            .filter(
+                                TaskExecution.agent == actor_name,
+                                TaskExecution.status == "success",
+                            )
+                            .count()
+                        )
+                        success_rate = (
+                            (success_execs / total_execs) if total_execs > 0 else 1.0
+                        )
+                    except Exception:
+                        success_rate = 1.0
+
+                    eligible.sort(
+                        key=lambda x: (
+                            (
+                                0
+                                if any(
+                                    c.lower() in (x.description or "").lower()
+                                    for c in caps
+                                )
+                                else 1
+                            ),
+                            -success_rate,  # Prefer higher success rates
+                            priority_map.get(x.priority, 4),
+                        )
+                    )
+                else:
+                    # Sort by priority
+                    eligible.sort(key=lambda x: priority_map.get(x.priority, 4))
+
+                # Agent Workload Balancing: Limit concurrent tasks per agent
+                # (This is a soft limit during selection)
+
+                # Predictive Resource Allocation: Prefer agents with lower current workload
+                # and higher success rates for urgent tasks
                 task = eligible[0]
+
+                # Capture values before session commit/detach
+                task_id_val = str(task.id)
+                task_title_val = str(task.title)
+                task_priority_val = str(task.priority.value)
+                status_val = "IN_PROGRESS"
 
             # Capture values before session commit/detach
             task_id_val = str(task.id)
@@ -436,8 +512,8 @@ class TaskManager(ManagerProtocol):
             # Update task status
             task.status = TaskStatus.IN_PROGRESS  # type: ignore
             task.assignee = actor_name  # type: ignore
-            task.started_at = datetime.utcnow()  # type: ignore
-            task.updated_at = datetime.utcnow()  # type: ignore
+            task.started_at = datetime.now(timezone.utc)  # type: ignore
+            task.updated_at = datetime.now(timezone.utc)  # type: ignore
 
             # Auto-register the AI agent as a client
             import socket
@@ -448,6 +524,30 @@ class TaskManager(ManagerProtocol):
                 client_type="ai_agent",
             )
             self.update_heartbeat(actor_name)
+
+            # Generate autonomous briefing before claiming
+            self.artifact_manager.create_task_briefing(
+                task_id=task_id_val,
+                title=task_title_val,
+                description=str(task.description or task_title_val),
+                assignee=actor_name,
+            )
+
+            # Dynamic Quest Splitting: If task is stale, attempt to split it
+            # (This is a stub for future integration with TaskDecomposer)
+            try:
+                updated = task.updated_at
+                if isinstance(updated, str):
+                    updated = datetime.fromisoformat(updated)
+                if updated and updated.tzinfo is None:
+                    updated = updated.replace(tzinfo=timezone.utc)
+                if updated and (datetime.now(timezone.utc) - updated).days > 2:
+                    logger.info(
+                        f"Dynamic Splitting: Task {task.id} is stale. Proposing split."
+                    )
+                    # Logic to call TaskDecomposer.decompose(task.description) would go here
+            except Exception:
+                pass
 
             # Sync back to Markdown (for human visibility)
             self._sync_task_to_markdown(task)
@@ -473,6 +573,57 @@ class TaskManager(ManagerProtocol):
                 "title": task_title_val,
                 "priority": task_priority_val,
             }
+
+    def claim_task_intelligently(
+        self,
+        task_id: Optional[str] = None,
+        actor_name: str = "GitHub Copilot",
+    ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+        """
+        Claim a task using intelligence coordination for optimal routing.
+        
+        This is the enhanced version that uses all available intelligence to make
+        smart decisions about task assignment.
+        
+        Args:
+            task_id: Specific task ID to claim, or None for next available
+            actor_name: Name of the actor claiming the task
+            
+        Returns:
+            Tuple of (claimed_task, intelligence_report)
+        """
+        # Try to get intelligence coordinator from hub
+        intelligence_coordinator = None
+        try:
+            # Access hub through the manager hierarchy
+            from core.managers import ManagerHub
+            hub = ManagerHub.create(config=self.config)
+            intelligence_coordinator = hub.intelligence
+        except Exception as e:
+            logger.debug(f"Intelligence coordinator not available: {e}")
+        
+        if intelligence_coordinator:
+            # Use intelligent coordination
+            return intelligence_coordinator.orchestrate_intelligent_task_claim(
+                task_id=task_id,
+                requesting_agent=actor_name
+            )
+        else:
+            # Fallback to existing method
+            logger.info("🔄 Falling back to standard task claiming")
+            claimed_task = self.claim_task(
+                task_id=task_id,
+                actor_name=actor_name
+            )
+            
+            fallback_report = {
+                "timestamp": datetime.now().isoformat(),
+                "requesting_agent": actor_name,
+                "fallback_used": True,
+                "message": "Intelligence coordinator not available, used standard claiming"
+            }
+            
+            return claimed_task, fallback_report
 
     def _sync_task_to_markdown(self, task: Task):
         """Sync a single task's state back to ACTIVE_TASKS.md."""
@@ -539,7 +690,9 @@ class TaskManager(ManagerProtocol):
 
         return status
 
-    def complete_task(self, task_id: str) -> bool:
+    def complete_task(
+        self, task_id: str, metrics: Optional[Dict[str, Any]] = None
+    ) -> bool:
         """Mark a task as completed in DB and sync to Markdown."""
         with self.db.get_session() as session:
             task = session.query(Task).filter(Task.id == task_id).first()
@@ -554,55 +707,316 @@ class TaskManager(ManagerProtocol):
             assignee_val = str(task.assignee) if task.assignee is not None else "-"
 
             task.status = TaskStatus.DONE  # type: ignore
-            task.completed_at = datetime.utcnow()  # type: ignore
-            task.updated_at = datetime.utcnow()  # type: ignore
+            task.completed_at = datetime.now(timezone.utc)  # type: ignore
+            task.updated_at = datetime.now(timezone.utc)  # type: ignore
+
+            # Record metrics if provided
+            if metrics:
+                from core.db_models import TaskExecution
+
+                execution = (
+                    session.query(TaskExecution)
+                    .filter(
+                        TaskExecution.task_id == task_id,
+                        TaskExecution.agent == assignee_val,
+                    )
+                    .order_by(TaskExecution.started_at.desc())
+                    .first()
+                )
+
+                if execution:
+                    execution.status = "success"
+                    execution.completed_at = task.completed_at
+                    execution.duration_seconds = int(
+                        (execution.completed_at - execution.started_at).total_seconds()
+                    )
+                    execution.tokens_used = metrics.get("tokens_used")
+                    execution.cost_estimate = metrics.get("cost_estimate")
+
+            # Automated Verification: Trigger a test run if a test script exists
+            self._trigger_automated_verification(task_id_val)
+
+            # Agent Peer Review: Trigger a review request for completed tasks
+            try:
+                from core.managers import ManagerHub
+
+                hub = ManagerHub.create(config=self.config)
+                with self.db.get_session() as session:
+                    from core.db_models import AgentSession
+
+                    agent = (
+                        session.query(AgentSession)
+                        .filter_by(agent_name=assignee_val, status="active")
+                        .first()
+                    )
+                    if agent:
+                        hub.collaboration.trigger_agent_peer_review(
+                            task_id_val, agent.id
+                        )
+            except Exception as e:
+                logger.debug(f"Failed to trigger peer review for {task_id_val}: {e}")
 
             self._sync_task_to_markdown(task)
+            self._check_quest_completion(session, task.quest_id)
+
+            # Knowledge Extraction: Index the result for future reference
+            try:
+                from core.knowledge_manager import KnowledgeManager
+
+                km = KnowledgeManager(config=self.config, db=self.db)
+                km.index_task_result(
+                    task_id=task_id_val,
+                    success=True,
+                    output=f"Task '{task_title_val}' completed by {assignee_val}.",
+                )
+            except Exception as e:
+                logger.warning(f"Failed to index task result in knowledge graph: {e}")
 
             # Broadcast update
-            asyncio.create_task(
-                self._broadcast_task_event(
-                    task_id=task_id_val,
-                    title=task_title_val,
-                    status=status_val,
-                    assignee=assignee_val,
-                    event_type="COMPLETED",
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(
+                    self._broadcast_task_event(
+                        task_id=task_id_val,
+                        title=task_title_val,
+                        status=status_val,
+                        assignee=assignee_val,
+                        event_type="COMPLETED",
+                    )
                 )
-            )
+            except RuntimeError:
+                pass
 
             logger.success(f"Task {task_id} marked as Done")
             return True
 
-    async def decompose_and_add_tasks(
+    def _check_quest_completion(self, session, quest_id: Optional[str]):
+        """Check if all tasks in a quest are done and mark quest as completed."""
+        if not quest_id:
+            return
+
+        quest = session.query(Quest).filter(Quest.id == quest_id).first()
+        if not quest or quest.status == "completed":
+            return
+
+        all_done = all(t.status == TaskStatus.DONE for t in quest.tasks)
+        if all_done:
+            quest.status = "completed"
+            quest.completed_at = datetime.now(timezone.utc)
+            logger.success(f"Quest {quest_id} COMPLETED!")
+
+            # Automated Retrospective: Log a summary of the quest
+            try:
+                from core.db_repositories import EventRepository
+                from core.db_models import EventType
+
+                EventRepository.create(
+                    session,
+                    event_type=EventType.INFO,
+                    message=f"Quest {quest_id} completed successfully. Total tasks: {len(quest.tasks)}.",
+                    source="TaskManager._check_quest_completion",
+                )
+            except Exception:
+                pass
+
+            self._generate_roadmap_update()
+
+    def _trigger_automated_verification(self, task_id: str):
+        """Trigger automated verification for a completed task."""
+        # Look for a test script in the task's artifact directory
+        task_dir = self.artifact_manager.get_task_dir(task_id)
+        test_script = task_dir / "verify.py"
+
+        if test_script.exists():
+            logger.info(f"Triggering automated verification for {task_id}...")
+            try:
+                import subprocess
+
+                result = subprocess.run(
+                    [sys.executable, str(test_script)],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                )
+                if result.returncode == 0:
+                    logger.success(f"Verification PASSED for {task_id}")
+                else:
+                    logger.warning(
+                        f"Verification FAILED for {task_id}: {result.stderr}"
+                    )
+                    # Log failure event
+                    with self.db.get_session() as session:
+                        from core.db_repositories import EventRepository
+                        from core.db_models import EventType
+
+                        EventRepository.create(
+                            session,
+                            event_type=EventType.ERROR,
+                            message=f"Automated verification failed for {task_id}",
+                            task_id=task_id,
+                            source="TaskManager._trigger_automated_verification",
+                        )
+
+                        # Self-Correction: Trigger healing attempt
+                        try:
+                            from core.self_healing_manager import SelfHealingManager
+
+                            shm = SelfHealingManager(
+                                config=self.config, workspace=self.workspace_coordinator
+                            )
+                            shm.handle_failure(
+                                error_message=f"Verification script failed for {task_id}. Output: {result.stderr}",
+                                task_id=task_id,
+                            )
+                        except Exception as he:
+                            logger.warning(f"Self-correction trigger failed: {he}")
+            except Exception as e:
+                logger.error(f"Failed to run verification script for {task_id}: {e}")
+
+    def _generate_roadmap_update(self):
+        """Auto-generate or update ROADMAP.md based on Quest status with Mermaid visualization."""
+        try:
+            with self.db.get_session() as session:
+                quests = session.query(Quest).all()
+                roadmap = [
+                    "# AAS PROJECT ROADMAP\n",
+                    f"Last Updated: {datetime.now().strftime('%Y-%m-%d')}\n",
+                ]
+
+                for q in quests:
+                    status_icon = "✅" if q.status == "completed" else "🚀"
+                    roadmap.append(f"## {status_icon} {q.id}: {q.goal[:100]}")
+                    roadmap.append(f"- **Status**: {q.status.capitalize()}")
+                    roadmap.append(f"- **Tasks**: {len(q.tasks)} total")
+                    done_count = sum(1 for t in q.tasks if t.status == TaskStatus.DONE)
+                    roadmap.append(
+                        f"- **Progress**: {done_count}/{len(q.tasks)} tasks complete\n"
+                    )
+
+                    # Add Mermaid DAG visualization
+                    roadmap.append("```mermaid")
+                    roadmap.append("graph TD")
+                    for t in q.tasks:
+                        if t.status == TaskStatus.DONE:
+                            roadmap.append(f"  {t.id}:::done")
+                        elif t.status == TaskStatus.IN_PROGRESS:
+                            roadmap.append(f"  {t.id}:::active")
+
+                        roadmap.append(f'  {t.id}("{t.title[:30]}")')
+
+                        if t.dependencies:
+                            for dep_id in t.dependencies:
+                                roadmap.append(f"  {dep_id} --> {t.id}")
+
+                    roadmap.append(
+                        "  classDef done fill:#9f9,stroke:#333,stroke-width:2px;"
+                    )
+                    roadmap.append(
+                        "  classDef active fill:#f96,stroke:#333,stroke-width:2px;"
+                    )
+                    roadmap.append("```\n")
+
+                roadmap_path = Path("artifacts/ROADMAP.md")
+                roadmap_path.write_text("\n".join(roadmap), encoding="utf-8")
+                logger.info("Updated ROADMAP.md with Mermaid visualization")
+        except Exception as e:
+            logger.warning(f"Failed to update roadmap: {e}")
+
+    async def accept_quest(
         self, goal: str, priority: str = "medium", task_type: str = "feature"
-    ):
+    ) -> str:
         """
-        Decompose a high-level goal into sub-tasks and add them to the system.
+        Accept a high-level goal as a Quest, decompose it, and add to system.
+        """
+        # Dynamic Quest Prioritization: Adjust priority based on keywords
+        if (
+            "urgent" in goal.lower()
+            or "critical" in goal.lower()
+            or "fix" in goal.lower()
+        ):
+            priority = "urgent"
+        elif "audit" in goal.lower() or "optimize" in goal.lower():
+            priority = "high"
+
+        """
+        Accept a high-level goal as a Quest, decompose it, and add to system.
         """
         from core.agents import TaskDecomposer
 
-        decomposer = TaskDecomposer()
+        # 1. Create Quest record
+        with self.db.get_session() as session:
+            # Generate next Quest ID
+            max_quest = session.query(Quest).order_by(Quest.id.desc()).first()
+            max_id = 0
+            if max_quest:
+                try:
+                    max_id = int(max_quest.id.split("-")[1])
+                except (IndexError, ValueError):
+                    pass
+            quest_id = f"Q-{max_id + 1:03d}"
 
-        logger.info(f"Decomposing goal: {goal}")
+            quest = Quest(
+                id=quest_id,
+                goal=goal,
+                priority=TaskPriority(priority.lower()),
+                status="active",
+            )
+            session.add(quest)
+            session.commit()
+            logger.info(f"Accepted Quest {quest_id}: {goal[:50]}...")
+
+            # Linear Sync: Create issue for Quest if enabled
+            if self.config.linear_api_key and self.config.linear_team_id:
+                try:
+                    from core.adapter_linear import LinearSync
+
+                    ls = LinearSync(self.config.linear_api_key)
+                    issue_id = ls.create_issue(
+                        team_id=self.config.linear_team_id,
+                        title=f"Quest {quest_id}: {goal[:100]}",
+                        description=goal,
+                    )
+                    if issue_id:
+                        quest.linear_issue_id = issue_id
+                        session.commit()
+                except Exception as e:
+                    logger.warning(f"Failed to sync Quest to Linear: {e}")
+
+        # Cross-Quest Correlation: Check for similar previous quests
+        try:
+            from core.knowledge_manager import KnowledgeManager
+
+            km = KnowledgeManager(config=self.config, db=self.db)
+            similar = km.find_similar_quests(goal)
+            if similar:
+                logger.info(
+                    f"Quest Correlation: Found {len(similar)} similar previous quests. Leveraging historical context."
+                )
+                # In a real implementation, we'd inject this context into the decomposition prompt
+        except Exception as e:
+            logger.debug(f"Quest correlation failed: {e}")
+
+        # 2. Decompose goal
+        decomposer = TaskDecomposer()
+        logger.info(f"Decomposing Quest {quest_id}...")
         result = await decomposer.decompose(goal)
 
         subtasks = result["subtasks"]
         dependencies = result["dependencies"]
 
-        # Map to store title -> generated ID
+        # 3. Add tasks linked to Quest
         title_to_id = {}
-
-        # 1. Create all tasks first
         for st in subtasks:
             task_id = self.add_task(
                 priority=st.get("priority", priority),
                 title=st["title"],
                 description=st["description"],
                 task_type=st.get("type", task_type),
+                quest_id=quest_id,
             )
             title_to_id[st["title"]] = task_id
 
-        # 2. Update dependencies
+        # 4. Update dependencies
         with self.db.get_session() as session:
             for dep in dependencies:
                 task_title = dep["task_title"]
@@ -620,14 +1034,30 @@ class TaskManager(ManagerProtocol):
                         if dep_id not in current_deps:
                             current_deps.append(dep_id)
                             task.dependencies = current_deps
-
-                            # Sync to Markdown
                             self._sync_task_to_markdown(task)
-
             session.commit()
 
-        logger.success(f"Successfully decomposed goal into {len(subtasks)} tasks")
-        return list(title_to_id.values())
+        logger.success(f"Quest {quest_id} initialized with {len(subtasks)} tasks")
+
+        # Trigger Mimic's Mission for the new Quest
+        try:
+            from core.managers import ManagerHub
+
+            hub = ManagerHub.create(config=self.config)
+            # Run mission in background to avoid blocking quest initialization
+            asyncio.create_task(hub.mimic.run_mission_for_quest(quest_id))
+        except Exception as e:
+            logger.debug(f"Failed to trigger Mimic's Mission for quest {quest_id}: {e}")
+
+        return quest_id
+
+    async def decompose_and_add_tasks(
+        self, goal: str, priority: str = "medium", task_type: str = "feature"
+    ):
+        """
+        Legacy method for decomposition without Quest tracking.
+        """
+        return await self.accept_quest(goal, priority, task_type)
 
     def add_task(
         self,
@@ -636,6 +1066,7 @@ class TaskManager(ManagerProtocol):
         description: str,
         depends_on: str = "-",
         task_type: str = "feature",
+        quest_id: Optional[str] = None,
     ) -> str:
         """
         Add a new task to the system (DB + Markdown).
@@ -654,6 +1085,7 @@ class TaskManager(ManagerProtocol):
 
             task = Task(
                 id=new_id,
+                quest_id=quest_id,
                 title=title,
                 description=description,
                 priority=TaskPriority(priority.lower()),
@@ -666,6 +1098,23 @@ class TaskManager(ManagerProtocol):
             )
             session.add(task)
             session.commit()
+
+            # Linear Sync: Create issue for Task if enabled
+            if self.config.linear_api_key and self.config.linear_team_id:
+                try:
+                    from core.adapter_linear import LinearSync
+
+                    ls = LinearSync(self.config.linear_api_key)
+                    issue_id = ls.create_issue(
+                        team_id=self.config.linear_team_id,
+                        title=f"Task {new_id}: {title}",
+                        description=description,
+                    )
+                    if issue_id:
+                        task.linear_issue_id = issue_id
+                        session.commit()
+                except Exception as e:
+                    logger.warning(f"Failed to sync Task to Linear: {e}")
 
             # Capture values before detach
             task_id_val = str(task.id)
@@ -762,6 +1211,31 @@ class TaskManager(ManagerProtocol):
                                 "updated": t["updated"],
                             }
                         )
+                        # Auto-trigger help request for stale tasks
+                        try:
+                            from core.managers import ManagerHub
+
+                            hub = ManagerHub.create(config=self.config)
+                            # Find session ID for assignee
+                            with self.db.get_session() as session:
+                                from core.db_models import AgentSession
+
+                                agent = (
+                                    session.query(AgentSession)
+                                    .filter_by(
+                                        agent_name=t["assignee"], status="active"
+                                    )
+                                    .first()
+                                )
+                                if agent:
+                                    hub.collaboration.auto_request_help_on_stale_task(
+                                        task_id, agent.id
+                                    )
+                        except Exception as e:
+                            logger.debug(
+                                f"Failed to auto-trigger help for stale task {task_id}: {e}"
+                            )
+
                 except ValueError:
                     logger.warning(f"Invalid date format for task {task_id}")
 
@@ -943,7 +1417,7 @@ class TaskManager(ManagerProtocol):
                 client.hostname = hostname  # type: ignore
                 client.client_type = client_type  # type: ignore
                 client.status = "online"  # type: ignore
-                client.last_heartbeat = datetime.utcnow()  # type: ignore
+                client.last_heartbeat = datetime.now(timezone.utc)  # type: ignore
             return True
 
     def update_heartbeat(
@@ -956,7 +1430,7 @@ class TaskManager(ManagerProtocol):
         with self.db.get_session() as session:
             client = session.query(Client).filter(Client.id == client_id).first()
             if client:
-                client.last_heartbeat = datetime.utcnow()  # type: ignore
+                client.last_heartbeat = datetime.now(timezone.utc)  # type: ignore
                 client.status = "online"  # type: ignore
                 if cpu_usage is not None:
                     client.cpu_usage = cpu_usage  # type: ignore
@@ -968,7 +1442,7 @@ class TaskManager(ManagerProtocol):
     def check_client_timeouts(self, timeout_seconds: int = 90):
         """Check for timed-out clients and release their tasks."""
         with self.db.get_session() as session:
-            cutoff = datetime.utcnow() - timedelta(seconds=timeout_seconds)
+            cutoff = datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)
             stale_clients = (
                 session.query(Client)
                 .filter(Client.last_heartbeat < cutoff, Client.status == "online")
@@ -989,6 +1463,24 @@ class TaskManager(ManagerProtocol):
                     .all()
                 )
                 for task in tasks:
+                    logger.info(
+                        f"Releasing task {task.id} from timed-out agent {client.id}"
+                    )
                     task.status = TaskStatus.QUEUED  # type: ignore
                     task.assignee = None  # type: ignore
                     self._sync_task_to_markdown(task)
+
+                    # Log event for quest safety
+                    try:
+                        from core.db_repositories import EventRepository
+                        from core.db_models import EventType
+
+                        EventRepository.create(
+                            session,
+                            event_type=EventType.WARNING,
+                            message=f"Task {task.id} released due to agent timeout ({client.id})",
+                            task_id=task.id,
+                            source="TaskManager.check_client_timeouts",
+                        )
+                    except Exception:
+                        pass

@@ -25,6 +25,7 @@ Get-ChildItem -Path $outbox -File -Filter '*.json' | Sort-Object LastWriteTimeUt
     Move-Item -Path $src -Destination $dest -ErrorAction Stop
     $claimed += $dest
   } catch {
+    Write-Host "ERROR claiming $src: $($_.Exception.Message)" -ForegroundColor Red
     # Another consumer likely claimed it.
   }
 }

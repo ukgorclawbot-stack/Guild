@@ -1,0 +1,32 @@
+name: AAS OpenCode Adapter CI/CD
+
+on:
+  push:
+    paths:
+      - 'tools/opencode_adapter/**'
+      - 'contracts/**'
+  pull_request:
+    paths:
+      - 'tools/opencode_adapter/**'
+      - 'contracts/**'
+
+jobs:
+  validate-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Validate Contracts
+        run: |
+          python -m pip install jsonschema
+          python tools/opencode_adapter/opencode_adapter.py --generate-template CommandBatch test.json
+          python tools/opencode_adapter/opencode_adapter.py test.json --dry-run
+  test-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Test Master Adapter
+        run: |
+          python -m pip install jsonschema
+          python -m unittest tools/master_adapter/test_master_adapter.py
+          python tools/master_adapter/master_adapter.py contracts/examples/command-batch.v1.sample.json --log test_master.log
+          cat test_master.log

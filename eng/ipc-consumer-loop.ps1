@@ -21,7 +21,8 @@ if (!(Test-Path $archive)) { New-Item -ItemType Directory -Force -Path $archive 
 function Process-Message([string]$filePath) {
   try {
     $content = Get-Content -Raw -Path $filePath | ConvertFrom-Json
-    Write-Host "Processing message: $($content.schemaName) id=$($content.id ?? 'N/A')" -ForegroundColor Cyan
+    $msgId = if ($null -eq $content.id -or $content.id -eq "") { 'N/A' } else { $content.id }
+    Write-Host "Processing message: $($content.schemaName) id=$msgId" -ForegroundColor Cyan
 
     if ($ProcessScript) {
       & $ProcessScript $content
@@ -37,12 +38,10 @@ function Process-Message([string]$filePath) {
     Write-Host "Archived: $dest" -ForegroundColor Green
   } catch {
     # Failure: move to deadletter
+    Write-Host "ERROR processing $filePath: $($_.Exception.Message)" -ForegroundColor Red
     $name = [IO.Path]::GetFileName($filePath)
     $dest = Join-Path $deadletter $name
-    $err = Join-Path $deadletter ($name + '.error.txt')
     Move-Item -Force -Path $filePath -Destination $dest
-    Set-Content -Path $err -Value $_.Exception.Message
-    Write-Host "Deadlettered: $dest" -ForegroundColor Red
   }
 }
 

@@ -19,7 +19,7 @@ This index provides a quick reference for the streamlined AAS architecture.
 ## Plugin Ecosystem (`plugins/`)
 - **`ai_assistant/`**: AI research and assistance.
 - **`deimos/`**: Wizard101 utility suite.
-- **`dance_bot/`**: Wizard101 DanceBot integration.
+- **`_deprecated/dance_bot/`**: Wizard101 DanceBot integration (deprecated).
 - **`dev_studio/`**: Visual scripting and audits.
 - **`home_assistant/`**: Home automation bridge.
 - **`home_server/`**: Local service monitoring.
@@ -31,8 +31,8 @@ This index provides a quick reference for the streamlined AAS architecture.
 ## Supporting Files
 - **`artifacts/`**: Build outputs, reports, and task data.
 - **`docs/`**: Comprehensive documentation.
-    - `MASTER_ROADMAP.md`: **Consolidated roadmap (2026-2027+)** - Start here!
-    - `ROADMAP.md`: High-level 5-phase summary
+    - `guild/ROADMAP.md`: **Master roadmap (guild-wide)** - Start here!
+    - `ROADMAP.md`: Repo roadmap (synced from guild master)
     - `GAME_AUTOMATION_ROADMAP.md`: ML/RL learning pipeline (Phase 1-6, detailed)
     - `DESKTOP_GUI_ROADMAP.md`: Native desktop app implementation (5-week plan)
     - `AUTOMATION_ROADMAP.md`: Batch processing & task automation pipeline
@@ -42,9 +42,28 @@ This index provides a quick reference for the streamlined AAS architecture.
     - `SECURITY_GUIDELINES.md`: **NEW** - Security best practices & credential management
     - `AI_AGENT_GUIDELINES.md`: Agent collaboration protocols
     - `AGENTS.md`: Quick reference for AI assistants
+    - `DIVIDE_AND_CONQUER_CANDIDATES.md`: Decomposition targets shortlist
+    - `GAME_AUTOMATION_FUNCTIONS.md`: Game automation callable functions
+    - `GAME_AUTOMATION_DECOMPOSITION.md`: Game automation capability split notes
+    - `LM_STUDIO_SETUP.md`: LM Studio local agent wiring
+    - `COMPATIBILITY_MATRIX.md`: Capability-to-provider compatibility snapshot
+    - `CAPABILITY_RUNNER_SPEC.md`: Standardized capability invocation behavior
+    - `CONTRACT_TOOLING.md`: Contract-first validation tooling and CI hooks
+- **`constraints.txt`**: Locked dependency set for reproducible installs
 - **`scripts/`**: Utility scripts and unified CLI.
     - `pre-commit-security-check.ps1`: **NEW** - Pre-commit security scanner
+- **`eng/upgrade-deps.ps1`**: Refresh dependency lock to latest within bounds
+- **`scripts/aas_orchestrator.py`**: Preflight + dependency staging launcher (recommended)
+- **`public/index.html`**: Unified Launcher + Mission Control UI (Merlin Gate Sequence + view toggle)
 - **`handoff/`**: Active task tracking (Markdown view).
+
+## Launcher UI
+- **URL**: `http://127.0.0.1:8000/` (Unified launcher + Mission Control)
+- **View Toggle**: Unified vs Classic (launcher-only hidden)
+- **Preflight Data**: `/.well-known/aas-bootstrap`
+- **Runtime Discovery**: `/.well-known/aas-runtime`
+- **Health Checks**: `/health` (cached), `/health/raw` (uncached)
+- **Screenshot**: `docs/images/launcher_ui.svg` (placeholder)
 
 ## Key Entry Points
 - **CLI**: `python scripts/aas_cli.py`

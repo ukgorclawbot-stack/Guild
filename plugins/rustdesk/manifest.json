@@ -1,0 +1,36 @@
+{
+  "name": "rustdesk",
+  "version": "1.0.0",
+  "description": "RustDesk remote access integration.",
+  "plugin_type": "integration",
+  "capabilities": [
+    "List Devices",
+    "Start Session",
+    "End Session",
+    "Session Status"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/rustdesk/rustdesk",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "base_url": {
+        "type": "string"
+      },
+      "api_key_env": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      },
+      "endpoint_map": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

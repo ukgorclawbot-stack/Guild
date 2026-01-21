@@ -1,0 +1,289 @@
+{
+  "total_plugins": 17,
+  "upgraded_plugins": 0,
+  "migrated_plugins": 16,
+  "failed_upgrades": 1,
+  "git_integrations_added": 1,
+  "chimera_plugins_created": 6,
+  "upgrade_timestamp": "2026-01-20T05:08:41.477797",
+  "results": {
+    "aas_installer_ui_refresh": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "ai_assistant": {
+      "success": false,
+      "migrated": false,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [],
+      "error": "'charmap' codec can't encode character '\\u2705' in position 151: character maps to <undefined>"
+    },
+    "autoscrap_mimic": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": true,
+      "actions_taken": [
+        "Migrated to unified system",
+        "Added Git integration"
+      ]
+    },
+    "dance_bot": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "demo_intelligent_plugin": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "devlibrary_evaluator": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "devtoys": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "dev_studio": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "game_automation": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "home_assistant": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "home_server": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "imitation_learning": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "maelstrom": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "ngrok_plugin": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "penpot": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "sysadmin": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    },
+    "_deprecated": {
+      "success": true,
+      "migrated": true,
+      "upgraded": false,
+      "git_integration_added": false,
+      "actions_taken": [
+        "Migrated to unified system"
+      ]
+    }
+  },
+  "chimera_results": [
+    {
+      "name": "chimera_unknown_enhanced",
+      "parents": [
+        "ai_assistant",
+        "dance_bot"
+      ],
+      "capabilities": [
+        "strategy_generation",
+        "research",
+        "chat"
+      ],
+      "success": true
+    },
+    {
+      "name": "chimera_unknown_enhanced",
+      "parents": [
+        "ai_assistant",
+        "devlibrary_evaluator"
+      ],
+      "capabilities": [
+        "strategy_generation",
+        "research",
+        "chat"
+      ],
+      "success": true
+    },
+    {
+      "name": "chimera_intelligence_enhanced",
+      "parents": [
+        "autoscrap_mimic",
+        "sysadmin"
+      ],
+      "capabilities": [
+        "Execute",
+        "Get Learned Patterns",
+        "Scrape Url",
+        "Get Merlin Plugin",
+        "Check Health",
+        "Get System Stats",
+        "Run Maintenance",
+        "Clear Cache",
+        "Batch Scrape",
+        "Scrape With Semaphore",
+        "Get Plugin"
+      ],
+      "success": true
+    },
+    {
+      "name": "chimera_automation_enhanced",
+      "parents": [
+        "game_automation",
+        "maelstrom"
+      ],
+      "capabilities": [
+        "Handle Stop",
+        "Handle Trainer Calibrate",
+        "Start Maelstrom",
+        "Handle Send Key",
+        "Handle List Routes",
+        "Handle Start",
+        "Handle Follow Route",
+        "Handle Trainer Status",
+        "Handle Snapshot",
+        "Handle Home Gateway Update",
+        "Handle Trainer Start",
+        "Handle Trainer List",
+        "Restart Maelstrom",
+        "Handle Trainer Stop",
+        "Handle Status",
+        "Handle Home Gateway Status",
+        "Handle Get Position",
+        "Handle Restart",
+        "Stop Maelstrom",
+        "Handle Move To"
+      ],
+      "success": true
+    },
+    {
+      "name": "chimera_automation_enhanced",
+      "parents": [
+        "game_automation",
+        "home_assistant"
+      ],
+      "capabilities": [
+        "Run Automation",
+        "Handle Send Key",
+        "Handle List Routes",
+        "Handle Trainer Start",
+        "Handle Trainer List",
+        "Handle Trainer Stop",
+        "Handle Get Position",
+        "Handle Follow Route",
+        "Toggle Device",
+        "Handle Move To",
+        "Handle Trainer Status",
+        "Get Entity Status",
+        "Handle Trainer Calibrate"
+      ],
+      "success": true
+    },
+    {
+      "name": "chimera_automation_enhanced",
+      "parents": [
+        "maelstrom",
+        "home_assistant"
+      ],
+      "capabilities": [
+        "Handle Snapshot",
+        "Run Automation",
+        "Handle Home Gateway Update",
+        "Handle Stop",
+        "Restart Maelstrom",
+        "Handle Start",
+        "Handle Status",
+        "Toggle Device",
+        "Handle Home Gateway Status",
+        "Handle Restart",
+        "Stop Maelstrom",
+        "Get Entity Status",
+        "Start Maelstrom"
+      ],
+      "success": true
+    }
+  ]
+}

@@ -38,6 +38,33 @@
       "channel": "commands",
       "owners": ["AaroneousAutomationSuite"],
       "status": "experimental"
+    },
+    {
+      "name": "Capability",
+      "version": "1.0.0",
+      "file": "schema/capability.v1.schema.json",
+      "id": "https://aas.local/contracts/capability/v1",
+      "channel": "registry",
+      "owners": ["AaroneousAutomationSuite"],
+      "status": "active"
+    },
+    {
+      "name": "PluginManifest",
+      "version": "1.0.0",
+      "file": "schema/plugin-manifest.v1.schema.json",
+      "id": "https://aas.local/contracts/plugin-manifest/v1",
+      "channel": "registry",
+      "owners": ["AaroneousAutomationSuite"],
+      "status": "active"
+    },
+    {
+      "name": "EventEnvelope",
+      "version": "1.0.0",
+      "file": "schema/event-envelope.v1.schema.json",
+      "id": "https://aas.local/contracts/event-envelope/v1",
+      "channel": "events",
+      "owners": ["AaroneousAutomationSuite"],
+      "status": "active"
     }
   ]
 }

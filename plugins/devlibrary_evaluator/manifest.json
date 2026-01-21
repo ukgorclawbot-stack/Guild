@@ -1,0 +1,16 @@
+{
+  "name": "devlibrary_evaluator",
+  "version": "1.0.0",
+  "description": "devlibrary_evaluator plugin",
+  "plugin_type": "utility",
+  "capabilities": [
+    "General"
+  ],
+  "dependencies": [],
+  "git_repository": null,
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {},
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

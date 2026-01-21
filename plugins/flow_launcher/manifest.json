@@ -1,0 +1,32 @@
+{
+  "name": "flow_launcher",
+  "version": "1.0.0",
+  "description": "Launcher automation plugin inspired by Flow.Launcher.",
+  "plugin_type": "mimic",
+  "capabilities": [
+    "Query Launcher",
+    "Launch Item",
+    "Refresh Index"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/Flow-Launcher/Flow.Launcher",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "launcher_path": {
+        "type": "string"
+      },
+      "allow_fuzzy": {
+        "type": "boolean"
+      },
+      "timeout_s": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

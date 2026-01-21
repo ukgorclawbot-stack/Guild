@@ -1,0 +1,35 @@
+{
+  "name": "buzz",
+  "version": "1.0.0",
+  "description": "Audio transcription plugin inspired by buzz.",
+  "plugin_type": "mimic",
+  "capabilities": [
+    "Transcribe Audio",
+    "Detect Language",
+    "Export Transcript"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/chidiwilliams/buzz",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "model": {
+        "type": "string"
+      },
+      "language": {
+        "type": "string"
+      },
+      "device": {
+        "type": "string"
+      },
+      "output_format": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

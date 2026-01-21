@@ -8,8 +8,10 @@ class VisualAuditBridge:
     Automated GUI Auditing Bridge.
     Performs pixel-diff analysis to detect UI regressions.
     """
-    def __init__(self, baseline_dir: str = "ui_baseline",
-                 current_dir: str = "ui_current"):
+
+    def __init__(
+        self, baseline_dir: str = "ui_baseline", current_dir: str = "ui_current"
+    ):
         self.baseline_dir = baseline_dir
         self.current_dir = current_dir
 
@@ -18,10 +20,8 @@ class VisualAuditBridge:
         Compares a current snapshot against the baseline.
         Returns True if the diff is within the threshold.
         """
-        baseline_path = os.path.join(
-            self.baseline_dir, filename)
-        current_path = os.path.join(
-            self.current_dir, filename)
+        baseline_path = os.path.join(self.baseline_dir, filename)
+        current_path = os.path.join(self.current_dir, filename)
 
         if not os.path.exists(baseline_path) or not os.path.exists(current_path):
             logger.error(f"VisualAudit: Missing snapshot for {filename}")
@@ -39,10 +39,12 @@ class VisualAuditBridge:
         if diff_percentage <= threshold:
             logger.success(
                 f"VisualAudit: {filename} matches baseline "
-                f"(diff: {diff_percentage:.2%}).")
+                f"(diff: {diff_percentage:.2%})."
+            )
             return True
         else:
             logger.warning(
                 f"VisualAudit: Regression detected in {filename} "
-                f"(diff: {diff_percentage:.2%}).")
+                f"(diff: {diff_percentage:.2%})."
+            )
             return False

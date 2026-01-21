@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "repos": [
+    {
+      "full_name": "gitkraken/gk-cli",
+      "url": "https://github.com/gitkraken/gk-cli"
+    },
+    {
+      "full_name": "project-gauntlet/gauntlet",
+      "url": "https://github.com/project-gauntlet/gauntlet"
+    },
+    {
+      "full_name": "LizardByte/Sunshine",
+      "url": "https://github.com/LizardByte/Sunshine"
+    },
+    {
+      "full_name": "AhmedOsman101/commit-sage-cli",
+      "url": "https://github.com/AhmedOsman101/commit-sage-cli"
+    },
+    {
+      "full_name": "mnfst/manifest",
+      "url": "https://github.com/mnfst/manifest"
+    },
+    {
+      "full_name": "Bash-it/bash-it",
+      "url": "https://github.com/Bash-it/bash-it"
+    },
+    {
+      "full_name": "zed-industries/zed",
+      "url": "https://github.com/zed-industries/zed"
+    },
+    {
+      "full_name": "termux/termux-app",
+      "url": "https://github.com/termux/termux-app"
+    },
+    {
+      "full_name": "Slackadays/Clipboard",
+      "url": "https://github.com/Slackadays/Clipboard"
+    },
+    {
+      "full_name": "alacritty/alacritty",
+      "url": "https://github.com/alacritty/alacritty"
+    },
+    {
+      "full_name": "BurntSushi/ripgrep",
+      "url": "https://github.com/BurntSushi/ripgrep"
+    },
+    {
+      "full_name": "arc90/git-sweep",
+      "url": "https://github.com/arc90/git-sweep"
+    },
+    {
+      "full_name": "ggreer/the_silver_searcher",
+      "url": "https://github.com/ggreer/the_silver_searcher"
+    },
+    {
+      "full_name": "microsoft/terminal",
+      "url": "https://github.com/microsoft/terminal"
+    },
+    {
+      "full_name": "ohmyzsh/ohmyzsh",
+      "url": "https://github.com/ohmyzsh/ohmyzsh"
+    },
+    {
+      "full_name": "rustdesk/rustdesk",
+      "url": "https://github.com/rustdesk/rustdesk"
+    },
+    {
+      "full_name": "microsoft/playwright",
+      "url": "https://github.com/microsoft/playwright"
+    },
+    {
+      "full_name": "huggingface/transformers",
+      "url": "https://github.com/huggingface/transformers"
+    },
+    {
+      "full_name": "n8n-io/n8n",
+      "url": "https://github.com/n8n-io/n8n"
+    },
+    {
+      "full_name": "openai/openai-cookbook",
+      "url": "https://github.com/openai/openai-cookbook"
+    },
+    {
+      "full_name": "DioxusLabs/dioxus",
+      "url": "https://github.com/DioxusLabs/dioxus"
+    },
+    {
+      "full_name": "AlexxIT/go2rtc",
+      "url": "https://github.com/AlexxIT/go2rtc"
+    },
+    {
+      "full_name": "pathwaycom/pathway",
+      "url": "https://github.com/pathwaycom/pathway"
+    },
+    {
+      "full_name": "chidiwilliams/buzz",
+      "url": "https://github.com/chidiwilliams/buzz"
+    },
+    {
+      "full_name": "Flow-Launcher/Flow.Launcher",
+      "url": "https://github.com/Flow-Launcher/Flow.Launcher"
+    },
+    {
+      "full_name": "jrouwe/JoltPhysics",
+      "url": "https://github.com/jrouwe/JoltPhysics"
+    },
+    {
+      "full_name": "makeplane/plane",
+      "url": "https://github.com/makeplane/plane"
+    },
+    {
+      "full_name": "kcolemangt/llm-router",
+      "url": "https://github.com/kcolemangt/llm-router"
+    },
+    {
+      "full_name": "lingodotdev/lingo.dev",
+      "url": "https://github.com/lingodotdev/lingo.dev"
+    },
+    {
+      "full_name": "dubaigit/aider_split_install",
+      "url": "https://github.com/dubaigit/aider_split_install"
+    },
+    {
+      "full_name": "token-js/token.js",
+      "url": "https://github.com/token-js/token.js"
+    },
+    {
+      "full_name": "primefaces/primeng",
+      "url": "https://github.com/primefaces/primeng"
+    },
+    {
+      "full_name": "TailGrids/tailgrids",
+      "url": "https://github.com/TailGrids/tailgrids"
+    },
+    {
+      "full_name": "Charlie85270/tail-kit",
+      "url": "https://github.com/Charlie85270/tail-kit"
+    },
+    {
+      "full_name": "markmead/hyperui",
+      "url": "https://github.com/markmead/hyperui"
+    },
+    {
+      "full_name": "saadeghi/daisyui",
+      "url": "https://github.com/saadeghi/daisyui"
+    },
+    {
+      "full_name": "sailboatui/sailboatui",
+      "url": "https://github.com/sailboatui/sailboatui"
+    },
+    {
+      "full_name": "mui/material-ui",
+      "url": "https://github.com/mui/material-ui"
+    },
+    {
+      "full_name": "react-bootstrap/react-bootstrap",
+      "url": "https://github.com/react-bootstrap/react-bootstrap"
+    },
+    {
+      "full_name": "withastro/astro",
+      "url": "https://github.com/withastro/astro"
+    },
+    {
+      "full_name": "QwikDev/qwik",
+      "url": "https://github.com/QwikDev/qwik"
+    },
+    {
+      "full_name": "neomjs/neo",
+      "url": "https://github.com/neomjs/neo"
+    },
+    {
+      "full_name": "riot/riot",
+      "url": "https://github.com/riot/riot"
+    },
+    {
+      "full_name": "facebook/react",
+      "url": "https://github.com/facebook/react"
+    },
+    {
+      "full_name": "Polymer/polymer",
+      "url": "https://github.com/Polymer/polymer"
+    },
+    {
+      "full_name": "spine/spine",
+      "url": "https://github.com/spine/spine"
+    },
+    {
+      "full_name": "knockout/knockout",
+      "url": "https://github.com/knockout/knockout"
+    },
+    {
+      "full_name": "emberjs/ember.js",
+      "url": "https://github.com/emberjs/ember.js"
+    },
+    {
+      "full_name": "angular/angular",
+      "url": "https://github.com/angular/angular"
+    },
+    {
+      "full_name": "MithrilJS/mithril.js",
+      "url": "https://github.com/MithrilJS/mithril.js"
+    },
+    {
+      "full_name": "harness/harness",
+      "url": "https://github.com/harness/harness"
+    },
+    {
+      "full_name": "hashicorp/vault",
+      "url": "https://github.com/hashicorp/vault"
+    },
+    {
+      "full_name": "zabbix/zabbix",
+      "url": "https://github.com/zabbix/zabbix"
+    },
+    {
+      "full_name": "apache/mesos",
+      "url": "https://github.com/apache/mesos"
+    },
+    {
+      "full_name": "jenkinsci/jenkins",
+      "url": "https://github.com/jenkinsci/jenkins"
+    },
+    {
+      "full_name": "hashicorp/nomad",
+      "url": "https://github.com/hashicorp/nomad"
+    },
+    {
+      "full_name": "deployphp/deployer",
+      "url": "https://github.com/deployphp/deployer"
+    },
+    {
+      "full_name": "kubernetes/kubernetes",
+      "url": "https://github.com/kubernetes/kubernetes"
+    },
+    {
+      "full_name": "prometheus/prometheus",
+      "url": "https://github.com/prometheus/prometheus"
+    },
+    {
+      "full_name": "openstack/openstack",
+      "url": "https://github.com/openstack/openstack"
+    },
+    {
+      "full_name": "puppetlabs/puppet",
+      "url": "https://github.com/puppetlabs/puppet"
+    },
+    {
+      "full_name": "chef/chef",
+      "url": "https://github.com/chef/chef"
+    },
+    {
+      "full_name": "ansible/ansible",
+      "url": "https://github.com/ansible/ansible"
+    },
+    {
+      "full_name": "saltstack/salt",
+      "url": "https://github.com/saltstack/salt"
+    },
+    {
+      "full_name": "apache/maven",
+      "url": "https://github.com/apache/maven"
+    },
+    {
+      "full_name": "hashicorp/terraform",
+      "url": "https://github.com/hashicorp/terraform"
+    },
+    {
+      "full_name": "TorqueGameEngines/Torque3D",
+      "url": "https://github.com/TorqueGameEngines/Torque3D"
+    },
+    {
+      "full_name": "turbulenz/turbulenz_engine",
+      "url": "https://github.com/turbulenz/turbulenz_engine"
+    },
+    {
+      "full_name": "godotengine/godot",
+      "url": "https://github.com/godotengine/godot"
+    },
+    {
+      "full_name": "deepinsight/insightface",
+      "url": "https://github.com/deepinsight/insightface"
+    },
+    {
+      "full_name": "openai/whisper",
+      "url": "https://github.com/openai/whisper"
+    },
+    {
+      "full_name": "NVIDIA/warp",
+      "url": "https://github.com/NVIDIA/warp"
+    },
+    {
+      "full_name": "paradigmxyz/reth",
+      "url": "https://github.com/paradigmxyz/reth"
+    },
+    {
+      "full_name": "docker/compose",
+      "url": "https://github.com/docker/compose"
+    },
+    {
+      "full_name": "continuedev/continue",
+      "url": "https://github.com/continuedev/continue"
+    },
+    {
+      "full_name": "gitbito/CodeReviewAgent",
+      "url": "https://github.com/gitbito/CodeReviewAgent"
+    },
+    {
+      "full_name": "Grigorij-Dudnik/Clean-Coder-AI",
+      "url": "https://github.com/Grigorij-Dudnik/Clean-Coder-AI"
+    },
+    {
+      "full_name": "Aarogaming/Wizard101_DanceBot",
+      "url": "https://github.com/Aarogaming/Wizard101_DanceBot"
+    },
+    {
+      "full_name": "Aarogaming/AutoWizard101",
+      "url": "https://github.com/Aarogaming/AutoWizard101"
+    },
+    {
+      "full_name": "google-gemini/gemini-cli",
+      "url": "https://github.com/google-gemini/gemini-cli"
+    },
+    {
+      "full_name": "anomalyco/opencode",
+      "url": "https://github.com/anomalyco/opencode"
+    },
+    {
+      "full_name": "aquila-lab/superflex-vscode",
+      "url": "https://github.com/aquila-lab/superflex-vscode"
+    },
+    {
+      "full_name": "Deimos-Wizard101/Deimos-Wizard101",
+      "url": "https://github.com/Deimos-Wizard101/Deimos-Wizard101"
+    },
+    {
+      "full_name": "Slackaduts/Deimos-Wizard101",
+      "url": "https://github.com/Slackaduts/Deimos-Wizard101"
+    },
+    {
+      "full_name": "StarrFox/wizwalker",
+      "url": "https://github.com/StarrFox/wizwalker"
+    }
+  ]
+}

@@ -125,7 +125,7 @@ SIXTH_LINEAR_SYNC=true
 ```
 
 **Capabilities:**
-- Task claiming from `handoff/ACTIVE_TASKS.md`
+- Task claiming from `guild/ACTIVE_TASKS.md`
 - Autonomous subtask decomposition
 - Linear issue creation/updates
 - Project Maelstrom coordination
@@ -297,7 +297,7 @@ Task: Refactor combat system (AAS-050)
 ```
 
 **Coordination:**
-- Use `handoff/ACTIVE_TASKS.md` for task board
+- Use `guild/ACTIVE_TASKS.md` for task board
 - Create subtasks in Linear for each agent
 - Use Git branches for isolated work
 
@@ -355,7 +355,7 @@ Phase 3: Testing (Aider)
 
 ---
 
-### 2. `handoff/ACTIVE_TASKS.md`
+### 2. `guild/ACTIVE_TASKS.md`
 **Purpose:** Local source of truth for task delegation
 
 **Structure:**
@@ -397,6 +397,20 @@ OLLAMA_URL=http://localhost:11434
 SIXTH_ENABLED=true
 SIXTH_MODEL=gpt-4-turbo
 SIXTH_LINEAR_SYNC=true
+
+# AAS Integrations
+DD_API_KEY=...
+DOCKER_PAT=...
+docker_login=...
+carto_ai_MCP_SERVER_URL=...
+MCP_AUTH_TOKEN=...
+MCP_API_KEY=...
+AAS_FAKE_MAELSTROM_STREAM=false
+AAS_FAKE_MAELSTROM_INTERVAL_MS=1000
+AAS_FAKE_MAELSTROM_ZONE=zone-1
+AAS_FAKE_MAELSTROM_GUARDS=Alpha,Beta
+AAS_ENCRYPTION_KEY=...
+ENCRYPTION_KEY_FILE=/path/to/fernet.key
 ```
 
 ---
@@ -590,7 +604,7 @@ grep LINEAR_TEAM_ID .env
 
 **Resolution:**
 1. First agent to update task board owns task
-2. Second agent should check Git history: `git log handoff/ACTIVE_TASKS.md`
+2. Second agent should check Git history: `git log guild/ACTIVE_TASKS.md`
 3. Second agent abandons claim, selects different task
 
 ---

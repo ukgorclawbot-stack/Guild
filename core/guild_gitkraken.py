@@ -3,15 +3,22 @@ import os
 from typing import Optional, List
 from loguru import logger
 
+
 class GitKrakenCLI:
     """
     Wrapper for GitKraken CLI (gk.exe).
     Enables Git workflow automation and workspace management.
     """
-    def __init__(self, executable_path: str = "c:/Users/aarog/Downloads/gk_3.1.48_windows_amd64/gk.exe"):
+
+    def __init__(
+        self,
+        executable_path: str = "c:/Users/aarog/Downloads/gk_3.1.48_windows_amd64/gk.exe",
+    ):
         self.gk = executable_path
         if not os.path.exists(self.gk):
-            logger.warning(f"GitKraken CLI not found at {self.gk}. Some features will be disabled.")
+            logger.warning(
+                f"GitKraken CLI not found at {self.gk}. Some features will be disabled."
+            )
 
     def _run(self, args: List[str]) -> Optional[str]:
         """Runs a gk command and returns the output."""
@@ -19,7 +26,9 @@ class GitKrakenCLI:
             return None
 
         try:
-            result = subprocess.run([self.gk] + args, capture_output=True, text=True, check=True)
+            result = subprocess.run(
+                [self.gk] + args, capture_output=True, text=True, check=True
+            )
             return result.stdout.strip()
         except subprocess.CalledProcessError as e:
             logger.error(f"GitKraken CLI error: {e.stderr}")

@@ -1,0 +1,35 @@
+{
+  "name": "transformers",
+  "version": "1.0.0",
+  "description": "Transformers inference integration.",
+  "plugin_type": "integration",
+  "capabilities": [
+    "Load Model",
+    "Run Inference",
+    "List Models"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/huggingface/transformers",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "model_id": {
+        "type": "string"
+      },
+      "device": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      },
+      "endpoint_map": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

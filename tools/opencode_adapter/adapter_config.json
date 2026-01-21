@@ -1,0 +1,9 @@
+{
+  "agent_priority": [
+    "local",
+    "copilot",
+    "openai",
+    "gemini",
+    "opencode"
+  ]
+}

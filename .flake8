@@ -6,7 +6,14 @@ exclude =
     __pycache__,
     aider_repo,
     core/ipc/protos/bridge_pb2.py,
-    core/ipc/protos/bridge_pb2_grpc.py
+    core/ipc/protos/bridge_pb2_grpc.py,
+    artifacts,
+    Merlin,
+    MyFortress,
+    Maelstrom,
+    AndroidApp,
+    Workbench,
+    dashboard/node_modules
 per-file-ignores =
     scripts/*.py: E402, F401
     tests/*.py: E402, F401

@@ -344,13 +344,6 @@ class WorkspaceCoordinator:
     def cleanup_temp_files(self, dry_run: bool = True, age_days: int = 7) -> List[Path]:
         """
         Remove temporary files older than specified age.
-
-        Args:
-            dry_run: If True, only report what would be deleted
-            age_days: Delete files older than this many days
-
-        Returns:
-            List of files that were (or would be) deleted
         """
         temp_files = self.find_temp_files()
         cutoff_time = datetime.now() - timedelta(days=age_days)
@@ -369,12 +362,35 @@ class WorkspaceCoordinator:
             except Exception as e:
                 logger.error(f"Failed to process {file_path}: {e}")
 
+        # Auto-cleanup __pycache__ and .pytest_cache if they are empty or old
+        cache_dirs = ["**/__pycache__", "**/.pytest_cache"]
+        for pattern in cache_dirs:
+            for p in self.workspace_root.rglob(pattern):
+                if p.is_dir():
+                    if dry_run:
+                        logger.info(f"Would remove cache dir: {p}")
+                    else:
+                        import shutil
+
+                        shutil.rmtree(p)
+                        deleted.append(p)
+
         if dry_run:
-            logger.info(f"[DRY RUN] Would delete {len(deleted)} temp files")
+            logger.info(f"[DRY RUN] Would delete {len(deleted)} items")
         else:
-            logger.success(f"Deleted {len(deleted)} temp files")
+            logger.success(f"Deleted {len(deleted)} items")
 
         return deleted
+
+    def auto_maintain_workspace(self):
+        """
+        Autonomous maintenance loop for workspace hygiene.
+        """
+        logger.info("Running autonomous workspace maintenance...")
+        self.cleanup_temp_files(dry_run=False, age_days=3)
+        self.cleanup_duplicates(dry_run=False, keep_strategy="newest")
+        self.defrag_workspace(dry_run=False)
+        logger.success("Workspace maintenance complete.")
 
     def defrag_workspace(self, dry_run: bool = True) -> List[str]:
         """

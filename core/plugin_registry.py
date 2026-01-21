@@ -11,8 +11,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 import importlib.util
+import importlib
 import json
+import sys
 from loguru import logger
+try:
+    import tomllib
+except ImportError:  # pragma: no cover
+    import tomli as tomllib
 
 
 @dataclass
@@ -21,6 +27,8 @@ class PluginMeta:
     path: Path
     enabled: bool = True
     description: str = ""
+    entry_point: Optional[str] = None
+    root: Optional[Path] = None
 
 
 DEFAULT_PLUGINS: Dict[str, PluginMeta] = {
@@ -31,7 +39,7 @@ DEFAULT_PLUGINS: Dict[str, PluginMeta] = {
     ),
     "home_assistant": PluginMeta(
         name="home_assistant",
-        path=Path("plugins/home_assistant/connector.py"),
+        path=Path("plugins/home_assistant/plugin.py"),
         description="Home Assistant bridge",
     ),
     "dev_studio": PluginMeta(
@@ -65,11 +73,50 @@ def _load_manifest_plugins(root: Path) -> Dict[str, PluginMeta]:
     return registry
 
 
-def get_plugin_registry(extra: Optional[Dict[str, PluginMeta]] = None) -> List[PluginMeta]:
+def _load_pyproject_plugins(root: Path) -> Dict[str, PluginMeta]:
+    """Load plugins defined by pyproject.toml entry points under the root plugins directory."""
+    registry: Dict[str, PluginMeta] = {}
+    if not root.exists():
+        return registry
+    for pyproject in root.glob("*/pyproject.toml"):
+        try:
+            data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+            project = data.get("project", {})
+            entry_points = project.get("entry-points") or project.get("entry_points") or {}
+            group = entry_points.get("aas.plugins") or {}
+            if not group:
+                continue
+            tool_meta = (
+                data.get("tool", {})
+                .get("aas", {})
+                .get("plugin", {})
+            )
+            plugin_id = tool_meta.get("id") or project.get("name") or pyproject.parent.name
+            description = tool_meta.get("name") or project.get("description") or ""
+            enabled = bool(tool_meta.get("enabled", True))
+            _, entry_value = next(iter(group.items()))
+            registry[plugin_id] = PluginMeta(
+                name=plugin_id,
+                path=pyproject.parent,
+                enabled=enabled,
+                description=description,
+                entry_point=entry_value,
+                root=pyproject.parent,
+            )
+        except Exception as e:
+            logger.warning(f"Failed to load pyproject {pyproject}: {e}")
+    return registry
+
+
+def get_plugin_registry(
+    extra: Optional[Dict[str, PluginMeta]] = None,
+) -> List[PluginMeta]:
     """Return the current registry, merging any extra entries."""
     registry = DEFAULT_PLUGINS.copy()
     manifest_plugins = _load_manifest_plugins(Path("plugins"))
     registry.update(manifest_plugins)
+    pyproject_plugins = _load_pyproject_plugins(Path("plugins"))
+    registry.update(pyproject_plugins)
     if extra:
         registry.update(extra)
     # Only return enabled plugins
@@ -82,6 +129,13 @@ def safe_import_plugin(plugin: PluginMeta):
     Returns the module or None on failure, logging a warning instead of raising.
     """
     try:
+        if plugin.entry_point:
+            module_name, _, attr = plugin.entry_point.partition(":")
+            if module_name:
+                if plugin.root and str(plugin.root.parent) not in sys.path:
+                    sys.path.insert(0, str(plugin.root.parent))
+                module = importlib.import_module(module_name)
+                return getattr(module, attr) if attr else module
         if not plugin.path.exists():
             logger.warning(f"Plugin path missing: {plugin.path}")
             return None

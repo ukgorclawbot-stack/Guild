@@ -1,0 +1,191 @@
+{
+  "endpoint": "http://100.110.74.113:1234",
+  "models": {
+    "qwen/qwen3-vl-30b": {
+      "model": "qwen/qwen3-vl-30b",
+      "prompts": [
+        {
+          "id": "format_json_sum",
+          "category": "format",
+          "runs": [
+            {
+              "response": "{\"action\":\"sum\",\"args\":[2,2]}",
+              "latency_ms": 25777.89568901062,
+              "prompt_tokens": 23,
+              "completion_tokens": 12,
+              "tokens_per_sec": 0.46551511204678053,
+              "checks_total": 4,
+              "checks_passed": 4,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "math_number",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "133",
+              "latency_ms": 319.568395614624,
+              "prompt_tokens": 23,
+              "completion_tokens": 4,
+              "tokens_per_sec": 12.516882316559569,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "code_python",
+          "category": "code",
+          "runs": [
+            {
+              "response": "```python\ndef fib(n):\n    if n <= 1:\n        return n\n    a, b = 0, 1\n    for i in range(2, n + 1):\n        a, b = b, a + b\n    return b\n```",
+              "latency_ms": 2555.1116466522217,
+              "prompt_tokens": 28,
+              "completion_tokens": 59,
+              "tokens_per_sec": 23.09096750324137,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "code_sql",
+          "category": "code",
+          "runs": [
+            {
+              "response": "```sql\nSELECT id, email\nFROM users\nWHERE created_at >= CURRENT_DATE - INTERVAL 7 DAY;\n```\n\n**Explanation:**\n- `SELECT id, email`: Retrieves the id and email columns from the users table\n- `FROM users`: Specifies the table to query\n- `WHERE created_at >= CURRENT_DATE - INTERVAL 7 DAY`: Filters records where the `created_at` timestamp is within the last 7 days\n\n**Note:** The exact syntax may vary slightly depending on your database system:\n- **MySQL**: Uses `CURRENT_DATE - INTERVAL 7 DAY`\n- **PostgreSQL**: Uses `CURRENT_DATE - INTERVAL '7 days'`\n- **SQL Server**: Uses `DATEADD(day, -7, GETDATE())`\n- **SQLite**: Uses `datetime('now', '-7 days')`\n\nThe query assumes the column storing the creation timestamp is named `created_at`. If it's named differently (like `created_on` or `date_created`), you'll need to adjust the column name accordingly.",
+              "latency_ms": 10606.99200630188,
+              "prompt_tokens": 27,
+              "completion_tokens": 210,
+              "tokens_per_sec": 19.79826136149002,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "one_sentence",
+          "category": "chat",
+          "runs": [
+            {
+              "response": "Quantum computing uses the principles of quantum mechanics, such as superposition and entanglement, to process information in ways that can solve certain complex problems much faster than classical computers.",
+              "latency_ms": 1522.7229595184326,
+              "prompt_tokens": 16,
+              "completion_tokens": 37,
+              "tokens_per_sec": 24.298576289741767,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "json_array",
+          "category": "format",
+          "runs": [
+            {
+              "response": "[\"a\",\"b\",\"c\"]",
+              "latency_ms": 585.505485534668,
+              "prompt_tokens": 20,
+              "completion_tokens": 8,
+              "tokens_per_sec": 13.663407427676981,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "bullets_debug",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "- Check the traceback to identify the line number and the type of exception that occurred.  \n- Print or log relevant variables and use debugging tools like `pdb` or IDE debuggers to inspect the program state.",
+              "latency_ms": 2121.647357940674,
+              "prompt_tokens": 22,
+              "completion_tokens": 43,
+              "tokens_per_sec": 20.267270071562184,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "word_count",
+          "category": "chat",
+          "runs": [
+            {
+              "response": "Fox jumps over dog.",
+              "latency_ms": 524.2631435394287,
+              "prompt_tokens": 28,
+              "completion_tokens": 6,
+              "tokens_per_sec": 11.444634386259795,
+              "checks_total": 1,
+              "checks_passed": 0,
+              "failures": [
+                "word_count"
+              ],
+              "quality_checks": 0.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 0.0
+            }
+          ]
+        }
+      ],
+      "avg_latency_ms": 5501.713335514069,
+      "avg_tokens_per_sec": 15.69318930857231,
+      "quality_score": 0.875
+    }
+  },
+  "summary": {
+    "routing": {
+      "format": [
+        "qwen/qwen3-vl-30b"
+      ],
+      "reasoning": [
+        "qwen/qwen3-vl-30b"
+      ],
+      "code": [
+        "qwen/qwen3-vl-30b"
+      ],
+      "chat": [
+        "qwen/qwen3-vl-30b"
+      ]
+    }
+  }
+}

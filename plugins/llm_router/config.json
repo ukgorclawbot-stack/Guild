@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "default_provider": "",
+    "fallback_provider": "",
+    "timeout_s": 30,
+    "max_retries": 1
+  }
+}

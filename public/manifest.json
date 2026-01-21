@@ -1,0 +1,16 @@
+{
+  "name": "AAS Mission Control",
+  "short_name": "AAS Hub",
+  "description": "Aaroneous Automation Suite Controller",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f2ec",
+  "theme_color": "#1b1b1f",
+  "icons": [
+    {
+      "src": "https://hub.aaroneous.me/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

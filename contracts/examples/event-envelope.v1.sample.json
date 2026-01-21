@@ -1,0 +1,20 @@
+{
+  "schemaName": "EventEnvelope",
+  "schemaVersion": "1.0.0",
+  "eventType": "TaskCreated",
+  "emittedUtc": "2026-01-18T01:15:00Z",
+  "traceId": "trace-20260118-0001",
+  "correlationId": "workflow-42",
+  "severity": "info",
+  "source": {
+    "service": "aas-hub",
+    "component": "task-manager",
+    "instanceId": "local-dev",
+    "plugin": "core"
+  },
+  "payload": {
+    "taskId": "AAS-123",
+    "title": "Sample task created",
+    "status": "queued"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "aas_installer_ui_refresh",
+  "version": "1.0.0",
+  "description": "aas_installer_ui_refresh plugin",
+  "plugin_type": "utility",
+  "capabilities": [
+    "General"
+  ],
+  "dependencies": [],
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

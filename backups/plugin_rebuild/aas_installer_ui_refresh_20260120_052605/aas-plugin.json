@@ -1,0 +1,155 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "aas_installer_ui_refresh",
+  "version": "1.0.0",
+  "description": "Modern UI refresh for AAS Installer with enhanced UX and Merlin streaming integration",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "ui.progress_tracking",
+      "version": "1.0.0",
+      "description": "Real-time progress tracking with visual feedback"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "ui.theme_management",
+      "version": "1.0.0",
+      "description": "Dynamic theme customization and variant creation"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "ui.component_generation",
+      "version": "1.0.0",
+      "description": "Modern UI component generation with responsive design"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "ui.streaming_integration",
+      "version": "1.0.0",
+      "description": "Merlin streaming for real-time UI updates"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "ui.state_management",
+      "version": "1.0.0",
+      "description": "Advanced state management with serialization support"
+    }
+  ],
+  "dependencies": [
+    {
+      "type": "plugin",
+      "name": "merlin",
+      "version": "0.1.0",
+      "optional": true,
+      "reason": "Streaming capabilities and multi-model integration"
+    },
+    {
+      "type": "library",
+      "name": "asyncio",
+      "version": ">=3.7.0",
+      "optional": false,
+      "reason": "Asynchronous UI updates and streaming"
+    }
+  ],
+  "tags": ["ui", "installer", "merlin", "interface", "mimic"],
+  "extensions": {
+    "ipc_commands": [
+      "ui.update_progress",
+      "ui.add_log_entry",
+      "ui.update_plugin_status",
+      "ui.set_theme",
+      "ui.create_theme_variant",
+      "ui.generate_components",
+      "ui.get_state",
+      "ui.export_state"
+    ],
+    "config_schema": {
+      "default_theme": {
+        "type": "object",
+        "properties": {
+          "primary_color": {"type": "string", "default": "#007acc"},
+          "secondary_color": {"type": "string", "default": "#f0f0f0"},
+          "accent_color": {"type": "string", "default": "#ff6b35"},
+          "background_color": {"type": "string", "default": "#ffffff"},
+          "text_color": {"type": "string", "default": "#333333"}
+        },
+        "description": "Default color theme for the installer UI"
+      },
+      "merlin_streaming": {
+        "type": "boolean",
+        "default": true,
+        "description": "Enable Merlin streaming for real-time updates"
+      },
+      "max_log_entries": {
+        "type": "integer",
+        "default": 1000,
+        "min": 100,
+        "max": 10000,
+        "description": "Maximum number of log entries to retain"
+      },
+      "ui_refresh_rate": {
+        "type": "integer",
+        "default": 100,
+        "min": 10,
+        "max": 1000,
+        "description": "UI refresh rate in milliseconds"
+      },
+      "enable_animations": {
+        "type": "boolean",
+        "default": true,
+        "description": "Enable smooth animations and transitions"
+      },
+      "responsive_design": {
+        "type": "boolean",
+        "default": true,
+        "description": "Enable responsive layout adaptation"
+      }
+    },
+    "ui_components": [
+      "progress_bar",
+      "status_text",
+      "installation_log",
+      "plugin_list",
+      "configuration_panel",
+      "action_buttons",
+      "theme_selector",
+      "log_viewer",
+      "status_indicators"
+    ],
+    "merlin_models": [
+      "ui_analyzer",
+      "user_experience_optimizer",
+      "real_time_processor",
+      "component_generator"
+    ],
+    "theme_presets": {
+      "dark": {
+        "primary_color": "#0078d4",
+        "secondary_color": "#292929",
+        "background_color": "#1e1e1e",
+        "text_color": "#ffffff"
+      },
+      "light": {
+        "primary_color": "#007acc",
+        "secondary_color": "#f0f0f0",
+        "background_color": "#ffffff",
+        "text_color": "#333333"
+      },
+      "high_contrast": {
+        "primary_color": "#000000",
+        "secondary_color": "#ffffff",
+        "background_color": "#ffffff",
+        "text_color": "#000000"
+      }
+    }
+  }
+}

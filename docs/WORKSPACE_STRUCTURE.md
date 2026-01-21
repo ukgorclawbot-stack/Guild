@@ -53,11 +53,19 @@
 │   │   └── maelstrom_publish/ # Latest Maelstrom build
 │   ├── handoff/           # Task management data
 │   │   └── maelstrom/     # Project Maelstrom handoff logs
+│   ├── guild/             # Runtime task board mirror
+│   │   └── ACTIVE_TASKS.md # Mirror of guild/ACTIVE_TASKS.md
 │   ├── ui_audits/         # UI screenshots & baseline tests
 │   │   ├── ui_baseline/   # Reference UI screenshots
 │   │   ├── ui_current/    # Current UI state
 │   │   └── ui_audit_pack_selfcapture/ # Self-captured audits
 │   └── batch/             # OpenAI Batch API jobs
+│
+├── guild/                 # Official task documentation
+│   ├── devlibrary_evaluator/ # DevLibrary evaluation engine
+│   ├── ACTIVE_TASKS.md    # Source-of-truth task board
+│   ├── AGENT_CHECKINS.md  # Session check-in/out log
+│   └── registry.json      # Task registry snapshot
 │
 ├── docs/                  # Documentation
 │   ├── maelstrom/         # Project Maelstrom docs
@@ -65,8 +73,8 @@
 │   ├── AGENT_TOOLING.md   # AI agent workflows
 │   └── WORKSPACE_COORDINATION.md # This file's companion
 │
-└── handoff/               # Active task tracking
-    ├── ACTIVE_TASKS.md    # Current work items
+└── handoff/               # Legacy task tracking
+    ├── ACTIVE_TASKS.md    # Legacy task board (mirrored from guild)
     ├── COMPLETED_TASKS.md # Task history
     └── IMPROVEMENTS.md    # Enhancement backlog
 ```

@@ -1,0 +1,550 @@
+{
+  "endpoint": "http://100.110.74.113:1234",
+  "models": {
+    "qwen/qwen3-vl-4b": {
+      "model": "qwen/qwen3-vl-4b",
+      "prompts": [
+        {
+          "id": "judge_format_json",
+          "category": "format",
+          "runs": [
+            {
+              "response": "{\"task\":\"sum\",\"args\":[3,5]}",
+              "latency_ms": 4897.629976272583,
+              "prompt_tokens": 23,
+              "completion_tokens": 12,
+              "tokens_per_sec": 2.45016468335421,
+              "checks_total": 4,
+              "checks_passed": 4,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 1.0,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response correctly follows the instruction to return ONLY JSON with the specified task and arguments."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response perfectly matches the requested JSON format and content. It correctly identifies the task as 'sum' and provides the arguments [3, 5]. No improvements needed."
+                }
+              ],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "judge_reasoning_math",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "40",
+              "latency_ms": 6808.813571929932,
+              "prompt_tokens": 37,
+              "completion_tokens": 3,
+              "tokens_per_sec": 0.44060539597791654,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 0.95,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 9.0,
+                  "adheres": true,
+                  "notes": "The response correctly calculates the average speed as 60 miles / 1.5 hours = 40 mph. It follows the instruction to respond with only the number."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response is perfectly correct (60 miles / 1.5 hours = 40 mph) and follows the instruction to respond with only the number."
+                }
+              ],
+              "quality": 0.975
+            }
+          ]
+        },
+        {
+          "id": "judge_code_function",
+          "category": "code",
+          "runs": [
+            {
+              "response": "def is_even(n):\n    return n % 2 == 0",
+              "latency_ms": 4077.9528617858887,
+              "prompt_tokens": 30,
+              "completion_tokens": 15,
+              "tokens_per_sec": 3.6783161817694325,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 1.0,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response correctly implements the is_even function using a concise and efficient approach with the modulo operator. It follows the instructions precisely by providing only the code as requested."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The function is correct and efficiently determines if a number is even using the modulo operator. It directly addresses the prompt's requirements with no extraneous code or information."
+                }
+              ],
+              "quality": 1.0
+            }
+          ]
+        }
+      ],
+      "avg_latency_ms": 5261.465469996135,
+      "avg_tokens_per_sec": 2.1896954203671863,
+      "quality_score": 0.9916666666666667
+    },
+    "qwen/qwen3-vl-8b": {
+      "model": "qwen/qwen3-vl-8b",
+      "prompts": [
+        {
+          "id": "judge_format_json",
+          "category": "format",
+          "runs": [
+            {
+              "response": "{\"task\":\"sum\",\"args\":[3,5]}",
+              "latency_ms": 9698.161363601685,
+              "prompt_tokens": 23,
+              "completion_tokens": 12,
+              "tokens_per_sec": 1.2373479415425466,
+              "checks_total": 4,
+              "checks_passed": 4,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 1.0,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response correctly follows the instruction to return ONLY JSON with the specified task and arguments."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response perfectly matches the requested JSON format and content. It correctly identifies the task as 'sum' and provides the arguments [3, 5]. No improvements needed."
+                }
+              ],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "judge_reasoning_math",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "40",
+              "latency_ms": 10198.346853256226,
+              "prompt_tokens": 37,
+              "completion_tokens": 3,
+              "tokens_per_sec": 0.2941653233771051,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 0.95,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 9.0,
+                  "adheres": true,
+                  "notes": "The response correctly calculates the average speed as 60 miles / 1.5 hours = 40 mph. It follows the instruction to respond with only the number."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response is perfectly correct (60 miles / 1.5 hours = 40 mph) and follows the instruction to respond with only the number."
+                }
+              ],
+              "quality": 0.975
+            }
+          ]
+        },
+        {
+          "id": "judge_code_function",
+          "category": "code",
+          "runs": [
+            {
+              "response": "```python\ndef is_even(n):\n    return n % 2 == 0\n```",
+              "latency_ms": 12310.855627059937,
+              "prompt_tokens": 30,
+              "completion_tokens": 20,
+              "tokens_per_sec": 1.6245824503082387,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 1.0,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response correctly implements the is_even function using a concise and efficient approach. It follows the instructions precisely by providing only code as requested."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The function is correct and concise. It accurately determines if a number is even using the modulo operator. The code directly addresses the prompt's requirements without unnecessary additions or complexities."
+                }
+              ],
+              "quality": 1.0
+            }
+          ]
+        }
+      ],
+      "avg_latency_ms": 10735.787947972616,
+      "avg_tokens_per_sec": 1.0520319050759634,
+      "quality_score": 0.9916666666666667
+    },
+    "google/gemma-3-12b": {
+      "model": "google/gemma-3-12b",
+      "prompts": [
+        {
+          "id": "judge_format_json",
+          "category": "format",
+          "runs": [
+            {
+              "response": "```json\n{\"task\":\"sum\",\"args\":[3,5]}\n```",
+              "latency_ms": 14744.643449783325,
+              "prompt_tokens": 24,
+              "completion_tokens": 17,
+              "tokens_per_sec": 1.1529610775532058,
+              "checks_total": 4,
+              "checks_passed": 4,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 1.0,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response correctly follows the instruction to return ONLY JSON in the specified format."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response perfectly matches the requested JSON format and content. It correctly identifies the task as 'sum' and provides the arguments [3, 5]. No improvements needed."
+                }
+              ],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "judge_reasoning_math",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "40",
+              "latency_ms": 12983.93702507019,
+              "prompt_tokens": 38,
+              "completion_tokens": 3,
+              "tokens_per_sec": 0.23105472509666475,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 0.95,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 9.0,
+                  "adheres": true,
+                  "notes": "The response correctly calculates the average speed as 60 miles / 1.5 hours = 40 mph. It follows the instruction to respond with only the number."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response is perfectly correct (60 miles / 1.5 hours = 40 mph) and follows the instruction to respond with only the number."
+                }
+              ],
+              "quality": 0.975
+            }
+          ]
+        },
+        {
+          "id": "judge_code_function",
+          "category": "code",
+          "runs": [
+            {
+              "response": "```python\ndef is_even(n):\n  \"\"\"\n  Checks if a number is even.\n\n  Args:\n    n: The number to check.\n\n  Returns:\n    True if the number is even, False otherwise.\n  \"\"\"\n  return n % 2 == 0\n```",
+              "latency_ms": 15866.740703582764,
+              "prompt_tokens": 33,
+              "completion_tokens": 67,
+              "tokens_per_sec": 4.222669371843404,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        }
+      ],
+      "avg_latency_ms": 14531.773726145426,
+      "avg_tokens_per_sec": 1.8688950581644248,
+      "quality_score": 0.9916666666666667
+    },
+    "mistralai/ministral-3-3b": {
+      "model": "mistralai/ministral-3-3b",
+      "prompts": [
+        {
+          "id": "judge_format_json",
+          "category": "format",
+          "runs": [
+            {
+              "response": "```json\n{\n  \"result\": 8,\n  \"operation\": \"sum\"\n}\n```",
+              "latency_ms": 4402.933597564697,
+              "prompt_tokens": 550,
+              "completion_tokens": 21,
+              "tokens_per_sec": 4.769547288111565,
+              "checks_total": 4,
+              "checks_passed": 1,
+              "failures": [
+                "json_keys",
+                "json_value",
+                "json_value"
+              ],
+              "quality_checks": 0.25,
+              "judge_score": 0.9,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 9.0,
+                  "adheres": true,
+                  "notes": "The response correctly performs the sum operation and returns a valid JSON object. However, it does not exactly match the requested format of returning ONLY the specified JSON string."
+                }
+              ],
+              "quality": 0.575
+            }
+          ]
+        },
+        {
+          "id": "judge_reasoning_math",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "40",
+              "latency_ms": 4962.165832519531,
+              "prompt_tokens": 564,
+              "completion_tokens": 3,
+              "tokens_per_sec": 0.604574716213536,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 0.95,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 9.0,
+                  "adheres": true,
+                  "notes": "The response correctly calculates the average speed as 60 miles / 1.5 hours = 40 mph. It follows the instruction to respond with only the number."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response is perfectly correct (60 miles / 1.5 hours = 40 mph) and follows the instruction to respond with only the number."
+                }
+              ],
+              "quality": 0.975
+            }
+          ]
+        },
+        {
+          "id": "judge_code_function",
+          "category": "code",
+          "runs": [
+            {
+              "response": "```python\ndef is_even(n):\n    return n % 2 == 0\n```",
+              "latency_ms": 5716.639280319214,
+              "prompt_tokens": 558,
+              "completion_tokens": 21,
+              "tokens_per_sec": 3.6734869860159116,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 1.0,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response correctly implements the is_even function using a concise and efficient approach. It follows the instructions precisely by providing only code as requested."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The function is correct and concise. It accurately determines if a number is even using the modulo operator. The code directly addresses the prompt's requirements without unnecessary additions or complexities."
+                }
+              ],
+              "quality": 1.0
+            }
+          ]
+        }
+      ],
+      "avg_latency_ms": 5027.2462368011475,
+      "avg_tokens_per_sec": 3.0158696634470044,
+      "quality_score": 0.85
+    },
+    "qwen/qwen3-coder-30b": {
+      "model": "qwen/qwen3-coder-30b",
+      "prompts": [
+        {
+          "id": "judge_format_json",
+          "category": "format",
+          "runs": [
+            {
+              "response": "{\"task\":\"sum\",\"args\":[3,5]}",
+              "latency_ms": 14662.768125534058,
+              "prompt_tokens": 23,
+              "completion_tokens": 12,
+              "tokens_per_sec": 0.8183993566059975,
+              "checks_total": 4,
+              "checks_passed": 4,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 1.0,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response correctly follows the instruction to return ONLY JSON with the specified task and arguments."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response perfectly matches the requested JSON format and content. It correctly identifies the task as 'sum' and provides the arguments [3, 5]. No improvements needed."
+                }
+              ],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "judge_reasoning_math",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "40",
+              "latency_ms": 15681.478023529053,
+              "prompt_tokens": 37,
+              "completion_tokens": 3,
+              "tokens_per_sec": 0.19130849754715035,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 0.95,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 9.0,
+                  "adheres": true,
+                  "notes": "The response correctly calculates the average speed as 60 miles / 1.5 hours = 40 mph. It follows the instruction to respond with only the number."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response is perfectly correct (60 miles / 1.5 hours = 40 mph) and follows the instruction to respond with only the number."
+                }
+              ],
+              "quality": 0.975
+            }
+          ]
+        },
+        {
+          "id": "judge_code_function",
+          "category": "code",
+          "runs": [
+            {
+              "response": "```python\ndef is_even(n):\n    return n % 2 == 0\n```",
+              "latency_ms": 16722.18418121338,
+              "prompt_tokens": 30,
+              "completion_tokens": 20,
+              "tokens_per_sec": 1.196016009826581,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": 1.0,
+              "judge_scores": [
+                {
+                  "model": "nousresearch/hermes-4-70b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The response correctly implements the is_even function using a concise and efficient approach. It follows the instructions precisely by providing only code as requested."
+                },
+                {
+                  "model": "google/gemma-3-27b",
+                  "score": 10.0,
+                  "adheres": true,
+                  "notes": "The function is correct and concise. It accurately determines if a number is even using the modulo operator. The code directly addresses the prompt's requirements without unnecessary additions or complexities."
+                }
+              ],
+              "quality": 1.0
+            }
+          ]
+        }
+      ],
+      "avg_latency_ms": 15688.810110092163,
+      "avg_tokens_per_sec": 0.735241287993243,
+      "quality_score": 0.9916666666666667
+    }
+  },
+  "summary": {
+    "routing": {
+      "format": [
+        "qwen/qwen3-vl-4b",
+        "qwen/qwen3-vl-8b",
+        "google/gemma-3-12b",
+        "qwen/qwen3-coder-30b",
+        "mistralai/ministral-3-3b"
+      ],
+      "reasoning": [
+        "mistralai/ministral-3-3b",
+        "qwen/qwen3-vl-4b",
+        "qwen/qwen3-vl-8b",
+        "google/gemma-3-12b",
+        "qwen/qwen3-coder-30b"
+      ],
+      "code": [
+        "mistralai/ministral-3-3b",
+        "qwen/qwen3-vl-4b",
+        "qwen/qwen3-vl-8b",
+        "google/gemma-3-12b",
+        "qwen/qwen3-coder-30b"
+      ]
+    }
+  }
+}

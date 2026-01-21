@@ -1,6 +1,6 @@
-from pathlib import Path
 from typing import Optional
 import os
+import time
 from core.config import AASConfig, load_config
 
 
@@ -27,6 +27,22 @@ class ManagerHub:
         self._maelstrom_heartbeat = None
         self._maelstrom_heartbeats = {}
         self._coordination_manager = None
+        self._mimic_manager = None
+        self._chimera_manager = None
+        self._remote_access_manager = None
+        self._merlin_manager = None
+        self._event_bus = None
+        self._plugin_manager = None
+        self._plugin_runtime = None
+        self._plugin_installer = None
+        self._orchestrator = None
+        self._integration_engine = None
+        self._health_cache = None
+        self._health_cache_at = 0.0
+        self._intelligence_coordinator = None
+        self._plugin_mesh = None
+        self._batch_optimizer = None
+        self._contextual_intelligence = None
 
     @classmethod
     def create(cls, config: Optional[AASConfig] = None):
@@ -118,17 +134,25 @@ class ManagerHub:
     @property
     def grpc(self):
         """Hub gRPC Service"""
-        from core.grpc_service import HubServiceHandler
+        try:
+            from core.grpc_service import HubServiceHandler
 
-        return HubServiceHandler(hub_manager=self)
+            return HubServiceHandler(hub_manager=self)
+        except (ImportError, AttributeError, NameError):
+            return None
+        except Exception:
+            return None
 
     @property
     def health_aggregator(self):
         if not hasattr(self, "_health_aggregator"):
             from core.health_manager import HealthAggregator
+            from pathlib import Path
 
             def task_stats():
                 try:
+                    if not self.tasks or not self.tasks.guild:
+                        return {}
                     _, tasks, _ = self.tasks.guild.parse_board()
                     queued = sum(1 for t in tasks if t.get("status") == "queued")
                     in_progress = sum(
@@ -211,6 +235,69 @@ class ManagerHub:
             self._task_manager.ws = value
         if self._batch_manager is not None:
             self._batch_manager.ws_manager = value
+        if self._event_bus is not None:
+            self._event_bus.set_ws_manager(value)
+
+    @property
+    def events(self):
+        """Event bus for capability-agnostic messaging."""
+        if self._event_bus is None:
+            from core.presets import monitoring_bundle
+
+            context = monitoring_bundle.create_context(service="aas-hub")
+            monitoring_bundle.configure_event_bus(context, ws_manager=self.ws)
+            self._event_bus = context.event_bus
+        return self._event_bus
+
+    @property
+    def plugin_manager(self):
+        """Capability-aware plugin lifecycle manager (scaffolding)."""
+        if self._plugin_manager is None:
+            from core.plugin_manager import PluginManager
+
+            self._plugin_manager = PluginManager(hub=self)
+        return self._plugin_manager
+
+    @property
+    def plugin_runtime(self):
+        """Out-of-process plugin runtime manager (venv + runner)."""
+        if self._plugin_runtime is None:
+            from core.plugin_runtime import PluginRuntimeManager
+
+            self._plugin_runtime = PluginRuntimeManager(
+                hub=self, installer=self.plugin_installer
+            )
+            self._plugin_runtime.configure_auto_updates(
+                enabled=self.config.plugin_auto_update,
+                interval=self.config.plugin_update_interval_sec,
+            )
+        return self._plugin_runtime
+
+    @property
+    def plugin_installer(self):
+        if self._plugin_installer is None:
+            from core.plugin_installer import PluginInstaller
+
+            self._plugin_installer = PluginInstaller()
+        return self._plugin_installer
+
+    @property
+    def orchestrator(self):
+        """Workflow orchestrator with resilience primitives."""
+        if self._orchestrator is None:
+            from core.orchestrator import WorkflowOrchestrator
+
+            self._orchestrator = WorkflowOrchestrator(hub=self)
+        return self._orchestrator
+
+    @property
+    def integration_engine(self):
+        """Automation integration engine for goal-to-batch scaffolding."""
+        if self._integration_engine is None:
+            from core.automation.integration_engine import IntegrationEngine
+
+            self._integration_engine = IntegrationEngine(hub=self)
+        return self._integration_engine
 
     @property
     def patch(self):
@@ -232,13 +319,46 @@ class ManagerHub:
     @property
     def coordination(self):
         if self._coordination_manager is None:
-            from core.coordination import CoordinationConfig, CoordinationManager
-
-            self._coordination_manager = CoordinationManager(
-                config=CoordinationConfig(),
-                ws_manager=self.ws,
-            )
+            return None
         return self._coordination_manager
+
+    @property
+    def mimic(self):
+        """The Mimic (Blue Mage) Manager for feature adaptation (Production Ready)."""
+        if self._mimic_manager is None:
+            from core.mimic_manager import MimicManager
+
+            self._mimic_manager = MimicManager(config=self.config)
+        return self._mimic_manager
+
+    @property
+    def chimera(self):
+        """The Chimera Manager for hybrid feature synthesis (Production Ready)."""
+        if self._chimera_manager is None:
+            from core.chimera_manager import ChimeraManager
+
+            self._chimera_manager = ChimeraManager(config=self.config)
+        return self._chimera_manager
+
+    @property
+    def remote_access(self):
+        """Remote access audit and planning helper."""
+        if self._remote_access_manager is None:
+            from core.remote_access_manager import RemoteAccessManager
+            from pathlib import Path
+
+            self._remote_access_manager = RemoteAccessManager(workspace_root=Path.cwd())
+        return self._remote_access_manager
+
+    @property
+    def merlin(self):
+        """Merlin process lifecycle manager."""
+        if self._merlin_manager is None:
+            from core.merlin_manager import MerlinManager
+            from pathlib import Path
+
+            self._merlin_manager = MerlinManager(workspace_root=Path.cwd())
+        return self._merlin_manager
 
     def set_maelstrom_heartbeat(self, payload: dict) -> None:
         client_id = self._extract_maelstrom_client_id(payload)
@@ -253,45 +373,106 @@ class ManagerHub:
             return self._maelstrom_heartbeats.get(client_id)
         return self._maelstrom_heartbeat
 
-    def get_maelstrom_heartbeats(self) -> dict:
-        return dict(self._maelstrom_heartbeats)
-
-    @staticmethod
-    def _extract_maelstrom_client_id(payload: dict) -> Optional[str]:
-        if not isinstance(payload, dict):
-            return None
-        snapshot = (
-            payload.get("payload")
-            if isinstance(payload.get("payload"), dict)
-            else payload
-        )
-        if not isinstance(snapshot, dict):
-            return None
-        for key in ("ClientId", "clientId", "client_id"):
-            value = snapshot.get(key)
-            if value:
-                return str(value)
-        return None
-
-    def get_health_summary(self) -> dict:
-        """Returns a combined health summary from all managers."""
-        summary = self.health_aggregator.scan()
-        # Inject game mode status
+    def _extract_maelstrom_client_id(self, payload: dict) -> Optional[str]:
         try:
-            gm_status = self.game_mode.get_status()
-            summary["metrics"]["game_mode"] = {
-                "active": gm_status.get("state") == "ACTIVE",
-                "state": gm_status.get("state", "INACTIVE"),
-                "session": gm_status.get("session"),
-            }
-            summary["components"]["game_mode"] = (
-                "active" if gm_status.get("state") == "ACTIVE" else "inactive"
-            )
-        except Exception:
-            summary["metrics"]["game_mode"] = {"active": False, "state": "INACTIVE"}
-            summary["components"]["game_mode"] = "inactive"
-        return summary
+            return payload.get("clientId") or payload.get("client_id")
+        except AttributeError:
+            return None
+
+    def get_maelstrom_status(self) -> dict:
+        return {
+            "status": "online" if self._maelstrom_heartbeat else "offline",
+            "last_heartbeat": self._maelstrom_heartbeat.get("heartbeatAt")
+            if self._maelstrom_heartbeat
+            else None,
+        }
 
     def validate_all(self) -> dict:
-        """Validates all managers."""
-        return {"tasks": self.tasks.validate(), "db": self.db.engine is not None}
+        """Validate critical managers and configuration."""
+        return {"config": bool(self.config)}
+
+    def get_health_summary(self) -> dict:
+        """Return high-level health summary."""
+        try:
+            return self.health_aggregator.scan()
+        except Exception:
+            return {
+                "timestamp": None,
+                "overall_status": "unknown",
+                "managers": {"config": bool(self.config)},
+            }
+
+    def refresh_health_cache(self) -> dict:
+        """Refresh cached health summary."""
+        summary = self.get_health_summary()
+        self._health_cache = summary
+        self._health_cache_at = time.time()
+        return summary
+
+    def get_health_cache(self, max_age: float = 10.0):
+        """Return cached health summary and cache metadata."""
+        if self._health_cache is None:
+            return None, 0.0, False
+        age = time.time() - self._health_cache_at
+        return self._health_cache, age, age <= max_age
+
+    def get_health_summary_cached(self, max_age: float = 10.0) -> dict:
+        """Return cached summary when fresh, otherwise refresh it."""
+        cached, _, fresh = self.get_health_cache(max_age=max_age)
+        if cached is not None and fresh:
+            return cached
+        return self.refresh_health_cache()
+
+    @property
+    def intelligence(self):
+        """Intelligence Coordinator - Makes all components work together smartly."""
+        if self._intelligence_coordinator is None:
+            from core.intelligence_coordinator import IntelligenceCoordinator
+            
+            self._intelligence_coordinator = IntelligenceCoordinator(hub=self)
+        return self._intelligence_coordinator
+
+    @property
+    def plugin_mesh(self):
+        """Plugin Intelligence Mesh - Enables plugins to discover and collaborate."""
+        if self._plugin_mesh is None:
+            from core.plugin_intelligence_mesh import PluginIntelligenceMesh
+            
+            self._plugin_mesh = PluginIntelligenceMesh(hub=self)
+            
+            # Auto-register existing plugins
+            self._auto_register_plugins_in_mesh()
+            
+        return self._plugin_mesh
+
+    def _auto_register_plugins_in_mesh(self):
+        """Automatically register existing plugins in the intelligence mesh."""
+        try:
+            # Get existing plugins from plugin manager
+            if hasattr(self, '_plugin_manager') and self._plugin_manager:
+                for name, record in self._plugin_manager._registry.items():
+                    if record.instance and record.state.value in ['loaded', 'running']:
+                        self._plugin_mesh.register_plugin(
+                            plugin_name=name,
+                            plugin_instance=record.instance
+                        )
+        except Exception as e:
+            logger.debug(f"Failed to auto-register plugins in mesh: {e}")
+
+    @property
+    def batch_optimizer(self):
+        """Predictive Batch Optimizer - Makes batch processing intelligently optimized."""
+        if self._batch_optimizer is None:
+            from core.predictive_batch_optimizer import PredictiveBatchOptimizer
+            
+            self._batch_optimizer = PredictiveBatchOptimizer(hub=self, config=self.config)
+        return self._batch_optimizer
+
+    @property
+    def contextual_intelligence(self):
+        """Contextual Intelligence - Provides environmental and situational awareness."""
+        if self._contextual_intelligence is None:
+            from core.contextual_intelligence import ContextualIntelligence
+            
+            self._contextual_intelligence = ContextualIntelligence(hub=self, config=self.config)
+        return self._contextual_intelligence

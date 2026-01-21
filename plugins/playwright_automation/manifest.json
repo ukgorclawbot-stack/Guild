@@ -1,0 +1,36 @@
+{
+  "name": "playwright_automation",
+  "version": "1.0.0",
+  "description": "Browser automation plugin inspired by Playwright workflows.",
+  "plugin_type": "mimic",
+  "capabilities": [
+    "Run Browser Script",
+    "Capture Screenshot",
+    "Extract Content",
+    "Run Scenario"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/microsoft/playwright",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "browser": {
+        "type": "string"
+      },
+      "headless": {
+        "type": "boolean"
+      },
+      "timeout_s": {
+        "type": "integer"
+      },
+      "viewport": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

@@ -9,6 +9,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SCHEMATHESIS_BASE_URL: ${{ secrets.SCHEMATHESIS_BASE_URL }}
+      SCHEMATHESIS_SCHEMA: ${{ secrets.SCHEMATHESIS_SCHEMA }}
+      BUF_BREAKING_REF: ${{ secrets.BUF_BREAKING_REF }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,7 +54,11 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.lock
+          if [ -f requirements.lock ]; then
+            python -m pip install -r requirements.lock
+          else
+            python -m pip install -r requirements.txt
+          fi
       - name: Run pip-audit (fast)
         run: |
           python -m pip install pip-audit
@@ -84,6 +92,36 @@ jobs:
       - name: Check proto freshness
         run: |
           python scripts/check_proto_freshness.py
+      - name: Install buf
+        uses: bufbuild/buf-setup-action@v1
+        with:
+          version: '1.47.2'
+      - name: Run buf lint
+        run: |
+          python scripts/run_buf.py
+      - name: Set up Java (OpenAPI generator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Install OpenAPI generator CLI
+        run: |
+          npm install -g @openapitools/openapi-generator-cli
+      - name: Validate OpenAPI specs
+        run: |
+          python scripts/run_openapi_validation.py
+      - name: Run schemathesis (if configured)
+        run: |
+          python scripts/run_schemathesis.py
+      - name: Run compatibility harness
+        run: |
+          python scripts/compatibility_harness.py
+      - name: Upload compatibility report
+        uses: actions/upload-artifact@v4
+        with:
+          name: compatibility-report
+          path: artifacts/handoff/reports/compatibility_report.*
+          if-no-files-found: warn
       - name: Changed plugins subset
         run: |
           python scripts/changed_plugin_tests.py --base origin/main

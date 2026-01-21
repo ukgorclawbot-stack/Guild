@@ -1,0 +1,111 @@
+{"timestamp": "2026-01-19T00:59:08.144290", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T00:59:08.149415", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T00:59:08.149566", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T00:59:08.155558", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:09:32.501955", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:09:32.503795", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:09:32.503906", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:09:32.505298", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:09:32.562057", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 229}
+{"timestamp": "2026-01-19T01:09:32.562187", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 165}
+{"timestamp": "2026-01-19T01:09:32.563550", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:09:32.563639", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:09:32.564197", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:35:16.310096", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:35:16.312025", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:35:16.312127", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:35:16.315851", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:35:16.377104", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:35:16.377215", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:35:16.378144", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:35:16.378610", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:35:16.378683", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:35:16.379130", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:35:16.633718", "level": "INFO", "message": "Created user: admin (Role: admin)", "module": "merlin_user_manager", "funcName": "create_user", "line": 47}
+{"timestamp": "2026-01-19T01:35:16.639352", "level": "INFO", "message": "AB Testing Manager: 0 active tests", "module": "merlin_ab_testing", "funcName": "__init__", "line": 128}
+{"timestamp": "2026-01-19T01:36:01.804173", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:36:01.806539", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:36:01.806662", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:36:01.810655", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:36:01.849801", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:36:01.849915", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:36:01.850957", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:36:01.851621", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:36:01.851711", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:36:01.852224", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:36:02.076174", "level": "INFO", "message": "AB Testing Manager: 0 active tests", "module": "merlin_ab_testing", "funcName": "__init__", "line": 128}
+{"timestamp": "2026-01-19T01:36:02.725799", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:36:02.727614", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:36:02.727726", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:36:02.729032", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:36:02.768655", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:36:02.768769", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:36:02.769671", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:36:02.770135", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:36:02.770258", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:36:02.770827", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:39:18.863833", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:39:18.866155", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:39:18.866390", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:39:18.870489", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:39:18.915251", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:39:18.915378", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:39:18.916344", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:39:18.916796", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:39:18.916862", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:39:18.917322", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:39:19.118264", "level": "INFO", "message": "AB Testing Manager: 0 active tests", "module": "merlin_ab_testing", "funcName": "__init__", "line": 128}
+{"timestamp": "2026-01-19T01:39:19.733351", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:39:19.735449", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:39:19.735554", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:39:19.736997", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:39:20.019317", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:39:20.019424", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:39:20.020192", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:39:20.020556", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:39:20.020611", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:39:20.021129", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:40:36.076162", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:40:36.078009", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:40:36.078124", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:40:36.082244", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:40:36.124774", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:40:36.124903", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:40:36.125936", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:40:36.126764", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:40:36.126851", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:40:36.127475", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:40:36.346033", "level": "INFO", "message": "AB Testing Manager: 0 active tests", "module": "merlin_ab_testing", "funcName": "__init__", "line": 128}
+{"timestamp": "2026-01-19T01:40:37.067699", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:40:37.069511", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:40:37.069605", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:40:37.070856", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:40:37.221876", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:40:37.221987", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:40:37.222832", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:40:37.223392", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:40:37.223464", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:40:37.223939", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:40:37.371167", "level": "INFO", "message": "AB Testing Manager: 0 active tests", "module": "merlin_ab_testing", "funcName": "__init__", "line": 128}
+{"timestamp": "2026-01-19T01:45:54.005376", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:45:54.010711", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:45:54.010933", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:45:54.017797", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:45:54.083306", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:45:54.083563", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:45:54.084792", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:45:54.085541", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:45:54.085721", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:45:54.086366", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:45:54.326043", "level": "INFO", "message": "AB Testing Manager: 0 active tests", "module": "merlin_ab_testing", "funcName": "__init__", "line": 128}
+{"timestamp": "2026-01-19T01:45:54.959754", "level": "INFO", "message": "LLM Backend initialized: lmstudio", "module": "merlin_llm_backends", "funcName": "__init__", "line": 11}
+{"timestamp": "2026-01-19T01:45:54.961556", "level": "INFO", "message": "Loaded 3 models: ['mistral', 'nomic', 'llama3.2']", "module": "merlin_parallel_llm", "funcName": "_load_models", "line": 99}
+{"timestamp": "2026-01-19T01:45:54.961673", "level": "INFO", "message": "Parallel LLM Backend initialized with 3 models, strategy: voting", "module": "merlin_parallel_llm", "funcName": "__init__", "line": 34}
+{"timestamp": "2026-01-19T01:45:54.962687", "level": "INFO", "message": "Adaptive LLM Backend: 4 models, learning: True", "module": "merlin_adaptive_llm", "funcName": "__init__", "line": 184}
+{"timestamp": "2026-01-19T01:45:55.121321", "level": "INFO", "message": "Initialized default model weights", "module": "merlin_predictive_selection", "funcName": "train_initial_weights", "line": 231}
+{"timestamp": "2026-01-19T01:45:55.121651", "level": "INFO", "message": "Predictive Model Selector: ML-based model selection enabled", "module": "merlin_predictive_selection", "funcName": "__init__", "line": 167}
+{"timestamp": "2026-01-19T01:45:55.123227", "level": "INFO", "message": "Loaded usage data for 0 models", "module": "merlin_cost_optimization", "funcName": "load_usage", "line": 83}
+{"timestamp": "2026-01-19T01:45:55.124248", "level": "INFO", "message": "Cleaned up usage data older than 2025-10-21", "module": "merlin_cost_optimization", "funcName": "cleanup_old_usage", "line": 100}
+{"timestamp": "2026-01-19T01:45:55.124407", "level": "INFO", "message": "Cost Optimization Manager: 0 models, budget: $100.0", "module": "merlin_cost_optimization", "funcName": "__init__", "line": 57}
+{"timestamp": "2026-01-19T01:45:55.125057", "level": "INFO", "message": "Streaming LLM Backend: 3 models, strategy: voting", "module": "merlin_streaming_llm", "funcName": "__init__", "line": 29}
+{"timestamp": "2026-01-19T01:45:55.220579", "level": "INFO", "message": "AB Testing Manager: 0 active tests", "module": "merlin_ab_testing", "funcName": "__init__", "line": 128}

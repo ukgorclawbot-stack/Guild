@@ -27,12 +27,12 @@ class TaskGenerator:
         self.task_board = Path("guild/ACTIVE_TASKS.md")
         self.issues_log = Path("artifacts/issues/known_issues.json")
         self.issues_log.parent.mkdir(parents=True, exist_ok=True)
-        self.roadmap_files = [
-            Path("docs/MASTER_ROADMAP.md"),
-            Path("docs/AUTOMATION_ROADMAP.md"),
-            Path("docs/DESKTOP_GUI_ROADMAP.md"),
-            Path("docs/GAME_AUTOMATION_ROADMAP.md"),
-        ]
+        self.repo_name = "AaroneousAutomationSuite"
+        master_roadmap = Path("guild/ROADMAP.md")
+        fallback_roadmap = Path("docs/ROADMAP.md")
+        self.roadmap_files = (
+            [master_roadmap] if master_roadmap.exists() else [fallback_roadmap]
+        )
 
     def get_total_task_count(self) -> int:
         """Count total tasks on the board (excluding archived ones)"""
@@ -51,6 +51,33 @@ class TaskGenerator:
                 count += 1
         return count
 
+    def _extract_repo_section(self, content: str) -> Optional[str]:
+        begin = f"<!-- BEGIN:REPO:{self.repo_name} -->"
+        end = f"<!-- END:REPO:{self.repo_name} -->"
+        start = content.find(begin)
+        end_index = content.find(end)
+        if start == -1 or end_index == -1 or end_index < start:
+            return None
+        start += len(begin)
+        return content[start:end_index].strip()
+
+    def _load_roadmap_content(self, roadmap_path: Path) -> Optional[str]:
+        if not roadmap_path.exists():
+            logger.debug(f"Roadmap not found: {roadmap_path}")
+            return None
+
+        content = roadmap_path.read_text(encoding="utf-8")
+        if roadmap_path.name == "ROADMAP.md" and roadmap_path.parent.name == "guild":
+            section = self._extract_repo_section(content)
+            if section is None:
+                logger.debug(
+                    "Repo section not found in guild master roadmap: "
+                    f"{self.repo_name}"
+                )
+                return None
+            return section
+        return content
+
     def parse_roadmap(self, roadmap_path: Path) -> List[Dict[str, Any]]:
         """
         Parse a roadmap markdown file and extract unchecked tasks.
@@ -62,12 +89,10 @@ class TaskGenerator:
         Returns:
             List of task dictionaries with title, description, priority, phase
         """
-        if not roadmap_path.exists():
-            logger.debug(f"Roadmap not found: {roadmap_path}")
-            return []
-
         try:
-            content = roadmap_path.read_text(encoding="utf-8")
+            content = self._load_roadmap_content(roadmap_path)
+            if content is None:
+                return []
             tasks = []
             current_phase = "Unknown"
             current_section = "Unknown"

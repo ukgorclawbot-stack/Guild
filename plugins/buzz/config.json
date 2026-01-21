@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "model": "base",
+    "language": "auto",
+    "device": "cpu",
+    "output_format": "txt"
+  }
+}

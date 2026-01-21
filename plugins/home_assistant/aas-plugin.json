@@ -1,6 +1,44 @@
 {
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
   "name": "home_assistant",
+  "version": "0.1.0",
   "description": "Home Assistant bridge",
-  "entry": "connector.py",
-  "enabled": true
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "home.command",
+      "version": "1.0.0",
+      "description": "Send device control commands to Home Assistant",
+      "contracts": [
+        {
+          "id": "https://aas.local/contracts/home-device-control/v1",
+          "name": "HomeDeviceControl",
+          "version": "1.0.0",
+          "direction": "consumes"
+        }
+      ]
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "home.snapshot",
+      "version": "1.0.0",
+      "description": "Fetch home device snapshot"
+    }
+  ],
+  "dependencies": [
+    {
+      "type": "service",
+      "name": "myfortress",
+      "version": "0.1.0",
+      "optional": true,
+      "reason": "Prefer MyFortress service when available"
+    }
+  ],
+  "tags": ["home", "integration"]
 }

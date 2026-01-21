@@ -1,0 +1,93 @@
+{
+  "plugins": {
+    "opencode": {
+      "version": "1.0",
+      "path": "external/opencode",
+      "converted": true,
+      "capabilities": [
+        "agent",
+        "code"
+      ],
+      "priority": 5
+    },
+    "plane": {
+      "version": "2.1",
+      "path": "external/plane",
+      "converted": false,
+      "capabilities": [
+        "task_management"
+      ],
+      "priority": 4
+    },
+    "lm_studio": {
+      "version": "1.0",
+      "path": "external/lm-studio-parallel-agents",
+      "converted": true,
+      "capabilities": [
+        "local_agent"
+      ],
+      "priority": 1
+    },
+    "mimic_ollama": {
+      "version": "0.1.0",
+      "path": "mimic/Ollama",
+      "converted": true,
+      "capabilities": [
+        "mimicry"
+      ],
+      "priority": 3
+    },
+    "chimera_chimera_unknown_enhanced": {
+      "version": "0.1.0",
+      "path": "chimera/chimera_unknown_enhanced",
+      "converted": true,
+      "capabilities": [
+        "chimera",
+        "synthesis"
+      ],
+      "lineage": [
+        "ai_assistant",
+        "devlibrary_evaluator"
+      ],
+      "priority": 2
+    },
+    "chimera_chimera_intelligence_enhanced": {
+      "version": "0.1.0",
+      "path": "chimera/chimera_intelligence_enhanced",
+      "converted": true,
+      "capabilities": [
+        "chimera",
+        "synthesis"
+      ],
+      "lineage": [
+        "autoscrap_mimic",
+        "sysadmin"
+      ],
+      "priority": 2
+    },
+    "chimera_chimera_automation_enhanced": {
+      "version": "0.1.0",
+      "path": "chimera/chimera_automation_enhanced",
+      "converted": true,
+      "capabilities": [
+        "chimera",
+        "synthesis"
+      ],
+      "lineage": [
+        "maelstrom",
+        "home_assistant"
+      ],
+      "priority": 2
+    }
+  },
+  "agent_priority": [
+    "local",
+    "copilot",
+    "openai",
+    "gemini",
+    "opencode"
+  ],
+  "default_plugins": [
+    "opencode"
+  ]
+}

@@ -106,7 +106,8 @@ report_path = tm.generate_health_report()
 - `scripts/task_manager_cli.py` - Command-line interface
 
 ### Data
-- `handoff/ACTIVE_TASKS.md` - Task board source of truth
+- `guild/ACTIVE_TASKS.md` - Consolidated task board (source of truth)
+- `artifacts/guild/ACTIVE_TASKS.md` - Runtime task board used by TaskManager
 - `artifacts/batch/history.json` - Batch tracking
 - `artifacts/handoff/AAS-XXX/` - Task artifacts
 
@@ -147,7 +148,7 @@ The Task Manager integrates with:
 ## Support
 
 For issues or questions:
-- Check task board: `handoff/ACTIVE_TASKS.md`
+- Check task board: `guild/ACTIVE_TASKS.md`
 - View health: `python scripts/task_manager_cli.py health`
 - Check logs in terminal output
 - Review implementation: `artifacts/handoff/AAS-113/README.md`

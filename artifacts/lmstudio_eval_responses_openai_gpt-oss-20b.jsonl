@@ -1,0 +1,8 @@
+{"model": "openai/gpt-oss-20b", "prompt_id": "format_json_sum", "category": "format", "prompt": "Return ONLY JSON: {\"action\":\"sum\",\"args\":[2,2]}", "response": "{\"action\":\"sum\",\"args\":[2,2]}"}
+{"model": "openai/gpt-oss-20b", "prompt_id": "math_number", "category": "reasoning", "prompt": "What is 19 * 7? Respond with only the number.", "response": "133"}
+{"model": "openai/gpt-oss-20b", "prompt_id": "code_python", "category": "code", "prompt": "Write a Python function named fib(n) that returns the nth Fibonacci number. Respond with code only.", "response": ""}
+{"model": "openai/gpt-oss-20b", "prompt_id": "code_sql", "category": "code", "prompt": "Write a SQL query to select id and email from users created in the last 7 days.", "response": ""}
+{"model": "openai/gpt-oss-20b", "prompt_id": "one_sentence", "category": "chat", "prompt": "Explain quantum computing in one sentence.", "response": ""}
+{"model": "openai/gpt-oss-20b", "prompt_id": "json_array", "category": "format", "prompt": "Return ONLY JSON array: [\"a\",\"b\",\"c\"].", "response": "[\"a\",\"b\",\"c\"]"}
+{"model": "openai/gpt-oss-20b", "prompt_id": "bullets_debug", "category": "reasoning", "prompt": "Give two bullet steps to debug a Python exception. Use '-' bullets.", "response": ""}
+{"model": "openai/gpt-oss-20b", "prompt_id": "word_count", "category": "chat", "prompt": "Summarize: 'The quick brown fox jumps over the lazy dog' in 5 words.", "response": ""}

@@ -28,8 +28,16 @@ class PluginBase(ABC):
 
     async def broadcast_event(self, event_type: str, payload: Dict[str, Any]):
         """
-        Broadcast an event to the Hub via WebSockets.
+        Broadcast an event to the Hub via the event bus or WebSockets.
         """
+        if hasattr(self.hub, "events") and self.hub.events:
+            await self.hub.events.publish(
+                event_type,
+                payload,
+                source_component="plugin",
+                source_plugin=self.name,
+            )
+            return
         if hasattr(self.hub, "ws") and self.hub.ws:
             full_payload = {
                 "plugin": self.name,

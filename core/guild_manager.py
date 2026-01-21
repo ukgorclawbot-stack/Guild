@@ -3,19 +3,25 @@ from pathlib import Path
 from typing import List, Dict, Any, Tuple, Optional
 from loguru import logger
 
-class HandoffManager:
+
+class GuildManager:
     """
     Manages the handoff process between agents using a Markdown-based task board.
     Automatically uses Batch API (50% cost savings) for bulk operations when enabled.
     """
+
     def __init__(
         self,
         config=None,
         task_board_path: str = "artifacts/handoff/ACTIVE_TASKS.md",
-        artifact_dir: str = "artifacts/handoff"
+        artifact_dir: str = "artifacts/handoff",
     ):
         self.config = config
-        if config and hasattr(config, "artifact_dir") and task_board_path == "artifacts/handoff/ACTIVE_TASKS.md":
+        if (
+            config
+            and hasattr(config, "artifact_dir")
+            and task_board_path == "artifacts/handoff/ACTIVE_TASKS.md"
+        ):
             task_board_path = str(Path(config.artifact_dir) / "ACTIVE_TASKS.md")
             artifact_dir = str(config.artifact_dir)
         self.task_board_path = Path(task_board_path)
@@ -24,11 +30,14 @@ class HandoffManager:
 
         # Initialize batch processor if API keys are available
         self.batch_processor = None
-        if config and hasattr(config, 'openai_api_key'):
+        if config and hasattr(config, "openai_api_key"):
             try:
                 from core.batch_manager import BatchManager
+
                 self.batch_processor = BatchManager(config)
-                logger.info("✓ Batch API processor initialized - 50% cost savings enabled")
+                logger.info(
+                    "✓ Batch API processor initialized - 50% cost savings enabled"
+                )
             except ImportError as e:
                 logger.warning(f"BatchManager not available: {e}")
             except Exception as e:
@@ -38,7 +47,9 @@ class HandoffManager:
         if not self.task_board_path.exists():
             potential_paths = [
                 Path(os.getcwd()) / "artifacts" / "handoff" / "ACTIVE_TASKS.md",
-                Path("handoff/ACTIVE_TASKS.md") # Legacy fallback
+                Path(os.getcwd()) / "artifacts" / "guild" / "ACTIVE_TASKS.md",
+                Path(os.getcwd()) / "guild" / "ACTIVE_TASKS.md",
+                Path("handoff/ACTIVE_TASKS.md"),  # Legacy fallback
             ]
             for p in potential_paths:
                 if p.exists():
@@ -90,7 +101,7 @@ class HandoffManager:
                 "assignee": parts[5],
                 "created": parts[6],
                 "updated": parts[7],
-                "parts": parts
+                "parts": parts,
             }
             tasks.append(task)
             status_map[task_id] = status
@@ -116,7 +127,8 @@ class HandoffManager:
         # Use TaskManager's health logic if available
         try:
             from core.task_manager import TaskManager
-            tm = TaskManager(config=self.config, handoff=self)
+
+            tm = TaskManager(config=self.config, guild=self)
             return tm.get_health_summary()
         except Exception as e:
             logger.warning(f"Failed to use TaskManager for health: {e}")
@@ -127,17 +139,18 @@ class HandoffManager:
                     "health_score": "N/A",
                     "stale_count": 0,
                     "unassigned_high_priority_count": 0,
-                    "missing_artifacts_count": 0
+                    "missing_artifacts_count": 0,
                 },
                 "stale_tasks": [],
                 "unassigned_high_priority": [],
-                "missing_artifacts": []
+                "missing_artifacts": [],
             }
 
     def generate_health_report(self) -> str:
         """Generates a full health report."""
         from core.task_manager import TaskManager
-        tm = TaskManager(config=self.config, handoff=self)
+
+        tm = TaskManager(config=self.config, guild=self)
         return tm.generate_health_report()
 
     def complete_task(self, task_id: str) -> bool:
@@ -151,6 +164,7 @@ class HandoffManager:
         parts = target["parts"]
         parts[4] = "Done"
         import datetime
+
         parts[7] = datetime.datetime.now().strftime("%Y-%m-%d")
 
         lines[target["index"]] = " | ".join(parts) + "\n"
@@ -183,10 +197,7 @@ class HandoffManager:
             return None
 
         eligible.sort(
-            key=lambda t: (
-                priority_map.get(t["priority"].lower(), 4),
-                t["index"]
-            )
+            key=lambda t: (priority_map.get(t["priority"].lower(), 4), t["index"])
         )
         target = eligible[0]
 
@@ -194,6 +205,7 @@ class HandoffManager:
         parts[4] = "In Progress"
         parts[5] = actor_name
         import datetime
+
         parts[7] = datetime.datetime.now().strftime("%Y-%m-%d")
         lines[target["index"]] = " | ".join(parts) + "\n"
 
@@ -210,13 +222,10 @@ class HandoffManager:
         readme_path = task_dir / "README.md"
         if not readme_path.exists():
             readme_path.write_text(
-                "\n".join([
-                    f"# {task_id}: {title}",
-                    "",
-                    f"- **Assignee**: {assignee}",
-                    ""
-                ]),
-                encoding="utf-8"
+                "\n".join(
+                    [f"# {task_id}: {title}", "", f"- **Assignee**: {assignee}", ""]
+                ),
+                encoding="utf-8",
             )
 
     async def batch_analyze_queued_tasks(self, urgent: bool = False):
@@ -230,7 +239,11 @@ class HandoffManager:
 
         if not queued:
             logger.info("No queued tasks to analyze")
-            return {"status": "success", "message": "No queued tasks found", "task_count": 0}
+            return {
+                "status": "success",
+                "message": "No queued tasks found",
+                "task_count": 0,
+            }
 
         # Smart routing: urgent or single task → sync, otherwise → batch
         if urgent or len(queued) == 1:
@@ -238,7 +251,9 @@ class HandoffManager:
             # Fall back to sync - would need separate implementation
             return {"status": "error", "message": "Sync analysis not implemented yet"}
 
-        logger.info(f"📦 Analyzing {len(queued)} queued tasks via Batch API (50% savings)")
+        logger.info(
+            f"📦 Analyzing {len(queued)} queued tasks via Batch API (50% savings)"
+        )
 
         # Build analysis requests
         requests = []
@@ -253,30 +268,32 @@ Task: {task['id']} - {task['title']}
 Current Priority: {task['priority']}
 Status: {task['status']}"""
 
-            requests.append({
-                "custom_id": task['id'],
-                "method": "POST",
-                "url": "/v1/chat/completions",
-                "body": {
-                    "model": "gpt-4o-mini",
-                    "messages": [{"role": "user", "content": prompt}],
-                    "max_tokens": 1000
+            requests.append(
+                {
+                    "custom_id": task["id"],
+                    "method": "POST",
+                    "url": "/v1/chat/completions",
+                    "body": {
+                        "model": "gpt-4o-mini",
+                        "messages": [{"role": "user", "content": prompt}],
+                        "max_tokens": 1000,
+                    },
                 }
-            })
+            )
 
         # Submit batch job using BatchManager's submit_batch
         batch_id = await self.batch_processor.submit_batch(
             requests=requests,
             description=f"Analyze {len(queued)} queued tasks",
-            metadata={"operation": "analyze_queued", "task_count": str(len(queued))}
+            metadata={"operation": "analyze_queued", "task_count": str(len(queued))},
         )
 
         return {
             "status": "submitted",
             "batch_id": batch_id,
             "task_count": len(queued),
-            "tasks_analyzed": [t['id'] for t in queued],
-            "message": f"Batch job created - check status with: .venv\\Scripts\\python.exe -c \"from core.batch_manager import BatchManager; from core.config import load_config; bm = BatchManager(load_config()); print(bm.get_batch_status('{batch_id}'))\""
+            "tasks_analyzed": [t["id"] for t in queued],
+            "message": f"Batch job created - check status with: .venv\\Scripts\\python.exe -c \"from core.batch_manager import BatchManager; from core.config import load_config; bm = BatchManager(load_config()); print(bm.get_batch_status('{batch_id}'))\"",
         }
 
     async def batch_classify_all_tasks(self):
@@ -288,7 +305,11 @@ Status: {task['status']}"""
         lines, tasks, _ = self.parse_board()
 
         if not tasks:
-            return {"status": "success", "message": "No tasks to classify", "task_count": 0}
+            return {
+                "status": "success",
+                "message": "No tasks to classify",
+                "task_count": 0,
+            }
 
         logger.info(f"📦 Classifying {len(tasks)} tasks via Batch API")
 
@@ -305,28 +326,26 @@ Status: {task['status']}"""
 Task: {task['title']}
 Provide ONLY the category name."""
 
-            requests.append({
-                "custom_id": f"classify_{task['id']}",
-                "method": "POST",
-                "url": "/v1/chat/completions",
-                "body": {
-                    "model": "gpt-4o-mini",
-                    "messages": [{"role": "user", "content": prompt}],
-                    "max_tokens": 50
+            requests.append(
+                {
+                    "custom_id": f"classify_{task['id']}",
+                    "method": "POST",
+                    "url": "/v1/chat/completions",
+                    "body": {
+                        "model": "gpt-4o-mini",
+                        "messages": [{"role": "user", "content": prompt}],
+                        "max_tokens": 50,
+                    },
                 }
-            })
+            )
 
         batch_id = await self.batch_processor.submit_batch(
             requests=requests,
             description=f"Classify {len(tasks)} tasks",
-            metadata={"operation": "classify_tasks", "task_count": str(len(tasks))}
+            metadata={"operation": "classify_tasks", "task_count": str(len(tasks))},
         )
 
-        return {
-            "status": "submitted",
-            "batch_id": batch_id,
-            "task_count": len(tasks)
-        }
+        return {"status": "submitted", "batch_id": batch_id, "task_count": len(tasks)}
 
     async def batch_generate_task_descriptions(self):
         """Generate descriptions for tasks with missing descriptions."""
@@ -334,12 +353,14 @@ Provide ONLY the category name."""
             return {"status": "error", "message": "Batch processor not available"}
 
         lines, tasks, _ = self.parse_board()
-        needs_desc = [t for t in tasks if len(t.get('title', '')) < 30]  # Heuristic
+        needs_desc = [t for t in tasks if len(t.get("title", "")) < 30]  # Heuristic
 
         if not needs_desc:
             return {"status": "success", "message": "All tasks have descriptions"}
 
-        logger.info(f"📦 Generating descriptions for {len(needs_desc)} tasks via Batch API")
+        logger.info(
+            f"📦 Generating descriptions for {len(needs_desc)} tasks via Batch API"
+        )
 
         requests = []
         for task in needs_desc:
@@ -347,25 +368,30 @@ Provide ONLY the category name."""
 Title: {task['title']}
 Provide technical details and expected outcome."""
 
-            requests.append({
-                "custom_id": f"desc_{task['id']}",
-                "method": "POST",
-                "url": "/v1/chat/completions",
-                "body": {
-                    "model": "gpt-4o-mini",
-                    "messages": [{"role": "user", "content": prompt}],
-                    "max_tokens": 500
+            requests.append(
+                {
+                    "custom_id": f"desc_{task['id']}",
+                    "method": "POST",
+                    "url": "/v1/chat/completions",
+                    "body": {
+                        "model": "gpt-4o-mini",
+                        "messages": [{"role": "user", "content": prompt}],
+                        "max_tokens": 500,
+                    },
                 }
-            })
+            )
 
         batch_id = await self.batch_processor.submit_batch(
             requests=requests,
             description=f"Generate descriptions for {len(needs_desc)} tasks",
-            metadata={"operation": "generate_descriptions", "task_count": str(len(needs_desc))}
+            metadata={
+                "operation": "generate_descriptions",
+                "task_count": str(len(needs_desc)),
+            },
         )
 
         return {
             "status": "submitted",
             "batch_id": batch_id,
-            "task_count": len(needs_desc)
+            "task_count": len(needs_desc),
         }

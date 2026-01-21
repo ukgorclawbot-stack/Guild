@@ -27,6 +27,7 @@ function Validate-FileWithSchema([string]$schemaFile, [string]$filePath) {
     }
     return @{ ok = $false; reason = "schema-validation-failed ($schemaFile)" }
   } catch {
+    Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
     return @{ ok = $false; reason = $_.Exception.Message }
   }
 }
@@ -38,11 +39,10 @@ function Ensure-Dirs($paths) {
 }
 
 function Deadletter-File([string]$filePath, $paths, [string]$reason) {
+  Write-Host "Deadletter: $filePath Reason: $reason" -ForegroundColor Red
   $name = [IO.Path]::GetFileName($filePath)
   $dest = Join-Path $paths.Deadletter $name
-  $err = Join-Path $paths.Deadletter ($name + '.error.txt')
   Move-Item -Force -Path $filePath -Destination $dest
-  Set-Content -Path $err -Value $reason
 }
 
 function Accept-File([string]$filePath, $paths) {

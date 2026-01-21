@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\strategy\repository.py
+# hypothesis_version: 6.150.2
+
+[0.0, 'accuracy', 'average_ranking', 'domain_distribution', 'max_ranking', 'r', 'rankings.json', 'storage_path', 'strategies.json', 'strategy_repository', 'total_strategies', 'w']

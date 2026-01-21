@@ -1,0 +1,36 @@
+{
+  "name": "sunshine",
+  "version": "1.0.0",
+  "description": "Sunshine streaming server integration.",
+  "plugin_type": "integration",
+  "capabilities": [
+    "Host Status",
+    "Start Session",
+    "Stop Session",
+    "Session Status"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/LizardByte/Sunshine",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "base_url": {
+        "type": "string"
+      },
+      "api_key_env": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      },
+      "endpoint_map": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

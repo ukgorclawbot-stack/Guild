@@ -1,0 +1,4 @@
+# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\utils\monitoring.py
+# hypothesis_version: 6.150.2
+
+[0.0, 0.1, 1.0, 5.0, 1024, '/', 'CPU_LIMIT_EXCEEDED', 'FAILED', 'SUCCESS', 'active_operations', 'average_duration', 'success_rate', 'total_operations']

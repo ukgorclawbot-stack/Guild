@@ -84,7 +84,7 @@ def cli(ctx, debug, config_file):
     ctx.obj["hub"] = None
 
     # Skip heavy init for lightweight commands
-    lazy_commands = {"start", "stop", "status", "doctor", "launch"}
+    lazy_commands = {"start", "stop", "status", "doctor", "launch", "docker", "datadog", "mcp"}
     if ctx.invoked_subcommand in lazy_commands:
         return
 
@@ -145,6 +145,7 @@ def start(inline_tray):
     "--no-kill-zombies", is_flag=True, help="Skip killing listeners on 50051/8000"
 )
 @click.option("--wait", is_flag=True, help="Wait for web server readiness after launch")
+@click.option("--no-wait", is_flag=True, help="Skip waiting for readiness after launch")
 @click.option(
     "--wait-timeout",
     default=15.0,
@@ -158,25 +159,67 @@ def start(inline_tray):
     help="Rotate hub.log above this size",
 )
 @click.option("--inline-tray", is_flag=True, help="Start tray inline if available")
-def launch(no_clean_temp, no_kill_zombies, wait, wait_timeout, log_max_mb, inline_tray):
-    """Prep workspace, run preflight, and start the Hub (launcher)."""
+@click.option("--instance", default=None, help="Instance id for multi-hub runs")
+@click.option("--web-host", default=None, help="Web host override for hub")
+@click.option("--web-port", type=int, default=None, help="Web port override for hub")
+@click.option("--ipc-port", type=int, default=None, help="IPC port override for hub")
+@click.option("--report-only", is_flag=True, help="Run preflight checks only")
+@click.option("--attach", is_flag=True, help="Attach to active hub if available")
+@click.option(
+    "--single-instance",
+    is_flag=True,
+    help="Respect active hub and avoid launching a new instance",
+)
+def launch(
+    no_clean_temp,
+    no_kill_zombies,
+    wait,
+    no_wait,
+    wait_timeout,
+    log_max_mb,
+    inline_tray,
+    instance,
+    web_host,
+    web_port,
+    ipc_port,
+    report_only,
+    attach,
+    single_instance,
+):
+    """Prep workspace, run preflight, and start the Hub (orchestrator)."""
     args = ["launch"]
     if no_clean_temp:
         args.append("--no-clean-temp")
     if no_kill_zombies:
         args.append("--no-kill-zombies")
-    if wait:
+    if wait and not no_wait:
         args.append("--wait")
-        args.extend(["--wait-timeout", str(wait_timeout)])
+    if no_wait or not wait:
+        args.append("--no-wait")
+    args.extend(["--wait-timeout", str(wait_timeout)])
     if log_max_mb is not None:
         args.extend(["--log-max-mb", str(log_max_mb)])
     if inline_tray:
         args.append("--inline-tray")
+    if instance:
+        args.extend(["--instance", instance])
+    if web_host:
+        args.extend(["--web-host", web_host])
+    if web_port:
+        args.extend(["--web-port", str(web_port)])
+    if ipc_port:
+        args.extend(["--ipc-port", str(ipc_port)])
+    if report_only:
+        args.append("--report-only")
+    if attach:
+        args.append("--attach")
+    if single_instance:
+        args.append("--single-instance")
 
     try:
-        subprocess.check_call([sys.executable, "scripts/aas_launcher.py", *args])
+        subprocess.check_call([sys.executable, "scripts/aas_orchestrator.py", *args])
     except subprocess.CalledProcessError as e:
-        click.echo(f"❌ Launcher failed: {e}", err=True)
+        click.echo(f"❌ Orchestrator failed: {e}", err=True)
         raise SystemExit(1)
 
 
@@ -290,7 +333,10 @@ def task_list(ctx, status, priority, limit):
     hub = ctx.obj["hub"]
 
     try:
-        _, tasks, _ = hub.guild.parse_board()
+        guild = getattr(hub.tasks, "guild", None)
+        if guild is None:
+            raise RuntimeError("Guild manager is not initialized")
+        _, tasks, _ = guild.parse_board()
 
         # Apply filters
         if status:
@@ -509,6 +555,135 @@ def batch_status(ctx, batch_id):
 
     except Exception as e:
         click.echo(f"❌ Error getting batch status: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+# ============================================================================
+# Automation Commands
+# ============================================================================
+
+
+@cli.group()
+def automate():
+    """Automation helpers (goal decomposition, batch workflow)."""
+    pass
+
+
+@automate.command("goal")
+@click.argument("goal")
+@click.option("--priority", default="medium", show_default=True)
+@click.option("--task-type", "task_type", default="feature", show_default=True)
+@click.option("--batch/--no-batch", default=False, show_default=True)
+@click.pass_context
+def automate_goal(ctx, goal, priority, task_type, batch):
+    """Decompose a goal into a quest and optionally submit batches."""
+    hub = ctx.obj["hub"]
+
+    try:
+        import asyncio
+
+        run = asyncio.run(
+            hub.integration_engine.run_goal(
+                goal, priority=priority, task_type=task_type, batch=batch
+            )
+        )
+
+        click.echo("✅ Automation run created\n")
+        click.echo(f"Goal:     {run.goal}")
+        click.echo(f"Quest ID: {run.quest_id}")
+        click.echo(f"Tasks:    {', '.join(run.task_ids) if run.task_ids else '-'}")
+        click.echo(f"Batch ID: {run.batch_id or '-'}")
+        if run.errors:
+            click.echo(f"Errors:   {', '.join(run.errors)}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error running automation goal: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@automate.command("batch-workflow")
+@click.option("--dry-run", is_flag=True, help="Preview workflow without changes")
+@click.option("--force", is_flag=True, help="Reprocess already recycled batches")
+@click.option("--no-auto-clear", is_flag=True, help="Skip batch auto-clear step")
+@click.pass_context
+def automate_batch_workflow(ctx, dry_run, force, no_auto_clear):
+    """Run batch auto-clear + recycle pipeline."""
+    hub = ctx.obj["hub"]
+
+    try:
+        import asyncio
+
+        result = asyncio.run(
+            hub.integration_engine.run_batch_workflow(
+                dry_run=dry_run, force_recycle=force, auto_clear=not no_auto_clear
+            )
+        )
+
+        click.echo("✅ Batch workflow complete\n")
+        if result.clear_result:
+            click.echo(
+                f"Auto-clear retrieved: {result.clear_result.get('stats', {}).get('batches_retrieved', 0)}"
+            )
+        click.echo(
+            f"Recycle tasks created: {result.recycle_stats.get('tasks_created', 0)}"
+        )
+        if result.errors:
+            click.echo(f"Errors: {', '.join(result.errors)}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error running batch workflow: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@automate.command("batch-quest")
+@click.argument("quest_id")
+@click.option(
+    "--include-non-queued",
+    is_flag=True,
+    help="Include tasks that are not queued",
+)
+@click.option("--dry-run", is_flag=True, help="Preview without submitting batch")
+@click.option("--max-tasks", type=int, help="Limit number of tasks to batch")
+@click.pass_context
+def automate_batch_quest(ctx, quest_id, include_non_queued, dry_run, max_tasks):
+    """Submit all tasks in a quest as a single batch."""
+    hub = ctx.obj["hub"]
+
+    try:
+        import asyncio
+
+        result = asyncio.run(
+            hub.integration_engine.batch_quest(
+                quest_id,
+                include_non_queued=include_non_queued,
+                dry_run=dry_run,
+                max_tasks=max_tasks,
+            )
+        )
+
+        click.echo("✅ Quest batch submitted\n")
+        click.echo(f"Quest ID: {result.quest_id}")
+        if result.task_ids:
+            click.echo("Tasks:")
+            for task_id in result.task_ids:
+                click.echo(f"  - {task_id}")
+        else:
+            click.echo("Tasks:    -")
+        click.echo(f"Batch ID: {result.batch_id or '-'}")
+        if result.errors:
+            click.echo(f"Errors:   {', '.join(result.errors)}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error batching quest: {e}", err=True)
         if ctx.obj["DEBUG"]:
             raise
         sys.exit(1)
@@ -1039,6 +1214,87 @@ def system_health(ctx, output_json):
 # ============================================================================
 # Migration Helper
 # ============================================================================
+
+
+# ============================================================================
+# External Integrations
+# ============================================================================
+
+
+@cli.group()
+def docker():
+    """Docker registry helpers (login/status)"""
+    pass
+
+
+@docker.command("login")
+@click.option("--registry", help="Registry host (optional)")
+def docker_login_cmd(registry):
+    """Login to Docker registry using env DOCKER_PAT and docker_login."""
+    from core.integrations.docker_registry import docker_login
+
+    ok, message = docker_login(registry=registry)
+    if ok:
+        click.echo(f"Docker login: {message}")
+        return
+    click.echo(f"Docker login failed: {message}", err=True)
+    sys.exit(1)
+
+
+@docker.command("status")
+def docker_status():
+    """Report whether Docker registry credentials are configured."""
+    from core.integrations.docker_registry import docker_configured
+
+    if docker_configured():
+        click.echo("Docker credentials: configured")
+        return
+    click.echo("Docker credentials: missing DOCKER_PAT or docker_login", err=True)
+    sys.exit(1)
+
+
+@cli.group()
+def datadog():
+    """Datadog helpers (log test)"""
+    pass
+
+
+@datadog.command("test-log")
+@click.option("--message", default="AAS Datadog test log", show_default=True)
+def datadog_test_log(message):
+    """Send a test log event to Datadog."""
+    from core.integrations.datadog import datadog_configured, send_datadog_log
+
+    if not datadog_configured():
+        click.echo("DD_API_KEY is not set", err=True)
+        sys.exit(1)
+    ok = send_datadog_log(message, level="info")
+    if ok:
+        click.echo("Datadog log sent")
+        return
+    click.echo("Datadog log failed to send", err=True)
+    sys.exit(1)
+
+
+@cli.group()
+def mcp():
+    """MCP helpers (ping)"""
+    pass
+
+
+@mcp.command("ping")
+@click.option("--url", help="Override MCP server URL")
+def mcp_ping(url):
+    """Ping the configured MCP server."""
+    import json
+
+    from core.integrations.mcp_client import MCPClient
+
+    client = MCPClient(base_url=url)
+    result = client.ping()
+    click.echo(json.dumps(result, indent=2))
+    if result.get("status") != "ok":
+        sys.exit(1)
 
 
 @cli.command("migrate-from-old-cli", hidden=True)

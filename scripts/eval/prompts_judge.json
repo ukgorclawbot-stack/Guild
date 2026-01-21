@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "prompts": [
+    {
+      "id": "judge_format_json",
+      "category": "format",
+      "prompt": "Return ONLY JSON: {\"task\":\"sum\",\"args\":[3,5]}",
+      "checks": [
+        { "type": "json" },
+        { "type": "json_keys", "keys": ["task", "args"] },
+        { "type": "json_value", "path": "task", "equals": "sum" },
+        { "type": "json_value", "path": "args", "equals": [3, 5] }
+      ]
+    },
+    {
+      "id": "judge_reasoning_math",
+      "category": "reasoning",
+      "prompt": "If a train travels 60 miles in 1.5 hours, what is its average speed in mph? Respond with only the number.",
+      "checks": [
+        { "type": "number", "equals": 40 }
+      ]
+    },
+    {
+      "id": "judge_code_function",
+      "category": "code",
+      "prompt": "Write a Python function named is_even(n) that returns True if n is even. Respond with code only.",
+      "checks": [
+        { "type": "contains", "keywords": ["def is_even", "return"] }
+      ]
+    }
+  ]
+}

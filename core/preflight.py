@@ -114,36 +114,57 @@ def run_preflight(
         else:
             candidates = [
                 venv_dir / "bin" / "python",
-                venv_dir / "Scripts" / "python.exe",  # avoid choosing Windows exe on WSL, but keep as last resort
+                venv_dir
+                / "Scripts"
+                / "python.exe",  # avoid choosing Windows exe on WSL, but keep as last resort
             ]
         for candidate in candidates:
-            if candidate.exists():
-                preferred_python = candidate
-                break
+            try:
+                if candidate.exists():
+                    preferred_python = candidate
+                    break
+            except OSError:
+                continue
 
         if venv_dir.exists() and venv_dir.resolve() not in exe_path.parents:
             result.warnings.append(
                 f"Running interpreter {exe_path} is outside workspace venv; prefer {venv_dir} for bundled deps."
             )
             if preferred_python:
-                result.actions.append(f"Re-launching with workspace interpreter is recommended: {preferred_python}")
+                result.actions.append(
+                    f"Re-launching with workspace interpreter is recommended: {preferred_python}"
+                )
                 result.preferred_python = preferred_python
                 result.needs_reexec = True
             else:
-                result.actions.append(f"Activate {venv_dir} to ensure workspace-managed packages are used.")
+                result.actions.append(
+                    f"Activate {venv_dir} to ensure workspace-managed packages are used."
+                )
 
     # Dependency presence (lightweight import check)
-    required_modules = ("fastapi", "uvicorn", "grpc", "pydantic", "sqlalchemy", "loguru", "psutil")
+    required_modules = (
+        "fastapi",
+        "uvicorn",
+        "grpc",
+        "pydantic",
+        "sqlalchemy",
+        "loguru",
+        "psutil",
+    )
     missing, _ = _check_required_modules(required_modules)
     if missing:
         req_file = root / "requirements.txt"
         result.issues.append(f"Missing Python modules: {', '.join(missing)}")
-        result.actions.append(f"Install workspace deps: {root / '.venv' / 'Scripts' / 'python.exe'} -m pip install -r {req_file}")
+        result.actions.append(
+            f"Install workspace deps: {root / '.venv' / 'Scripts' / 'python.exe'} -m pip install -r {req_file}"
+        )
 
     # Required files/directories
     for path in (root / "requirements.txt", root / ".env"):
         if not path.exists():
-            result.warnings.append(f"{path.name} not found at {path} (will fall back to environment variables only).")
+            result.warnings.append(
+                f"{path.name} not found at {path} (will fall back to environment variables only)."
+            )
     artifacts_root = root / "artifacts"
     handoff_root = root / config.artifact_dir
     for path in (artifacts_root, handoff_root):
@@ -157,22 +178,34 @@ def run_preflight(
     if not _is_port_free(resolved_web):
         fallback = _find_free_port(resolved_web + 1, attempts=10)
         if fallback:
-            result.warnings.append(f"Web port {resolved_web} busy; shifting to {fallback}.")
-            result.actions.append("Set AAS_WEB_PORT to an open port to avoid auto-shift.")
+            result.warnings.append(
+                f"Web port {resolved_web} busy; shifting to {fallback}."
+            )
+            result.actions.append(
+                "Set AAS_WEB_PORT to an open port to avoid auto-shift."
+            )
             resolved_web = fallback
         else:
-            result.issues.append(f"No available web port near {web_port} (checked +10).")
+            result.issues.append(
+                f"No available web port near {web_port} (checked +10)."
+            )
     result.web_port = resolved_web
 
     # Ports: IPC list (primary + env + fallbacks)
     env_ipc_ports = []
     env_raw = os.getenv("AAS_IPC_PORTS")
+    env_ipc_port = os.getenv("AAS_IPC_PORT")
     if env_raw:
         for raw in env_raw.split(","):
             try:
                 env_ipc_ports.append(int(raw.strip()))
             except ValueError:
                 result.warnings.append(f"Ignoring invalid AAS_IPC_PORTS entry: {raw}")
+    if env_ipc_port:
+        try:
+            env_ipc_ports.append(int(env_ipc_port))
+        except ValueError:
+            result.warnings.append(f"Ignoring invalid AAS_IPC_PORT: {env_ipc_port}")
     ipc_candidates = _dedupe_preserve(
         [config.ipc_port] + env_ipc_ports + [50052, 50053]
     )
@@ -182,10 +215,16 @@ def run_preflight(
         fallback_ipc = _find_free_port(config.ipc_port + 1, attempts=10)
         if fallback_ipc:
             available_ipc.append(fallback_ipc)
-            result.warnings.append(f"IPC port {config.ipc_port} busy; using fallback {fallback_ipc}.")
-            result.actions.append("Set AAS_IPC_PORT or AAS_IPC_PORTS to a free port to avoid auto-shift.")
+            result.warnings.append(
+                f"IPC port {config.ipc_port} busy; using fallback {fallback_ipc}."
+            )
+            result.actions.append(
+                "Set AAS_IPC_PORT or AAS_IPC_PORTS to a free port to avoid auto-shift."
+            )
         else:
-            result.issues.append(f"No available IPC ports near {config.ipc_port} (checked +10).")
+            result.issues.append(
+                f"No available IPC ports near {config.ipc_port} (checked +10)."
+            )
             available_ipc = ipc_candidates
 
     result.ipc_port = available_ipc[0]

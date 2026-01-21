@@ -12,7 +12,7 @@ To enable high-throughput, parallel task execution, AAS integrates background co
 Every task claimed by a background agent MUST operate in a dedicated Git worktree.
 
 ### Workflow:
-1. **Claim Task**: Agent claims task in `handoff/ACTIVE_TASKS.md`.
+1. **Claim Task**: Agent claims task in `guild/ACTIVE_TASKS.md`.
 2. **Create Worktree**:
    ```bash
    git worktree add ../worktrees/AAS-XXX task-branch-name

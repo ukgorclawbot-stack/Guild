@@ -2,11 +2,11 @@
 # Provides unified interface for Wizard101 automation libraries
 
 from .plugin import GameAutomationPlugin
-from .locomotion import LocomotionController
-from .wizard_adapter import Wizard101Adapter
+from .control import LocomotionController
+from .adapters.wizard import Wizard101Adapter
 
 __all__ = [
     "GameAutomationPlugin",
-    "LocomotionController", 
+    "LocomotionController",
     "Wizard101Adapter",
 ]

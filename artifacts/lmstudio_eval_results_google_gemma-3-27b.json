@@ -1,0 +1,189 @@
+{
+  "endpoint": "http://100.110.74.113:1234",
+  "models": {
+    "google/gemma-3-27b": {
+      "model": "google/gemma-3-27b",
+      "prompts": [
+        {
+          "id": "format_json_sum",
+          "category": "format",
+          "runs": [
+            {
+              "response": "```json\n{\"action\":\"sum\",\"args\":[2,2]}\n```\n",
+              "latency_ms": 30104.884386062622,
+              "prompt_tokens": 24,
+              "completion_tokens": 18,
+              "tokens_per_sec": 0.5979096205509193,
+              "checks_total": 4,
+              "checks_passed": 4,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "math_number",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "133\n",
+              "latency_ms": 3376.3320446014404,
+              "prompt_tokens": 24,
+              "completion_tokens": 5,
+              "tokens_per_sec": 1.4808970012279186,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "code_python",
+          "category": "code",
+          "runs": [
+            {
+              "response": "```python\ndef fib(n):\n  \"\"\"\n  Returns the nth Fibonacci number.\n\n  Args:\n    n: The index of the desired Fibonacci number (starting from 0).\n\n  Returns:\n    The nth Fibonacci number.\n  \"\"\"\n  if n <= 1:\n    return n\n  else:\n    a, b = 0, 1\n    for _ in range(2, n + 1):\n      a, b = b, a + b\n    return b\n```",
+              "latency_ms": 38307.51919746399,
+              "prompt_tokens": 30,
+              "completion_tokens": 113,
+              "tokens_per_sec": 2.9498125268179924,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "code_sql",
+          "category": "code",
+          "runs": [
+            {
+              "response": "```sql\nSELECT id, email\nFROM users\nWHERE created_at >= DATE('now', '-7 days');\n```\n\n**Explanation:**\n\n*   `SELECT id, email`: This specifies that we want to retrieve the `id` and `email` columns from the `users` table.\n*   `FROM users`:  This indicates that we are querying the `users` table.\n*   `WHERE created_at >= DATE('now', '-7 days')`: This is the filtering condition.\n    *   `created_at`: Assumes there's a column named `created_at` (or similar) in your `users` table that stores the date and time when the user was created.  Adjust this if your column name is different.\n    *   `DATE('now', '-7 days')`: This function calculates the date 7 days ago from the current date.\n    *   `>=`:  This operator means \"greater than or equal to\". So, we're selecting users whose `created_at` value is on or after the date 7 days ago.\n\n**Important Notes:**\n\n*   **Database System:** The exact syntax for date functions can vary slightly depending on your",
+              "latency_ms": 75244.49515342712,
+              "prompt_tokens": 28,
+              "completion_tokens": 256,
+              "tokens_per_sec": 3.402242243475802,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "one_sentence",
+          "category": "chat",
+          "runs": [
+            {
+              "response": "Quantum computing leverages the principles of quantum mechanics, like superposition and entanglement, to perform complex calculations far beyond the capabilities of classical computers by manipulating qubits\u2014quantum bits that can represent 0, 1, or both simultaneously\u2014instead of traditional bits which are limited to representing either 0 or 1.\n\n\n\n",
+              "latency_ms": 23726.844549179077,
+              "prompt_tokens": 16,
+              "completion_tokens": 62,
+              "tokens_per_sec": 2.6130739749860727,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "json_array",
+          "category": "format",
+          "runs": [
+            {
+              "response": "```json\n[\"a\",\"b\",\"c\"]\n```\n",
+              "latency_ms": 5158.404111862183,
+              "prompt_tokens": 21,
+              "completion_tokens": 14,
+              "tokens_per_sec": 2.7140176877197013,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "bullets_debug",
+          "category": "reasoning",
+          "runs": [
+            {
+              "response": "Here are two key steps to debugging a Python exception:\n\n- **Read the Traceback:** Carefully examine the traceback printed when the exception occurs. It tells you *where* in your code the error happened (file name, line number), *what type of error it is* (e.g., `TypeError`, `NameError`), and provides a call stack showing the sequence of function calls that led to the error.  Start debugging at the **last** line of *your* code listed in the traceback \u2013 often this is where the problem originates, but sometimes it's caused by an issue earlier in the chain.\n\n- **Use `print()` statements or a Debugger:** Insert `print()` statements strategically before and after potentially problematic lines to inspect variable values and confirm that your code is behaving as expected.  Alternatively (and often more effectively), use a debugger like `pdb` (Python's built-in debugger) or an IDE's debugging tools to step through the code line by line, examine variables, and set breakpoints.\n",
+              "latency_ms": 69126.86252593994,
+              "prompt_tokens": 23,
+              "completion_tokens": 214,
+              "tokens_per_sec": 3.0957574549213227,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        },
+        {
+          "id": "word_count",
+          "category": "chat",
+          "runs": [
+            {
+              "response": "Fox jumps over sleepy dog.\n\n\n\n",
+              "latency_ms": 5977.155923843384,
+              "prompt_tokens": 28,
+              "completion_tokens": 8,
+              "tokens_per_sec": 1.3384291964155257,
+              "checks_total": 1,
+              "checks_passed": 1,
+              "failures": [],
+              "quality_checks": 1.0,
+              "judge_score": null,
+              "judge_scores": [],
+              "quality": 1.0
+            }
+          ]
+        }
+      ],
+      "avg_latency_ms": 31377.81223654747,
+      "avg_tokens_per_sec": 2.274017463264407,
+      "quality_score": 1.0
+    }
+  },
+  "summary": {
+    "routing": {
+      "format": [
+        "google/gemma-3-27b"
+      ],
+      "reasoning": [
+        "google/gemma-3-27b"
+      ],
+      "code": [
+        "google/gemma-3-27b"
+      ],
+      "chat": [
+        "google/gemma-3-27b"
+      ]
+    }
+  }
+}

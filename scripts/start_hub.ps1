@@ -13,20 +13,56 @@ $logFile = Join-Path $projectRoot "artifacts\hub.log"
 $pidFile = Join-Path $projectRoot "artifacts\hub.pid"
 $envFile = Join-Path $projectRoot ".env"
 $pythonExe = Join-Path $projectRoot ".venv\Scripts\python.exe"
+$pythonArgs = @()
+$usingWorkspacePython = $false
 $dbFile = Join-Path $projectRoot "artifacts\aas_hub.db"
+
+function Resolve-PythonExe {
+    if (Test-Path $pythonExe) {
+        try {
+            $versionOutput = & $pythonExe --version 2>&1
+            if ($LASTEXITCODE -eq 0 -and $versionOutput -match "Python") {
+                return @{ Path = $pythonExe; Args = @() }
+            }
+            Write-Host "[!] Virtual environment Python returned non-zero exit" -ForegroundColor Yellow
+        } catch {
+            Write-Host "[!] Virtual environment Python is not runnable" -ForegroundColor Yellow
+        }
+    }
+
+    $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+    if ($pythonCmd) {
+        Write-Host "[i] Falling back to system python" -ForegroundColor Gray
+        return @{ Path = $pythonCmd.Source; Args = @() }
+    }
+
+    $pyCmd = Get-Command py -ErrorAction SilentlyContinue
+    if ($pyCmd) {
+        Write-Host "[i] Falling back to py launcher" -ForegroundColor Gray
+        return @{ Path = $pyCmd.Source; Args = @("-3") }
+    }
+
+    return $null
+}
 
 function Test-Prerequisites {
     param([switch]$Verbose)
     
     $issues = @()
     
-    # Check if virtual environment exists
-    if (-not (Test-Path $pythonExe)) {
-        $issues += "Virtual environment not found at .venv\"
-        Write-Host "[!] Virtual environment missing" -ForegroundColor Red
-        Write-Host "    Run: python -m venv .venv" -ForegroundColor Yellow
-    } elseif ($Verbose) {
-        Write-Host "[OK] Virtual environment found" -ForegroundColor Green
+    # Check if python runtime is available
+    $resolvedPython = Resolve-PythonExe
+    if (-not $resolvedPython) {
+        $issues += "Python runtime not found"
+        Write-Host "[!] Python runtime missing" -ForegroundColor Red
+        Write-Host "    Install Python or create .venv" -ForegroundColor Yellow
+    } else {
+        $script:pythonExe = $resolvedPython.Path
+        $script:pythonArgs = $resolvedPython.Args
+        $script:usingWorkspacePython = ($resolvedPython.Path -ieq $pythonExe)
+        if ($Verbose) {
+            Write-Host "[OK] Python runtime resolved: $($script:pythonExe)" -ForegroundColor Green
+        }
     }
     
     # Check if .env file exists
@@ -198,6 +234,48 @@ function Clear-ZombieProcesses {
     }
 }
 
+function Test-FalsyValue {
+    param([string]$Value)
+    if (-not $Value) {
+        return $false
+    }
+    $normalized = $Value.Trim().ToLower()
+    return @("0", "false", "no", "off") -contains $normalized
+}
+
+function Test-TruthyValue {
+    param([string]$Value)
+    if (-not $Value) {
+        return $false
+    }
+    $normalized = $Value.Trim().ToLower()
+    return @("1", "true", "yes", "on") -contains $normalized
+}
+
+function Invoke-RouteLlm {
+    $routeScript = Join-Path $scriptDir "route_llm.ps1"
+    if (-not (Test-Path $routeScript)) {
+        return
+    }
+
+    if (Test-FalsyValue $env:AAS_ROUTE_LLM) {
+        Write-Host "[skip] LLM routing disabled (AAS_ROUTE_LLM)" -ForegroundColor Yellow
+        return
+    }
+
+    $args = @()
+
+    if ($env:OPENAI_MODEL) { $args += "-Model"; $args += $env:OPENAI_MODEL }
+    if ($env:OPENAI_FALLBACK_MODEL) { $args += "-FallbackModel"; $args += $env:OPENAI_FALLBACK_MODEL }
+    if ($env:AAS_LLM_ROUTE_CPU_THRESHOLD) { $args += "-CpuThreshold"; $args += $env:AAS_LLM_ROUTE_CPU_THRESHOLD }
+    if ($env:AAS_LLM_ROUTE_MEMORY_THRESHOLD) { $args += "-MemoryThreshold"; $args += $env:AAS_LLM_ROUTE_MEMORY_THRESHOLD }
+    if ($env:AAS_LLM_ROUTE_GPU_THRESHOLD) { $args += "-GpuUtilThreshold"; $args += $env:AAS_LLM_ROUTE_GPU_THRESHOLD }
+    if ($env:AAS_LLM_ROUTE_GPU_MEMORY_THRESHOLD) { $args += "-GpuMemoryThreshold"; $args += $env:AAS_LLM_ROUTE_GPU_MEMORY_THRESHOLD }
+    if (Test-TruthyValue $env:AAS_LLM_ROUTE_SKIP_GPU) { $args += "-SkipGpuCheck" }
+
+    & $routeScript @args
+}
+
 function Start-Hub {
     # Check if already running
     if (Test-Path $pidFile) {
@@ -217,15 +295,29 @@ function Start-Hub {
         exit 1
     }
     Write-Host "[OK] Environment ready`n" -ForegroundColor Green
-    
+
     # Clear any zombie processes before starting
     Clear-ZombieProcesses
 
+    if (-not $usingWorkspacePython) {
+        $env:AAS_FORCE_PYTHON = "1"
+        Write-Host "[i] Preflight re-exec disabled (AAS_FORCE_PYTHON=1)" -ForegroundColor Gray
+    } else {
+        Remove-Item Env:AAS_FORCE_PYTHON -ErrorAction SilentlyContinue
+    }
+
+    # Route LLMs based on system load (if available)
+    Invoke-RouteLlm
+
     Write-Host "Starting AAS Hub..." -ForegroundColor Cyan
+    $pythonArgString = ""
+    if ($pythonArgs.Count -gt 0) {
+        $pythonArgString = $pythonArgs -join " "
+    }
     $startCmd = @"
 `$env:PYTHONPATH = '$projectRoot'
 Set-Location '$projectRoot'
-& '$pythonExe' hub.py
+& '$pythonExe' $pythonArgString hub.py *>> '$logFile'
 "@
 
     # Start detached process

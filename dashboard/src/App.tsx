@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { 
   LayoutDashboard, 
   ListTodo, 
@@ -13,7 +14,8 @@ import {
   User,
   ChevronDown,
   ChevronRight,
-  Github
+  Github,
+  Server
 } from 'lucide-react';
 
 interface Task {
@@ -54,6 +56,7 @@ interface Event {
   type: string;
   message: string;
   color: string;
+  traceId?: string;
 }
 
 interface HealthMetrics {
@@ -124,7 +127,157 @@ interface GitJob {
   created?: string;
 }
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000').replace(/\/$/, '');
+interface MerlinStatus {
+  status?: string;
+  state?: string;
+  [key: string]: unknown;
+}
+
+interface MaelstromStatus {
+  success?: boolean;
+  sync?: string;
+  sync_state?: string;
+  zone?: string;
+  zone_world?: string | null;
+  guards?: string;
+  guards_state?: string;
+  warnings?: string[];
+  warning_count?: number;
+  stale?: boolean;
+  age_seconds?: number | null;
+  updated?: string;
+  schema_valid?: boolean | null;
+  source?: string;
+}
+
+interface MaelstromScript {
+  name?: string;
+  description?: string;
+  run_state?: string;
+  run_state_code?: string;
+  kind?: string;
+  validation_errors?: string[];
+}
+
+interface MaelstromScriptsResponse {
+  success?: boolean;
+  scripts?: MaelstromScript[];
+  current_session?: {
+    script_name?: string;
+    running?: boolean;
+  } | null;
+  dry_run?: boolean;
+  player_preview_mode?: boolean;
+}
+
+interface MaelstromMacrosResponse {
+  success?: boolean;
+  macros?: Array<{
+    name: string;
+    updated_at?: string | null;
+  }>;
+}
+
+interface MaelstromSettingsResponse {
+  success?: boolean;
+  settings?: {
+    client_id?: string;
+    profile?: string;
+    policy_mode?: string;
+    policy_loaded_utc?: string | null;
+    allow_live_automation?: boolean;
+    resolution?: string;
+  } | null;
+}
+
+interface MaelstromTelemetryResponse {
+  success?: boolean;
+  metrics?: {
+    health?: number;
+    mana?: number;
+    energy?: number;
+    gold?: number;
+  } | null;
+}
+
+interface MaelstromBotsResponse {
+  success?: boolean;
+  bots?: Array<{
+    bot_id?: string;
+    name?: string;
+    status?: string;
+  }>;
+}
+
+interface MaelstromOverlayResponse {
+  success?: boolean;
+  snapshot?: Record<string, unknown>;
+  widgets?: Array<{
+    plugin_id?: string;
+    name?: string;
+    version?: string;
+    required_profile?: string;
+  }>;
+}
+
+interface DesktopConfig {
+  api_base_url?: string | null;
+  workspace_root?: string | null;
+}
+
+interface HubStatus {
+  workspace_root?: string | null;
+  pid?: number | null;
+  pid_file?: string | null;
+  running?: boolean;
+  error?: string;
+}
+
+interface MyFortressHealth {
+  status?: string;
+  home_assistant?: string;
+  frigate?: string;
+}
+
+interface MyFortressSystemInfo {
+  platform?: string;
+  platform_release?: string;
+  python_version?: string;
+  app_version?: string;
+  start_time?: number;
+}
+
+const LOCAL_API_BASE = 'http://localhost:8000';
+const REMOTE_API_BASE = 'http://hub.aaroneous.me';
+const API_BASE_STORAGE_KEY = 'aas_api_base_url';
+const HOMEGATEWAY_BASE = (import.meta.env.VITE_HOMEGATEWAY_URL || 'http://127.0.0.1:8100').replace(/\/$/, '');
+
+const resolveApiBase = (): string => {
+  const envBase = import.meta.env.VITE_API_BASE_URL;
+  if (envBase) return envBase;
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage.getItem(API_BASE_STORAGE_KEY);
+      if (stored) return stored;
+    } catch {
+      // ignore storage errors
+    }
+  }
+  if (typeof window === 'undefined') return REMOTE_API_BASE;
+  const origin = window.location.origin;
+  if (!origin || origin === 'null') return REMOTE_API_BASE;
+  if (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1')) {
+    return LOCAL_API_BASE;
+  }
+  try {
+    if (new URL(origin).hostname === 'hub.aaroneous.me') return origin;
+  } catch {
+    return REMOTE_API_BASE;
+  }
+  return REMOTE_API_BASE;
+};
+
+const API_BASE = resolveApiBase().replace(/\/$/, '');
 const WS_BASE = API_BASE.replace(/^http/, 'ws');
 const API_TIMEOUT_MS = 8000;
 
@@ -136,6 +289,12 @@ const normalizeStatus = (status: string): string => {
   if (key === 'blocked') return 'Blocked';
   if (key === 'error' || key === 'failed') return 'Error';
   return status;
+};
+
+const getErrorMessage = (err: unknown): string => {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'string') return err;
+  return 'Unknown error';
 };
 
 function App() {
@@ -169,11 +328,44 @@ function App() {
   const [batchSummary, setBatchSummary] = useState<{ batches_submitted?: number; batches_completed?: number; tasks_processed?: number; total_cost_saved?: number }>({});
   const [githubJobs, setGithubJobs] = useState<GitJob[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
-  const getErrorMessage = (err: unknown): string => {
-    if (err instanceof Error && err.message) return err.message;
-    if (typeof err === 'string') return err;
-    return 'Unknown error';
-  };
+  const [merlinStatus, setMerlinStatus] = useState<MerlinStatus | null>(null);
+  const [maelstromStatus, setMaelstromStatus] = useState<MaelstromStatus | null>(null);
+  const [maelstromScripts, setMaelstromScripts] = useState<MaelstromScriptsResponse | null>(null);
+  const [maelstromMacros, setMaelstromMacros] = useState<MaelstromMacrosResponse | null>(null);
+  const [maelstromSettings, setMaelstromSettings] = useState<MaelstromSettingsResponse | null>(null);
+  const [maelstromTelemetry, setMaelstromTelemetry] = useState<MaelstromTelemetryResponse | null>(null);
+  const [maelstromBots, setMaelstromBots] = useState<MaelstromBotsResponse | null>(null);
+  const [maelstromOverlay, setMaelstromOverlay] = useState<MaelstromOverlayResponse | null>(null);
+  const [remoteDomain, setRemoteDomain] = useState('');
+  const [remoteGithubQuery, setRemoteGithubQuery] = useState('');
+  const [remoteIncludeGithub, setRemoteIncludeGithub] = useState(false);
+  const [remoteRunMimic, setRemoteRunMimic] = useState(true);
+  const [remoteAudit, setRemoteAudit] = useState<Record<string, unknown> | null>(null);
+  const [remotePlan, setRemotePlan] = useState<Record<string, unknown> | null>(null);
+  const [remoteLoading, setRemoteLoading] = useState(false);
+  const [remoteError, setRemoteError] = useState<string | null>(null);
+  const [patchPayload, setPatchPayload] = useState('{\n  "type": "note",\n  "target": "dashboard",\n  "message": "hello from AAS"\n}');
+  const [patchResult, setPatchResult] = useState<Record<string, unknown> | null>(null);
+  const [patchStatus, setPatchStatus] = useState<Record<string, unknown> | null>(null);
+  const [patchError, setPatchError] = useState<string | null>(null);
+  const isDesktop = useMemo(
+    () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window,
+    []
+  );
+  const [desktopConfig, setDesktopConfig] = useState<DesktopConfig | null>(null);
+  const [desktopApiBase, setDesktopApiBase] = useState('');
+  const [desktopWorkspaceRoot, setDesktopWorkspaceRoot] = useState('');
+  const [desktopConfigError, setDesktopConfigError] = useState<string | null>(null);
+  const [desktopSaving, setDesktopSaving] = useState(false);
+  const [hubStatus, setHubStatus] = useState<HubStatus | null>(null);
+  const [hubError, setHubError] = useState<string | null>(null);
+  const [trayDndEnabled, setTrayDndEnabled] = useState<boolean | null>(null);
+  const [trayDndSaving, setTrayDndSaving] = useState(false);
+  const [trayError, setTrayError] = useState<string | null>(null);
+  const [homeGatewayHealth, setHomeGatewayHealth] = useState<MyFortressHealth | null>(null);
+  const [homeGatewayInfo, setHomeGatewayInfo] = useState<MyFortressSystemInfo | null>(null);
+  const [homeGatewayLatency, setHomeGatewayLatency] = useState<number | null>(null);
+  const [homeGatewayError, setHomeGatewayError] = useState<string | null>(null);
   const upsertBatch = useCallback((incoming: Batch) => {
     setBatches(prev => {
       const idx = prev.findIndex(b => b.id === incoming.id);
@@ -218,6 +410,202 @@ function App() {
         : health?.status === 'critical'
           ? 'Alert'
           : '---';
+
+  const formatMaybe = (value: unknown): string => {
+    if (value === null || value === undefined || value === '') return '—';
+    return String(value);
+  };
+
+  const formatBool = (value: boolean | null | undefined): string => {
+    if (value === null || value === undefined) return '—';
+    return value ? 'Yes' : 'No';
+  };
+
+  const fetchJson = async <T,>(url: string, signal: AbortSignal): Promise<T | null> => {
+    try {
+      const res = await fetch(url, { signal });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  };
+
+  const fetchSystems = useCallback(async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    try {
+      const [
+        merlinData,
+        maelstromStatusData,
+        maelstromScriptsData,
+        maelstromMacrosData,
+        maelstromSettingsData,
+        maelstromTelemetryData,
+        maelstromBotsData,
+        maelstromOverlayData
+      ] = await Promise.all([
+        fetchJson<MerlinStatus>(`${API_BASE}/merlin/status`, controller.signal),
+        fetchJson<MaelstromStatus>(`${API_BASE}/maelstrom/status`, controller.signal),
+        fetchJson<MaelstromScriptsResponse>(`${API_BASE}/maelstrom/scripts`, controller.signal),
+        fetchJson<MaelstromMacrosResponse>(`${API_BASE}/maelstrom/macros`, controller.signal),
+        fetchJson<MaelstromSettingsResponse>(`${API_BASE}/maelstrom/settings`, controller.signal),
+        fetchJson<MaelstromTelemetryResponse>(`${API_BASE}/maelstrom/telemetry`, controller.signal),
+        fetchJson<MaelstromBotsResponse>(`${API_BASE}/maelstrom/bots`, controller.signal),
+        fetchJson<MaelstromOverlayResponse>(`${API_BASE}/maelstrom/overlay`, controller.signal)
+      ]);
+      setMerlinStatus(merlinData);
+      setMaelstromStatus(maelstromStatusData);
+      setMaelstromScripts(maelstromScriptsData);
+      setMaelstromMacros(maelstromMacrosData);
+      setMaelstromSettings(maelstromSettingsData);
+      setMaelstromTelemetry(maelstromTelemetryData);
+      setMaelstromBots(maelstromBotsData);
+      setMaelstromOverlay(maelstromOverlayData);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }, []);
+
+  const loadDesktopConfig = useCallback(async () => {
+    if (!isDesktop) return;
+    setDesktopConfigError(null);
+    try {
+      const config = await invoke<DesktopConfig>('get_app_config');
+      setDesktopConfig(config);
+      setDesktopApiBase(config.api_base_url ?? '');
+      setDesktopWorkspaceRoot(config.workspace_root ?? '');
+      if (config.api_base_url) {
+        try {
+          window.localStorage.setItem(API_BASE_STORAGE_KEY, config.api_base_url);
+        } catch {
+          /* ignore storage errors */
+        }
+      }
+    } catch (err) {
+      setDesktopConfigError(getErrorMessage(err));
+    }
+  }, [isDesktop]);
+
+  const saveDesktopConfig = useCallback(async () => {
+    if (!isDesktop) return;
+    setDesktopSaving(true);
+    setDesktopConfigError(null);
+    const payload: DesktopConfig = {
+      api_base_url: desktopApiBase.trim() || null,
+      workspace_root: desktopWorkspaceRoot.trim() || null
+    };
+    try {
+      const saved = await invoke<DesktopConfig>('set_app_config', { config: payload });
+      setDesktopConfig(saved);
+      if (saved.api_base_url) {
+        window.localStorage.setItem(API_BASE_STORAGE_KEY, saved.api_base_url);
+      } else {
+        window.localStorage.removeItem(API_BASE_STORAGE_KEY);
+      }
+      window.location.reload();
+    } catch (err) {
+      setDesktopConfigError(getErrorMessage(err));
+    } finally {
+      setDesktopSaving(false);
+    }
+  }, [desktopApiBase, desktopWorkspaceRoot, isDesktop]);
+
+  const refreshHubStatus = useCallback(async () => {
+    if (!isDesktop) return;
+    setHubError(null);
+    try {
+      const status = await invoke<HubStatus>('hub_status');
+      setHubStatus(status);
+    } catch (err) {
+      setHubError(getErrorMessage(err));
+    }
+  }, [isDesktop]);
+
+  const refreshTrayDnd = useCallback(async () => {
+    if (!isDesktop) return;
+    setTrayError(null);
+    try {
+      const enabled = await invoke<boolean>('tray_get_dnd');
+      setTrayDndEnabled(enabled);
+    } catch (err) {
+      setTrayError(getErrorMessage(err));
+    }
+  }, [isDesktop]);
+
+  const runHubAction = useCallback(async (action: 'hub_start' | 'hub_stop' | 'hub_restart') => {
+    if (!isDesktop) return;
+    setHubError(null);
+    try {
+      await invoke(action);
+      await refreshHubStatus();
+    } catch (err) {
+      setHubError(getErrorMessage(err));
+    }
+  }, [isDesktop, refreshHubStatus]);
+
+  const toggleTrayDnd = useCallback(async () => {
+    if (!isDesktop || trayDndEnabled === null) return;
+    setTrayDndSaving(true);
+    setTrayError(null);
+    try {
+      const enabled = await invoke<boolean>('tray_set_dnd', { enabled: !trayDndEnabled });
+      setTrayDndEnabled(enabled);
+    } catch (err) {
+      setTrayError(getErrorMessage(err));
+    } finally {
+      setTrayDndSaving(false);
+    }
+  }, [isDesktop, trayDndEnabled]);
+
+  const openLogsDir = useCallback(async () => {
+    if (!isDesktop) return;
+    try {
+      await invoke('open_logs_dir');
+    } catch (err) {
+      setDesktopConfigError(getErrorMessage(err));
+    }
+  }, [isDesktop]);
+
+  const openWorkspaceDir = useCallback(async () => {
+    if (!isDesktop) return;
+    try {
+      await invoke('open_workspace_dir');
+    } catch (err) {
+      setDesktopConfigError(getErrorMessage(err));
+    }
+  }, [isDesktop]);
+
+  const fetchHomeGateway = useCallback(async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    setHomeGatewayError(null);
+    try {
+      const started = performance.now();
+      const healthRes = await fetch(`${HOMEGATEWAY_BASE}/health`, { signal: controller.signal });
+      if (healthRes.ok) {
+        const healthData = await healthRes.json();
+        setHomeGatewayHealth(healthData);
+        setHomeGatewayLatency(Math.round(performance.now() - started));
+      } else {
+        setHomeGatewayHealth(null);
+        setHomeGatewayLatency(null);
+      }
+      const infoRes = await fetch(`${HOMEGATEWAY_BASE}/system/info`, { signal: controller.signal });
+      if (infoRes.ok) {
+        setHomeGatewayInfo(await infoRes.json());
+      } else {
+        setHomeGatewayInfo(null);
+      }
+    } catch (err) {
+      setHomeGatewayError(getErrorMessage(err));
+      setHomeGatewayHealth(null);
+      setHomeGatewayInfo(null);
+      setHomeGatewayLatency(null);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }, []);
 
   const fetchData = useCallback(async () => {
     try {
@@ -326,6 +714,103 @@ function App() {
     }
   }, []);
 
+  const runMerlinAction = async (action: 'start' | 'stop' | 'restart') => {
+    try {
+      const res = await fetch(`${API_BASE}/merlin/${action}`, { method: 'POST' });
+      if (!res.ok) {
+        throw new Error(`${action} failed`);
+      }
+      setToast({ message: `Merlin ${action} requested`, color: 'bg-emerald-600' });
+      await fetchSystems();
+    } catch (err) {
+      setToast({ message: `Merlin ${action} failed: ${getErrorMessage(err)}`, color: 'bg-rose-600' });
+    }
+  };
+
+  const buildRemoteParams = () => {
+    const params = new URLSearchParams();
+    if (remoteDomain.trim()) params.set('domain', remoteDomain.trim());
+    if (remoteIncludeGithub) params.set('include_github', 'true');
+    if (remoteGithubQuery.trim()) params.set('github_query', remoteGithubQuery.trim());
+    if (!remoteRunMimic) params.set('run_mimic', 'false');
+    return params.toString();
+  };
+
+  const runRemoteAudit = async () => {
+    setRemoteLoading(true);
+    setRemoteError(null);
+    setRemotePlan(null);
+    try {
+      const qs = buildRemoteParams();
+      const url = qs ? `${API_BASE}/remote/access/audit?${qs}` : `${API_BASE}/remote/access/audit`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error('Remote access audit failed');
+      }
+      setRemoteAudit(await res.json());
+    } catch (err) {
+      setRemoteError(getErrorMessage(err));
+    } finally {
+      setRemoteLoading(false);
+    }
+  };
+
+  const runRemotePlan = async () => {
+    setRemoteLoading(true);
+    setRemoteError(null);
+    try {
+      const qs = buildRemoteParams();
+      const url = qs ? `${API_BASE}/remote/access/plan?${qs}` : `${API_BASE}/remote/access/plan`;
+      const res = await fetch(url, { method: 'POST' });
+      if (!res.ok) {
+        throw new Error('Remote access plan failed');
+      }
+      setRemotePlan(await res.json());
+    } catch (err) {
+      setRemoteError(getErrorMessage(err));
+    } finally {
+      setRemoteLoading(false);
+    }
+  };
+
+  const refreshPatchStatus = useCallback(async () => {
+    setPatchError(null);
+    try {
+      const res = await fetch(`${API_BASE}/patch/status`);
+      if (!res.ok) {
+        throw new Error('Patch status unavailable');
+      }
+      setPatchStatus(await res.json());
+    } catch (err) {
+      setPatchError(getErrorMessage(err));
+    }
+  }, []);
+
+  const applyLivePatch = async () => {
+    setPatchError(null);
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(patchPayload) as Record<string, unknown>;
+    } catch {
+      setPatchError('Invalid JSON payload');
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/patch/apply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        throw new Error('Patch apply failed');
+      }
+      setPatchResult(await res.json());
+      await refreshPatchStatus();
+    } catch (err) {
+      setPatchError(getErrorMessage(err));
+    }
+  };
+
   // Separate effect for LM Studio status to avoid dependency loops
   useEffect(() => {
     const checkLmStudio = async () => {
@@ -344,6 +829,13 @@ function App() {
   }, [lmStudioUrl]);
 
   useEffect(() => {
+    if (!isDesktop) return;
+    loadDesktopConfig();
+    refreshHubStatus();
+    refreshTrayDnd();
+  }, [isDesktop, loadDesktopConfig, refreshHubStatus, refreshTrayDnd]);
+
+  useEffect(() => {
     let isMounted = true;
     
     const tick = () => {
@@ -358,6 +850,15 @@ function App() {
       clearInterval(interval);
     };
   }, [fetchData]);
+
+  useEffect(() => {
+    if (activeTab !== 'systems') return;
+    fetchSystems();
+    refreshHubStatus();
+    refreshPatchStatus();
+    fetchHomeGateway();
+    refreshTrayDnd();
+  }, [activeTab, fetchSystems, fetchHomeGateway, refreshHubStatus, refreshPatchStatus, refreshTrayDnd]);
 
   useEffect(() => {
     const socket = new WebSocket(`${WS_BASE}/ws/events`);
@@ -376,6 +877,7 @@ function App() {
     socket.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
+        const traceId = data.trace_id ?? data.traceId;
         if (data.event_type === 'CONFIG_UPDATED') {
           if (data.key === 'lm_studio_url') setLmStudioUrl(data.value);
           if (data.key === 'batch_auto_monitor') setAutoMonitorEnabled(data.value);
@@ -394,7 +896,8 @@ function App() {
             timestamp: new Date().toLocaleTimeString(),
             type: 'SYSTEM',
             message: `Config updated: ${data.key} = ${data.value}`,
-            color: 'text-amber-400'
+            color: 'text-amber-400',
+            traceId
           }, ...prev].slice(0, 50));
         } else if (data.event_type && data.event_type.startsWith('BATCH_')) {
           const status = data.status || (data.event_type === 'BATCH_COMPLETED' ? 'completed' :
@@ -411,7 +914,8 @@ function App() {
             timestamp: new Date().toLocaleTimeString(),
             type: data.event_type,
             message: data.message || `${data.batch_id || 'Batch'} ${status}`,
-            color: status === 'failed' ? 'text-rose-400' : 'text-emerald-400'
+            color: status === 'failed' ? 'text-rose-400' : 'text-emerald-400',
+            traceId
           }, ...prev].slice(0, 50));
           setToast({ message: data.message || `${data.batch_id || 'Batch'} ${status}`, color: status === 'failed' ? 'bg-rose-600' : 'bg-emerald-600' });
         } else if (data.event_type && (data.event_type === 'CREATED' || data.event_type === 'CLAIMED' || data.event_type === 'COMPLETED')) {
@@ -434,7 +938,8 @@ function App() {
             timestamp: new Date().toLocaleTimeString(),
             type: data.event_type,
             message: `${data.task_id || 'Task'} ${status.toLowerCase()}`,
-            color: status === 'Done' ? 'text-emerald-400' : 'text-indigo-400'
+            color: status === 'Done' ? 'text-emerald-400' : 'text-indigo-400',
+            traceId
           }, ...prev].slice(0, 50));
           setToast({ message: `${data.task_id || 'Task'} ${status.toLowerCase()}`, color: status === 'Done' ? 'bg-emerald-600' : 'bg-indigo-600' });
         } else if (data.event_type === 'HEALTH_UPDATE') {
@@ -447,7 +952,8 @@ function App() {
             timestamp: new Date().toLocaleTimeString(),
             type: data.event_type,
             message: `Git sync: ${data.stage} (${data.branch || ''})`,
-            color: 'text-indigo-400'
+            color: 'text-indigo-400',
+            traceId
           }, ...prev].slice(0, 50));
         } else if (data.event_type === 'GIT_SYNC_DONE') {
           setToast({ message: `Git sync complete${data.push ? ' (push)' : ''}`, color: 'bg-emerald-600' });
@@ -455,7 +961,8 @@ function App() {
             timestamp: new Date().toLocaleTimeString(),
             type: data.event_type,
             message: `Git sync complete${data.push ? ' (push)' : ''}`,
-            color: 'text-emerald-400'
+            color: 'text-emerald-400',
+            traceId
           }, ...prev].slice(0, 50));
           fetchData();
         } else if (data.event_type === 'GIT_SYNC_FAILED') {
@@ -465,14 +972,16 @@ function App() {
             timestamp: new Date().toLocaleTimeString(),
             type: data.event_type,
             message: msg,
-            color: 'text-rose-400'
+            color: 'text-rose-400',
+            traceId
           }, ...prev].slice(0, 50));
         } else if (data.event_type === 'GITHUB_EVENT' || data.event_type === 'GITHUB_OPENAI_SUBMITTED' || data.event_type === 'GITHUB_OPENAI_COMPLETED') {
           setEvents(prev => [{
             timestamp: new Date().toLocaleTimeString(),
             type: data.event_type,
             message: data.message || `${data.event_type} ${data.sha || data.job_id || ''}`,
-            color: 'text-sky-400'
+            color: 'text-sky-400',
+            traceId
           }, ...prev].slice(0, 50));
           // Refresh jobs list on GH events
           fetchData();
@@ -481,7 +990,8 @@ function App() {
             timestamp: new Date().toLocaleTimeString(),
             type: data.event_type,
             message: data.message || data.event_type,
-            color: 'text-indigo-400'
+            color: 'text-indigo-400',
+            traceId
           }, ...prev].slice(0, 50));
         }
       } catch (err) {
@@ -543,6 +1053,7 @@ function App() {
           <NavItem icon={<Activity size={20} />} label="Fleet Health" active={activeTab === 'health'} onClick={() => setActiveTab('health')} />
           <NavItem icon={<Terminal size={20} />} label="Live Console" active={activeTab === 'console'} onClick={() => setActiveTab('console')} />
           <NavItem icon={<Zap size={20} />} label="Batch Operations" active={activeTab === 'batch'} onClick={() => setActiveTab('batch')} />
+          <NavItem icon={<Server size={20} />} label="Systems" active={activeTab === 'systems'} onClick={() => setActiveTab('systems')} />
           <NavItem icon={<Github size={20} />} label="GitHub Jobs" active={activeTab === 'github'} onClick={() => setActiveTab('github')} />
           <div className="pt-4 mt-4 border-t border-slate-800">
             <NavItem icon={<Shield size={20} />} label="Security" active={activeTab === 'security'} onClick={() => setActiveTab('security')} />
@@ -662,6 +1173,9 @@ function App() {
                   {events.map((event, i) => (
                     <div key={i} className={`p-3 bg-slate-950 rounded border border-slate-800 ${event.color}`}>
                       <span className="text-slate-600">[{event.timestamp}]</span> {event.type}: {event.message}
+                      {event.traceId && (
+                        <span className="text-slate-500 text-xs ml-2">#{event.traceId.slice(0, 8)}</span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -856,6 +1370,9 @@ function App() {
                         'text-slate-400'
                       }`}>[{event.type}]</span>
                       <span className={`${event.color} flex-1`}>{event.message}</span>
+                      {event.traceId && (
+                        <span className="text-slate-500 text-xs">#{event.traceId.slice(0, 8)}</span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1146,6 +1663,474 @@ function App() {
                   {(gitStatus.status || []).join('\n') || 'Clean'}
                 </pre>
                 {gitStatus.error && <p className="text-rose-400 text-sm mt-2">{gitStatus.error}</p>}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {activeTab === 'systems' && (
+          <div className="space-y-8">
+            {isDesktop && (
+              <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">Desktop Shell</h3>
+                    <p className="text-sm text-slate-400">Local hub control + desktop configuration</p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      refreshHubStatus();
+                      refreshTrayDnd();
+                    }}
+                    className="px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 hover:bg-slate-700 transition-colors"
+                  >
+                    Refresh Hub
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs uppercase tracking-wide text-slate-500 mb-2">API Base URL</label>
+                      <input
+                        type="text"
+                        value={desktopApiBase}
+                        onChange={(e) => setDesktopApiBase(e.target.value)}
+                        placeholder={API_BASE}
+                        className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-sm text-slate-200 font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs uppercase tracking-wide text-slate-500 mb-2">Workspace Root</label>
+                      <input
+                        type="text"
+                        value={desktopWorkspaceRoot}
+                        onChange={(e) => setDesktopWorkspaceRoot(e.target.value)}
+                        placeholder={desktopConfig?.workspace_root || 'D:\\Dev library\\AaroneousAutomationSuite'}
+                        className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-sm text-slate-200 font-mono"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={saveDesktopConfig}
+                        disabled={desktopSaving}
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold disabled:opacity-60"
+                      >
+                        Save Settings
+                      </button>
+                      <button
+                        onClick={openWorkspaceDir}
+                        className="px-4 py-2 bg-slate-800 border border-slate-700 text-slate-200 rounded text-xs font-semibold"
+                      >
+                        Open Workspace
+                      </button>
+                      <button
+                        onClick={openLogsDir}
+                        className="px-4 py-2 bg-slate-800 border border-slate-700 text-slate-200 rounded text-xs font-semibold"
+                      >
+                        Open Logs
+                      </button>
+                    </div>
+                    {desktopConfigError && (
+                      <p className="text-sm text-rose-400">Desktop config error: {desktopConfigError}</p>
+                    )}
+                  </div>
+
+                  <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                    <div className="flex items-center justify-between mb-4">
+                      <h4 className="font-bold text-white">Hub Status</h4>
+                      <span className={`px-2 py-1 rounded text-xs font-semibold border ${
+                        hubStatus?.running ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                      }`}>
+                        {hubStatus?.running ? 'RUNNING' : 'STOPPED'}
+                      </span>
+                    </div>
+                    <div className="space-y-2 text-sm text-slate-300">
+                      <p>PID: <span className="text-white">{formatMaybe(hubStatus?.pid)}</span></p>
+                      <p>PID File: <span className="text-white break-all">{formatMaybe(hubStatus?.pid_file)}</span></p>
+                      <p>Workspace: <span className="text-white break-all">{formatMaybe(hubStatus?.workspace_root)}</span></p>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mt-4">
+                      <button
+                        onClick={() => runHubAction('hub_start')}
+                        className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold"
+                      >
+                        Start Hub
+                      </button>
+                      <button
+                        onClick={() => runHubAction('hub_stop')}
+                        className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-xs font-semibold"
+                      >
+                        Stop Hub
+                      </button>
+                      <button
+                        onClick={() => runHubAction('hub_restart')}
+                        className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold"
+                      >
+                        Restart Hub
+                      </button>
+                    </div>
+                    <div className="flex items-center justify-between bg-slate-900/60 border border-slate-700 rounded-lg px-3 py-2 mt-4">
+                      <span className="text-sm text-slate-300">Tray DND</span>
+                      <button
+                        onClick={toggleTrayDnd}
+                        disabled={trayDndSaving || trayDndEnabled === null}
+                        className={`relative w-12 h-6 rounded-full transition-colors ${trayDndEnabled ? 'bg-rose-500' : 'bg-slate-700'} disabled:opacity-60`}
+                      >
+                        <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${trayDndEnabled ? 'right-1' : 'left-1'}`} />
+                      </button>
+                    </div>
+                    {hubError && (
+                      <p className="text-sm text-rose-400 mt-3">Hub action error: {hubError}</p>
+                    )}
+                    {hubStatus?.error && (
+                      <p className="text-sm text-rose-400 mt-3">Hub status error: {hubStatus.error}</p>
+                    )}
+                    {trayError && (
+                      <p className="text-sm text-rose-400 mt-3">Tray error: {trayError}</p>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+            <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Runtime Systems</h3>
+                  <p className="text-sm text-slate-400">Merlin, Maelstrom, and orchestration controls</p>
+                </div>
+                <button
+                  onClick={() => {
+                    fetchSystems();
+                    fetchHomeGateway();
+                  }}
+                  className="px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-slate-200 hover:bg-slate-700 transition-colors"
+                >
+                  Refresh
+                </button>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-bold text-white">Merlin Runtime</h4>
+                    <span className={`px-2 py-1 rounded text-xs font-semibold border ${
+                      merlinStatus ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-slate-700 text-slate-400 border-slate-600'
+                    }`}>
+                      {merlinStatus ? 'ONLINE' : 'UNKNOWN'}
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-400 mb-4">Status: {formatMaybe(merlinStatus?.status ?? merlinStatus?.state)}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => runMerlinAction('start')}
+                      className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold"
+                    >
+                      Start
+                    </button>
+                    <button
+                      onClick={() => runMerlinAction('stop')}
+                      className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded text-xs font-semibold"
+                    >
+                      Stop
+                    </button>
+                    <button
+                      onClick={() => runMerlinAction('restart')}
+                      className="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold"
+                    >
+                      Restart
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-bold text-white">Maelstrom Sync</h4>
+                    <span className={`px-2 py-1 rounded text-xs font-semibold border ${
+                      maelstromStatus?.sync_state === 'in_sync'
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                    }`}>
+                      {formatMaybe(maelstromStatus?.sync)}
+                    </span>
+                  </div>
+                  <div className="space-y-2 text-sm text-slate-300">
+                    <p>Zone: <span className="text-white">{formatMaybe(maelstromStatus?.zone)}</span></p>
+                    <p>World: <span className="text-white">{formatMaybe(maelstromStatus?.zone_world)}</span></p>
+                    <p>Guards: <span className="text-white">{formatMaybe(maelstromStatus?.guards)}</span></p>
+                    <p>Warnings: <span className="text-white">{formatMaybe(maelstromStatus?.warning_count)}</span></p>
+                    <p>Stale: <span className="text-white">{formatBool(maelstromStatus?.stale)}</span></p>
+                  </div>
+                </div>
+
+                <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-bold text-white">Maelstrom Telemetry</h4>
+                    <span className="text-xs text-slate-500">{formatMaybe(maelstromTelemetry?.success)}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 text-sm text-slate-300">
+                    <div>
+                      <p className="text-xs text-slate-500">Health</p>
+                      <p className="text-white font-mono">{formatMaybe(maelstromTelemetry?.metrics?.health)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Mana</p>
+                      <p className="text-white font-mono">{formatMaybe(maelstromTelemetry?.metrics?.mana)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Energy</p>
+                      <p className="text-white font-mono">{formatMaybe(maelstromTelemetry?.metrics?.energy)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-500">Gold</p>
+                      <p className="text-white font-mono">{formatMaybe(maelstromTelemetry?.metrics?.gold)}</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-bold text-white">MyFortress Gateway</h4>
+                    <span className={`px-2 py-1 rounded text-xs font-semibold border ${
+                      homeGatewayHealth?.status === 'ok'
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        : homeGatewayHealth?.status
+                          ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                          : 'bg-slate-700 text-slate-400 border-slate-600'
+                    }`}>
+                      {homeGatewayHealth?.status === 'ok' ? 'ONLINE' : homeGatewayHealth?.status ? 'DEGRADED' : 'UNKNOWN'}
+                    </span>
+                  </div>
+                  <div className="space-y-2 text-sm text-slate-300">
+                    <p>Base: <span className="text-white break-all">{HOMEGATEWAY_BASE}</span></p>
+                    <p>Latency: <span className="text-white">{homeGatewayLatency !== null ? `${homeGatewayLatency} ms` : '—'}</span></p>
+                    <p>Home Assistant: <span className="text-white">{formatMaybe(homeGatewayHealth?.home_assistant)}</span></p>
+                    <p>Frigate: <span className="text-white">{formatMaybe(homeGatewayHealth?.frigate)}</span></p>
+                    <p>Platform: <span className="text-white">{formatMaybe(homeGatewayInfo?.platform)}</span></p>
+                    <p>Version: <span className="text-white">{formatMaybe(homeGatewayInfo?.app_version)}</span></p>
+                  </div>
+                  {homeGatewayError && (
+                    <p className="text-sm text-rose-400 mt-2">MyFortress error: {homeGatewayError}</p>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-white">Maelstrom Scripts</h3>
+                  <span className="text-xs text-slate-500">{formatMaybe(maelstromScripts?.scripts?.length)} total</span>
+                </div>
+                <div className="space-y-3">
+                  {(maelstromScripts?.scripts || []).length === 0 && (
+                    <p className="text-sm text-slate-500 italic">No scripts detected.</p>
+                  )}
+                  {(maelstromScripts?.scripts || []).slice(0, 8).map((script, idx) => (
+                    <div key={`${script.name ?? 'script'}-${idx}`} className="p-3 bg-slate-800/50 rounded-lg border border-slate-700">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-semibold text-white">{formatMaybe(script.name)}</p>
+                          <p className="text-xs text-slate-400">{formatMaybe(script.description)}</p>
+                        </div>
+                        <span className="text-xs font-semibold text-indigo-300">{formatMaybe(script.run_state)}</span>
+                      </div>
+                      {(script.validation_errors || []).length > 0 && (
+                        <p className="text-xs text-rose-400 mt-2">Needs setup: {(script.validation_errors || []).join('; ')}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-white">Macros + Bots</h3>
+                  <span className="text-xs text-slate-500">{formatMaybe(maelstromMacros?.macros?.length)} macros</span>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Macros</p>
+                    {(maelstromMacros?.macros || []).length === 0 && (
+                      <p className="text-sm text-slate-500 italic">No macros found.</p>
+                    )}
+                    <div className="space-y-2">
+                      {(maelstromMacros?.macros || []).slice(0, 6).map((macro) => (
+                        <div key={macro.name} className="flex items-center justify-between text-sm text-slate-300">
+                          <span className="text-white">{macro.name}</span>
+                          <span className="text-xs text-slate-500">{formatMaybe(macro.updated_at)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Bots</p>
+                    {(maelstromBots?.bots || []).length === 0 && (
+                      <p className="text-sm text-slate-500 italic">No bots detected.</p>
+                    )}
+                    <div className="space-y-2">
+                      {(maelstromBots?.bots || []).map((bot, idx) => (
+                        <div key={`${bot.bot_id ?? 'bot'}-${idx}`} className="flex items-center justify-between text-sm text-slate-300">
+                          <span className="text-white">{formatMaybe(bot.name)}</span>
+                          <span className="text-xs text-slate-500">{formatMaybe(bot.status)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+                <h3 className="text-lg font-semibold text-white mb-4">Maelstrom Settings</h3>
+                <div className="space-y-2 text-sm text-slate-300">
+                  <p>Profile: <span className="text-white">{formatMaybe(maelstromSettings?.settings?.profile)}</span></p>
+                  <p>Policy Mode: <span className="text-white">{formatMaybe(maelstromSettings?.settings?.policy_mode)}</span></p>
+                  <p>Resolution: <span className="text-white">{formatMaybe(maelstromSettings?.settings?.resolution)}</span></p>
+                  <p>Allow Live Automation: <span className="text-white">{formatBool(maelstromSettings?.settings?.allow_live_automation)}</span></p>
+                  <p>Policy Loaded: <span className="text-white">{formatMaybe(maelstromSettings?.settings?.policy_loaded_utc)}</span></p>
+                </div>
+              </div>
+              <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+                <h3 className="text-lg font-semibold text-white mb-4">Overlay Widgets</h3>
+                {(maelstromOverlay?.widgets || []).length === 0 && (
+                  <p className="text-sm text-slate-500 italic">No overlay widgets registered.</p>
+                )}
+                <div className="space-y-3">
+                  {(maelstromOverlay?.widgets || []).map((widget, idx) => (
+                    <div key={`${widget.plugin_id ?? 'widget'}-${idx}`} className="p-3 bg-slate-800/50 rounded-lg border border-slate-700">
+                      <p className="text-sm font-semibold text-white">{formatMaybe(widget.name)}</p>
+                      <p className="text-xs text-slate-400">Profile: {formatMaybe(widget.required_profile)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Remote Access Planner</h3>
+                  <p className="text-sm text-slate-400">Audit and plan secure access tasks from the hub.</p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={runRemoteAudit}
+                    disabled={remoteLoading}
+                    className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold disabled:opacity-60"
+                  >
+                    Run Audit
+                  </button>
+                  <button
+                    onClick={runRemotePlan}
+                    disabled={remoteLoading}
+                    className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold disabled:opacity-60"
+                  >
+                    Build Plan
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs uppercase tracking-wide text-slate-500 mb-2">Target Domain</label>
+                    <input
+                      type="text"
+                      value={remoteDomain}
+                      onChange={(e) => setRemoteDomain(e.target.value)}
+                      placeholder="hub.aaroneous.me"
+                      className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-sm text-slate-200"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs uppercase tracking-wide text-slate-500 mb-2">GitHub Query</label>
+                    <input
+                      type="text"
+                      value={remoteGithubQuery}
+                      onChange={(e) => setRemoteGithubQuery(e.target.value)}
+                      placeholder="remote access oauth reverse proxy"
+                      className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-sm text-slate-200"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2">
+                    <span className="text-sm text-slate-300">Include GitHub research</span>
+                    <button
+                      onClick={() => setRemoteIncludeGithub(!remoteIncludeGithub)}
+                      className={`relative w-12 h-6 rounded-full transition-colors ${remoteIncludeGithub ? 'bg-indigo-600' : 'bg-slate-700'}`}
+                    >
+                      <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${remoteIncludeGithub ? 'right-1' : 'left-1'}`} />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2">
+                    <span className="text-sm text-slate-300">Run Mimic Discovery</span>
+                    <button
+                      onClick={() => setRemoteRunMimic(!remoteRunMimic)}
+                      className={`relative w-12 h-6 rounded-full transition-colors ${remoteRunMimic ? 'bg-emerald-600' : 'bg-slate-700'}`}
+                    >
+                      <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${remoteRunMimic ? 'right-1' : 'left-1'}`} />
+                    </button>
+                  </div>
+                  {remoteError && (
+                    <p className="text-sm text-rose-400">Error: {remoteError}</p>
+                  )}
+                </div>
+                <div className="space-y-4">
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-4">
+                    <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Audit Result</p>
+                    <pre className="text-xs text-slate-200 whitespace-pre-wrap max-h-40 overflow-auto">{remoteAudit ? JSON.stringify(remoteAudit, null, 2) : 'No audit run yet.'}</pre>
+                  </div>
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-4">
+                    <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Plan Output</p>
+                    <pre className="text-xs text-slate-200 whitespace-pre-wrap max-h-40 overflow-auto">{remotePlan ? JSON.stringify(remotePlan, null, 2) : 'No plan generated yet.'}</pre>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-white">Live Patch</h3>
+                  <p className="text-sm text-slate-400">Apply runtime patches or inspect patch subsystem status.</p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={refreshPatchStatus}
+                    className="px-3 py-2 bg-slate-800 border border-slate-700 text-slate-200 rounded text-xs font-semibold"
+                  >
+                    Refresh Status
+                  </button>
+                  <button
+                    onClick={applyLivePatch}
+                    className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold"
+                  >
+                    Apply Patch
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-xs uppercase tracking-wide text-slate-500 mb-2">Patch Payload (JSON)</label>
+                  <textarea
+                    value={patchPayload}
+                    onChange={(e) => setPatchPayload(e.target.value)}
+                    rows={10}
+                    className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-sm text-slate-200 font-mono"
+                  />
+                  {patchError && <p className="text-sm text-rose-400 mt-2">{patchError}</p>}
+                </div>
+                <div className="space-y-4">
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-4">
+                    <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Patch Status</p>
+                    <pre className="text-xs text-slate-200 whitespace-pre-wrap max-h-40 overflow-auto">
+                      {patchStatus ? JSON.stringify(patchStatus, null, 2) : 'No status loaded.'}
+                    </pre>
+                  </div>
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-4">
+                    <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Last Apply Result</p>
+                    <pre className="text-xs text-slate-200 whitespace-pre-wrap max-h-40 overflow-auto">
+                      {patchResult ? JSON.stringify(patchResult, null, 2) : 'No patch applied yet.'}
+                    </pre>
+                  </div>
+                </div>
               </div>
             </section>
           </div>

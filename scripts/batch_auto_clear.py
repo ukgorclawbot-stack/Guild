@@ -6,12 +6,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import json
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List
 from loguru import logger
 
-from openai import OpenAI
 from core.config import AASConfig
+from core.presets import batch_bundle
 
 
 class BatchAutoClear:
@@ -19,7 +19,7 @@ class BatchAutoClear:
 
     def __init__(self):
         self.config = AASConfig()
-        self.client = OpenAI(api_key=self.config.openai_api_key.get_secret_value())
+        self.batch_context = batch_bundle.create_context(config=self.config)
         self.monitor_state_path = Path("artifacts/batch/monitor_state.json")
         self.results_dir = Path("artifacts/batch/results")
 
@@ -46,48 +46,54 @@ class BatchAutoClear:
         with open(self.monitor_state_path, "r") as f:
             return json.load(f)
 
+    @staticmethod
+    def _parse_datetime(value: str) -> datetime:
+        """
+        Parse ISO-8601 timestamp and normalize to UTC-aware datetime.
+
+        Accepts naive timestamps by assuming UTC to avoid comparison errors.
+        """
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=timezone.utc)
+        return parsed
+
     def save_monitor_state(self, state: Dict[str, Any]):
         """Save batch monitor state"""
-        state["last_updated"] = datetime.utcnow().isoformat()
+        state["last_updated"] = datetime.now(timezone.utc).isoformat()
         with open(self.monitor_state_path, "w") as f:
             json.dump(state, f, indent=2)
 
     def check_batch_status(self, batch_id: str) -> Dict[str, Any]:
         """Check status of a specific batch"""
         try:
-            batch = self.client.batches.retrieve(batch_id)
-            return {
-                "id": batch_id,
-                "status": batch.status,
-                "created_at": batch.created_at,
-                "completed_at": batch.completed_at,
-                "request_counts": {
-                    "total": batch.request_counts.total,
-                    "completed": batch.request_counts.completed,
-                    "failed": batch.request_counts.failed,
-                },
-                "output_file_id": (
-                    batch.output_file_id if hasattr(batch, "output_file_id") else None
-                ),
-            }
+            return batch_bundle.get_batch_details(self.batch_context, batch_id)
         except Exception as e:
             logger.error(f"Failed to check batch {batch_id}: {e}")
-            return None
+            return {
+                "id": batch_id,
+                "status": "error",
+                "created_at": None,
+                "completed_at": None,
+                "request_counts": {"total": 0, "completed": 0, "failed": 0},
+                "output_file_id": None,
+                "metadata": None,
+            }
 
     def retrieve_batch_results(self, batch_id: str, output_file_id: str) -> bool:
         """Retrieve and save batch results"""
         try:
             logger.info(f"Retrieving results for batch {batch_id}...")
+            output_file_id_str = str(output_file_id)
 
             # Download results
-            result_content = self.client.files.content(output_file_id)
+            result_content = self.batch_context.batch_manager.client.files.content(
+                output_file_id_str
+            )
             result_text = result_content.text
 
             # Parse results
-            results = []
-            for line in result_text.strip().split("\n"):
-                if line:
-                    results.append(json.loads(line))
+            results = batch_bundle.parse_batch_results(result_text)
 
             # Save to file
             output_path = self.results_dir / f"{batch_id}_processed.json"
@@ -97,7 +103,7 @@ class BatchAutoClear:
                 json.dump(
                     {
                         "batch_id": batch_id,
-                        "retrieved_at": datetime.utcnow().isoformat(),
+                        "retrieved_at": datetime.now(timezone.utc).isoformat(),
                         "results": results,
                     },
                     f,
@@ -119,7 +125,7 @@ class BatchAutoClear:
         archive_dir = Path("artifacts/batch/archive")
         archive_dir.mkdir(parents=True, exist_ok=True)
 
-        cutoff_date = datetime.utcnow() - timedelta(
+        cutoff_date = datetime.now(timezone.utc) - timedelta(
             days=self.criteria["archive_age_days"]
         )
         archived_count = 0
@@ -128,8 +134,10 @@ class BatchAutoClear:
             return 0
 
         for result_file in self.results_dir.glob("*_processed.json"):
-            # Check file age
-            file_mtime = datetime.fromtimestamp(result_file.stat().st_mtime)
+            # Check file age (normalize to UTC-aware)
+            file_mtime = datetime.fromtimestamp(
+                result_file.stat().st_mtime, tz=timezone.utc
+            )
 
             if file_mtime < cutoff_date:
                 # Move to archive
@@ -140,7 +148,7 @@ class BatchAutoClear:
 
         return archived_count
 
-    def evaluate_criteria(self, state: Dict[str, Any]) -> Dict[str, bool]:
+    def evaluate_criteria(self, state: Dict[str, Any]) -> Dict[str, Any]:
         """
         Evaluate whether batch backlog clearing criteria are met.
 
@@ -167,14 +175,21 @@ class BatchAutoClear:
 
         # Criterion 3: Old pending batches
         old_batches = []
-        cutoff_time = datetime.utcnow() - timedelta(
+        cutoff_time = datetime.now(timezone.utc) - timedelta(
             hours=self.criteria["max_pending_age_hours"]
         )
 
         for batch_id, batch_info in active_batches.items():
-            submitted_at = datetime.fromisoformat(
-                batch_info.get("submitted_at", datetime.utcnow().isoformat())
+            submitted_raw = batch_info.get(
+                "submitted_at", datetime.now(timezone.utc).isoformat()
             )
+            try:
+                submitted_at = self._parse_datetime(submitted_raw)
+            except ValueError:
+                logger.warning(
+                    f"Invalid submitted_at for {batch_id}: {submitted_raw}; defaulting to now"
+                )
+                submitted_at = datetime.now(timezone.utc)
             if submitted_at < cutoff_time:
                 old_batches.append(batch_id)
 
@@ -304,9 +319,10 @@ class BatchAutoClear:
             icon = "✓" if passed else "✗"
             report.append(f"  {icon} {criterion}: {'PASS' if passed else 'FAIL'}")
 
-        if "old_batches" in criteria and criteria["old_batches"]:
-            report.append(f"  ⚠️  Old pending batches: {len(criteria['old_batches'])}")
-            for batch_id in criteria["old_batches"][:5]:  # Show first 5
+        old_batches = criteria.get("old_batches") or []
+        if old_batches:
+            report.append(f"  ⚠️  Old pending batches: {len(old_batches)}")
+            for batch_id in old_batches[:5]:  # Show first 5
                 report.append(f"      - {batch_id}")
 
         report.append("=" * 60)
@@ -345,9 +361,10 @@ def main():
             icon = "✓" if passed else "✗"
             print(f"  {icon} {criterion}: {'PASS' if passed else 'FAIL'}")
 
-        if criteria.get("old_batches"):
-            print(f"\n⚠️  Old pending batches ({len(criteria['old_batches'])}):")
-            for batch_id in criteria["old_batches"]:
+        old_batches = criteria.get("old_batches") or []
+        if old_batches:
+            print(f"\n⚠️  Old pending batches ({len(old_batches)}):")
+            for batch_id in old_batches:
                 print(f"    - {batch_id}")
     else:
         # Run auto-clear

@@ -3,7 +3,7 @@
   "$id": "https://aas.local/contracts/command-batch/v1",
   "title": "CommandBatch v1",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "required": ["schemaName", "schemaVersion", "issuedUtc", "commands"],
   "properties": {
     "schemaName": { "const": "CommandBatch" },

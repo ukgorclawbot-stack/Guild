@@ -92,10 +92,40 @@ class AASConfig(BaseSettings):
         alias="PLUGIN_DIR",
         description="Directory containing plugin modules",
     )
+    plugin_repo_registry_path: str = Field(
+        default="plugins/repositories.json",
+        alias="PLUGIN_REPO_REGISTRY_PATH",
+        description="Path to the plugin repository catalog",
+    )
+    plugin_auto_update: bool = Field(
+        default=False,
+        alias="PLUGIN_AUTO_UPDATE",
+        description="Enable automatic git plugin updates",
+    )
+    plugin_update_interval_sec: int = Field(
+        default=3600,
+        alias="PLUGIN_UPDATE_INTERVAL_SEC",
+        description="Interval (seconds) for plugin auto-update checks",
+    )
     artifact_dir: str = Field(
         default="artifacts/guild",
         alias="ARTIFACT_DIR",
         description="Directory for guild artifacts and reports",
+    )
+    file_access_roots: list[str] = Field(
+        default_factory=list,
+        alias="FILE_ACCESS_ROOTS",
+        description="JSON list of allowed filesystem roots for the file API",
+    )
+    file_access_allow_hidden: bool = Field(
+        default=False,
+        alias="FILE_ACCESS_ALLOW_HIDDEN",
+        description="Allow hidden files in the file API",
+    )
+    file_access_max_bytes: int = Field(
+        default=25_000_000,
+        alias="FILE_ACCESS_MAX_BYTES",
+        description="Maximum bytes to read from a file via the file API",
     )
     auth_mode: Literal["disabled", "token", "oidc", "oidc_or_token"] = Field(
         default="token",
@@ -394,6 +424,14 @@ def load_config(use_db: bool = True) -> AASConfig:
         else:
             config = AASConfig()  # type: ignore
         logger.info("✓ Resilient Configuration System loaded successfully")
+
+        # Allow AAS_* IPC env vars to override config for runtime alignment.
+        env_ipc_port = os.getenv("AAS_IPC_PORT")
+        if env_ipc_port:
+            try:
+                config.ipc_port = int(env_ipc_port)
+            except ValueError:
+                logger.warning(f"Ignoring invalid AAS_IPC_PORT: {env_ipc_port}")
 
         # Log configuration summary (without secrets)
         logger.debug(

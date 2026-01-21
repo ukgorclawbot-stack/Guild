@@ -3,11 +3,13 @@ from typing import Optional, Any
 from pydantic import SecretStr
 from loguru import logger
 
+
 class LinearSync:
     """
     Linear API Integration for Autonomous Governance.
     Uses the acolegrove96-codex@yahoo.com identity.
     """
+
     def __init__(self, api_key: SecretStr):
         self.api_key = api_key
         self.url = "https://api.linear.app/graphql"
@@ -35,9 +37,19 @@ class LinearSync:
         }
         """
         try:
-            response = requests.post(self.url, headers=self.headers, json={'query': query, 'variables': {'teamId': team_id}})
+            response = requests.post(
+                self.url,
+                headers=self.headers,
+                json={"query": query, "variables": {"teamId": team_id}},
+            )
             response.raise_for_status()
-            return response.json().get("data", {}).get("team", {}).get("issues", {}).get("nodes", [])
+            return (
+                response.json()
+                .get("data", {})
+                .get("team", {})
+                .get("issues", {})
+                .get("nodes", [])
+            )
         except Exception as e:
             logger.error(f"LinearSync: Failed to fetch tasks: {e}")
             return []
@@ -54,7 +66,14 @@ class LinearSync:
         }
         """
         try:
-            response = requests.post(self.url, headers=self.headers, json={'query': mutation, 'variables': {'id': issue_id, 'statusId': status_id}})
+            response = requests.post(
+                self.url,
+                headers=self.headers,
+                json={
+                    "query": mutation,
+                    "variables": {"id": issue_id, "statusId": status_id},
+                },
+            )
             response.raise_for_status()
             logger.success(f"LinearSync: Updated task {issue_id} to status {status_id}")
         except Exception as e:
@@ -75,14 +94,18 @@ class LinearSync:
         }
         """
         try:
-            response = requests.post(self.url, headers=self.headers, json={
-                'query': mutation, 
-                'variables': {
-                    'teamId': team_id,
-                    'title': title,
-                    'description': description
-                }
-            })
+            response = requests.post(
+                self.url,
+                headers=self.headers,
+                json={
+                    "query": mutation,
+                    "variables": {
+                        "teamId": team_id,
+                        "title": title,
+                        "description": description,
+                    },
+                },
+            )
             response.raise_for_status()
             data = response.json().get("data", {}).get("issueCreate", {})
             if data.get("success"):
@@ -106,10 +129,14 @@ class LinearSync:
         }
         """
         try:
-            response = requests.post(self.url, headers=self.headers, json={
-                'query': mutation,
-                'variables': {'issueId': issue_id, 'body': body}
-            })
+            response = requests.post(
+                self.url,
+                headers=self.headers,
+                json={
+                    "query": mutation,
+                    "variables": {"issueId": issue_id, "body": body},
+                },
+            )
             response.raise_for_status()
             data = response.json().get("data", {}).get("commentCreate", {})
             if data.get("success"):
@@ -137,12 +164,19 @@ class LinearSync:
         }
         """
         try:
-            response = requests.post(self.url, headers=self.headers, json={
-                'query': query,
-                'variables': {'teamId': team_id}
-            })
+            response = requests.post(
+                self.url,
+                headers=self.headers,
+                json={"query": query, "variables": {"teamId": team_id}},
+            )
             response.raise_for_status()
-            states = response.json().get("data", {}).get("team", {}).get("states", {}).get("nodes", [])
+            states = (
+                response.json()
+                .get("data", {})
+                .get("team", {})
+                .get("states", {})
+                .get("nodes", [])
+            )
             state_map = {state["name"]: state["id"] for state in states}
             logger.debug(f"LinearSync: Found {len(state_map)} workflow states")
             return state_map
@@ -168,27 +202,34 @@ class LinearSync:
         }
         """
         try:
-            response = requests.post(self.url, headers=self.headers, json={
-                'query': query,
-                'variables': {'teamId': team_id}
-            })
+            response = requests.post(
+                self.url,
+                headers=self.headers,
+                json={"query": query, "variables": {"teamId": team_id}},
+            )
             response.raise_for_status()
-            
+
             data = response.json()
             if "errors" in data:
                 logger.error(f"LinearSync: GraphQL errors: {data['errors']}")
                 return None
-                
-            issues = data.get("data", {}).get("team", {}).get("issues", {}).get("nodes", [])
-            
+
+            issues = (
+                data.get("data", {}).get("team", {}).get("issues", {}).get("nodes", [])
+            )
+
             # Search for matching identifier
             for issue in issues:
                 if issue.get("identifier") == task_id:
                     logger.debug(f"LinearSync: Found issue {issue['id']} for {task_id}")
                     return issue["id"]
-            
-            logger.warning(f"LinearSync: No issue found with identifier {task_id} (searched {len(issues)} issues)")
+
+            logger.warning(
+                f"LinearSync: No issue found with identifier {task_id} (searched {len(issues)} issues)"
+            )
             return None
         except Exception as e:
-            logger.error(f"LinearSync: Failed to get issue by identifier {task_id}: {e}")
+            logger.error(
+                f"LinearSync: Failed to get issue by identifier {task_id}: {e}"
+            )
             return None

@@ -40,7 +40,9 @@ class HealthAggregator:
         self._plugin_provider = plugin_provider
         self._batch_provider = batch_provider
 
-    def scan(self) -> Dict[str, Any]:
+    def scan(
+        self, autonomous_triage: bool = False, predictive_analysis: bool = False
+    ) -> Dict[str, Any]:
         """
         Perform a full health scan of the system.
         """
@@ -163,7 +165,7 @@ class HealthAggregator:
 
         # Optional providers for richer suite coverage
         def safe_call(
-            provider: Optional[Callable[[], Dict[str, Any]]]
+            provider: Optional[Callable[[], Dict[str, Any]]],
         ) -> Dict[str, Any]:
             if not provider:
                 return {}
@@ -233,6 +235,14 @@ class HealthAggregator:
         else:
             status = "critical"
 
+        # Autonomous Triage: If status is critical/warning, trigger a repair quest
+        if autonomous_triage and status in ["critical", "warning"]:
+            self._trigger_autonomous_triage(status, health_score)
+
+        # Predictive Failure Analysis: Check for patterns of failure in knowledge graph
+        if predictive_analysis:
+            self._perform_predictive_analysis()
+
         # Maintain compatibility with callers expecting overall_status.
         return {
             "timestamp": datetime.now().isoformat(),
@@ -267,3 +277,73 @@ class HealthAggregator:
                 "workspace": workspace_status,
             },
         }
+
+    def _perform_predictive_analysis(self):
+        """Analyze historical failures to predict future issues."""
+        logger.info("Performing predictive failure analysis...")
+        try:
+            from core.managers import ManagerHub
+
+            hub = ManagerHub.create()
+            with hub.db.get_session() as session:
+                from core.db_models import KnowledgeNode
+
+                failures = (
+                    session.query(KnowledgeNode)
+                    .filter(KnowledgeNode.node_type == "task_failure")
+                    .count()
+                )
+                if failures > 10:
+                    logger.warning(
+                        f"Predictive Analysis: High failure rate detected ({failures} historical failures). Proposing optimization quest."
+                    )
+                    # Propose optimization quest
+                    goal = "Predictive Optimization: Analyze historical task failures and implement system-wide reliability improvements."
+                    import asyncio
+
+                    try:
+                        loop = asyncio.get_running_loop()
+                        loop.create_task(
+                            hub.tasks.accept_quest(
+                                goal, priority="medium", task_type="infrastructure"
+                            )
+                        )
+                    except RuntimeError:
+                        asyncio.run(
+                            hub.tasks.accept_quest(
+                                goal, priority="medium", task_type="infrastructure"
+                            )
+                        )
+        except Exception as e:
+            logger.debug(f"Predictive analysis failed: {e}")
+
+    def _trigger_autonomous_triage(self, status: str, score: int):
+        """Trigger a repair quest based on health status."""
+        logger.warning(
+            f"Autonomous Triage: System is {status} ({score}%). Triggering repair quest..."
+        )
+        try:
+            from core.managers import ManagerHub
+
+            hub = ManagerHub.create()
+
+            # Create a repair quest
+            goal = f"System Health Alert: System is in {status} state with a score of {score}%. Perform a full diagnostic and resolve any discovered issues."
+
+            # Use asyncio to run the async accept_quest
+            import asyncio
+
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(
+                    hub.tasks.accept_quest(goal, priority="urgent", task_type="bug")
+                )
+            except RuntimeError:
+                # Fallback for non-async contexts
+                asyncio.run(
+                    hub.tasks.accept_quest(goal, priority="urgent", task_type="bug")
+                )
+
+            logger.success("Autonomous Triage: Repair quest accepted.")
+        except Exception as e:
+            logger.error(f"Autonomous Triage failed: {e}")

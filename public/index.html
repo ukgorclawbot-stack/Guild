@@ -1,0 +1,1890 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AAS Mission Control</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="https://hub.aaroneous.me/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+      :root {
+        --ink: #1b1b1f;
+        --muted: #5f6675;
+        --accent: #e4572e;
+        --accent-2: #1a7f72;
+        --accent-3: #2f5bea;
+        --paper: #f4f2ec;
+        --card: rgba(255, 255, 255, 0.7);
+        --stroke: rgba(20, 24, 40, 0.12);
+        --shadow: 0 30px 80px rgba(15, 20, 35, 0.12);
+        --success: #1a7f72;
+        --error: #e4572e;
+        --bg: radial-gradient(circle at 20% 15%, #ffead0, #f5f4ef 38%, #eef3f6 100%);
+        --merlin-emerald: #0f6b52;
+        --merlin-teal: #2a9d8f;
+        --merlin-gold: #d4a648;
+        --merlin-ember: #b15a2b;
+        --merlin-night: #0b1420;
+        --merlin-ink: #0c1614;
+        --merlin-glow: rgba(212, 166, 72, 0.18);
+        --ritual-card: rgba(13, 21, 28, 0.82);
+      }
+
+      [data-theme="dark"] {
+        --ink: #f4f2ec;
+        --muted: #a1a1aa;
+        --paper: #18181b;
+        --card: rgba(24, 24, 27, 0.8);
+        --stroke: rgba(255, 255, 255, 0.1);
+        --shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+        --bg: radial-gradient(circle at 20% 15%, #1e1b4b, #09090b 38%, #020617 100%);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Space Grotesk", "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        overflow-x: hidden;
+        transition: background 0.3s ease, color 0.3s ease;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: linear-gradient(120deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0)),
+          repeating-linear-gradient(0deg, rgba(17, 26, 44, 0.05), rgba(17, 26, 44, 0.05) 1px, transparent 1px, transparent 22px),
+          repeating-linear-gradient(90deg, rgba(17, 26, 44, 0.05), rgba(17, 26, 44, 0.05) 1px, transparent 1px, transparent 22px);
+        pointer-events: none;
+        opacity: 0.7;
+      }
+
+      .page {
+        position: relative;
+        z-index: 1;
+        padding: 20px;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        gap: 15px;
+      }
+
+      .health-ribbon {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 30px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+      }
+
+      .health-tag {
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: var(--card);
+        border: 1px solid var(--stroke);
+        font-size: 0.75rem;
+        font-weight: 600;
+        white-space: nowrap;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .health-tag::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--success);
+      }
+
+      .health-tag--warn::before { background: var(--error); }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--accent), var(--accent-3));
+        box-shadow: 0 8px 16px rgba(47, 91, 234, 0.2);
+      }
+
+      .brand-name {
+        font-family: "Fraunces", serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+        gap: 20px;
+      }
+
+      .panel {
+        background: var(--card);
+        border-radius: 20px;
+        border: 1px solid var(--stroke);
+        padding: 20px;
+        box-shadow: var(--shadow);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--stroke);
+        padding-bottom: 10px;
+        margin-bottom: 5px;
+      }
+
+      .panel-title {
+        font-family: "Fraunces", serif;
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+
+      .status-pill {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 700;
+      }
+
+      .status--online { background: rgba(26, 127, 114, 0.15); color: var(--success); }
+      .status--offline { background: rgba(27, 27, 31, 0.1); color: var(--ink); }
+      .status--active { background: rgba(47, 91, 234, 0.15); color: var(--accent-3); }
+
+      .metric-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .metric-card {
+        background: rgba(255, 255, 255, 0.5);
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid var(--stroke);
+      }
+
+      .metric-label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 4px; }
+      .metric-value { font-size: 1.1rem; font-weight: 700; }
+
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        max-height: 300px;
+        overflow-y: auto;
+        padding-right: 5px;
+      }
+
+      .list-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.4);
+        border-radius: 12px;
+        border: 1px solid var(--stroke);
+        font-size: 0.9rem;
+      }
+
+      .list-item-meta { font-size: 0.75rem; color: var(--muted); }
+
+      .btn {
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: none;
+        font-family: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 0.85rem;
+      }
+
+      .btn-primary { background: var(--ink); color: white; }
+      .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+      .btn-outline { background: transparent; border: 1px solid var(--stroke); color: var(--ink); }
+      .btn-outline:hover { background: rgba(0,0,0,0.05); }
+
+      .toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 20px;
+      }
+
+      .toggle-switch input { opacity: 0; width: 0; height: 0; }
+
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 20px;
+      }
+
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 14px; width: 14px;
+        left: 3px; bottom: 3px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+      }
+
+      input:checked + .slider { background-color: var(--accent-3); }
+      input:checked + .slider:before { transform: translateX(20px); }
+
+      #log-container {
+        font-family: monospace;
+        font-size: 0.75rem;
+        background: #1b1b1f;
+        color: #a5b4fc;
+        padding: 15px;
+        border-radius: 12px;
+        height: 200px;
+        overflow-y: auto;
+        margin-top: 10px;
+      }
+
+      .log-entry { margin-bottom: 4px; border-left: 2px solid #312e81; padding-left: 8px; }
+
+      .launcher-shell {
+        position: relative;
+      }
+
+      .launcher-shell::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          radial-gradient(circle at 75% 20%, rgba(212, 166, 72, 0.18), transparent 45%),
+          radial-gradient(circle at 15% 80%, rgba(15, 107, 82, 0.18), transparent 50%);
+        opacity: 0.6;
+      }
+
+      .view-toggle {
+        display: flex;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 999px;
+        border: 1px solid var(--stroke);
+        background: rgba(15, 20, 35, 0.08);
+      }
+
+      .view-toggle .view-btn {
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 0.7rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .view-toggle .view-btn.is-active {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: transparent;
+      }
+
+      .launcher-hero {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(280px, 1.1fr) minmax(260px, 1fr);
+        gap: 24px;
+        padding: 28px;
+        border-radius: 24px;
+        border: 1px solid rgba(212, 166, 72, 0.2);
+        background:
+          linear-gradient(135deg, rgba(15, 28, 26, 0.95), rgba(9, 14, 18, 0.98)),
+          radial-gradient(circle at 20% 20%, rgba(42, 157, 143, 0.12), transparent 60%);
+        color: #f7f1e5;
+        overflow: hidden;
+        margin-bottom: 24px;
+        box-shadow: 0 40px 90px rgba(8, 12, 16, 0.45);
+        animation: floatIn 0.6s ease both;
+      }
+
+      .launcher-hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle at 15% 20%, rgba(212, 166, 72, 0.25), transparent 55%),
+          repeating-linear-gradient(120deg, rgba(212, 166, 72, 0.08), rgba(212, 166, 72, 0.08) 1px, transparent 1px, transparent 18px);
+        opacity: 0.3;
+        pointer-events: none;
+      }
+
+      .launcher-hero > * { position: relative; z-index: 1; }
+
+      .hero-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(212, 166, 72, 0.4);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-size: 0.65rem;
+        color: rgba(247, 241, 229, 0.7);
+        background: rgba(12, 22, 20, 0.6);
+      }
+
+      .hero-title {
+        font-family: "Fraunces", serif;
+        font-size: clamp(2rem, 2.6vw, 3rem);
+        margin: 12px 0 6px;
+      }
+
+      .hero-subtitle {
+        color: rgba(247, 241, 229, 0.7);
+        font-size: 1rem;
+        max-width: 480px;
+        line-height: 1.6;
+      }
+
+      .countdown {
+        margin-top: 18px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 14px 18px;
+        border-radius: 16px;
+        border: 1px solid rgba(212, 166, 72, 0.3);
+        background: rgba(12, 22, 20, 0.7);
+      }
+
+      .countdown-label {
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        font-size: 0.6rem;
+        color: rgba(247, 241, 229, 0.6);
+      }
+
+      .countdown-digits {
+        font-family: "Fraunces", serif;
+        font-size: 2.5rem;
+        color: var(--merlin-gold);
+      }
+
+      .countdown-status {
+        font-size: 0.85rem;
+        color: rgba(247, 241, 229, 0.8);
+      }
+
+      .launcher-actions {
+        margin-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .launcher-actions .btn {
+        border-radius: 999px;
+        padding: 8px 14px;
+      }
+
+      .ritual-card {
+        background: var(--ritual-card);
+        border-radius: 18px;
+        border: 1px solid rgba(212, 166, 72, 0.2);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        box-shadow: inset 0 0 30px rgba(12, 18, 24, 0.6);
+      }
+
+      .ritual-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: rgba(247, 241, 229, 0.7);
+      }
+
+      .stage-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .stage-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(247, 241, 229, 0.08);
+        background: rgba(12, 18, 24, 0.6);
+        animation: riseIn 0.5s ease both;
+      }
+
+      .stage-title {
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+
+      .stage-meta {
+        font-size: 0.75rem;
+        color: rgba(247, 241, 229, 0.6);
+        text-align: right;
+      }
+
+      .stage-item[data-state="ok"] { border-color: rgba(42, 157, 143, 0.6); }
+      .stage-item[data-state="warn"] { border-color: rgba(212, 166, 72, 0.6); }
+      .stage-item[data-state="error"] { border-color: rgba(177, 90, 43, 0.7); }
+      .stage-item[data-state="pending"] { border-color: rgba(247, 241, 229, 0.12); }
+
+      .signal-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .signal-card {
+        border-radius: 12px;
+        padding: 10px;
+        border: 1px solid rgba(247, 241, 229, 0.08);
+        background: rgba(12, 18, 24, 0.5);
+      }
+
+      .signal-card .metric-value {
+        color: var(--merlin-gold);
+        font-size: 1rem;
+      }
+
+      .launcher-notes {
+        font-size: 0.75rem;
+        color: rgba(247, 241, 229, 0.65);
+      }
+
+      body[data-view="classic"] .launcher-hero { display: none; }
+
+      @keyframes floatIn {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @keyframes riseIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @media (max-width: 900px) {
+        .launcher-hero {
+          grid-template-columns: 1fr;
+        }
+        .signal-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body data-view="unified">
+    <div class="page launcher-shell">
+      <header>
+        <div class="brand">
+          <div class="brand-mark"></div>
+          <div class="brand-name">AAS Mission Control</div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <div class="view-toggle" role="group" aria-label="View selector">
+            <button class="btn btn-outline view-btn" data-view="unified" type="button">Unified</button>
+            <button class="btn btn-outline view-btn" data-view="classic" type="button">Classic</button>
+          </div>
+          <button class="btn btn-outline" onclick="toggleTheme()" aria-label="Toggle Dark Mode">🌓</button>
+          <div id="connection-status" class="status-pill status--offline">Connecting...</div>
+        </div>
+      </header>
+
+      <section class="launcher-hero" id="launcher-hero">
+        <div class="hero-left">
+          <div class="hero-chip">AAS Orchestrator</div>
+          <div class="hero-title">Merlin Gate Sequence</div>
+          <div class="hero-subtitle">
+            The orchestrator is the primary launcher and guardian. It stages dependencies, binds the hub, and keeps one living tray.
+          </div>
+          <div class="countdown">
+            <div>
+              <div class="countdown-label">Ritual</div>
+              <div class="countdown-digits" id="launcher-countdown">--</div>
+            </div>
+            <div>
+              <div class="countdown-status" id="launcher-status">Awaiting readiness...</div>
+              <div class="launcher-notes" id="launcher-counsel">Merlin is watching the hall.</div>
+            </div>
+          </div>
+          <div class="launcher-actions">
+            <button class="btn btn-primary" type="button" id="launcher-refresh">Re-scan</button>
+            <button class="btn btn-outline" type="button" id="launcher-jump">Jump to Mission Control</button>
+          </div>
+        </div>
+        <div class="hero-right">
+          <div class="ritual-card">
+            <div class="ritual-header">
+              <span>Orchestrator Sequence</span>
+              <span id="launcher-pill" class="status-pill status--offline">Waiting</span>
+            </div>
+            <div class="stage-list" id="launcher-stages">
+              <div class="stage-item" data-stage="scry" data-state="pending">
+                <div class="stage-title">Scry</div>
+                <div class="stage-meta" id="stage-scry">Scanning runtime...</div>
+              </div>
+              <div class="stage-item" data-stage="summon" data-state="pending">
+                <div class="stage-title">Summon</div>
+                <div class="stage-meta" id="stage-summon">Waking dependencies...</div>
+              </div>
+              <div class="stage-item" data-stage="ward" data-state="pending">
+                <div class="stage-title">Ward</div>
+                <div class="stage-meta" id="stage-ward">Securing wards...</div>
+              </div>
+              <div class="stage-item" data-stage="awaken" data-state="pending">
+                <div class="stage-title">Awaken</div>
+                <div class="stage-meta" id="stage-awaken">Waiting for hub...</div>
+              </div>
+              <div class="stage-item" data-stage="bind" data-state="pending">
+                <div class="stage-title">Bind</div>
+                <div class="stage-meta" id="stage-bind">Binding tray...</div>
+              </div>
+              <div class="stage-item" data-stage="ready" data-state="pending">
+                <div class="stage-title">Ready</div>
+                <div class="stage-meta" id="stage-ready">Hold position</div>
+              </div>
+            </div>
+          </div>
+          <div class="ritual-card">
+            <div class="ritual-header">
+              <span>Live Signals</span>
+              <span class="status-pill status--active" id="launcher-mode">Unified</span>
+            </div>
+            <div class="signal-grid">
+              <div class="signal-card">
+                <span class="metric-label">Runtime</span>
+                <div class="metric-value" id="signal-runtime">Unknown</div>
+              </div>
+              <div class="signal-card">
+                <span class="metric-label">IPC</span>
+                <div class="metric-value" id="signal-ipc">Unknown</div>
+              </div>
+              <div class="signal-card">
+                <span class="metric-label">LLM Route</span>
+                <div class="metric-value" id="signal-llm">Unknown</div>
+              </div>
+              <div class="signal-card">
+                <span class="metric-label">Network</span>
+                <div class="metric-value" id="signal-network">Unknown</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mission-control" id="mission-control">
+      <div class="health-ribbon" id="health-ribbon">
+        <div class="health-tag">Kernel: Online</div>
+        <div class="health-tag">IPC: Active</div>
+        <div class="health-tag">gRPC: Ready</div>
+        <div class="health-tag">Database: Connected</div>
+      </div>
+
+      <div class="grid">
+        <!-- Kernel Status -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Kernel Status</span>
+            <span id="kernel-pill" class="status-pill status--offline">Offline</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-label">Uptime</span>
+              <span id="uptime-val" class="metric-value">0s</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Memory</span>
+              <span id="mem-val" class="metric-value">0MB</span>
+            </div>
+          </div>
+          <div class="signal">
+            <div class="list-item">
+              <label for="batch-toggle">Batch Auto-Monitor</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="batch-toggle" aria-label="Toggle Batch Auto-Monitor">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Maelstrom Monitor -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Maelstrom</span>
+            <span id="maelstrom-pill" class="status-pill status--offline">No Data</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-label">Zone</span>
+              <span id="zone-val" class="metric-value">N/A</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Sync</span>
+              <span id="sync-val" class="metric-value">Unknown</span>
+            </div>
+          </div>
+          <div class="metric-grid" id="maelstrom-telemetry" style="margin-top: 10px; display: none;">
+            <div class="metric-card">
+              <span class="metric-label">Health</span>
+              <span id="health-val" class="metric-value">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Mana</span>
+              <span id="mana-val" class="metric-value">0</span>
+            </div>
+          </div>
+          <div id="maelstrom-warnings" class="list-item-meta" style="color: var(--error);"></div>
+        </div>
+
+        <!-- Active Tasks -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Active Tasks</span>
+            <span id="task-count" class="status-pill status--active">0</span>
+          </div>
+          <div id="task-list" class="list">
+            <div class="list-item-meta">No active tasks</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; gap: 10px;">
+              <button class="btn btn-outline" style="flex: 1;" onclick="refreshTasks()">Refresh Board</button>
+              <button class="btn btn-primary" style="flex: 1;" onclick="copyLatestPrompt()" aria-label="Copy Latest Handoff Prompt">Copy Prompt</button>
+            </div>
+            <button class="btn btn-outline" onclick="claimTask()" aria-label="Claim Next Task">Claim Next Task</button>
+          </div>
+        </div>
+
+        <!-- Merlin Controller -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Merlin Lifecycle</span>
+            <span id="merlin-pill" class="status-pill status--offline">Stopped</span>
+          </div>
+          <div class="hero-actions" style="display: flex; gap: 10px;">
+            <button class="btn btn-primary" onclick="merlinAction('start')" aria-label="Start Merlin">Start</button>
+            <button class="btn btn-outline" onclick="merlinAction('stop')" aria-label="Stop Merlin">Stop</button>
+            <button class="btn btn-outline" onclick="merlinAction('restart')" aria-label="Restart Merlin">Restart</button>
+          </div>
+          <div id="merlin-meta" class="list-item-meta"></div>
+        </div>
+
+        <!-- Workspace Health -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Workspace Health</span>
+            <span id="health-score-pill" class="status-pill status--online">Excellent</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-label">Large Files</span>
+              <span id="large-files-val" class="metric-value">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Plugins</span>
+              <span id="plugin-count-val" class="metric-value">0</span>
+            </div>
+          </div>
+          <button class="btn btn-outline" onclick="runMaintenance()" aria-label="Run Workspace Maintenance">Run Maintenance</button>
+        </div>
+
+        <!-- Plugin Manager -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Plugin Runtime</span>
+            <span id="plugin-status-pill" class="status-pill status--online">Active</span>
+          </div>
+          <div id="plugin-list" class="list">
+            <div class="list-item-meta">Loading plugins...</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshPlugins()">Refresh Plugins</button>
+        </div>
+
+        <!-- Remote Access -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Remote Access</span>
+            <span id="remote-status-pill" class="status-pill status--online">Audited</span>
+          </div>
+          <div id="remote-list" class="list">
+            <div class="list-item-meta">Scanning tools...</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshRemote()">Run Audit</button>
+        </div>
+
+        <!-- Active Agents -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Active Agents</span>
+            <span id="agent-count-pill" class="status-pill status--active">0</span>
+          </div>
+          <div id="agent-list" class="list">
+            <div class="list-item-meta">No active agents</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshAgents()">Refresh Agents</button>
+        </div>
+
+        <!-- Mimic & Chimera -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Mimicry & Synthesis</span>
+            <span class="status-pill status--active">Ready</span>
+          </div>
+          <div class="signal">
+            <input type="text" id="mimic-context" placeholder="Mission context..." class="btn btn-outline" style="text-align: left; cursor: text;">
+            <button class="btn btn-primary" onclick="runMimic()">Start Mimic Mission</button>
+          </div>
+          <div id="mimic-status" class="list-item-meta"></div>
+        </div>
+
+        <!-- Shared Memory -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Shared Memory</span>
+            <span class="status-pill status--active">Knowledge</span>
+          </div>
+          <div id="memory-list" class="list">
+            <div class="list-item-meta">Loading thoughts...</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshMemory()">Refresh Memory</button>
+        </div>
+
+        <!-- Batch Operations -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Batch Operations</span>
+            <span id="batch-savings-pill" class="status-pill status--online">0% Savings</span>
+          </div>
+          <div id="batch-list" class="list">
+            <div class="list-item-meta">No active batches</div>
+          </div>
+          <button class="btn btn-primary" onclick="submitBatch()">Submit Batch (50% Off)</button>
+        </div>
+
+        <!-- Plugin Installer -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Install Plugin</span>
+          </div>
+          <div class="signal">
+            <input type="text" id="plugin-install-id" placeholder="Plugin ID (e.g. my-plugin)" class="btn btn-outline" style="text-align: left; cursor: text;">
+            <input type="text" id="plugin-install-url" placeholder="Git URL" class="btn btn-outline" style="text-align: left; cursor: text;">
+            <button class="btn btn-primary" onclick="installPlugin()">Install from Git</button>
+          </div>
+        </div>
+
+        <!-- Maelstrom Scripts -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Maelstrom Scripts</span>
+            <span id="script-count-pill" class="status-pill status--active">0</span>
+          </div>
+          <div id="script-list" class="list">
+            <div class="list-item-meta">Loading scripts...</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshScripts()">Refresh Library</button>
+        </div>
+
+        <!-- Merlin Chat -->
+        <div class="panel" style="grid-column: span 2;">
+          <div class="panel-header">
+            <span class="panel-title">Merlin Neural Link</span>
+            <span class="status-pill status--active">Brain Active</span>
+          </div>
+          <div id="chat-container" class="list" style="height: 300px; background: rgba(0,0,0,0.05); padding: 15px; border-radius: 12px;">
+            <div class="list-item-meta">System: Merlin is ready for input.</div>
+          </div>
+          <div class="signal" style="flex-direction: row;">
+            <input type="text" id="chat-input" placeholder="Ask Merlin anything..." class="btn btn-outline" style="flex: 1; text-align: left; cursor: text;">
+            <button class="btn btn-primary" onclick="sendChat()">Send</button>
+          </div>
+        </div>
+
+        <!-- Swarm Command -->
+        <div class="panel" style="grid-column: span 2;">
+          <div class="panel-header">
+            <span class="panel-title">Swarm Command Center</span>
+            <span class="status-pill status--active">Orchestrating</span>
+          </div>
+          <div class="metric-grid" id="swarm-roster" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+            <!-- Agent cards will be injected here -->
+          </div>
+          <div id="help-requests" class="list" style="margin-top: 15px;">
+            <div class="list-item-meta">No active help requests</div>
+          </div>
+        </div>
+
+        <!-- Quest Board -->
+        <div class="panel" style="grid-column: span 2;">
+          <div class="panel-header">
+            <span class="panel-title">Quest Board</span>
+            <span class="status-pill status--active">Strategic</span>
+          </div>
+          <div id="quest-diagram" class="mermaid" style="background: white; border-radius: 12px; padding: 10px; min-height: 200px; display: flex; justify-content: center; align-items: center;">
+            graph TD
+            Start((AAS Hub))
+          </div>
+          <div class="signal" style="margin-top: 15px;">
+            <input type="text" id="quest-goal" placeholder="High-level goal (Quest)..." class="btn btn-outline" style="flex: 1; text-align: left; cursor: text;">
+            <button class="btn btn-primary" onclick="acceptQuest()">Initialize Quest</button>
+          </div>
+          <div id="quest-list" class="list" style="margin-top: 10px;"></div>
+        </div>
+
+        <!-- Swarm Intelligence -->
+        <div class="panel" style="grid-column: span 2;">
+          <div class="panel-header">
+            <span class="panel-title">Swarm Intelligence (Merlin)</span>
+            <span class="status-pill status--active">Evolving</span>
+          </div>
+          <div id="swarm-proposals" class="list">
+            <div class="list-item-meta">No active evolution proposals</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshSwarm()">Check for Proposals</button>
+        </div>
+
+        <!-- Synthesis Lab -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Synthesis Lab</span>
+            <span class="status-pill status--active">Chimera</span>
+          </div>
+          <div class="signal">
+            <input type="text" id="chimera-name" placeholder="Chimera Name..." class="btn btn-outline" style="text-align: left; cursor: text;">
+            <input type="text" id="chimera-parents" placeholder="Parent IDs (comma separated)..." class="btn btn-outline" style="text-align: left; cursor: text;">
+            <button class="btn btn-primary" onclick="synthesizeChimera()">Synthesize Hybrid</button>
+          </div>
+          <div id="synthesis-status" class="list-item-meta"></div>
+        </div>
+
+        <!-- Self-Healing Log -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Self-Healing Log</span>
+            <span class="status-pill status--online">Resilient</span>
+          </div>
+          <div id="healing-list" class="list">
+            <div class="list-item-meta">No recent healing events</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshHealing()">Refresh Log</button>
+        </div>
+
+        <!-- Automations -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Automations</span>
+            <span class="status-pill status--online">Active</span>
+          </div>
+          <div id="automation-list" class="list">
+            <div class="list-item-meta">Loading automations...</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshAutomations()">Refresh Automations</button>
+        </div>
+
+        <!-- Recent Jobs -->
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Recent Jobs</span>
+            <span class="status-pill status--active">Queue</span>
+          </div>
+          <div id="job-list" class="list">
+            <div class="list-item-meta">No recent jobs</div>
+          </div>
+          <button class="btn btn-outline" onclick="refreshJobs()">Refresh Jobs</button>
+        </div>
+      </div>
+
+      <!-- Event Log -->
+      <div class="panel" style="margin-top: 20px;">
+        <div class="panel-header">
+          <span class="panel-title">System Events</span>
+          <button class="btn btn-outline" style="padding: 2px 8px; font-size: 0.6rem;" onclick="clearLogs()">Clear</button>
+        </div>
+        <div id="log-container"></div>
+      </div>
+      </section>
+    </div>
+
+    <script>
+      let ws;
+      const logContainer = document.getElementById('log-container');
+      const connStatus = document.getElementById('connection-status');
+
+      function addLog(msg, type = 'info') {
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        const time = new Date().toLocaleTimeString();
+        entry.innerHTML = `<span style="color: #6366f1">[${time}]</span> ${msg}`;
+        logContainer.prepend(entry);
+        if (logContainer.childNodes.length > 50) logContainer.lastChild.remove();
+      }
+
+      function clearLogs() { logContainer.innerHTML = ''; }
+
+      function connectWS() {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/events`;
+        
+        ws = new WebSocket(wsUrl);
+
+        ws.onopen = () => {
+          connStatus.textContent = 'Connected';
+          connStatus.className = 'status-pill status--online';
+          addLog('WebSocket connection established');
+          refreshAll();
+        };
+
+        ws.onclose = () => {
+          connStatus.textContent = 'Disconnected';
+          connStatus.className = 'status-pill status--offline';
+          addLog('WebSocket connection lost. Retrying...', 'warn');
+          setTimeout(connectWS, 3000);
+        };
+
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          handleEvent(data);
+        };
+      }
+
+      function handleEvent(data) {
+        const type = data.event_type;
+        if (type === 'HEALTH_UPDATE') updateHealth(data.payload);
+        if (type === 'MAELSTROM_SYNC_UPDATE') updateMaelstrom(data);
+        if (type === 'AGENT_UPDATE') {
+          updateAgents(data.payload);
+          addLog(`Agent Update: ${data.payload.length} active`);
+        }
+        if (type === 'CONFIG_UPDATED') {
+          addLog(`Config changed: ${data.key} = ${data.value}`);
+          if (data.key === 'batch_auto_monitor') document.getElementById('batch-toggle').checked = data.value;
+        }
+        if (type === 'CHIMERA_SYNTHESIS_STARTED') addLog(`Synthesis started: ${data.name}`);
+        if (type === 'CHIMERA_SYNTHESIS_COMPLETED') addLog(`Synthesis complete: ${data.chimera_id}`);
+      }
+
+      async function updateHealth(health) {
+        document.getElementById('kernel-pill').className = 'status-pill status--online';
+        document.getElementById('kernel-pill').textContent = 'Online';
+        document.getElementById('uptime-val').textContent = health.uptime || 'N/A';
+        
+        const stats = health.managers?.tasks || {};
+        document.getElementById('task-count').textContent = stats.in_progress || 0;
+
+        const workspace = health.managers?.workspace || {};
+        document.getElementById('large-files-val').textContent = workspace.large_files_count || 0;
+        
+        const plugins = health.managers?.plugins || {};
+        document.getElementById('plugin-count-val').textContent = plugins.count || 0;
+
+        // Update Health Ribbon
+        const ribbon = document.getElementById('health-ribbon');
+        ribbon.innerHTML = '';
+        const managers = health.managers || {};
+        Object.keys(managers).forEach(m => {
+          const tag = document.createElement('div');
+          const isOk = managers[m] !== false && managers[m] !== 'offline';
+          tag.className = `health-tag ${isOk ? '' : 'health-tag--warn'}`;
+          tag.textContent = `${m.charAt(0).toUpperCase() + m.slice(1)}: ${isOk ? 'OK' : 'ERR'}`;
+          ribbon.appendChild(tag);
+        });
+      }
+
+      async function updateMaelstrom(data) {
+        const pill = document.getElementById('maelstrom-pill');
+        pill.className = 'status-pill status--active';
+        pill.textContent = data.sync_status || 'Active';
+        document.getElementById('zone-val').textContent = data.zone || 'Unknown';
+        document.getElementById('sync-val').textContent = data.sync_status || 'OK';
+        
+        if (data.event_type === 'MAELSTROM_SYNC_UPDATE' && data.payload) {
+          const p = data.payload;
+          if (p.Health !== undefined) {
+            document.getElementById('maelstrom-telemetry').style.display = 'grid';
+            document.getElementById('health-val').textContent = p.Health;
+            document.getElementById('mana-val').textContent = p.Mana || 0;
+          }
+        }
+      }
+
+      async function refreshTasks() {
+        try {
+          const resp = await fetch('/tasks');
+          const tasks = await resp.json();
+          const list = document.getElementById('task-list');
+          list.innerHTML = '';
+          const active = tasks.filter(t => t.status === 'In Progress');
+          if (active.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No active tasks</div>';
+          } else {
+            active.forEach(t => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <div style="display: flex; flex-direction: column;">
+                  <span>${t.title}</span>
+                  <small class="list-item-meta">${t.id}</small>
+                </div>
+                <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" onclick="completeTask('${t.id}')">DONE</button>
+              `;
+              list.appendChild(item);
+            });
+          }
+          document.getElementById('task-count').textContent = active.length;
+        } catch (e) { addLog('Failed to refresh tasks', 'error'); }
+      }
+
+      async function completeTask(id) {
+        addLog(`Completing task ${id}...`);
+        try {
+          const resp = await fetch(`/tasks/${id}/complete`, { method: 'POST' });
+          const res = await resp.json();
+          addLog(`Task ${id} complete: ${res.ok ? 'Success' : 'Failed'}`);
+          refreshTasks();
+        } catch (e) { addLog('Task completion error', 'error'); }
+      }
+
+      async function claimTask() {
+        addLog('Claiming next task...');
+        try {
+          const resp = await fetch('/tasks/claim', { method: 'POST' });
+          const res = await resp.json();
+          if (res.ok) {
+            addLog(`Claimed task: ${res.task.id}`);
+            refreshTasks();
+          } else {
+            addLog('No tasks available to claim', 'warn');
+          }
+        } catch (e) { addLog('Task claim error', 'error'); }
+      }
+
+      async function merlinAction(action) {
+        addLog(`Requesting Merlin ${action}...`);
+        try {
+          const resp = await fetch(`/merlin/${action}`, { method: 'POST' });
+          const res = await resp.json();
+          addLog(`Merlin ${action}: ${res.ok ? 'Success' : 'Failed'}`);
+          updateMerlinStatus();
+        } catch (e) { addLog(`Merlin ${action} error`, 'error'); }
+      }
+
+      async function updateMerlinStatus() {
+        try {
+          const resp = await fetch('/merlin/status');
+          const status = await resp.json();
+          const pill = document.getElementById('merlin-pill');
+          pill.className = status.running ? 'status-pill status--online' : 'status-pill status--offline';
+          pill.textContent = status.running ? 'Running' : 'Stopped';
+          document.getElementById('merlin-meta').textContent = status.pid ? `PID: ${status.pid}` : '';
+        } catch (e) {}
+      }
+
+      async function copyLatestPrompt() {
+        try {
+          const resp = await fetch('/files/list?path=artifacts/handoff/to_codex');
+          const data = await resp.json();
+          if (data.entries && data.entries.length > 0) {
+            const latest = data.entries.sort((a, b) => b.modified - a.modified)[0];
+            const fileResp = await fetch(`/files/read?path=${encodeURIComponent(latest.path)}`);
+            const fileData = await fileResp.json();
+            await navigator.clipboard.writeText(fileData.content);
+            addLog('Latest prompt copied to clipboard');
+          } else {
+            addLog('No prompts found in to_codex', 'warn');
+          }
+        } catch (e) { addLog('Failed to copy prompt', 'error'); }
+      }
+
+      async function runMaintenance() {
+        addLog('Requesting workspace maintenance...');
+        try {
+          const resp = await fetch('/workspace/maintenance', { method: 'POST' });
+          const res = await resp.json();
+          addLog('Maintenance triggered successfully');
+        } catch (e) { addLog('Maintenance request failed', 'error'); }
+      }
+
+      async function runMimic() {
+        const context = document.getElementById('mimic-context').value;
+        if (!context) return addLog('Mimic context required', 'warn');
+        addLog(`Starting Mimic mission: ${context}...`);
+        try {
+          const resp = await fetch('/mimic/mission', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ context })
+          });
+          const res = await resp.json();
+          addLog(`Mimic mission: ${res.ok ? 'Started' : 'Failed'}`);
+        } catch (e) { addLog('Mimic mission error', 'error'); }
+      }
+
+      async function refreshPlugins() {
+        try {
+          const resp = await fetch('/plugins/list');
+          const data = await resp.json();
+          const list = document.getElementById('plugin-list');
+          list.innerHTML = '';
+          
+          const plugins = data.plugins || [];
+          if (plugins.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No plugins installed</div>';
+          } else {
+            plugins.forEach(p => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <span>${p.id} <small class="list-item-meta">v${p.version}</small></span>
+                <div style="display: flex; gap: 5px;">
+                  <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" onclick="pluginAction('${p.id}', '${p.running ? 'stop' : 'start'}')">${p.running ? 'STOP' : 'START'}</button>
+                  <span class="status-pill ${p.running ? 'status--online' : 'status--offline'}">${p.running ? 'RUN' : 'STOP'}</span>
+                </div>
+              `;
+              list.appendChild(item);
+            });
+          }
+        } catch (e) { addLog('Failed to refresh plugins', 'error'); }
+      }
+
+      async function pluginAction(id, action) {
+        addLog(`Plugin ${id}: ${action}...`);
+        try {
+          const resp = await fetch(`/plugins/${id}/${action}`, { method: 'POST' });
+          const res = await resp.json();
+          addLog(`Plugin ${id} ${action}: ${res.ok ? 'Success' : 'Failed'}`);
+          refreshPlugins();
+        } catch (e) { addLog(`Plugin ${action} error`, 'error'); }
+      }
+
+      async function refreshRemote() {
+        try {
+          const resp = await fetch('/remote/access/audit');
+          const data = await resp.json();
+          const list = document.getElementById('remote-list');
+          list.innerHTML = '';
+          
+          const tools = data.tools || {};
+          Object.keys(tools).forEach(tid => {
+            const t = tools[tid];
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            item.innerHTML = `
+              <span>${t.name}</span>
+              <span class="status-pill ${t.status === 'present' ? 'status--online' : 'status--offline'}">${t.status.toUpperCase()}</span>
+            `;
+            list.appendChild(item);
+          });
+        } catch (e) { addLog('Failed to audit remote access', 'error'); }
+      }
+
+      async function refreshAgents() {
+        try {
+          const resp = await fetch('/agents');
+          const agents = await resp.json();
+          updateAgents(agents);
+        } catch (e) { addLog('Failed to refresh agents', 'error'); }
+      }
+
+      function updateAgents(agents) {
+        const list = document.getElementById('agent-list');
+        list.innerHTML = '';
+        const swarm = document.getElementById('swarm-roster');
+        swarm.innerHTML = '';
+
+        if (!agents || agents.length === 0) {
+          list.innerHTML = '<div class="list-item-meta">No active agents</div>';
+        } else {
+          agents.forEach(a => {
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            item.innerHTML = `
+              <span>${a.agent_name} <small class="list-item-meta">${a.agent_version || ''}</small></span>
+              <span class="status-pill status--active">${a.status || 'IDLE'}</span>
+            `;
+            list.appendChild(item);
+
+            // Swarm Card
+            const card = document.createElement('div');
+            card.className = 'metric-card';
+            const rep = a.reputation || { level: 'Novice', score: 0.5 };
+            card.innerHTML = `
+              <span class="metric-label">${a.agent_name}</span>
+              <div class="metric-value">${rep.level}</div>
+              <small class="list-item-meta">Success: ${rep.success_rate || '0%'}</small>
+            `;
+            swarm.appendChild(card);
+          });
+        }
+        document.getElementById('agent-count-pill').textContent = agents ? agents.length : 0;
+      }
+
+      function toggleTheme() {
+        const body = document.body;
+        const current = body.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        body.setAttribute('data-theme', next);
+        localStorage.setItem('aas-theme', next);
+      }
+
+      let launcherCountdownDone = false;
+      let launcherCountdownRunning = false;
+
+      function setView(view) {
+        const nextView = view === 'classic' ? 'classic' : 'unified';
+        document.body.setAttribute('data-view', nextView);
+        localStorage.setItem('aas-view', nextView);
+        document.querySelectorAll('.view-btn').forEach(btn => {
+          btn.classList.toggle('is-active', btn.dataset.view === nextView);
+        });
+        const mode = document.getElementById('launcher-mode');
+        if (mode) mode.textContent = nextView === 'classic' ? 'Classic' : 'Unified';
+      }
+
+      function initViewToggle() {
+        const savedView = localStorage.getItem('aas-view');
+        if (savedView) setView(savedView);
+        document.querySelectorAll('.view-btn').forEach(btn => {
+          btn.addEventListener('click', () => setView(btn.dataset.view));
+        });
+      }
+
+      async function fetchJson(url, timeoutMs = 4000) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const resp = await fetch(url, { cache: 'no-store', signal: controller.signal });
+          if (!resp.ok) throw new Error('bad response');
+          return await resp.json();
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+
+      function applyStage(stage, state, text) {
+        const item = document.querySelector(`.stage-item[data-stage="${stage}"]`);
+        if (item) item.setAttribute('data-state', state);
+        const meta = document.getElementById(`stage-${stage}`);
+        if (meta && text) meta.textContent = text;
+      }
+
+      function startCountdown() {
+        if (launcherCountdownRunning || launcherCountdownDone) return;
+        launcherCountdownRunning = true;
+        const digits = document.getElementById('launcher-countdown');
+        const status = document.getElementById('launcher-status');
+        let count = 3;
+
+        const tick = () => {
+          if (!digits || !status) return;
+          if (count <= 0) {
+            digits.textContent = 'Ready';
+            status.textContent = 'Mission control is live.';
+            launcherCountdownDone = true;
+            launcherCountdownRunning = false;
+            return;
+          }
+          digits.textContent = String(count);
+          status.textContent = `Launching in ${count}...`;
+          count -= 1;
+          setTimeout(tick, 900);
+        };
+
+        tick();
+      }
+
+      async function refreshLauncher() {
+        const [runtime, bootstrap, health] = await Promise.all([
+          fetchJson('/.well-known/aas-runtime', 3000).catch(() => null),
+          fetchJson('/.well-known/aas-bootstrap', 3000).catch(() => null),
+          fetchJson('/health', 4000).catch(() => null),
+        ]);
+
+        const runtimeOk = runtime && runtime.web_port;
+        const runtimeLabel = runtimeOk
+          ? `${runtime.web_host || 'localhost'}:${runtime.web_port}`
+          : 'Unavailable';
+        applyStage('scry', runtimeOk ? 'ok' : 'pending', runtimeOk ? `Runtime ${runtimeLabel}` : 'Awaiting runtime registry');
+        const signalRuntime = document.getElementById('signal-runtime');
+        if (signalRuntime) signalRuntime.textContent = runtimeLabel;
+        const signalIpc = document.getElementById('signal-ipc');
+        if (signalIpc) signalIpc.textContent = runtime && runtime.ipc_port ? String(runtime.ipc_port) : 'Unknown';
+
+        let summonState = 'pending';
+        let summonText = 'Awaiting preflight';
+        let counsel = 'Merlin is watching the hall.';
+        let networkSignal = 'Unknown';
+        let llmSignal = 'Unknown';
+
+        if (bootstrap && Array.isArray(bootstrap.checks)) {
+          const checks = bootstrap.checks;
+          const issues = checks.filter(c => c.status !== 'ok');
+          const hasError = issues.some(c => c.status === 'error');
+          if (issues.length === 0) {
+            summonState = 'ok';
+            summonText = 'Dependencies aligned';
+          } else if (hasError) {
+            summonState = 'error';
+            summonText = 'Dependency errors';
+          } else {
+            summonState = 'warn';
+            summonText = 'Dependencies missing';
+          }
+
+          const counselParts = issues.map(c => c.action || c.detail).filter(Boolean);
+          if (counselParts.length) counsel = counselParts.join(' ');
+
+          const network = checks.find(c => c.name === 'network');
+          if (network) networkSignal = network.status === 'ok' ? 'Online' : 'Check';
+        }
+
+        if (bootstrap && bootstrap.llm_routing) {
+          llmSignal = bootstrap.llm_routing.status || 'Unknown';
+        }
+
+        applyStage('summon', summonState, summonText);
+        const signalNetwork = document.getElementById('signal-network');
+        if (signalNetwork) signalNetwork.textContent = networkSignal;
+        const signalLlm = document.getElementById('signal-llm');
+        if (signalLlm) signalLlm.textContent = llmSignal;
+
+        const wardState = health ? (health.overall_status === 'healthy' ? 'ok' : 'warn') : 'pending';
+        const wardText = health ? `Health ${health.overall_status || 'ok'}` : 'Awaiting health scan';
+        applyStage('ward', wardState, wardText);
+
+        const awakenState = health ? 'ok' : 'pending';
+        applyStage('awaken', awakenState, health ? 'Hub responding' : 'Waiting for hub');
+
+        const bindState = runtimeOk && runtime.instance_id && runtime.pid ? 'ok' : 'pending';
+        applyStage('bind', bindState, runtimeOk ? `Instance ${runtime.instance_id || 'primary'}` : 'Tray pending');
+
+        const ready = awakenState === 'ok' && runtimeOk;
+        applyStage('ready', ready ? 'ok' : 'pending', ready ? 'Ready to proceed' : 'Hold position');
+
+        const launcherPill = document.getElementById('launcher-pill');
+        if (launcherPill) {
+          launcherPill.className = `status-pill ${ready ? 'status--online' : 'status--offline'}`;
+          launcherPill.textContent = ready ? 'Ready' : 'Staging';
+        }
+
+        const statusEl = document.getElementById('launcher-status');
+        if (statusEl && !launcherCountdownRunning && !launcherCountdownDone) {
+          statusEl.textContent = ready ? 'Sequence complete.' : 'Awaiting readiness...';
+        }
+        const counselEl = document.getElementById('launcher-counsel');
+        if (counselEl) counselEl.textContent = counsel;
+
+        if (ready) startCountdown();
+      }
+
+      function initLauncher() {
+        const refreshBtn = document.getElementById('launcher-refresh');
+        if (refreshBtn) refreshBtn.addEventListener('click', refreshLauncher);
+        const jumpBtn = document.getElementById('launcher-jump');
+        if (jumpBtn) {
+          jumpBtn.addEventListener('click', () => {
+            setView('unified');
+            const target = document.getElementById('mission-control');
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+          });
+        }
+        refreshLauncher();
+        setInterval(refreshLauncher, 15000);
+      }
+
+      async function refreshMemory() {
+        try {
+          const resp = await fetch('/knowledge/memory');
+          const data = await resp.json();
+          const list = document.getElementById('memory-list');
+          list.innerHTML = '';
+          
+          const thoughts = data.memory || [];
+          if (thoughts.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No thoughts recorded</div>';
+          } else {
+            thoughts.forEach(t => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.style.flexDirection = 'column';
+              item.style.alignItems = 'flex-start';
+              item.innerHTML = `
+                <span style="font-size: 0.8rem;">${t.content}</span>
+                <small class="list-item-meta">${t.task_id || 'Global'}</small>
+              `;
+              list.appendChild(item);
+            });
+          }
+        } catch (e) { addLog('Failed to refresh memory', 'error'); }
+      }
+
+      async function refreshBatch() {
+        try {
+          const resp = await fetch('/batch/status');
+          const data = await resp.json();
+          const list = document.getElementById('batch-list');
+          list.innerHTML = '';
+          
+          const batches = data.active_batches || [];
+          if (batches.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No active batches</div>';
+          } else {
+            batches.forEach(b => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <span>${b.id.substring(0, 8)}...</span>
+                <span class="status-pill status--active">${b.status}</span>
+              `;
+              list.appendChild(item);
+            });
+          }
+          document.getElementById('batch-savings-pill').textContent = `${data.cost_savings || '0%'} Savings`;
+        } catch (e) { addLog('Failed to refresh batch status', 'error'); }
+      }
+
+      async function submitBatch() {
+        addLog('Submitting batch job...');
+        try {
+          const resp = await fetch('/batch/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ max_tasks: 10 })
+          });
+          const res = await resp.json();
+          addLog(`Batch submitted: ${res.batch_id || 'None'}`);
+          refreshBatch();
+        } catch (e) { addLog('Batch submission error', 'error'); }
+      }
+
+      async function installPlugin() {
+        const id = document.getElementById('plugin-install-id').value;
+        const url = document.getElementById('plugin-install-url').value;
+        if (!id || !url) return addLog('ID and URL required', 'warn');
+        addLog(`Installing plugin ${id}...`);
+        try {
+          const resp = await fetch('/plugins/install', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, url })
+          });
+          const res = await resp.json();
+          addLog(res.message);
+        } catch (e) { addLog('Plugin install error', 'error'); }
+      }
+
+      async function refreshScripts() {
+        try {
+          const resp = await fetch('/maelstrom/scripts');
+          const data = await resp.json();
+          const list = document.getElementById('script-list');
+          list.innerHTML = '';
+          
+          const scripts = data.scripts || [];
+          scripts.forEach(s => {
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            item.innerHTML = `
+              <span>${s.name}</span>
+              <span class="status-pill ${s.run_state === 'Running' ? 'status--online' : 'status--active'}">${s.run_state}</span>
+            `;
+            list.appendChild(item);
+          });
+          document.getElementById('script-count-pill').textContent = scripts.length;
+        } catch (e) { addLog('Failed to refresh scripts', 'error'); }
+      }
+
+      async function sendChat() {
+        const input = document.getElementById('chat-input');
+        const text = input.value;
+        if (!text) return;
+        
+        addChatMessage('User', text);
+        input.value = '';
+        
+        try {
+          const resp = await fetch('/merlin/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text })
+          });
+          const res = await resp.json();
+          addChatMessage('Merlin', res.response);
+        } catch (e) { addChatMessage('System', 'Failed to reach Merlin', 'error'); }
+      }
+
+      function addChatMessage(sender, msg, type = '') {
+        const container = document.getElementById('chat-container');
+        const entry = document.createElement('div');
+        entry.className = 'list-item';
+        entry.style.flexDirection = 'column';
+        entry.style.alignItems = sender === 'User' ? 'flex-end' : 'flex-start';
+        entry.innerHTML = `
+          <strong style="font-size: 0.7rem; color: var(--muted);">${sender}</strong>
+          <div style="background: ${sender === 'User' ? 'var(--accent-3)' : 'var(--card)'}; color: ${sender === 'User' ? 'white' : 'var(--ink)'}; padding: 8px 12px; border-radius: 12px; font-size: 0.9rem; margin-top: 4px;">${msg}</div>
+        `;
+        container.appendChild(entry);
+        container.scrollTop = container.scrollHeight;
+      }
+
+      async function refreshAutomations() {
+        try {
+          const resp = await fetch('/bot/api/automations');
+          const data = await resp.json();
+          const list = document.getElementById('automation-list');
+          list.innerHTML = '';
+          
+          if (!data || data.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No automations found</div>';
+          } else {
+            data.forEach(a => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <span>${a.id}</span>
+                <label class="toggle-switch">
+                  <input type="checkbox" ${a.enabled ? 'checked' : ''} onchange="toggleAutomation('${a.id}', this.checked)">
+                  <span class="slider"></span>
+                </label>
+              `;
+              list.appendChild(item);
+            });
+          }
+        } catch (e) { addLog('Failed to refresh automations', 'error'); }
+      }
+
+      async function toggleAutomation(id, enabled) {
+        addLog(`Toggling automation ${id}: ${enabled ? 'ON' : 'OFF'}...`);
+        try {
+          const resp = await fetch(`/bot/api/automations/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled })
+          });
+          const res = await resp.json();
+          addLog(`Automation ${id}: ${res.ok ? 'Updated' : 'Failed'}`);
+        } catch (e) { addLog('Automation toggle error', 'error'); }
+      }
+
+      async function refreshJobs() {
+        try {
+          const resp = await fetch('/bot/api/jobs');
+          const data = await resp.json();
+          const list = document.getElementById('job-list');
+          list.innerHTML = '';
+          
+          if (!data || data.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No recent jobs</div>';
+          } else {
+            data.forEach(j => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <div style="display: flex; flex-direction: column;">
+                  <span>${j.id.substring(0, 8)}...</span>
+                  <small class="list-item-meta">${j.status}</small>
+                </div>
+                <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" onclick="cancelJob('${j.id}')">CANCEL</button>
+              `;
+              list.appendChild(item);
+            });
+          }
+        } catch (e) { addLog('Failed to refresh jobs', 'error'); }
+      }
+
+      async function cancelJob(id) {
+        addLog(`Cancelling job ${id}...`);
+        try {
+          const resp = await fetch(`/bot/api/jobs/${id}/cancel`, { method: 'POST' });
+          const res = await resp.json();
+          addLog(`Job ${id} cancel: ${res.ok ? 'Requested' : 'Failed'}`);
+          refreshJobs();
+        } catch (e) { addLog('Job cancel error', 'error'); }
+      }
+
+      async function refreshHealing() {
+        try {
+          const resp = await fetch('/self-healing/events');
+          const data = await resp.json();
+          const list = document.getElementById('healing-list');
+          list.innerHTML = '';
+          
+          const events = data.events || [];
+          if (events.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No recent healing events</div>';
+          } else {
+            events.forEach(e => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <span>${e.id}</span>
+                <span class="status-pill status--warn">HEALED</span>
+              `;
+              list.appendChild(item);
+            });
+          }
+        } catch (e) { addLog('Failed to refresh healing log', 'error'); }
+      }
+
+      async function synthesizeChimera() {
+        const name = document.getElementById('chimera-name').value;
+        const parents = document.getElementById('chimera-parents').value.split(',').map(s => s.trim());
+        if (!name || parents.length < 2) return addLog('Name and 2+ parents required', 'warn');
+        addLog(`Synthesizing Chimera: ${name}...`);
+        try {
+          const resp = await fetch('/chimera/synthesize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, parents })
+          });
+          const res = await resp.json();
+          addLog(`Synthesis: ${res.ok ? 'Success' : 'Failed'}`);
+        } catch (e) { addLog('Synthesis error', 'error'); }
+      }
+
+      async function refreshHelp() {
+        try {
+          const resp = await fetch('/collaboration/help/open');
+          const data = await resp.json();
+          const list = document.getElementById('help-requests');
+          list.innerHTML = '';
+          
+          if (!data || data.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No active help requests</div>';
+          } else {
+            data.forEach(r => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <div style="display: flex; flex-direction: column;">
+                  <span>${r.requester} needs ${r.help_type}</span>
+                  <small class="list-item-meta">${r.context}</small>
+                </div>
+                <button class="btn btn-primary" style="padding: 4px 8px; font-size: 0.7rem;" onclick="acceptHelp('${r.id}')">HELP</button>
+              `;
+              list.appendChild(item);
+            });
+          }
+        } catch (e) { addLog('Failed to refresh help requests', 'error'); }
+      }
+
+      async function acceptHelp(id) {
+        addLog(`Accepting help request ${id}...`);
+        try {
+          const resp = await fetch(`/collaboration/help/${id}/accept`, { method: 'POST' });
+          const res = await resp.json();
+          addLog(`Help request: ${res.ok ? 'Accepted' : 'Failed'}`);
+          refreshHelp();
+        } catch (e) { addLog('Help accept error', 'error'); }
+      }
+
+      async function refreshQuests() {
+        try {
+          const resp = await fetch('/quests');
+          const data = await resp.json();
+          const list = document.getElementById('quest-list');
+          list.innerHTML = '';
+          
+          let mermaidGraph = 'graph TD\nStart((AAS Hub))';
+          
+          data.forEach(q => {
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            item.innerHTML = `
+              <span>${q.id}: ${q.goal.substring(0, 40)}...</span>
+              <span class="status-pill ${q.status === 'completed' ? 'status--online' : 'status--active'}">${q.status}</span>
+            `;
+            list.appendChild(item);
+            
+            mermaidGraph += `\nStart --> ${q.id.replace('-', '_')}[${q.id}: ${q.status}]`;
+          });
+          
+          const diag = document.getElementById('quest-diagram');
+          diag.innerHTML = mermaidGraph;
+          diag.removeAttribute('data-processed');
+          mermaid.init(undefined, diag);
+          
+        } catch (e) { addLog('Failed to refresh quests', 'error'); }
+      }
+
+      async function acceptQuest() {
+        const goal = document.getElementById('quest-goal').value;
+        if (!goal) return addLog('Quest goal required', 'warn');
+        addLog(`Initializing Quest: ${goal}...`);
+        try {
+          const resp = await fetch('/quests/accept', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ goal, priority: 'medium' })
+          });
+          const res = await resp.json();
+          addLog(`Quest initialized: ${res.quest_id}`);
+          refreshQuests();
+        } catch (e) { addLog('Quest initialization error', 'error'); }
+      }
+
+      async function refreshSwarm() {
+        try {
+          const resp = await fetch('/swarm/proposals');
+          const data = await resp.json();
+          const list = document.getElementById('swarm-proposals');
+          list.innerHTML = '';
+          
+          const proposals = data.proposals || [];
+          if (proposals.length === 0) {
+            list.innerHTML = '<div class="list-item-meta">No active evolution proposals</div>';
+          } else {
+            proposals.forEach(p => {
+              const item = document.createElement('div');
+              item.className = 'list-item';
+              item.innerHTML = `
+                <div style="display: flex; flex-direction: column;">
+                  <span>${p.title}</span>
+                  <small class="list-item-meta">${p.description}</small>
+                </div>
+                <div style="display: flex; gap: 5px;">
+                  <button class="btn btn-primary" style="padding: 4px 8px; font-size: 0.7rem;" onclick="voteSwarm('${p.id}', 'yes')">YES</button>
+                  <button class="btn btn-outline" style="padding: 4px 8px; font-size: 0.7rem;" onclick="voteSwarm('${p.id}', 'no')">NO</button>
+                </div>
+              `;
+              list.appendChild(item);
+            });
+          }
+        } catch (e) { addLog('Failed to refresh swarm proposals', 'error'); }
+      }
+
+      async function voteSwarm(id, vote) {
+        addLog(`Voting ${vote} on ${id}...`);
+        try {
+          const resp = await fetch('/swarm/vote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, vote })
+          });
+          const res = await resp.json();
+          addLog(res.message);
+          refreshSwarm();
+        } catch (e) { addLog('Swarm vote error', 'error'); }
+      }
+
+      async function refreshAll() {
+        refreshTasks();
+        updateMerlinStatus();
+        refreshPlugins();
+        refreshRemote();
+        refreshAgents();
+        refreshMemory();
+        refreshBatch();
+        refreshScripts();
+        refreshAutomations();
+        refreshJobs();
+        refreshHealing();
+        refreshHelp();
+        refreshQuests();
+        refreshSwarm();
+        // Initial config load
+        const resp = await fetch('/config/all');
+        const config = await resp.json();
+        document.getElementById('batch-toggle').checked = config.batch_auto_monitor;
+      }
+
+      async function updateStatus() {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4000);
+        try {
+          const response = await fetch("/status", {
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          clearTimeout(timeout);
+          if (!response.ok) throw new Error("bad response");
+          connStatus.textContent = 'Online';
+          connStatus.className = 'status-pill status--online';
+        } catch (err) {
+          clearTimeout(timeout);
+          connStatus.textContent = 'Offline';
+          connStatus.className = 'status-pill status--offline';
+        }
+      };
+
+      // Event Listeners
+      document.getElementById('batch-toggle').onchange = async (e) => {
+        const enabled = e.target.checked;
+        await fetch('/config/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ key: 'batch_auto_monitor', value: enabled })
+        });
+      };
+
+      // Service Worker Registration
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js');
+      }
+
+      window.addEventListener('load', () => {
+        const savedTheme = localStorage.getItem('aas-theme');
+        if (savedTheme) document.body.setAttribute('data-theme', savedTheme);
+        initViewToggle();
+        initLauncher();
+        updateStatus();
+        connectWS();
+        setInterval(updateStatus, 60000);
+      });
+
+      setInterval(refreshTasks, 30000);
+      setInterval(updateMerlinStatus, 10000);
+      setInterval(refreshHelp, 15000);
+      setInterval(refreshQuests, 60000);
+      setInterval(refreshSwarm, 45000);
+    </script>
+  </body>
+</html>

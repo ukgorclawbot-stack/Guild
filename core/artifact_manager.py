@@ -62,6 +62,64 @@ class ArtifactManager(ManagerProtocol):  # type: ignore[misc]
         task_dir.mkdir(parents=True, exist_ok=True)
         return task_dir
 
+    def create_task_briefing(
+        self, task_id: str, title: str, description: str, assignee: str
+    ) -> None:
+        """Initialize a BRIEFING.md for a new task with workspace context."""
+        task_dir = self.get_task_dir(task_id)
+        briefing_path = task_dir / "BRIEFING.md"
+
+        if not briefing_path.exists():
+            content = f"# Quest Briefing: {task_id}\n\n"
+            content += f"## {title}\n\n"
+            content += f"**Assignee**: {assignee}\n"
+            content += "**Status**: Prepared\n"
+            content += (
+                f"**Timestamp**: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+            )
+
+            content += "## Objective\n"
+            content += f"{description}\n\n"
+
+            content += "## Workspace Context\n"
+            # Automatically identify relevant files based on description keywords (simple heuristic)
+            content += "### Relevant Files\n"
+            relevant_files = self._identify_relevant_files(description)
+            for f in relevant_files:
+                content += f"- `{f}`\n"
+
+            content += "\n## Requirements\n"
+            content += "- [ ] Follow AAS coding standards\n"
+            content += "- [ ] Update relevant documentation\n"
+            content += "- [ ] Verify changes with test suite\n\n"
+
+            content += "## Handoff Instructions\n"
+            content += "When complete, update the `README.md` in this directory with your implementation summary.\n"
+
+            with open(briefing_path, "w", encoding="utf-8") as f:
+                f.write(content)
+            logger.info(f"Generated autonomous briefing for {task_id}")
+
+    def _identify_relevant_files(self, context: str) -> list[str]:
+        """Heuristic to find relevant files in the workspace."""
+        # This is a stub that could be expanded with actual file system search
+        # For now, we'll look for common patterns in the description
+        found = []
+        keywords = [
+            "hub.py",
+            "task_manager.py",
+            "db_models.py",
+            "web_server.py",
+            "config.py",
+        ]
+        for kw in keywords:
+            if kw.lower() in context.lower():
+                found.append(f"core/{kw}" if kw != "hub.py" else kw)
+
+        if not found:
+            found.append("(No specific files identified, explore core/ directory)")
+        return found
+
     def create_task_readme(self, task_id: str, title: str, assignee: str) -> None:
         """Initialize a README.md for a new task artifact."""
         task_dir = self.get_task_dir(task_id)
@@ -99,7 +157,31 @@ class ArtifactManager(ManagerProtocol):  # type: ignore[misc]
             f.write(content)
 
         logger.info(f"Report stored: {report_path}")
+
+        # Autonomous Changelog: If this is a Quest completion report, update CHANGELOG.md
+        if "Quest" in name and "completed" in content.lower():
+            self._update_autonomous_changelog(name, content)
+
         return report_path
+
+    def _update_autonomous_changelog(self, quest_name: str, summary: str):
+        """Update the autonomous CHANGELOG.md."""
+        changelog_path = self.base_dir / "CHANGELOG.md"
+        date_str = datetime.now().strftime("%Y-%m-%d")
+        entry = f"\n## [{date_str}] - {quest_name}\n"
+        entry += f"{summary[:200]}...\n"
+
+        try:
+            if changelog_path.exists():
+                content = changelog_path.read_text(encoding="utf-8")
+                changelog_path.write_text(entry + content, encoding="utf-8")
+            else:
+                changelog_path.write_text(
+                    "# AAS AUTONOMOUS CHANGELOG\n" + entry, encoding="utf-8"
+                )
+            logger.info("Updated autonomous CHANGELOG.md")
+        except Exception as e:
+            logger.warning(f"Failed to update changelog: {e}")
 
     def get_build_path(self, build_name: str) -> Path:
         """Get path for a build output."""

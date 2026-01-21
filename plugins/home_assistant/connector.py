@@ -2,11 +2,13 @@ import requests
 from pydantic import SecretStr
 from loguru import logger
 
+
 class HomeAssistantConnector:
     """
     Home Assistant API Plugin.
     Allows AAS to control smart home devices.
     """
+
     def __init__(self, base_url: str, token: SecretStr):
         self.base_url = base_url.rstrip("/")
         self.headers = {
@@ -38,5 +40,7 @@ class HomeAssistantConnector:
             logger.success(f"HomeAssistant: Called {domain}.{service}")
             return response.json()
         except Exception as e:
-            logger.error(f"HomeAssistant: Failed to call service {domain}.{service}: {e}")
+            logger.error(
+                f"HomeAssistant: Failed to call service {domain}.{service}: {e}"
+            )
             return None

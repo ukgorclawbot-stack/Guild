@@ -77,16 +77,17 @@ public partial class InstallerForm : Form
 
     private void ApplyPalette()
     {
-        // Mirror the main app's Wizard101-inspired palette.
+        // Mimicked Palette from temp/Installer.exe
+        // Primary: #1E1E2E, Accent: #F5E0DC
         var palette = new Palette(
-            Back: Color.FromArgb(18, 24, 46),
-            Surface: Color.FromArgb(22, 30, 56),
-            ControlBack: Color.FromArgb(30, 42, 72),
-            ControlFore: Color.FromArgb(243, 236, 219),
-            Border: Color.FromArgb(96, 68, 22),
-            Accent: Color.FromArgb(227, 177, 39),
-            Fore: Color.FromArgb(243, 236, 219),
-            TextMuted: Color.FromArgb(198, 190, 169));
+            Back: ColorTranslator.FromHtml("#1E1E2E"),
+            Surface: ColorTranslator.FromHtml("#24283B"),
+            ControlBack: ColorTranslator.FromHtml("#1A1B26"),
+            ControlFore: ColorTranslator.FromHtml("#F5E0DC"),
+            Border: ColorTranslator.FromHtml("#414868"),
+            Accent: ColorTranslator.FromHtml("#F5E0DC"),
+            Fore: ColorTranslator.FromHtml("#C0CAF5"),
+            TextMuted: ColorTranslator.FromHtml("#565F89"));
 
         BackColor = palette.Surface;
         ForeColor = palette.Fore;

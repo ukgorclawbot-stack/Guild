@@ -247,7 +247,28 @@ python scripts/test_multi_manager.py
 
 ---
 
-## 7. Install Click for Full CLI Features (Optional)
+## 7. Preset Bundles (New)
+
+Preset bundles expose shared integrations (monitoring, coordination, Merlin, MCP, etc.) with a lightweight context API.
+
+Quick smoke test:
+```powershell
+python scripts/preset_examples.py
+```
+
+Minimal usage:
+```python
+from core.presets import monitoring_bundle
+
+ctx = monitoring_bundle.create_context(service="aas-hub")
+monitoring_bundle.configure_event_bus(ctx)
+monitoring_bundle.emit_event(ctx, "TEST", {"ok": True})
+```
+
+---
+
+## 8. Install Click for Full CLI Features (Optional)
+
 
 If you see `ModuleNotFoundError: No module named 'click'`:
 

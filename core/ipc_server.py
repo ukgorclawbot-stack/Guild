@@ -18,11 +18,13 @@ except ImportError:
     bridge_pb2 = None
     bridge_pb2_grpc = object
 
+
 class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
     """
     Python implementation of the AAS <-> Maelstrom IPC Bridge.
     Handles high-level commands and game state snapshot streaming.
     """
+
     def __init__(self, db_manager=None, auth_token: Optional[str] = None):
         self._latest_snapshot = None
         self._task_subscribers: Set[asyncio.Queue] = set()
@@ -47,7 +49,7 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
         self._check_auth(context)
 
         logger.info(f"Config request received for key: {request.key or 'ALL'}")
-        
+
         try:
             with self._db_manager.get_session() as session:
                 configs = {}
@@ -62,11 +64,11 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
                         if not bool(entry.is_secret):
                             value = ConfigRepository.get(session, str(entry.key))
                             configs[str(entry.key)] = json.dumps(value)
-                
+
                 return bridge_pb2.ConfigResponse(
                     success=True,
                     message="Configuration retrieved successfully",
-                    configs=configs
+                    configs=configs,
                 )
         except Exception as e:
             logger.error(f"Failed to get config: {e}")
@@ -79,7 +81,7 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
         self._check_auth(context)
 
         logger.info(f"Set config request for key: {request.key}")
-        
+
         try:
             # Parse value based on type
             value: Any = request.value
@@ -96,17 +98,19 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
                     key=str(request.key),
                     value=value,
                     value_type=str(request.value_type),
-                    is_secret=bool(request.is_secret)
+                    is_secret=bool(request.is_secret),
                 )
                 return bridge_pb2.ConfigResponse(
                     success=True,
-                    message=f"Configuration {request.key} updated successfully"
+                    message=f"Configuration {request.key} updated successfully",
                 )
         except Exception as e:
             logger.error(f"Failed to set config: {e}")
             return bridge_pb2.ConfigResponse(success=False, message=str(e))
 
-    async def broadcast_task_update(self, task_id: str, title: str, status: str, assignee: str, event_type: str):
+    async def broadcast_task_update(
+        self, task_id: str, title: str, status: str, assignee: str, event_type: str
+    ):
         """Broadcast a task update to all subscribers."""
         if not bridge_pb2:
             return
@@ -117,13 +121,15 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
             status=status,
             assignee=assignee,
             event_type=event_type,
-            timestamp=int(time.time())
+            timestamp=int(time.time()),
         )
-        
+
         for queue in self._task_subscribers:
             await queue.put(update)
 
-    async def SubscribeToTasks(self, request: Any, context: grpc.aio.ServicerContext) -> AsyncIterable[Any]:
+    async def SubscribeToTasks(
+        self, request: Any, context: grpc.aio.ServicerContext
+    ) -> AsyncIterable[Any]:
         self._check_auth(context)
         logger.info(f"Client {request.client_id} subscribed to task updates")
         queue = asyncio.Queue()
@@ -136,15 +142,21 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
             self._task_subscribers.remove(queue)
             logger.info(f"Client {request.client_id} unsubscribed from task updates")
 
-    async def ExecuteCommand(self, request: Any, context: grpc.aio.ServicerContext) -> Any:
+    async def ExecuteCommand(
+        self, request: Any, context: grpc.aio.ServicerContext
+    ) -> Any:
         if bridge_pb2 is None:
             return None
         self._check_auth(context)
         logger.info(f"Received command from Maelstrom: {request.command_type}")
         # Logic to route command to AAS plugins
-        return bridge_pb2.CommandResponse(success=True, message="Command received by AAS Hub")
+        return bridge_pb2.CommandResponse(
+            success=True, message="Command received by AAS Hub"
+        )
 
-    async def StreamSnapshots(self, request: Any, context: grpc.aio.ServicerContext) -> AsyncIterable[Any]:
+    async def StreamSnapshots(
+        self, request: Any, context: grpc.aio.ServicerContext
+    ) -> AsyncIterable[Any]:
         self._check_auth(context)
         logger.info(f"Maelstrom requested snapshot stream at {request.interval_ms}ms")
         while True:
@@ -152,7 +164,12 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
                 yield self._latest_snapshot
             await asyncio.sleep(request.interval_ms / 1000.0)
 
-async def serve_ipc(port: int = 50051, service: Optional[BridgeService] = None, ports: Optional[List[int]] = None):
+
+async def serve_ipc(
+    port: int = 50051,
+    service: Optional[BridgeService] = None,
+    ports: Optional[List[int]] = None,
+):
     if not bridge_pb2:
         logger.warning("IPC Bridge cannot start: protos not found")
         return
@@ -162,7 +179,11 @@ async def serve_ipc(port: int = 50051, service: Optional[BridgeService] = None, 
         Bind the gRPC server, preferring IPv6 but falling back to IPv4 when unavailable.
         This avoids startup crashes when :: binding is blocked or unsupported.
         """
-        candidates = [f"[::]:{port_value}", f"0.0.0.0:{port_value}", f"127.0.0.1:{port_value}"]
+        candidates = [
+            f"[::]:{port_value}",
+            f"0.0.0.0:{port_value}",
+            f"127.0.0.1:{port_value}",
+        ]
         last_error: Optional[Exception] = None
         for addr in candidates:
             try:
@@ -170,11 +191,15 @@ async def serve_ipc(port: int = 50051, service: Optional[BridgeService] = None, 
                 if bound != 0:
                     logger.info(f"IPC bridge bound to {addr}")
                     return addr
-                logger.warning(f"IPC bridge bind returned 0 for {addr}, trying next candidate")
+                logger.warning(
+                    f"IPC bridge bind returned 0 for {addr}, trying next candidate"
+                )
             except Exception as e:
                 last_error = e
                 logger.warning(f"IPC bridge bind failed for {addr}: {e}")
-        raise RuntimeError(f"Failed to bind IPC gRPC server on port {port}") from last_error
+        raise RuntimeError(
+            f"Failed to bind IPC gRPC server on port {port}"
+        ) from last_error
 
     port_candidates = ports if ports else [port]
 

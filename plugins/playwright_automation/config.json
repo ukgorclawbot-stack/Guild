@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "browser": "chromium",
+    "headless": true,
+    "timeout_s": 30,
+    "viewport": "1280x720"
+  }
+}

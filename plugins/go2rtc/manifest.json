@@ -1,0 +1,36 @@
+{
+  "name": "go2rtc",
+  "version": "1.0.0",
+  "description": "Streaming bridge integration for go2rtc.",
+  "plugin_type": "integration",
+  "capabilities": [
+    "List Streams",
+    "Start Stream",
+    "Stop Stream",
+    "Stream Status"
+  ],
+  "dependencies": [],
+  "git_repository": "https://github.com/AlexxIT/go2rtc",
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {
+    "type": "object",
+    "properties": {
+      "base_url": {
+        "type": "string"
+      },
+      "api_key_env": {
+        "type": "string"
+      },
+      "timeout_s": {
+        "type": "integer"
+      },
+      "endpoint_map": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": true
+  },
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

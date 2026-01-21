@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=67", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aas-plugin-sdk"
+version = "0.1.0"
+description = "AAS plugin SDK"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/aaroneous/AaroneousAutomationSuite"
+
+[tool.setuptools.packages.find]
+where = ["src"]

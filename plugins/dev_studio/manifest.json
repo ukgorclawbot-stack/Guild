@@ -1,0 +1,16 @@
+{
+  "name": "dev_studio",
+  "version": "1.0.0",
+  "description": "dev_studio plugin",
+  "plugin_type": "utility",
+  "capabilities": [
+    "General"
+  ],
+  "dependencies": [],
+  "git_repository": null,
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {},
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

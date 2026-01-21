@@ -28,7 +28,9 @@ def cli():
 
 
 @cli.command()
-@click.option("--max", "max_tasks", default=50, show_default=True, help="Maximum tasks to batch")
+@click.option(
+    "--max", "max_tasks", default=50, show_default=True, help="Maximum tasks to batch"
+)
 def submit(max_tasks: int):
     """Submit eligible tasks to batch (aggressive by default)."""
     hub = get_hub()

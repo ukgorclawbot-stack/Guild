@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "base_url": "",
+    "api_key_env": "RUSTDESK_API_KEY",
+    "timeout_s": 30,
+    "endpoint_map": {}
+  }
+}

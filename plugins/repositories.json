@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "plugins": [
+    {
+      "id": "autoscrap_mimic",
+      "url": "https://github.com/aaroneous/autoscrap-mimic",
+      "ref": "main",
+      "description": "Intelligent web scraping plugin leveraging Merlin's multi-model architecture.",
+      "auto_update": true,
+      "mimic_analysis": true,
+      "tags": [
+        "scraping",
+        "intelligence"
+      ]
+    },
+    {
+      "id": "dance_bot",
+      "url": "https://github.com/Aarogaming/Wizard101_DanceBot",
+      "ref": "main",
+      "description": "",
+      "auto_update": true,
+      "mimic_analysis": true,
+      "tags": [
+        "starred",
+        "Aarogaming"
+      ]
+    },
+    {
+      "id": "llm_router",
+      "url": "https://github.com/kcolemangt/llm-router",
+      "ref": "main",
+      "description": "Model routing; aligns with AAS LLM routing.",
+      "auto_update": false,
+      "mimic_analysis": true,
+      "tags": [
+        "candidate",
+        "mimic",
+        "kcolemangt"
+      ]
+    },
+    {
+      "id": "playwright_automation",
+      "url": "https://github.com/microsoft/playwright",
+      "ref": "main",
+      "description": "Browser automation engine; strong Mimic candidate.",
+      "auto_update": false,
+      "mimic_analysis": true,
+      "tags": [
+        "candidate",
+        "mimic",
+        "microsoft"
+      ]
+    },
+    {
+      "id": "n8n",
+      "url": "https://github.com/n8n-io/n8n",
+      "ref": "main",
+      "description": "Workflow automation engine; strong Mimic candidate.",
+      "auto_update": false,
+      "mimic_analysis": true,
+      "tags": [
+        "candidate",
+        "mimic",
+        "n8n-io"
+      ]
+    },
+    {
+      "id": "flow_launcher",
+      "url": "https://github.com/Flow-Launcher/Flow.Launcher",
+      "ref": "main",
+      "description": "Automation/AI tooling; candidate for Mimic extraction.",
+      "auto_update": false,
+      "mimic_analysis": true,
+      "tags": [
+        "candidate",
+        "mimic",
+        "flow-launcher"
+      ]
+    },
+    {
+      "id": "buzz",
+      "url": "https://github.com/chidiwilliams/buzz",
+      "ref": "main",
+      "description": "Audio transcription; possible voice plugin.",
+      "auto_update": false,
+      "mimic_analysis": true,
+      "tags": [
+        "candidate",
+        "mimic",
+        "chidiwilliams"
+      ]
+    },
+    {
+      "id": "aider_split_install",
+      "url": "https://github.com/dubaigit/aider_split_install",
+      "ref": "main",
+      "description": "Automation/AI tooling; candidate for Mimic extraction.",
+      "auto_update": false,
+      "mimic_analysis": true,
+      "tags": [
+        "candidate",
+        "mimic",
+        "dubaigit"
+      ]
+    },
+    {
+      "id": "lingo_dev",
+      "url": "https://github.com/lingodotdev/lingo.dev",
+      "ref": "main",
+      "description": "Automation/AI tooling; candidate for Mimic extraction.",
+      "auto_update": false,
+      "mimic_analysis": true,
+      "tags": [
+        "candidate",
+        "mimic",
+        "lingodotdev"
+      ]
+    },
+    {
+      "id": "pathway",
+      "url": "https://github.com/pathwaycom/pathway",
+      "ref": "main",
+      "description": "Streaming/ETL; possible pipeline integration.",
+      "auto_update": false,
+      "mimic_analysis": true,
+      "tags": [
+        "candidate",
+        "mimic",
+        "pathwaycom"
+      ]
+    },
+    {
+      "id": "go2rtc",
+      "url": "https://github.com/AlexxIT/go2rtc",
+      "ref": "main",
+      "description": "Streaming bridge; potential home automation integration.",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "candidate",
+        "integration",
+        "alexxit"
+      ]
+    },
+    {
+      "id": "sunshine",
+      "url": "https://github.com/LizardByte/Sunshine",
+      "ref": "main",
+      "description": "Streaming server; consider external integration, not runtime plugin.",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "candidate",
+        "integration",
+        "lizardbyte"
+      ]
+    },
+    {
+      "id": "transformers",
+      "url": "https://github.com/huggingface/transformers",
+      "ref": "main",
+      "description": "Heavy ML library; candidate for integration via SDK or service.",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "candidate",
+        "integration",
+        "huggingface"
+      ]
+    },
+    {
+      "id": "plane",
+      "url": "https://github.com/makeplane/plane",
+      "ref": "main",
+      "description": "Project management; integration target.",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "candidate",
+        "integration",
+        "makeplane"
+      ]
+    },
+    {
+      "id": "rustdesk",
+      "url": "https://github.com/rustdesk/rustdesk",
+      "ref": "main",
+      "description": "Remote access app; external integration candidate.",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "candidate",
+        "integration",
+        "rustdesk"
+      ]
+    }
+  ]
+}

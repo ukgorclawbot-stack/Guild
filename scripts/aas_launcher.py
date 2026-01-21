@@ -1,5 +1,7 @@
 """
-AAS Launcher - wraps preflight, workspace prep, and Hub start/stop helpers.
+AAS Launcher - legacy wrapper for preflight, workspace prep, and Hub start/stop.
+
+Prefer `scripts/aas_orchestrator.py` for pre-staging dependencies and runtime registry.
 
 Usage examples:
   python scripts/aas_launcher.py launch           # prep + preflight + start
@@ -102,6 +104,118 @@ def kill_pids(pids: Iterable[int]) -> List[int]:
         except Exception as e:
             logger.warning(f"Failed to kill PID {pid}: {e}")
     return killed
+
+
+def _dedupe(seq: Iterable[int]) -> List[int]:
+    seen = set()
+    result = []
+    for item in seq:
+        if item in seen:
+            continue
+        seen.add(item)
+        result.append(item)
+    return result
+
+
+def _load_workspace_env(root: Path) -> None:
+    try:
+        from core.config import find_workspace_env
+        from dotenv import load_dotenv
+
+        env_path = find_workspace_env(root)
+        if env_path:
+            load_dotenv(dotenv_path=env_path, override=False)
+    except Exception:
+        return
+
+
+def _parse_env_ports(name: str) -> List[int]:
+    raw = os.getenv(name, "")
+    if not raw:
+        return []
+    ports = []
+    for value in raw.split(","):
+        value = value.strip()
+        if not value:
+            continue
+        try:
+            ports.append(int(value))
+        except ValueError:
+            logger.warning(f"Ignoring invalid {name} value: {value}")
+    return ports
+
+
+def _find_listeners_by_port(ports: Iterable[int]) -> dict[int, List[int]]:
+    port_set = set(ports)
+    mapping: dict[int, List[int]] = {p: [] for p in port_set}
+    for conn in psutil.net_connections(kind="inet"):
+        if (
+            conn.laddr
+            and conn.status == psutil.CONN_LISTEN
+            and conn.laddr.port in port_set
+            and conn.pid
+        ):
+            mapping[conn.laddr.port].append(conn.pid)
+    return {port: sorted(set(pids)) for port, pids in mapping.items() if pids}
+
+
+def clean_hub_listeners(ports: Iterable[int]) -> None:
+    """Terminate hub.py listeners on the target ports to avoid auto-shift."""
+    listeners = _find_listeners_by_port(ports)
+    if not listeners:
+        return
+    killed: List[int] = []
+    blocked: List[str] = []
+    for port, pids in listeners.items():
+        for pid in pids:
+            try:
+                proc = psutil.Process(pid)
+                cmdline = " ".join(proc.cmdline())
+                if "hub.py" in cmdline:
+                    proc.kill()
+                    killed.append(pid)
+                else:
+                    blocked.append(f"{port}:pid={pid}")
+            except Exception as e:
+                logger.warning(f"Failed to inspect PID {pid} on port {port}: {e}")
+    if killed:
+        logger.info(
+            f"Port-clean killed hub listeners on {', '.join(str(p) for p in ports)}: {sorted(set(killed))}"
+        )
+    if blocked:
+        logger.warning(
+            "Port-clean skipped non-hub listeners on ports: " + ", ".join(blocked)
+        )
+
+
+def find_other_hubs(project_root: Path) -> List[Tuple[int, str]]:
+    """Detect running hub.py processes outside the current project root."""
+    others: List[Tuple[int, str]] = []
+    root = project_root.resolve()
+    for proc in psutil.process_iter(attrs=["pid", "cmdline", "cwd"]):
+        try:
+            cmdline = proc.info.get("cmdline") or []
+            if not cmdline:
+                continue
+            hub_arg = next(
+                (arg for arg in cmdline if os.path.basename(arg) == "hub.py"), None
+            )
+            if not hub_arg:
+                continue
+            cwd = proc.info.get("cwd") or ""
+            hub_path = Path(hub_arg)
+            if not hub_path.is_absolute() and cwd:
+                hub_path = Path(cwd) / hub_path
+            try:
+                hub_path = hub_path.resolve()
+            except Exception:
+                pass
+            if root in hub_path.parents or hub_path == root / "hub.py":
+                continue
+            others.append((proc.info["pid"], str(hub_path)))
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+    return others
 
 
 def clean_temp_files(delete: bool = True) -> int:
@@ -214,15 +328,29 @@ def do_launch(args: argparse.Namespace) -> None:
     if stale:
         logger.info(f"Removed stale PID file (pid {stale})")
 
+    _load_workspace_env(PROJECT_ROOT)
+    other_hubs = find_other_hubs(PROJECT_ROOT)
+    if other_hubs:
+        summary = ", ".join([f"pid={pid} ({path})" for pid, path in other_hubs])
+        logger.warning(
+            "Another hub instance appears to be running outside this repo: "
+            f"{summary}. Consider stopping it to avoid port conflicts."
+        )
+
     if args.clean_temp:
         removed = clean_temp_files(delete=True)
         logger.info(f"Removed {removed} temp files (pattern-based)")
 
     if args.kill_zombies:
-        zombies = find_listener_pids(ports=[50051, 8000])
-        if zombies:
-            killed = kill_pids(zombies)
-            logger.info(f"Killed listeners on ports 50051/8000: {killed}")
+        ipc_ports = (
+            _parse_env_ports("AAS_IPC_PORTS")
+            + _parse_env_ports("AAS_IPC_PORT")
+            + _parse_env_ports("IPC_PORT")
+        )
+        if not ipc_ports:
+            ipc_ports = [50051]
+        kill_ports = _dedupe([args.web_port] + ipc_ports)
+        clean_hub_listeners(kill_ports)
 
     preflight_result = run_preflight(web_port=args.web_port)
     ipc_port = preflight_result.ipc_port
@@ -330,10 +458,14 @@ def build_parser() -> argparse.ArgumentParser:
     launch.add_argument(
         "--log-max-mb", type=int, default=100, help="Rotate hub.log above this size"
     )
+    try:
+        env_web_port = int(os.getenv("AAS_WEB_PORT", "8000"))
+    except ValueError:
+        env_web_port = 8000
     launch.add_argument(
         "--web-port",
         type=int,
-        default=8000,
+        default=env_web_port,
         help="Port to probe when waiting for readiness",
     )
 

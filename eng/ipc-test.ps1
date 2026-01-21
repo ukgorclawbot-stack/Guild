@@ -131,6 +131,7 @@ if (!(Test-Path (Join-Path $handoffDead 'ipc_test_handoff_invalid.json'))) {
 }
 
 # CONSUMER LOOP TEST
+Get-ChildItem -Path $cmdOutbox -Filter 'ipc_test_*' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 $consumerId = 'testConsumer'
 $loopTestFile = Join-Path $cmdOutbox 'ipc_test_loop.json'
 $loopContent = @{

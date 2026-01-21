@@ -3,10 +3,14 @@
 
 Wizard101 automation toolkit with bots, OCR-driven utilities, and a script runner that can load community scripts from a shared library folder.
 
-### DevTools and handoff helpers
-- Handoff bridge & toolkit: see `HANDOFF_BRIDGE_SPEC.md`, `COOP_WORKFLOW.md`, `TEMPLATE_SYSTEM.md`.
-- Tray + watcher helper (Windows only, default OFF): `docs/HandoffTray.md`.
-- Toolkit selftest: `dotnet run --project MaelstromToolkit/MaelstromToolkit.csproj -- selftest`.
+### Guild Workflow
+- Quest template: https://github.com/Aarogaming/AaroneousAutomationSuite/blob/main/guild/QUEST_TEMPLATE.md
+- Protocol: https://github.com/Aarogaming/AaroneousAutomationSuite/blob/main/docs/GUILD_PROTOCOL.md
+
+### DevTools and guild helpers
+- Guild bridge & toolkit (legacy file names): `GUILD_BRIDGE_SPEC.md`, `COOP_WORKFLOW.md`, `TEMPLATE_SYSTEM.md`.
+- Tray + watcher helper (Windows only, default OFF): `docs/GuildTray.md`.
+- Toolkit selftest: `dotnet run --project tools/MaelstromToolkit/MaelstromToolkit.csproj -- selftest`.
 
 ### Docs
 - Project context and endpoints: `docs/ASSISTANT_CONTEXT.md`
@@ -17,7 +21,7 @@ Wizard101 automation toolkit with bots, OCR-driven utilities, and a script runne
 
 ## Version Support / Policy
 - Current target: net9.0-windows10.0.22621.0
-- Profiles: Public and Experimental; live automation is controlled via the `ALLOW_LIVE_AUTOMATION` flag.
+- Profiles: Public (default, simulation-only), Experimental (dev), live automation disabled by default (`ALLOW_LIVE_AUTOMATION=false`).
 - Portable builds exclude DevTools; sample plugins included only when explicitly requested.
 - Audit readiness: GOLD_FREEZE.md, AUDIT_TRAIL.md, MAINTENANCE.md capture policy, checks, and freeze state.
 
@@ -34,10 +38,10 @@ Wizard101 automation toolkit with bots, OCR-driven utilities, and a script runne
 ## Highlights
 - WinForms app (C# / .NET 9) with ready-made bots: Halfang farming, Bazaar reagent buying, Pet Dance launcher.
 - Image + OCR pipeline (Emgu CV + Tesseract) for detecting UI elements and reading stats.
-- Script Library: drop scripts into `ProjectMaelstrom/ProjectMaelstrom/Scripts/Library/<name>` with a `manifest.json`, then run/stop from the UI.
+- Script Library: drop scripts into `src/Scripts/Library/<name>` with a `manifest.json`, then run/stop from the UI.
 - Sync indicator shows whether the game window is present, focused, and at the expected resolution.
 - Theme toggle: choose between system theme and a Wizard101-inspired palette in Settings.
-- Wizard theme palette lives in `ProjectMaelstrom/ProjectMaelstrom/wizard_palette.json` (copied to output). Edit hex colors there to match captured game UI; the app reloads it on launch when the Wizard101 theme is selected.
+- Wizard theme palette lives in `src/ProjectMaelstrom/wizard_palette.json` (copied to output). Edit hex colors there to match captured game UI; the app reloads it on launch when the Wizard101 theme is selected.
 - Snapshot bridge: the app writes OCR’d snapshots to `Scripts/.cache/snapshot.json` every ~5s so external scripts can read health/mana/gold/sync status without redoing OCR.
 - Input bridge: when enabled, the app polls `Scripts/.cache/commands.json` and executes commands (clicks/keys) via the trainer. Format example:
   ```json
@@ -46,7 +50,7 @@ Wizard101 automation toolkit with bots, OCR-driven utilities, and a script runne
     {"type": "key_press", "key": "SPACE", "delayMs": 200}
   ]
   ```
-- See `ProjectMaelstrom/ProjectMaelstrom/Scripts/Library/BRIDGES.md` and `commands_example.json` for usage patterns.
+- See `src/Scripts/Library/BRIDGES.md` and `commands_example.json` for usage patterns.
 
 ## Requirements
 - Windows 10/11
@@ -64,14 +68,14 @@ Wizard101 automation toolkit with bots, OCR-driven utilities, and a script runne
 ## Quickstart (Source)
 ```powershell
 git clone https://github.com/yourusername/aaroneous-automation-suite.git
-cd aaroneous-automation-suite/ProjectMaelstrom
-dotnet restore
-dotnet build --configuration Release
-dotnet run --project ProjectMaelstrom
+cd aaroneous-automation-suite
+dotnet restore ProjectMaelstrom.sln
+dotnet build ProjectMaelstrom.sln --configuration Release
+dotnet run --project src/ProjectMaelstrom/ProjectMaelstrom.csproj
 ```
 
 ## Script Library
-- Location: `ProjectMaelstrom/ProjectMaelstrom/Scripts/Library`.
+- Location: `src/Scripts/Library`.
 - Each script folder needs a `manifest.json`:
   ```json
   {
@@ -102,7 +106,7 @@ dotnet run --project ProjectMaelstrom
 
 ## Game State Snapshots (OCR)
 - Game stats (health/mana/gold) are OCR’d from defined regions per resolution.
-- ROI config lives at `ProjectMaelstrom/ProjectMaelstrom/Resources/<resolution>/rois.json` (normalized coordinates). Tweak these if OCR is off.
+- ROI config lives at `src/ProjectMaelstrom/Resources/<resolution>/rois.json` (normalized coordinates). Tweak these if OCR is off.
 - Snapshots are consumed by the script runner and future overlays/debug views.
 
 ## Troubleshooting
@@ -113,9 +117,9 @@ dotnet run --project ProjectMaelstrom
 
 ## Development
 - Build: `dotnet build`
-- Run: `dotnet run --project ProjectMaelstrom`
-- Core tests: `dotnet test ProjectMaelstrom/ProjectMaelstrom.sln -c Debug`
-- Toolkit selftest: `dotnet run --project MaelstromToolkit/MaelstromToolkit.csproj -- selftest`
+- Run: `dotnet run --project src/ProjectMaelstrom/ProjectMaelstrom.csproj`
+- Core tests: `dotnet test ProjectMaelstrom.sln -c Debug`
+- Toolkit selftest: `dotnet run --project tools/MaelstromToolkit/MaelstromToolkit.csproj -- selftest`
 
 ## Credits & Licenses
 - Emgu CV (OpenCV bindings) for image processing and template matching (BSD).
@@ -141,8 +145,8 @@ dotnet run --project ProjectMaelstrom
 - Simplify structure: avoid repetitive directories and simplify systems/projects where it benefits player experience and reduces clutter.
 - Knowledge surfacing: aggregate player guides, monster behavior, and game mechanics (via cached sources like WizWiki or local notes) so SmartPlay can surface relevant info/context to the player in-app.
 - Internal bridge: unify non-UI execution (script runner, SmartPlay, resource guards) behind a single integration layer so core functions can run seamlessly without extra UI wiring.
-- Wiki data fetch helper: use `tools/wiki_fetch_template.ps1` to download target wiki pages to `Scripts/Library/WizWikiAPI-main/wiki_fetch_raw`; then convert to JSON (`wizwiki_*`) for the app to load (resources/NPCs/quests/zones/crafting). No live scraping at runtime.
-- World assets: raw Wizard101 world pages/images saved under `ProjectMaelstrom/Scripts/Library/WizWikiAPI-main/worlds_raw/` (from desktop W101 folder). Convert these to `wizwiki_zones.json` + map images and use Settings → Refresh Wiki Cache to load.
+- Wiki data fetch helper: use `tools/wiki_fetch_template.ps1` to download target wiki pages to `src/Scripts/Library/WizWikiAPI-main/wiki_fetch_raw`; then convert to JSON (`wizwiki_*`) for the app to load (resources/NPCs/quests/zones/crafting). No live scraping at runtime.
+- World assets: raw Wizard101 world pages/images saved under `src/Scripts/Library/WizWikiAPI-main/worlds_raw/` (from desktop W101 folder). Convert these to `wizwiki_zones.json` + map images and use Settings → Refresh Wiki Cache to load.
 
 ## Safety & Fair Play
 - Use responsibly. Respect game terms of service and other players.
@@ -151,15 +155,20 @@ dotnet run --project ProjectMaelstrom
 
 ## Project Layout
 ```
-ProjectMaelstrom/
+Maelstrom/
   ProjectMaelstrom.sln
-  ProjectMaelstrom/           # WinForms app
-    Main.cs                   # Main UI + bot launcher + script library panel
-    Utilities/                # Logging, storage, sync, library services
-    Modules/ImageRecognition/ # Template matching and OCR helpers
-    Resources/<res>/...       # Templates per resolution
-    Scripts/                  # Bundled scripts and Library for custom scripts
-    tessdata/                 # Tesseract data
+  src/
+    ProjectMaelstrom/         # WinForms app
+    Scripts/                  # Bundled Script Library
+    IntegrationRunner/        # Integration smoke tests
+    Maelstrom.TestProcess/    # Helper process for tests
+  tests/
+    ProjectMaelstrom.Tests/   # Core tests
+  plugins/
+  docs/
+  data/
+  minigames/
+  Client/                     # Windows UI/Tauri client
 ```
 
 
@@ -173,4 +182,3 @@ ProjectMaelstrom/
   - MAELSTROM_ADMIN_PORT=9411 (local admin API + /bot/ui; do NOT tunnel)
 - Webhook URLs (dual): http://127.0.0.1:9410/webhooks/github and /webhooks/openai; admin UI/API: http://127.0.0.1:9411/bot/ui and /bot/api.
 - Tray can point to admin port (configurable base URL in tray Settings).
-

@@ -8,7 +8,7 @@ import sys
 import os
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from PIL import Image, ImageDraw
 import pystray
@@ -64,15 +64,53 @@ DEFAULT_STATE = {
 }
 
 
-def log_exception(prefix: str, exc: Exception):
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def log_exception(prefix: str, exc: BaseException):
     """Append exceptions to tray log for diagnostics."""
     try:
         with TRAY_LOG.open("a", encoding="utf-8") as f:
-            f.write(f"[{datetime.utcnow().isoformat()}Z] {prefix}: {exc}\n")
+            f.write(f"[{utc_now_iso()}] {prefix}: {exc}\n")
             f.write(traceback.format_exc())
             f.write("\n")
     except Exception:
         pass
+
+
+def _run_sync(coro):
+    import asyncio
+
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+
+    if loop and loop.is_running():
+        return asyncio.run_coroutine_threadsafe(coro, loop).result()
+    return asyncio.run(coro)
+
+
+def _wsl_enabled() -> bool:
+    return os.getenv("AAS_HUB_WSL", "").lower() in {"1", "true", "yes"}
+
+
+def _run_wsl(command: str) -> subprocess.CompletedProcess:
+    creation_flags = 0
+    if hasattr(subprocess, "CREATE_NO_WINDOW"):
+        creation_flags |= subprocess.CREATE_NO_WINDOW
+    try:
+        return subprocess.run(
+            ["wsl.exe", "-e", "bash", "-lc", command],
+            capture_output=True,
+            text=True,
+            creationflags=creation_flags,
+        )
+    except FileNotFoundError as exc:
+        return subprocess.CompletedProcess(
+            args=["wsl.exe"], returncode=127, stdout="", stderr=str(exc)
+        )
 
 
 # Prefer compiled Hub executable when present (fallback to Python)
@@ -142,7 +180,7 @@ def send_notification(icon, title: str, message: str, *, bypass_dnd: bool = Fals
             # Quietly log instead of popping a notification.
             with TRAY_LOG.open("a", encoding="utf-8") as log_file:
                 log_file.write(
-                    f"[{datetime.utcnow().isoformat()}Z] DND active; suppressed notification: {title} - {message}\n"
+                    f"[{utc_now_iso()}] DND active; suppressed notification: {title} - {message}\n"
                 )
             return
 
@@ -184,20 +222,41 @@ def update_status_snapshot():
     if hub_latency:
         latencies["hub"] = hub_latency
 
-    merlin_url = os.getenv("MERLIN_HEALTH_URL", "http://localhost:8001/health")
-    merlin_ok, merlin_latency = ping_url(merlin_url)
+    try:
+        from core.presets import merlin_bundle
+
+        merlin_ctx = merlin_bundle.create_context()
+        merlin_health = merlin_bundle.health(merlin_ctx)
+        merlin_ok = bool(merlin_health.get("success"))
+    except Exception:
+        merlin_url = os.getenv("MERLIN_HEALTH_URL", "http://localhost:8001/health")
+        merlin_ok, merlin_latency = ping_url(merlin_url)
+    else:
+        merlin_latency = None
+
     statuses["merlin"] = "online" if merlin_ok else "offline"
     if merlin_latency:
         latencies["merlin"] = merlin_latency
 
-    hg_base = os.getenv("HOMEGATEWAY_URL", "http://127.0.0.1:8100").rstrip("/")
-    hg_ok, hg_latency = ping_url(f"{hg_base}/health")
+    try:
+        from core.presets import home_automation_bundle
+
+        ha_context = home_automation_bundle.create_context()
+        health = home_automation_bundle.get_health(ha_context)
+        hg_ok = bool(health.get("success"))
+    except Exception:
+        hg_base = os.getenv("HOMEGATEWAY_URL", "http://127.0.0.1:8100").rstrip("/")
+        hg_ok, _hg_latency = ping_url(f"{hg_base}/health")
+        hg_latency = _hg_latency
+    else:
+        hg_latency = None
+
     statuses["home_gateway"] = "online" if hg_ok else "offline"
     if hg_latency:
         latencies["home_gateway"] = hg_latency
 
     state["status"] = {**state.get("status", {}), **statuses, "latency_ms": latencies}
-    state["last_checked"] = datetime.utcnow().isoformat() + "Z"
+    state["last_checked"] = utc_now_iso()
     save_tray_state(state)
     return state
 
@@ -409,6 +468,10 @@ def get_pid():
 def is_hub_running():
     """Check if Hub is running by reading PID file and checking process."""
     try:
+        if _wsl_enabled():
+            result = _run_wsl("systemctl --user is-active aas-hub")
+            return result.returncode == 0 and result.stdout.strip() == "active"
+
         pid = get_pid()
         if not pid:
             return False
@@ -444,6 +507,13 @@ def is_hub_running():
 def start_hub(icon):
     """Start the AAS Hub with validation and cleanup."""
     try:
+        if _wsl_enabled():
+            result = _run_wsl("systemctl --user start aas-hub")
+            if result.returncode != 0:
+                message = result.stderr.strip() or "WSL hub start failed"
+                send_notification(icon, "Cannot Start Hub", message[:160])
+            return
+
         # Check prerequisites
         issues = check_prerequisites()
         if issues:
@@ -521,6 +591,13 @@ def start_hub(icon):
 def stop_hub(icon):
     """Stop the AAS Hub."""
     try:
+        if _wsl_enabled():
+            result = _run_wsl("systemctl --user stop aas-hub")
+            if result.returncode != 0:
+                message = result.stderr.strip() or "WSL hub stop failed"
+                send_notification(icon, "Cannot Stop Hub", message[:160])
+            return
+
         pid = get_pid()
         if not pid:
             send_notification(icon, "Hub Not Running", "No PID file found")
@@ -554,6 +631,13 @@ def stop_hub(icon):
 def restart_hub(icon):
     """Restart the AAS Hub."""
     try:
+        if _wsl_enabled():
+            result = _run_wsl("systemctl --user restart aas-hub")
+            if result.returncode != 0:
+                message = result.stderr.strip() or "WSL hub restart failed"
+                send_notification(icon, "Cannot Restart Hub", message[:160])
+            return
+
         pid = get_pid()
         if pid:
             send_notification(icon, "Restarting Hub", "Stopping current instance...")
@@ -723,11 +807,6 @@ def send_latest_prompt_api(icon):
         send_notification(icon, "Guild", "No prompt found in to_codex.")
         return
 
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        send_notification(icon, "Guild Error", "OPENAI_API_KEY env var is missing.")
-        return
-
     try:
         content = latest.read_text(encoding="utf-8")
         # Extract fenced block
@@ -752,33 +831,30 @@ def send_latest_prompt_api(icon):
 
         def do_send():
             try:
-                model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-                resp = requests.post(
-                    "https://api.openai.com/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {api_key}"},
-                    json={
-                        "model": model,
-                        "messages": [{"role": "user", "content": redacted}],
-                        "max_tokens": 512,
-                    },
-                    timeout=30,
+                from core.presets import research_bundle as bundle
+                from core.config import load_config
+
+                config = load_config(use_db=False)
+                ctx = bundle.create_context(config=config)
+
+                response = _run_sync(
+                    bundle.llm_complete(
+                        ctx,
+                        [{"role": "user", "content": redacted}],
+                        model=ctx.model,
+                    )
                 )
 
-                if resp.status_code == 200:
-                    body = resp.json()
-                    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                    out_path = REPORTS_DIR / f"OPENAI_RESPONSE_{timestamp}.md"
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                out_path = REPORTS_DIR / f"OPENAI_RESPONSE_{timestamp}.md"
 
-                    stamped = f"# OpenAI Response\nTimestamp (UTC): {datetime.utcnow().isoformat()}\nModel: {model}\n\n{json.dumps(body, indent=2)}\n"
-                    out_path.write_text(stamped, encoding="utf-8")
+                stamped = (
+                    f"# OpenAI Response\nTimestamp (UTC): {datetime.now(timezone.utc).isoformat()}"
+                    f"\nModel: {ctx.model}\n\n{response}\n"
+                )
+                out_path.write_text(stamped, encoding="utf-8")
 
-                    send_notification(
-                        icon, "Guild", f"Saved response to {out_path.name}"
-                    )
-                else:
-                    send_notification(
-                        icon, "Guild Error", f"API error {resp.status_code}"
-                    )
+                send_notification(icon, "Guild", f"Saved response to {out_path.name}")
             except Exception as e:
                 send_notification(icon, "Guild Error", f"API send exception: {e}")
 
@@ -862,6 +938,7 @@ def create_menu(icon):
 def main():
     """Main entry point for the tray application."""
     sys.excepthook = lambda exc_type, exc, tb: log_exception("unhandled", exc)
+    observer = None
 
     try:
         icon = pystray.Icon("aas_hub", create_icon(), "AAS Hub")
@@ -914,11 +991,12 @@ def main():
         log_exception("main", e)
         raise
     finally:
-        try:
-            observer.stop()
-            observer.join()
-        except Exception:
-            pass
+        if observer:
+            try:
+                observer.stop()
+                observer.join()
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

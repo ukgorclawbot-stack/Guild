@@ -1,136 +1,102 @@
 # AAS Hub Launcher Architecture
 
-## Primary Entry Point: System Tray Application
+## Primary Entry Point: Orchestrator + Unified Launcher UI
 
-As of Jan 2026, the **AAS Tray** (`aas_tray.py`) is the unified entry point for starting and managing the AAS Hub.
+As of Jan 2026, the **AAS Orchestrator** (`scripts/aas_orchestrator.py`) is the
+single entry point for starting and managing the AAS Hub. The launcher UI is the
+hub interface itself (Unified view), so the same surface is used in dev and
+production.
 
 ### Why Consolidate?
 
-1. **No Console Windows** - Tray launches Hub silently in background
-2. **Windows Notifications** - Status updates via native notifications instead of terminal output
-3. **Single EXE Path** - One application to compile for distribution
-4. **GUI Foundation** - Future desktop GUI will extend this same codebase
-5. **Better UX** - Right-click tray icon for all Hub operations
+1. **Single Source of Truth** - Orchestrator owns lifecycle + readiness
+2. **Unified UI** - Launcher and Mission Control are the same interface
+3. **Instance Safety** - Registry/lock files prevent duplicate trays
+4. **Better UX** - Merlin-themed preflight + 3-2-1 readiness ritual
+5. **Future-Proof** - Same path for dev and prod (no rehearsal mode)
 
 ### How It Works
 
 ```
-User Double-Clicks "AAS Tray.bat"
+User runs `python scripts/aas_orchestrator.py launch`
     |
-Launches .venv\Scripts\pythonw.exe (detached)
+Orchestrator preflights (LM Studio/Docker/network/ports)
     |
-Runs aas_tray.py (no console window)
+Bootstrap report + runtime registry written
     |
-Tray icon appears in system tray
+Launcher UI loads (Unified view in public/index.html)
     |
-On "Start Hub" click:
-    1. Validates prerequisites (.env, venv, artifacts dir)
-    2. Kills zombie processes on ports 50051 & 8000
-    3. Rotates logs if > 100MB
-    4. Launches Hub directly (python core/main.py)
+Hub starts in background and UI transitions into Mission Control
 ```
-
 
 ### Startup Validation (Built-In)
 
-The tray performs these checks before starting Hub:
+The orchestrator performs these checks before starting Hub:
 
-- ✅ Virtual environment exists (`.venv/Scripts/python.exe`)
+- ✅ Virtual environment exists
 - ✅ Configuration file present (`.env`)
 - ✅ Artifacts directory writable
 - ✅ Log rotation (auto-archives logs > 100MB)
 - ✅ Zombie process cleanup (ports 50051, 8000)
-- ✅ Stale PID file removal
+- ✅ Runtime registry + readiness checks
 
 ### Files
 
 | File | Purpose |
 |------|---------|
-| `AAS Tray.bat` | Primary launcher - double-click this to start everything |
-| `aas_tray.py` | Tray application with integrated startup logic |
-| `start_hub.ps1` | **DEPRECATED** - Kept for backwards compatibility, but tray bypasses this |
+| `scripts/aas_orchestrator.py` | Primary launcher + preflight + registry |
+| `public/index.html` | Unified Launcher + Mission Control UI |
+| `core/web_server.py` | `/.well-known/aas-runtime` and `/.well-known/aas-bootstrap` |
+| `scripts/aas_launcher.py` | Legacy launcher (still supported) |
+| `scripts/aas_tray.py` | Legacy tray entry point (superseded) |
 
 ### User Workflow
 
 **Starting AAS:**
-1. Double-click `AAS Tray.bat` (or pin to taskbar)
-2. Tray icon appears in notification area
-3. Right-click → "▶️ Start Hub"
-4. Get notification when ready
+1. Run `python scripts/aas_orchestrator.py launch`
+2. Open `http://127.0.0.1:8000`
+3. Watch Merlin Gate Sequence, then transition into Mission Control
 
 **Daily Use:**
-- Right-click tray icon for all operations
-- ℹ️ Status - Check if Hub is running
-- 🔄 Restart - Apply code changes
-- ⏸️ Stop - Shut down gracefully
-- 📊 Mission Control - Open dashboard
-- 📋 View Logs - Troubleshooting
+- The launcher UI is the hub UI
+- Preflight status and system telemetry live at the top
+- Mission Control panels live below
 
-### Future: Desktop GUI
+### Future: Desktop Wrapper
 
-When implementing the full desktop GUI:
+If we later wrap the UI as a desktop shell (Tauri/Electron), it should point at
+the same launcher/hub URL and keep the orchestrator as the only lifecycle owner.
 
-1. **Extend `aas_tray.py`** - Add windowed interface alongside tray icon
-2. **Reuse startup logic** - All validation functions already present
-3. **Share icon/branding** - `create_icon()` becomes logo generator
-4. **Package as EXE** - PyInstaller/cx_Freeze on same codebase
-
-The tray was designed from the start to be the GUI's foundation.
+Legacy note:
+- `scripts/aas_launcher.py` remains for compatibility but is now considered legacy.
 
 ### Migration Notes
 
 **For developers:**
-- Start Hub via tray, not PowerShell script
-- Tray handles all prerequisite checks automatically
+- Start Hub via orchestrator, not tray or PowerShell script
+- Launcher UI is the same in dev and prod
 - No need to manually clean zombie processes
 - Logs still go to `artifacts/hub.log`
 
-**For automation:**
-- Can still call `python scripts/aas_tray.py` directly
-- Use `start_hub.ps1` for CLI-based workflows if needed
-- Tray will self-launch Hub on first start if configured
-
 ### Troubleshooting
 
-**Tray won't start:**
+**Launcher won't start:**
 ```powershell
 # Check virtual environment
+python -m venv .venv
 .venv\Scripts\python.exe --version
-
-# Check dependencies
-pip install -r requirements.txt
 ```
 
-**Hub fails to start from tray:**
-- Right-click → "📋 View Logs"
+**Hub fails to start from orchestrator:**
 - Check `artifacts/hub.log` for errors
 - Verify `.env` file has required keys
-
-**Tray icon missing:**
-- May be hidden in overflow area (^ icon near clock)
-- Reinstall Pillow: `pip install --force-reinstall pillow pystray`
 
 ### Technical Details
 
 **Process Architecture:**
 ```
-AAS Tray.bat (launcher)
-  └─ pythonw.exe (detached, no console)
-      └─ aas_tray.py (system tray app)
-          └─ powershell.exe -WindowStyle Hidden
-              └─ python.exe core/main.py (AAS Hub)
+python scripts/aas_orchestrator.py launch
+  └─ (preflight + registry)
+      └─ python hub.py (AAS Hub)
+      └─ Unified UI at /
 ```
-
-**Why `pythonw`?**
-- `python` = console window appears
-- `pythonw` = silent background execution
-- Perfect for tray applications
-
-**Detached Process Flags:**
-- `CREATE_NO_WINDOW` - No console for child processes
-- `DETACHED_PROCESS` - Hub survives if tray closes
-
-**IPC Between Tray & Hub:**
-- Tray reads `artifacts/hub.pid` for process ID
-- Checks process with `Get-Process` (PowerShell)
-- No direct IPC needed for control flow

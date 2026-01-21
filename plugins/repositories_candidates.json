@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "generated_from": "artifacts/repo_interest_evaluation.json",
+  "candidates": [
+    {
+      "full_name": "kcolemangt/llm-router",
+      "url": "https://github.com/kcolemangt/llm-router",
+      "category": "mimic",
+      "priority": "high",
+      "reason": "Model routing; aligns with AAS LLM routing.",
+      "next_action": "mimic_analyze",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:12:08.694863+00:00",
+      "actions": {
+        "mimic_analyze": "queued",
+        "scaffold": "created",
+        "plugin_dir": "plugins/llm_router",
+        "catalog_added": true
+      },
+      "plugin_id": "llm_router"
+    },
+    {
+      "full_name": "microsoft/playwright",
+      "url": "https://github.com/microsoft/playwright",
+      "category": "mimic",
+      "priority": "high",
+      "reason": "Browser automation engine; strong Mimic candidate.",
+      "next_action": "mimic_analyze",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:13:43.966653+00:00",
+      "actions": {
+        "mimic_analyze": "queued",
+        "scaffold": "created",
+        "plugin_dir": "plugins/playwright_automation",
+        "catalog_added": true
+      },
+      "plugin_id": "playwright_automation"
+    },
+    {
+      "full_name": "n8n-io/n8n",
+      "url": "https://github.com/n8n-io/n8n",
+      "category": "mimic",
+      "priority": "high",
+      "reason": "Workflow automation engine; strong Mimic candidate.",
+      "next_action": "mimic_analyze",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:16:26.974104+00:00",
+      "actions": {
+        "mimic_analyze": "queued",
+        "mimic_result": {
+          "status": "success",
+          "repo": "n8n",
+          "quest_proposed": true
+        },
+        "scaffold": "created",
+        "plugin_dir": "plugins/n8n",
+        "catalog_added": true
+      },
+      "plugin_id": "n8n"
+    },
+    {
+      "full_name": "Flow-Launcher/Flow.Launcher",
+      "url": "https://github.com/Flow-Launcher/Flow.Launcher",
+      "category": "mimic",
+      "priority": "medium",
+      "reason": "Automation/AI tooling; candidate for Mimic extraction.",
+      "next_action": "mimic_analyze",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:17:22.308186+00:00",
+      "actions": {
+        "mimic_analyze": "queued",
+        "mimic_result": {
+          "status": "success",
+          "repo": "Flow.Launcher",
+          "quest_proposed": true
+        },
+        "scaffold": "created",
+        "plugin_dir": "plugins/flow_launcher",
+        "catalog_added": true
+      },
+      "plugin_id": "flow_launcher"
+    },
+    {
+      "full_name": "chidiwilliams/buzz",
+      "url": "https://github.com/chidiwilliams/buzz",
+      "category": "mimic",
+      "priority": "medium",
+      "reason": "Audio transcription; possible voice plugin.",
+      "next_action": "mimic_analyze",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:20:06.952348+00:00",
+      "actions": {
+        "mimic_analyze": "queued",
+        "mimic_result": {
+          "status": "success",
+          "repo": "buzz",
+          "quest_proposed": true
+        },
+        "scaffold": "created",
+        "plugin_dir": "plugins/buzz",
+        "catalog_added": true
+      },
+      "plugin_id": "buzz"
+    },
+    {
+      "full_name": "dubaigit/aider_split_install",
+      "url": "https://github.com/dubaigit/aider_split_install",
+      "category": "mimic",
+      "priority": "medium",
+      "reason": "Automation/AI tooling; candidate for Mimic extraction.",
+      "next_action": "mimic_analyze",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:20:25.596034+00:00",
+      "actions": {
+        "mimic_analyze": "queued",
+        "mimic_result": {
+          "status": "success",
+          "repo": "aider_split_install",
+          "quest_proposed": true
+        },
+        "scaffold": "created",
+        "plugin_dir": "plugins/aider_split_install",
+        "catalog_added": true
+      },
+      "plugin_id": "aider_split_install"
+    },
+    {
+      "full_name": "lingodotdev/lingo.dev",
+      "url": "https://github.com/lingodotdev/lingo.dev",
+      "category": "mimic",
+      "priority": "medium",
+      "reason": "Automation/AI tooling; candidate for Mimic extraction.",
+      "next_action": "mimic_analyze",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:20:44.813981+00:00",
+      "actions": {
+        "mimic_analyze": "queued",
+        "mimic_result": {
+          "status": "success",
+          "repo": "lingo.dev",
+          "quest_proposed": true
+        },
+        "scaffold": "created",
+        "plugin_dir": "plugins/lingo_dev",
+        "catalog_added": true
+      },
+      "plugin_id": "lingo_dev"
+    },
+    {
+      "full_name": "pathwaycom/pathway",
+      "url": "https://github.com/pathwaycom/pathway",
+      "category": "mimic",
+      "priority": "medium",
+      "reason": "Streaming/ETL; possible pipeline integration.",
+      "next_action": "mimic_analyze",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:21:04.298347+00:00",
+      "actions": {
+        "mimic_analyze": "queued",
+        "mimic_result": {
+          "status": "success",
+          "repo": "pathway",
+          "quest_proposed": true
+        },
+        "scaffold": "created",
+        "plugin_dir": "plugins/pathway",
+        "catalog_added": true
+      },
+      "plugin_id": "pathway"
+    },
+    {
+      "full_name": "AlexxIT/go2rtc",
+      "url": "https://github.com/AlexxIT/go2rtc",
+      "category": "integration",
+      "priority": "medium",
+      "reason": "Streaming bridge; potential home automation integration.",
+      "next_action": "integration_spike",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:21:13.391276+00:00",
+      "actions": {
+        "scaffold": "created",
+        "plugin_dir": "plugins/go2rtc",
+        "catalog_added": true
+      },
+      "plugin_id": "go2rtc"
+    },
+    {
+      "full_name": "LizardByte/Sunshine",
+      "url": "https://github.com/LizardByte/Sunshine",
+      "category": "integration",
+      "priority": "medium",
+      "reason": "Streaming server; consider external integration, not runtime plugin.",
+      "next_action": "integration_spike",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:21:16.192364+00:00",
+      "actions": {
+        "scaffold": "created",
+        "plugin_dir": "plugins/sunshine",
+        "catalog_added": true
+      },
+      "plugin_id": "sunshine"
+    },
+    {
+      "full_name": "huggingface/transformers",
+      "url": "https://github.com/huggingface/transformers",
+      "category": "integration",
+      "priority": "medium",
+      "reason": "Heavy ML library; candidate for integration via SDK or service.",
+      "next_action": "integration_spike",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:21:19.138346+00:00",
+      "actions": {
+        "scaffold": "created",
+        "plugin_dir": "plugins/transformers",
+        "catalog_added": true
+      },
+      "plugin_id": "transformers"
+    },
+    {
+      "full_name": "makeplane/plane",
+      "url": "https://github.com/makeplane/plane",
+      "category": "integration",
+      "priority": "medium",
+      "reason": "Project management; integration target.",
+      "next_action": "integration_spike",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:21:22.102245+00:00",
+      "actions": {
+        "scaffold": "created",
+        "plugin_dir": "plugins/plane",
+        "catalog_added": true
+      },
+      "plugin_id": "plane"
+    },
+    {
+      "full_name": "rustdesk/rustdesk",
+      "url": "https://github.com/rustdesk/rustdesk",
+      "category": "integration",
+      "priority": "medium",
+      "reason": "Remote access app; external integration candidate.",
+      "next_action": "integration_spike",
+      "status": "processed",
+      "processed_at": "2026-01-21T00:21:24.931844+00:00",
+      "actions": {
+        "scaffold": "created",
+        "plugin_dir": "plugins/rustdesk",
+        "catalog_added": true
+      },
+      "plugin_id": "rustdesk"
+    }
+  ]
+}

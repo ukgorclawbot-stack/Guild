@@ -7,12 +7,20 @@ Prevents conflicts through check-in/check-out and fine-grained locking.
 
 import uuid
 from typing import Optional, Dict, Any, List
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from loguru import logger
 
 from core.db_manager import DatabaseManager
 from core.db_models import AgentSession, HelpRequest, TaskLock
 from core.protocol_manager import GuildObject
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 # Agent capability profiles
@@ -117,8 +125,8 @@ class AgentCollaborationManager:
                 agent_version=agent_version,
                 capabilities=caps,
                 status="active",
-                checked_in_at=datetime.utcnow(),
-                last_activity=datetime.utcnow(),
+                checked_in_at=_utc_now(),
+                last_activity=_utc_now(),
             )
             session.add(agent_session)
             session.commit()
@@ -138,7 +146,7 @@ class AgentCollaborationManager:
             agent_session = session.query(AgentSession).filter_by(id=session_id).first()
             if agent_session is not None:
                 agent_session.status = "offline"  # type: ignore
-                agent_session.last_activity = datetime.utcnow()  # type: ignore
+                agent_session.last_activity = _utc_now()  # type: ignore
                 session.commit()
                 logger.info(f"👋 {agent_session.agent_name} checked out")
 
@@ -152,7 +160,7 @@ class AgentCollaborationManager:
         with self.db.get_session() as session:
             agent_session = session.query(AgentSession).filter_by(id=session_id).first()
             if agent_session is not None:
-                agent_session.last_activity = datetime.utcnow()  # type: ignore
+                agent_session.last_activity = _utc_now()  # type: ignore
                 session.commit()
 
     def get_active_agents(self) -> List[Dict[str, Any]]:
@@ -220,10 +228,8 @@ class AgentCollaborationManager:
 
             if existing_lock is not None and existing_lock.session_id != session_id:
                 # Check if lock is expired
-                if (
-                    existing_lock.expires_at is not None
-                    and existing_lock.expires_at < datetime.utcnow()
-                ):
+                expires_at = existing_lock.expires_at
+                if expires_at is not None and _as_utc(expires_at) < _utc_now():
                     logger.warning(f"🔓 Removing expired lock on {task_id}")
                     session.delete(existing_lock)
                 elif str(existing_lock.lock_type) in ["active", "soft"]:
@@ -244,9 +250,9 @@ class AgentCollaborationManager:
                 task_id=task_id,
                 session_id=session_id,
                 lock_type=lock_type,
-                acquired_at=datetime.utcnow(),
-                expires_at=datetime.utcnow() + timedelta(minutes=timeout_minutes),
-                last_heartbeat=datetime.utcnow(),
+                acquired_at=_utc_now(),
+                expires_at=_utc_now() + timedelta(minutes=timeout_minutes),
+                last_heartbeat=_utc_now(),
             )
             session.merge(lock)  # Use merge to handle existing helper locks
 
@@ -377,7 +383,7 @@ class AgentCollaborationManager:
             # Update help request
             help_request.helper_session_id = helper_session_id  # type: ignore
             help_request.status = "accepted"  # type: ignore
-            help_request.accepted_at = datetime.utcnow()  # type: ignore
+            help_request.accepted_at = _utc_now()  # type: ignore
             help_request.response_message = response_message  # type: ignore
 
             # Acquire helper lock (non-exclusive for multiple helpers)
@@ -385,9 +391,9 @@ class AgentCollaborationManager:
                 task_id=help_request.task_id,
                 session_id=helper_session_id,
                 lock_type="helper",
-                acquired_at=datetime.utcnow(),
-                expires_at=datetime.utcnow() + timedelta(hours=2),
-                last_heartbeat=datetime.utcnow(),
+                acquired_at=_utc_now(),
+                expires_at=_utc_now() + timedelta(hours=2),
+                last_heartbeat=_utc_now(),
             )
             session.add(task_lock)
 
@@ -419,7 +425,7 @@ class AgentCollaborationManager:
 
             if help_request is not None:
                 help_request.status = "completed"  # type: ignore
-                help_request.completed_at = datetime.utcnow()  # type: ignore
+                help_request.completed_at = _utc_now()  # type: ignore
                 help_request.response_message = outcome  # type: ignore
 
                 # Release helper lock
@@ -633,3 +639,69 @@ class AgentCollaborationManager:
         logger.success(
             f"Guild context for {guild.task_id} persisted via CollaborationManager."
         )
+
+    def auto_request_help_on_stale_task(self, task_id: str, session_id: str):
+        """
+        Automatically trigger a help request if a task is stale.
+        """
+        with self.db.get_session() as session:
+            agent = session.query(AgentSession).filter_by(id=session_id).first()
+            if not agent:
+                return
+
+            self.request_help(
+                task_id=task_id,
+                requester_session_id=session_id,
+                help_type="debugging",
+                context=f"Task {task_id} has been in progress for an extended period. Automated check-in suggests potential blocker.",
+                urgency="high",
+            )
+
+    def trigger_agent_peer_review(self, task_id: str, session_id: str):
+        """
+        Agent Peer Review: Request another agent to review a completed task.
+        """
+        logger.info(f"Collaboration: Triggering peer review for task {task_id}...")
+        with self.db.get_session() as session:
+            agent = session.query(AgentSession).filter_by(id=session_id).first()
+            if not agent:
+                return
+
+            self.request_help(
+                task_id=task_id,
+                requester_session_id=session_id,
+                help_type="code_review",
+                context=f"Task {task_id} is ready for peer review. Verify implementation and standards.",
+                urgency="medium",
+            )
+
+    def get_agent_reputation(self, agent_name: str) -> Dict[str, Any]:
+        """
+        Agent Reputation System: Calculate reputation based on success, efficiency, and reviews.
+        """
+        with self.db.get_session() as session:
+            from core.db_models import TaskExecution
+
+            execs = (
+                session.query(TaskExecution)
+                .filter(TaskExecution.agent == agent_name)
+                .all()
+            )
+
+            if not execs:
+                return {"score": 0.5, "level": "Novice"}
+
+            success_rate = sum(1 for e in execs if e.status == "success") / len(execs)
+            avg_duration = sum(e.duration_seconds or 0 for e in execs) / len(execs)
+
+            # Reputation Score (0.0 to 1.0)
+            score = (success_rate * 0.7) + (max(0, 1 - (avg_duration / 3600)) * 0.3)
+
+            level = "Expert" if score > 0.8 else "Veteran" if score > 0.5 else "Novice"
+
+            return {
+                "score": round(score, 2),
+                "level": level,
+                "total_tasks": len(execs),
+                "success_rate": f"{int(success_rate*100)}%",
+            }

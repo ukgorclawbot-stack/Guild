@@ -141,3 +141,32 @@ class KnowledgeManager:
                 target_id=int(target_id),
                 relationship_type=relationship,
             )
+
+    def find_similar_quests(self, goal: str) -> List[Dict[str, Any]]:
+        """
+        Cross-Quest Correlation: Find previous quests with similar goals.
+        """
+        logger.info(f"Correlating Quest goal: {goal[:50]}...")
+        results = []
+        with self.db.get_session() as session:
+            from core.db_models import Quest
+
+            # Simple keyword-based correlation for now
+            keywords = goal.lower().split()[:5]
+            similar = (
+                session.query(Quest)
+                .filter(Quest.goal.like(f"%{keywords[0]}%"))
+                .limit(3)
+                .all()
+            )
+
+            for q in similar:
+                results.append(
+                    {
+                        "id": q.id,
+                        "goal": q.goal,
+                        "status": q.status,
+                        "tasks_count": len(q.tasks),
+                    }
+                )
+        return results

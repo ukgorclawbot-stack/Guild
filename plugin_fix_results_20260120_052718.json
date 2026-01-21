@@ -1,0 +1,22 @@
+{
+  "autoscrap_mimic": {
+    "success": true,
+    "fixed": true
+  },
+  "game_automation": {
+    "success": true,
+    "fixed": true
+  },
+  "maelstrom": {
+    "success": true,
+    "fixed": true
+  },
+  "home_assistant": {
+    "success": true,
+    "fixed": true
+  },
+  "sysadmin": {
+    "success": true,
+    "fixed": true
+  }
+}
