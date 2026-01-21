@@ -1,0 +1,27 @@
+{
+  "name": "Home Assistant Integration",
+  "version": "0.1.0",
+  "description": "Production-grade smart home automation via Home Assistant REST API",
+  "author": "AAS Team",
+  "entry": "__init__.py",
+  "capabilities": [
+    "discover_entities",
+    "call_service",
+    "get_state",
+    "listen_events",
+    "create_automation",
+    "dashboard_sync"
+  ],
+  "dependencies": {
+    "homeassistant": ">=2024.1.0",
+    "aiohttp": ">=3.9.0",
+    "pydantic": ">=2.0.0"
+  },
+  "config_schema": {
+    "enabled": "bool",
+    "ha_url": "string",
+    "ha_token": "string",
+    "sync_interval": "int",
+    "entity_filter": "string"
+  }
+}

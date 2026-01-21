@@ -1,0 +1,26 @@
+{
+  "name": "Skyvern Automation",
+  "version": "0.1.0",
+  "description": "LLM-powered web automation for intelligent game/UI control",
+  "author": "AAS Team",
+  "entry": "__init__.py",
+  "capabilities": [
+    "analyze_screenshot",
+    "execute_action",
+    "record_workflow",
+    "replay_workflow",
+    "get_action_plan"
+  ],
+  "dependencies": {
+    "skyvern-ai": ">=0.7.0",
+    "pydantic": ">=2.0.0",
+    "python-dotenv": ">=1.0.0"
+  },
+  "config_schema": {
+    "enabled": "bool",
+    "skyvern_url": "string",
+    "api_key": "string",
+    "model": "string",
+    "timeout": "int"
+  }
+}

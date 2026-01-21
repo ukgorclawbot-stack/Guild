@@ -62,3 +62,24 @@ plugins:
     enabled: false
     host: "localhost"
     port: 8123
+  
+  home_assistant_integration:
+    enabled: false
+    ha_url: "http://localhost:8123"
+    ha_token: ""
+    sync_interval: 30
+    entity_filter: ""
+  
+  skyvern_automation:
+    enabled: false
+    skyvern_url: "http://localhost:8000"
+    skyvern_api_key: ""
+    model: "gpt-4v"
+    timeout: 60
+  
+  airflow_orchestration:
+    enabled: false
+    airflow_url: "http://localhost:8080"
+    airflow_user: "airflow"
+    airflow_password: "airflow"
+    dags_folder: "./dags"

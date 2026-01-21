@@ -1,0 +1,27 @@
+{
+  "name": "Airflow Orchestration",
+  "version": "0.1.0",
+  "description": "Enterprise DAG-based task orchestration via Apache Airflow",
+  "author": "AAS Team",
+  "entry": "__init__.py",
+  "capabilities": [
+    "create_dag",
+    "trigger_dag",
+    "get_dag_status",
+    "list_dags",
+    "convert_guild_task",
+    "monitor_workflow"
+  ],
+  "dependencies": {
+    "apache-airflow": ">=2.7.0",
+    "apache-airflow-providers-http": ">=4.6.0",
+    "pydantic": ">=2.0.0"
+  },
+  "config_schema": {
+    "enabled": "bool",
+    "airflow_url": "string",
+    "airflow_user": "string",
+    "airflow_password": "string",
+    "dags_folder": "string"
+  }
+}
