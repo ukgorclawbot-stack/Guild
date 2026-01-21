@@ -4,10 +4,22 @@
   "description": "Sunshine streaming server integration.",
   "plugin_type": "integration",
   "capabilities": [
-    "Host Status",
-    "Start Session",
-    "Stop Session",
-    "Session Status"
+    "List Apps",
+    "Save App",
+    "Close App",
+    "Delete App",
+    "List Clients",
+    "Unpair Client",
+    "Unpair All Clients",
+    "Get Config",
+    "Get Locale",
+    "Update Config",
+    "Upload Cover",
+    "Get Logs",
+    "Set Password",
+    "Set Pin",
+    "Reset Display Device Persistence",
+    "Restart Host"
   ],
   "dependencies": [],
   "git_repository": "https://github.com/LizardByte/Sunshine",
@@ -21,6 +33,18 @@
       },
       "api_key_env": {
         "type": "string"
+      },
+      "auth_type": {
+        "type": "string"
+      },
+      "basic_username_env": {
+        "type": "string"
+      },
+      "basic_password_env": {
+        "type": "string"
+      },
+      "verify_tls": {
+        "type": "boolean"
       },
       "timeout_s": {
         "type": "integer"

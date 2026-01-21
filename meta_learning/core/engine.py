@@ -10,6 +10,7 @@ from .types import AlgorithmType, Domain, TaskContext, ComputationalRequirements
 from ..strategy import LearningStrategy, StrategyRepository
 from ..config import get_config
 from ..utils.monitoring import PerformanceTracker
+from ..discovery import CapabilityDiscoveryEngine
 
 
 class MetaLearningEngine(BaseComponent):
@@ -21,6 +22,7 @@ class MetaLearningEngine(BaseComponent):
         self.global_config = get_config()
         self.strategy_repository = StrategyRepository()
         self.performance_tracker = PerformanceTracker()
+        self.capability_discovery_engine = CapabilityDiscoveryEngine()
         
         # Task analysis components
         self._task_analyzers: Dict[str, Callable] = {}
@@ -43,6 +45,12 @@ class MetaLearningEngine(BaseComponent):
         # Validate configuration
         if not self.validate_config():
             raise ValueError("Invalid configuration for Meta Learning Engine")
+
+        # Initialize capability discovery engine
+        try:
+            self.capability_discovery_engine.initialize()
+        except Exception as e:
+            self.logger.warning(f"Capability discovery engine initialization failed: {e}")
         
         # Initialize strategy repository
         self.logger.info("Loading strategy repository")
@@ -90,6 +98,13 @@ class MetaLearningEngine(BaseComponent):
             # Use appropriate task analyzer
             analyzer = self._task_analyzers.get("default", self._default_task_analyzer)
             analysis = analyzer(task)
+
+            # Add capability recommendations if available
+            try:
+                recommendations = self.capability_discovery_engine.recommend_capabilities_for_task(analysis)
+                analysis.capability_recommendations = recommendations
+            except Exception as e:
+                self.logger.warning(f"Capability recommendations unavailable: {e}")
             
             self.performance_tracker.end_operation(
                 operation_id, 
@@ -295,7 +310,8 @@ class MetaLearningEngine(BaseComponent):
             complexity_score=complexity_score,
             recommended_algorithms=recommended_algorithms,
             estimated_resources=estimated_resources,
-            success_probability=success_probability
+            success_probability=success_probability,
+            task_domain=context.domain
         )
     
     def _default_strategy_selector(self, analysis: TaskAnalysis) -> List[LearningStrategy]:

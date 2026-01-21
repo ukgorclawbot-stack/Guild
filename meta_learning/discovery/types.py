@@ -154,6 +154,7 @@ class AdaptedStrategy:
     adaptation_notes: List[str]
     transfer_confidence: float
     constraint_compatibility: Dict[str, bool]
+    strategy: Optional[Any] = None
     created_at: datetime = field(default_factory=datetime.now)
 
 

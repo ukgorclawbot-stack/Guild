@@ -12,3 +12,17 @@ resource_limit_cpu_percent: 80.0
 resource_limit_memory_mb: 8192
 safety_check_interval: 10
 strategy_synthesis_threshold: 0.7
+
+capability_discovery:
+  behavior_monitor:
+    statistical_threshold: 2.0
+    confidence_threshold: 0.7
+    monitoring_window_size: 10
+  transfer_engine:
+    similarity_threshold: 0.6
+    adaptation_confidence: 0.8
+    max_adaptation_attempts: 3
+  discovery_engine:
+    validation_threshold: 0.75
+    catalog_search_limit: 50
+    recommendation_count: 5

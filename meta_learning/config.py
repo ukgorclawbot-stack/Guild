@@ -3,7 +3,7 @@
 import os
 import yaml
 from typing import Dict, Any, Optional
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from pathlib import Path
 
 
@@ -34,6 +34,27 @@ class MetaLearningConfig:
     # Testing settings
     property_test_iterations: int = 100
     enable_safety_tests: bool = True
+
+    # Capability discovery settings
+    capability_discovery: Dict[str, Any] = field(
+        default_factory=lambda: {
+            "behavior_monitor": {
+                "statistical_threshold": 2.0,
+                "confidence_threshold": 0.7,
+                "monitoring_window_size": 10,
+            },
+            "transfer_engine": {
+                "similarity_threshold": 0.6,
+                "adaptation_confidence": 0.8,
+                "max_adaptation_attempts": 3,
+            },
+            "discovery_engine": {
+                "validation_threshold": 0.75,
+                "catalog_search_limit": 50,
+                "recommendation_count": 5,
+            },
+        }
+    )
 
 
 class ConfigManager:

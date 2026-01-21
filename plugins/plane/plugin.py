@@ -79,11 +79,14 @@ class Plugin(UnifiedPluginBase):
         }
         
         handler = capability_handlers.get(capability_name)
-        if not handler:
-            raise ValueError(f"Unknown capability: {capability_name}")
-        
-        # Execute the capability
-        return await handler(data, context)
+        if handler:
+            return await handler(data, context)
+
+        endpoint_map = self._get_setting("endpoint_map", {})
+        if capability_name in endpoint_map:
+            return await self._call_endpoint(capability_name, data, context)
+
+        raise ValueError(f"Unknown capability: {capability_name}")
 
     # Capability implementations
 
@@ -114,11 +117,21 @@ class Plugin(UnifiedPluginBase):
             return os.getenv(api_key_env)
         return None
 
-    def _build_url(self, path: str, params: Optional[Dict[str, Any]] = None) -> str:
+    def _build_url(
+        self,
+        path: str,
+        params: Optional[Dict[str, Any]] = None,
+        path_params: Optional[Dict[str, Any]] = None,
+    ) -> str:
         base_url = (self._get_setting("base_url") or "").rstrip("/")
         if not base_url:
             raise ValueError("base_url is not configured")
         suffix = path if path.startswith("/") else f"/{path}"
+        if path_params:
+            try:
+                suffix = suffix.format(**path_params)
+            except KeyError as exc:
+                raise ValueError(f"Missing path param: {exc}") from exc
         url = f"{base_url}{suffix}"
         if params:
             url = f"{url}?{urllib.parse.urlencode(params)}"
@@ -152,11 +165,12 @@ class Plugin(UnifiedPluginBase):
         path: str,
         *,
         params: Optional[Dict[str, Any]] = None,
+        path_params: Optional[Dict[str, Any]] = None,
         json_body: Optional[Dict[str, Any]] = None,
         headers: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         timeout_s = int(self._get_setting("timeout_s", 30))
-        url = self._build_url(path, params=params)
+        url = self._build_url(path, params=params, path_params=path_params)
         request_headers = {"Accept": "application/json"}
         if json_body is not None:
             request_headers["Content-Type"] = "application/json"
@@ -185,8 +199,17 @@ class Plugin(UnifiedPluginBase):
                 "error": f"Endpoint not configured for {capability_name}",
             }
         params = endpoint.get("params")
+        path_params = endpoint.get("path_params")
         if endpoint.get("params_from_data") and isinstance(data, dict):
             params = {**(params or {}), **data}
+        if endpoint.get("path_params_from_data") and isinstance(data, dict):
+            path_params = {**(path_params or {}), **data}
+        workspace_id = self._get_setting("workspace_id")
+        if workspace_id:
+            if path_params is None:
+                path_params = {"slug": workspace_id}
+            else:
+                path_params.setdefault("slug", workspace_id)
         json_body = {"data": data, "context": context}
         if endpoint.get("body_from_data") and isinstance(data, dict):
             json_body = data
@@ -194,6 +217,7 @@ class Plugin(UnifiedPluginBase):
             endpoint.get("method", "POST"),
             endpoint.get("path", ""),
             params=params,
+            path_params=path_params,
             json_body=json_body,
         )
 

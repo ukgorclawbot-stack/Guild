@@ -47,4 +47,16 @@ __all__ = [
     'TransferResult',
     'EvolutionTrack',
     'AdaptedStrategy',
-  
+    'FailurePattern',
+    'DiscoveredCapability',
+    'CatalogEntry',
+    'CapabilityRecommendation',
+    'ValidationResult',
+    
+    # Components
+    'EmergentBehaviorMonitor',
+    'CrossDomainTransferEngine',
+    'CapabilityDiscoveryEngine'
+]
+
+__version__ = "1.0.0"

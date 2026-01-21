@@ -12,6 +12,7 @@ from .documentation import StrategyDocumentationGenerator
 from ..strategy.strategy import LearningStrategy
 from ..strategy.repository import StrategyRepository
 from ..core.types import AlgorithmType, Domain
+from ..discovery import EmergentBehaviorMonitor
 
 
 class StrategySynthesizer:
@@ -31,6 +32,11 @@ class StrategySynthesizer:
         
         # Strategy repository for storing results
         self.strategy_repository = StrategyRepository()
+
+        # Emergent behavior monitoring
+        self.behavior_monitor = EmergentBehaviorMonitor(self.config.get("behavior_monitor", {}))
+        self.enable_capability_monitoring = self.config.get("enable_capability_monitoring", True)
+        self.last_emergent_behaviors = []
         
         # Synthesis parameters
         self.auto_validate = self.config.get("auto_validate", True)
@@ -61,7 +67,7 @@ class StrategySynthesizer:
                                   target_algorithm: Optional[AlgorithmType] = None,
                                   synthesis_method: SynthesisMethod = SynthesisMethod.HYBRID,
                                   num_strategies: int = 3,
-                                  require_validation: bool = None) -> List[LearningStrategy]:
+                                  require_validation: Optional[bool] = None) -> List[LearningStrategy]:
         """Synthesize novel learning strategies with comprehensive validation."""
         
         start_time = datetime.now()
@@ -109,12 +115,24 @@ class StrategySynthesizer:
             if self.auto_store_valid and validated_strategies:
                 stored_count = self._store_strategies(validated_strategies)
                 self.synthesis_stats["stored_strategies"] += stored_count
+
+            # Monitor for emergent behaviors during synthesis
+            if self.enable_capability_monitoring:
+                try:
+                    monitoring_targets = validated_strategies or candidate_strategies
+                    self.last_emergent_behaviors = self.behavior_monitor.monitor_synthesis_process(
+                        {"strategies": monitoring_targets}
+                    )
+                except Exception as e:
+                    self.logger.warning(f"Behavior monitoring failed: {e}")
             
             # Record synthesis session
             synthesis_record = self._create_synthesis_record(
                 target_domain, target_algorithm, synthesis_method,
                 candidate_strategies, validated_strategies, start_time
             )
+            if self.last_emergent_behaviors:
+                synthesis_record["emergent_behaviors_detected"] = len(self.last_emergent_behaviors)
             self.synthesis_history.append(synthesis_record)
             
             # Update statistics

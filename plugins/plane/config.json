@@ -2,10 +2,28 @@
   "enabled": true,
   "log_level": "INFO",
   "settings": {
-    "base_url": "",
+    "base_url": "http://localhost:8000",
     "api_key_env": "PLANE_API_KEY",
     "workspace_id": "",
     "timeout_s": 30,
-    "endpoint_map": {}
+    "endpoint_map": {
+      "List Projects": {
+        "method": "GET",
+        "path": "/api/v1/workspaces/{slug}/projects/",
+        "path_params_from_data": true
+      },
+      "Create Issue": {
+        "method": "POST",
+        "path": "/api/v1/workspaces/{slug}/projects/{project_id}/work-items/",
+        "path_params_from_data": true,
+        "body_from_data": true
+      },
+      "Update Issue": {
+        "method": "PATCH",
+        "path": "/api/v1/workspaces/{slug}/projects/{project_id}/work-items/{issue_id}/",
+        "path_params_from_data": true,
+        "body_from_data": true
+      }
+    }
   }
 }

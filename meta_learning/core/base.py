@@ -1,12 +1,15 @@
 """Base classes for the meta-learning system."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, TYPE_CHECKING
 from dataclasses import dataclass
 from datetime import datetime
 import logging
 
 from .types import Domain, TaskContext, AlgorithmType
+
+if TYPE_CHECKING:
+    from ..discovery.types import CapabilityRecommendation
 
 
 @dataclass
@@ -19,7 +22,7 @@ class LearningTask:
     input_data: Any
     target_output: Optional[Any] = None
     evaluation_metric: str = "accuracy"
-    created_at: datetime = None
+    created_at: Optional[datetime] = None
     
     def __post_init__(self):
         if self.created_at is None:
@@ -34,7 +37,9 @@ class TaskAnalysis:
     recommended_algorithms: List[AlgorithmType]
     estimated_resources: Dict[str, Any]
     success_probability: float
-    analysis_timestamp: datetime = None
+    analysis_timestamp: Optional[datetime] = None
+    task_domain: Optional[Domain] = None
+    capability_recommendations: Optional[List["CapabilityRecommendation"]] = None
     
     def __post_init__(self):
         if self.analysis_timestamp is None:
