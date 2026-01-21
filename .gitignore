@@ -137,3 +137,6 @@ desktop.ini
 *.log.*.gz
 *.log.[0-9]*
 *-large.log
+
+# VS local cache
+.vs/
