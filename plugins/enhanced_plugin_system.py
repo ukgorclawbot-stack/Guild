@@ -9,6 +9,8 @@ This system enhances all AAS plugins with:
 - Advanced error handling and recovery
 """
 
+from __future__ import annotations
+
 import asyncio
 import json
 import time

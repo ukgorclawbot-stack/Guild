@@ -606,6 +606,74 @@ def automate_goal(ctx, goal, priority, task_type, batch):
         sys.exit(1)
 
 
+@automate.command("pipeline")
+@click.argument("goal")
+@click.option("--priority", default="medium", show_default=True)
+@click.option("--task-type", "task_type", default="feature", show_default=True)
+@click.option("--batch/--no-batch", default=True, show_default=True)
+@click.option("--wait/--no-wait", "wait_for_batch", default=False, show_default=True)
+@click.option("--implement/--no-implement", default=False, show_default=True)
+@click.option("--poll-interval", type=float, default=300.0, show_default=True)
+@click.option("--timeout", type=float, default=3600.0, show_default=True)
+@click.pass_context
+def automate_pipeline(
+    ctx,
+    goal,
+    priority,
+    task_type,
+    batch,
+    wait_for_batch,
+    implement,
+    poll_interval,
+    timeout,
+):
+    """Run a multi-stage automation pipeline."""
+    hub = ctx.obj["hub"]
+
+    try:
+        import asyncio
+
+        run = asyncio.run(
+            hub.integration_engine.run_pipeline(
+                goal,
+                priority=priority,
+                task_type=task_type,
+                batch=batch,
+                wait_for_batch=wait_for_batch,
+                poll_interval_s=poll_interval,
+                timeout_s=timeout,
+                implement=implement,
+            )
+        )
+
+        click.echo("✅ Pipeline run complete\n")
+        click.echo(f"Run ID:  {run.run_id}")
+        click.echo(f"Status:  {run.status}")
+        click.echo(f"Goal:    {run.goal}")
+        click.echo(f"Quest:   {run.quest_id or '-'}")
+        click.echo(f"Tasks:   {', '.join(run.task_ids) if run.task_ids else '-'}")
+        click.echo(
+            f"Batches: {', '.join(run.batch_ids) if run.batch_ids else '-'}"
+        )
+        if run.stage_results:
+            click.echo("Stages:")
+            for stage in run.stage_results:
+                click.echo(f"  - {stage.stage}: {stage.status}")
+                if stage.errors:
+                    click.echo(f"    errors: {', '.join(stage.errors)}")
+                if stage.warnings:
+                    click.echo(f"    warnings: {', '.join(stage.warnings)}")
+        if run.errors:
+            click.echo(f"Errors: {', '.join(run.errors)}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error running pipeline: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
 @automate.command("batch-workflow")
 @click.option("--dry-run", is_flag=True, help="Preview workflow without changes")
 @click.option("--force", is_flag=True, help="Reprocess already recycled batches")

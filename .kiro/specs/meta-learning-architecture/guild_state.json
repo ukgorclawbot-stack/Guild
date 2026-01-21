@@ -819,12 +819,12 @@
     {
       "task_id": "AAS-249",
       "title": "Implement Structured Logging",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "agent-codex-001",
       "priority": 1,
       "dependencies": [],
-      "started_at": null,
-      "completed_at": null,
+      "started_at": 1768980579.531067,
+      "completed_at": 1768980586.3563573,
       "description": "[CORE] Implement Structured Logging",
       "codex_file": null
     },
@@ -1215,13 +1215,13 @@
     {
       "task_id": "AAS-282",
       "title": "Implement Code-Aware Completions",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "assigned",
+      "assigned_agent": "kiro-agent",
       "priority": 2,
       "dependencies": [
         "AAS-113"
       ],
-      "started_at": null,
+      "started_at": 1768980588.4929497,
       "completed_at": null,
       "description": "[CORE] Implement Code-Aware Completions",
       "codex_file": null
@@ -4056,14 +4056,33 @@
       "completed_tasks": [
         "12.2"
       ]
+    },
+    {
+      "agent_id": "agent-codex-001",
+      "status": "available",
+      "current_task": null,
+      "started_at": 1768980579.5310671,
+      "last_update": 1768980586.3563588,
+      "completed_tasks": [
+        "AAS-249"
+      ]
+    },
+    {
+      "agent_id": "kiro-agent",
+      "status": "active",
+      "current_task": "AAS-282",
+      "started_at": 1768980588.49295,
+      "last_update": 1768980588.49295,
+      "completed_tasks": []
+    },
+    {
+      "agent_id": "agent-gpt-51",
+      "status": "available",
+      "current_task": null,
+      "started_at": null,
+      "last_update": 1768980570.1376443,
+      "completed_tasks": []
     }
   ],
-  "last_updated": 1768975741.797562,
-  "cleanup_applied": true,
-  "cleanup_stats": {
-    "removed": 149,
-    "consolidated": 3,
-    "reprioritized": 89,
-    "clarified": 0
-  }
+  "last_updated": 1768980588.4930415
 }
