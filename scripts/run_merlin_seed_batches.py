@@ -64,6 +64,11 @@ def main() -> int:
         help="Directory for output files",
     )
     parser.add_argument(
+        "--append",
+        action="store_true",
+        help="Append to per-teacher outputs",
+    )
+    parser.add_argument(
         "--sleep",
         type=float,
         default=0.0,
@@ -110,6 +115,8 @@ def main() -> int:
             "--repeat",
             str(args.repeat),
         ]
+        if args.append:
+            cmd.append("--append")
         if args.max_prompts:
             cmd.extend(["--max-prompts", str(args.max_prompts)])
         if args.category:

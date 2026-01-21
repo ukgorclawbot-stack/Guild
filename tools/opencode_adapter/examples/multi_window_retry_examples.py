@@ -20,11 +20,19 @@ import sys
 import os
 from pathlib import Path
 
-# Add tools directory to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
+# Add parent directory to path for imports
+script_dir = Path(__file__).parent.parent.parent.parent
+sys.path.insert(0, str(script_dir))
 
-from opencode_adapter.opencode_adapter import retry_manager, RetryPolicy
-from opencode_adapter.plugins.multi_window import WindowManager, WindowConfig
+# Note: These imports are for demonstration purposes
+# In actual usage, the adapter is invoked via CLI
+try:
+    from tools.opencode_adapter.opencode_adapter import retry_manager, RetryPolicy
+    from tools.opencode_adapter.plugins.multi_window import WindowManager, WindowConfig
+    imports_available = True
+except ImportError as e:
+    print(f"Note: Some imports not available ({e}). Examples will show CLI usage instead.")
+    imports_available = False
 
 
 def example_1_dual_window_refactor():
@@ -166,6 +174,37 @@ def example_4_programmatic_usage():
     """
     print("\n=== Example 4: Programmatic Usage ===\n")
     
+    if not imports_available:
+        print("Note: This example requires the adapter modules to be importable.")
+        print("Run from the AAS root directory or install the package.\n")
+        print("Example code:")
+        print("""
+from tools.opencode_adapter.plugins.multi_window import WindowManager, WindowConfig
+
+# Create window configurations
+window_configs = [
+    WindowConfig(
+        window_id="dev-env",
+        editor_path="code",
+        workspace_path=".",
+        position=(0, 0),
+        size=(1920, 1080),
+        extensions=["github.copilot", "ms-python.python"]
+    )
+]
+
+# Create session
+manager = WindowManager()
+session = manager.create_session("dev-session", window_configs)
+print(f"Created session: {session.session_id}")
+
+# Spawn windows
+results = manager.spawn_all()
+for window_id, success in results.items():
+    print(f"Window {window_id}: {'spawned' if success else 'failed'}")
+""")
+        return
+    
     # Create window configurations
     window_configs = [
         WindowConfig(
@@ -190,7 +229,7 @@ def example_4_programmatic_usage():
     results = manager.spawn_all()
     
     for window_id, success in results.items():
-        status = "✓" if success else "✗"
+        status = "[OK]" if success else "[FAIL]"
         print(f"  {status} Window {window_id}: {'spawned' if success else 'failed'}")
     
     print("\nTo close all windows:")
