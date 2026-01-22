@@ -1,6 +1,8 @@
 from typing import Optional
 import os
 import time
+import contextlib
+from loguru import logger
 from core.config import AASConfig, load_config
 
 
@@ -43,6 +45,7 @@ class ManagerHub:
         self._plugin_mesh = None
         self._batch_optimizer = None
         self._contextual_intelligence = None
+        self._agent_gateway = None
 
     @classmethod
     def create(cls, config: Optional[AASConfig] = None):
@@ -382,9 +385,11 @@ class ManagerHub:
     def get_maelstrom_status(self) -> dict:
         return {
             "status": "online" if self._maelstrom_heartbeat else "offline",
-            "last_heartbeat": self._maelstrom_heartbeat.get("heartbeatAt")
-            if self._maelstrom_heartbeat
-            else None,
+            "last_heartbeat": (
+                self._maelstrom_heartbeat.get("heartbeatAt")
+                if self._maelstrom_heartbeat
+                else None
+            ),
         }
 
     def validate_all(self) -> dict:
@@ -428,7 +433,7 @@ class ManagerHub:
         """Intelligence Coordinator - Makes all components work together smartly."""
         if self._intelligence_coordinator is None:
             from core.intelligence_coordinator import IntelligenceCoordinator
-            
+
             self._intelligence_coordinator = IntelligenceCoordinator(hub=self)
         return self._intelligence_coordinator
 
@@ -437,24 +442,58 @@ class ManagerHub:
         """Plugin Intelligence Mesh - Enables plugins to discover and collaborate."""
         if self._plugin_mesh is None:
             from core.plugin_intelligence_mesh import PluginIntelligenceMesh
-            
+
             self._plugin_mesh = PluginIntelligenceMesh(hub=self)
-            
+
             # Auto-register existing plugins
             self._auto_register_plugins_in_mesh()
-            
+
         return self._plugin_mesh
+
+    @property
+    def plugin_communication_hub(self):
+        """Plugin Communication Hub - Manages inter-plugin communication and coordination."""
+        if not hasattr(self, "_plugin_communication_hub"):
+            from meta_learning.orchestration.core.plugin_communication_hub import PluginCommunicationHub
+            from plugins.enhanced_plugin_system import EnhancedPluginConfig
+
+            # Create configuration for the communication hub
+            # EnhancedPluginConfig doesn't have a get() method, so we'll extend it
+            config = EnhancedPluginConfig()
+
+            # Store hub-specific settings in a dict that will be accessed via get()
+            hub_settings = {
+                "max_message_queue_size": 10000,
+                "message_ttl_seconds": 300,
+                "enable_capability_fusion": True,
+                "enable_mystical_sharing": True,
+                "enable_intelligent_routing": True,
+                "fusion_threshold": 0.7
+            }
+
+            # Monkey-patch a get() method onto the config instance
+            def get_method(key, default=None):
+                return hub_settings.get(key, default)
+
+            config.get = get_method  # type: ignore
+
+            self._plugin_communication_hub = PluginCommunicationHub(config)
+
+            # Initialize the communication hub asynchronously
+            # Note: This will be properly initialized when the Hub starts
+            self._communication_hub_initialized = False
+
+        return self._plugin_communication_hub
 
     def _auto_register_plugins_in_mesh(self):
         """Automatically register existing plugins in the intelligence mesh."""
         try:
             # Get existing plugins from plugin manager
-            if hasattr(self, '_plugin_manager') and self._plugin_manager:
+            if hasattr(self, "_plugin_manager") and self._plugin_manager:
                 for name, record in self._plugin_manager._registry.items():
-                    if record.instance and record.state.value in ['loaded', 'running']:
+                    if record.instance and record.state.value in ["loaded", "running"]:
                         self._plugin_mesh.register_plugin(
-                            plugin_name=name,
-                            plugin_instance=record.instance
+                            plugin_name=name, plugin_instance=record.instance
                         )
         except Exception as e:
             logger.debug(f"Failed to auto-register plugins in mesh: {e}")
@@ -464,8 +503,10 @@ class ManagerHub:
         """Predictive Batch Optimizer - Makes batch processing intelligently optimized."""
         if self._batch_optimizer is None:
             from core.predictive_batch_optimizer import PredictiveBatchOptimizer
-            
-            self._batch_optimizer = PredictiveBatchOptimizer(hub=self, config=self.config)
+
+            self._batch_optimizer = PredictiveBatchOptimizer(
+                hub=self, config=self.config
+            )
         return self._batch_optimizer
 
     @property
@@ -473,6 +514,68 @@ class ManagerHub:
         """Contextual Intelligence - Provides environmental and situational awareness."""
         if self._contextual_intelligence is None:
             from core.contextual_intelligence import ContextualIntelligence
-            
-            self._contextual_intelligence = ContextualIntelligence(hub=self, config=self.config)
+
+            self._contextual_intelligence = ContextualIntelligence(
+                hub=self, config=self.config
+            )
         return self._contextual_intelligence
+
+    @property
+    def agent_gateway(self):
+        if self._agent_gateway is None:
+            if not getattr(self.config, "agent_gateway_enabled", False):
+                return None
+            from core.agent_gateway import AgentGateway
+
+            self._agent_gateway = AgentGateway(hub=self, config=self.config)
+        return self._agent_gateway
+
+    async def shutdown(self) -> None:
+        """Gracefully shutdown active managers without instantiating new ones."""
+        # Shutdown plugin communication hub first (to notify all plugins)
+        if hasattr(self, "_plugin_communication_hub"):
+            with contextlib.suppress(Exception):
+                await self._plugin_communication_hub.shutdown()
+
+        if self._task_manager is not None:
+            with contextlib.suppress(Exception):
+                await self._task_manager.stop_worker()
+        if self._plugin_runtime is not None:
+            with contextlib.suppress(Exception):
+                await self._plugin_runtime.shutdown()
+        if self._plugin_manager is not None:
+            with contextlib.suppress(Exception):
+                await self._plugin_manager.stop_all()
+        if self._game_mode_manager is not None:
+            with contextlib.suppress(Exception):
+                if (
+                    getattr(self._game_mode_manager, "_state", None)
+                    and self._game_mode_manager._state.name == "ACTIVE"
+                ):
+                    await self._game_mode_manager.exit(reason="shutdown")
+        if self._merlin_manager is not None:
+            with contextlib.suppress(Exception):
+                self._merlin_manager.stop(force=False)
+        if self._database_manager is not None:
+            with contextlib.suppress(Exception):
+                self._database_manager.shutdown()
+        if self._agent_gateway is not None:
+            with contextlib.suppress(Exception):
+                await self._agent_gateway.shutdown()
+        logger.info("ManagerHub shutdown completed")
+
+    async def initialize_communication_hub(self) -> bool:
+        """Initialize the plugin communication hub."""
+        try:
+            # Access the hub to create it if needed
+            hub = self.plugin_communication_hub
+            
+            if not self._communication_hub_initialized:
+                await hub._plugin_initialize()
+                self._communication_hub_initialized = True
+                logger.success("✅ Plugin Communication Hub initialized")
+                return True
+            return False  # Already initialized
+        except Exception as e:
+            logger.error(f"❌ Failed to initialize Plugin Communication Hub: {e}")
+            return False
