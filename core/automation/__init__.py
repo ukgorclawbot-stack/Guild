@@ -6,6 +6,7 @@ from .integration_engine import (
     BatchWorkflowResult,
     QuestBatchRun,
 )
+from .batch_polling_service import BatchPollingService
 from .codegenerator import (
     CodeGenerator,
     CodeGenerationRequest,
@@ -18,6 +19,7 @@ __all__ = [
     "IntegrationRun",
     "BatchWorkflowResult",
     "QuestBatchRun",
+    "BatchPollingService",
     "CodeGenerator",
     "CodeGenerationRequest",
     "CodeGenerationResult",

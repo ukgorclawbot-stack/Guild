@@ -10,7 +10,18 @@ from operator import add
 from typing import Any, Dict, List, Optional, TypedDict, Annotated
 
 from loguru import logger
-from langgraph.graph import StateGraph, END
+
+try:
+    from langgraph.graph import StateGraph, END
+
+    _LANGGRAPH_AVAILABLE = True
+except Exception as exc:  # noqa: BLE001
+    StateGraph = None  # type: ignore[assignment]
+    END = None  # type: ignore[assignment]
+    _LANGGRAPH_AVAILABLE = False
+    logger.warning(
+        f"LangGraph unavailable; TaskDecomposer will use fallback flow: {exc}"
+    )
 
 from core.config import AASConfig, load_config
 from core.presets import research_bundle as bundle
@@ -40,10 +51,15 @@ class TaskDecomposer:
         self.context = bundle.create_context(config=self.config, model=model_name)
         self.primary_model = model_name
         self.council_models = ["gpt-4o-mini", "gpt-4o"]
-        self.graph = self._build_graph()
+        if _LANGGRAPH_AVAILABLE:
+            self.graph = self._build_graph()
+        else:
+            self.graph = None
 
     def _build_graph(self) -> Any:
         """Build the LangGraph state machine."""
+        if not _LANGGRAPH_AVAILABLE or StateGraph is None:
+            raise RuntimeError("LangGraph is not available.")
         workflow = StateGraph(DecompositionState)
 
         workflow.add_node("analyze", self._analyze_goal)
@@ -171,6 +187,33 @@ class TaskDecomposer:
             "messages": [],
             "is_complete": False,
         }
+
+        if self.graph is None:
+            logger.warning("LangGraph unavailable; running fallback decomposition.")
+            try:
+                state = dict(initial_state)
+                analysis = await self._analyze_goal(state)
+                if isinstance(analysis, dict):
+                    state["messages"] = analysis.get("messages", [])
+                subtask_payload = await self._generate_subtasks(state)
+                if isinstance(subtask_payload, dict):
+                    state["subtasks"] = subtask_payload.get("subtasks", [])
+                    state["messages"] = subtask_payload.get(
+                        "messages", state["messages"]
+                    )
+                dep_payload = await self._map_dependencies(state)
+                dependencies = []
+                if isinstance(dep_payload, dict):
+                    dependencies = dep_payload.get("dependencies", [])
+                return {"subtasks": state["subtasks"], "dependencies": dependencies}
+            except Exception as e:
+                logger.warning(
+                    f"Fallback decomposition failed ({e}), using rule-based fallback."
+                )
+                return {
+                    "subtasks": _rule_based_subtasks(goal),
+                    "dependencies": _rule_based_dependencies(),
+                }
 
         try:
             final_state = await self.graph.ainvoke(initial_state)

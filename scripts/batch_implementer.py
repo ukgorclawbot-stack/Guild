@@ -84,6 +84,20 @@ class BatchImplementer:
         proposals = []
         code_blocks = self.extract_code_blocks(ai_response)
 
+        if not code_blocks:
+            preview = ai_response.strip()
+            if len(preview) > 300:
+                preview = f"{preview[:300]}..."
+            proposals.append(
+                {
+                    "action": "manual_review",
+                    "task_id": task_id,
+                    "code": preview or "(empty response)",
+                    "reason": "No code blocks detected in response",
+                }
+            )
+            return proposals
+
         for block in code_blocks:
             if not block["file_path"]:
                 # Inferred files need manual path specification

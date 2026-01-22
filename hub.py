@@ -216,7 +216,9 @@ class PluginCLI:
         await self.hub.plugin_runtime.stop_plugin(plugin_id)
         print(f"\n[OK] Stopped {plugin_id}\n")
 
-    async def invoke_command(self, plugin_id: str, command: str, raw_args: Optional[str]):
+    async def invoke_command(
+        self, plugin_id: str, command: str, raw_args: Optional[str]
+    ):
         args = self._parse_json(raw_args, "args")
         if args is None:
             return
@@ -597,8 +599,18 @@ async def main():
         except Exception as e:
             logger.warning(f"Failed to clean up PID file: {e}")
 
+    shutdown_event = asyncio.Event()
+    shutdown_state = {"requested": False, "allow_graceful": False}
+    loop = asyncio.get_running_loop()
+
     def signal_handler(signum, frame):
-        logger.info(f"Received signal {signum}, cleaning up...")
+        if shutdown_state["requested"]:
+            return
+        shutdown_state["requested"] = True
+        logger.info(f"Received signal {signum}, initiating shutdown...")
+        if shutdown_state["allow_graceful"]:
+            loop.call_soon_threadsafe(shutdown_event.set)
+            return
         cleanup_pid_file()
         sys.exit(0)
 
@@ -815,10 +827,12 @@ async def main():
                 print("  start <plugin_id> [--detach]")
                 print("  stop <plugin_id>")
                 print("  describe <plugin_id>")
-                print("  command <plugin_id> <command> [--args '{\"key\":\"value\"}']")
-                print("  job <plugin_id> <job_id> [--payload '{\"key\":\"value\"}']")
+                print('  command <plugin_id> <command> [--args \'{"key":"value"}\']')
+                print('  job <plugin_id> <job_id> [--payload \'{"key":"value"}\']')
                 print("  update [plugin_id] [--auto] [--check]")
-                print("  schedule add <plugin_id> <job_id> <interval_sec> [--payload '{\"key\":\"value\"}']")
+                print(
+                    '  schedule add <plugin_id> <job_id> <interval_sec> [--payload \'{"key":"value"}\']'
+                )
                 print("  schedule start")
                 print("  schedule stop")
                 print("\n")
@@ -854,7 +868,9 @@ async def main():
                     plugin_cli.install_from_catalog(plugin_id, ref=ref)
             elif subcmd == "start":
                 if len(sys.argv) < 4:
-                    print("\nUsage: python hub.py plugins start <plugin_id> [--detach]\n")
+                    print(
+                        "\nUsage: python hub.py plugins start <plugin_id> [--detach]\n"
+                    )
                     return
                 plugin_id = sys.argv[3]
                 detach = "--detach" in sys.argv[4:]
@@ -874,7 +890,7 @@ async def main():
             elif subcmd == "command":
                 if len(sys.argv) < 5:
                     print(
-                        "\nUsage: python hub.py plugins command <plugin_id> <command> [--args '{\"key\":\"value\"}']\n"
+                        '\nUsage: python hub.py plugins command <plugin_id> <command> [--args \'{"key":"value"}\']\n'
                     )
                     return
                 plugin_id = sys.argv[3]
@@ -888,7 +904,7 @@ async def main():
             elif subcmd == "job":
                 if len(sys.argv) < 5:
                     print(
-                        "\nUsage: python hub.py plugins job <plugin_id> <job_id> [--payload '{\"key\":\"value\"}']\n"
+                        '\nUsage: python hub.py plugins job <plugin_id> <job_id> [--payload \'{"key":"value"}\']\n'
                     )
                     return
                 plugin_id = sys.argv[3]
@@ -909,7 +925,7 @@ async def main():
                 if sched_cmd == "add":
                     if len(sys.argv) < 7:
                         print(
-                            "\nUsage: python hub.py plugins schedule add <plugin_id> <job_id> <interval_sec> [--payload '{\"key\":\"value\"}']\n"
+                            '\nUsage: python hub.py plugins schedule add <plugin_id> <job_id> <interval_sec> [--payload \'{"key":"value"}\']\n'
                         )
                         return
                     plugin_id = sys.argv[4]
@@ -1100,7 +1116,11 @@ async def main():
                 print(
                     f"Temp Files:   {report['temp_files']['count']} files ({report['temp_files']['wasted_space_mb']} MB)"
                 )
-                print(f"Large Files:  {report['large_files']['count']} (>50MB)")
+                print(
+                    "Large Files:  "
+                    f"{report['large_files']['count']} "
+                    f"(> {report['large_files']['min_size_mb']}MB)"
+                )
                 print(
                     f"Runaway Bot:  {'YES' if report['runaway_bot_check']['is_runaway'] else 'No'}"
                 )
@@ -1607,6 +1627,18 @@ async def main():
 
         batch_monitor_task = asyncio.create_task(run_batch_monitor())
 
+    # 5b. Start background batch polling for pipeline runs
+    batch_polling_task = None
+    if hub.batch_manager:
+        try:
+            from core.automation.batch_polling_service import BatchPollingService
+
+            batch_poller = BatchPollingService(hub)
+            setattr(hub, "_batch_poller", batch_poller)
+            batch_polling_task = asyncio.create_task(batch_poller.run())
+        except Exception as exc:
+            logger.warning(f"Failed to start batch polling service: {exc}")
+
     # 6. Health cache refresher
     async def run_health_cache():
         interval = int(os.getenv("AAS_HEALTH_CACHE_INTERVAL", "10"))
@@ -1725,6 +1757,12 @@ async def main():
 
     maintenance_task = asyncio.create_task(run_maintenance_loop())
 
+    gateway_tasks: dict[str, asyncio.Task] = {}
+    if getattr(hub, "agent_gateway", None):
+        gateway = hub.agent_gateway
+        if gateway is not None:
+            gateway_tasks = await gateway.start()
+
     logger.success(
         f"AAS Hub is now running (IPC candidates: {ipc_ports}, Web: {web_host}:{web_port})"
     )
@@ -1734,35 +1772,70 @@ async def main():
             f"Batch auto-monitor: {status} (aggressive batching, ≤24h completion, runtime toggle)"
         )
 
-    try:
-        tasks = [
-            ipc_task,
-            web_server.serve(),
-            health_cache_task,
-            ws_broadcast_task,
-            github_task,
-            game_mode_task,
-            maintenance_task,
-        ]
-        if batch_monitor_task:
-            tasks.append(batch_monitor_task)
-        await asyncio.gather(*tasks)
-    except asyncio.CancelledError:
-        logger.info("AAS Hub shutting down...")
-        ipc_task.cancel()
-        with contextlib.suppress(Exception):
-            await ipc_task
+    web_task = asyncio.create_task(web_server.serve())
+    background_tasks = [
+        ipc_task,
+        web_task,
+        health_cache_task,
+        ws_broadcast_task,
+        github_task,
+        game_mode_task,
+        maintenance_task,
+    ]
+    if batch_monitor_task:
+        background_tasks.append(batch_monitor_task)
+    if gateway_tasks:
+        background_tasks.extend(gateway_tasks.values())
+
+    def _track_task(task: asyncio.Task, name: str) -> None:
+        def _done_callback(done_task: asyncio.Task) -> None:
+            if done_task.cancelled():
+                return
+            try:
+                exc = done_task.exception()
+            except Exception as e:
+                logger.error(f"{name} task inspection failed: {e}")
+                return
+            if exc:
+                logger.error(f"{name} task failed: {exc}")
+            else:
+                logger.info(f"{name} task stopped")
+
+        task.add_done_callback(_done_callback)
+
+    _track_task(ipc_task, "IPC")
+    _track_task(web_task, "Web server")
+    _track_task(health_cache_task, "Health cache")
+    _track_task(ws_broadcast_task, "WS broadcaster")
+    _track_task(github_task, "GitHub loop")
+    _track_task(game_mode_task, "Game mode monitor")
+    _track_task(maintenance_task, "Maintenance loop")
+    if batch_monitor_task:
+        _track_task(batch_monitor_task, "Batch monitor")
+    for name, task in gateway_tasks.items():
+        _track_task(task, f"Agent gateway {name}")
+
+    async def _graceful_shutdown() -> None:
+        logger.info("AAS Hub shutting down gracefully...")
         web_server.should_exit = True
-        if batch_monitor_task:
-            batch_monitor_task.cancel()
-        health_cache_task.cancel()
-        ws_broadcast_task.cancel()
-        github_task.cancel()
-        game_mode_task.cancel()
-        # Gracefully exit game mode if active
-        if hub.game_mode._state.name == "ACTIVE":
-            logger.info("Exiting Game Mode before shutdown...")
-            await hub.game_mode.exit()
+        with contextlib.suppress(Exception):
+            await hub.shutdown()
+        tasks_to_cancel = [task for task in background_tasks if task is not web_task]
+        for task in tasks_to_cancel:
+            task.cancel()
+        await asyncio.gather(*tasks_to_cancel, return_exceptions=True)
+        if not web_task.done():
+            try:
+                await asyncio.wait_for(web_task, timeout=10)
+            except asyncio.TimeoutError:
+                web_task.cancel()
+                with contextlib.suppress(Exception):
+                    await web_task
+
+    shutdown_state["allow_graceful"] = True
+    try:
+        await shutdown_event.wait()
+        await _graceful_shutdown()
     finally:
         if "pid_file" in locals():
             try:

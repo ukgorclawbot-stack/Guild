@@ -6,12 +6,20 @@ standardized manager.
 """
 
 import json
+import os
 import uuid
 import asyncio
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 from loguru import logger
-import openai
+
+try:
+    import openai
+except Exception as exc:  # noqa: BLE001
+    openai = None
+    _OPENAI_IMPORT_ERROR = exc
+else:
+    _OPENAI_IMPORT_ERROR = None
 from core.protocol_manager import ManagerProtocol
 
 
@@ -20,11 +28,102 @@ class BatchManager(ManagerProtocol):
 
     def __init__(self, config, ws_manager=None):
         self.config = config
-        self.client = openai.OpenAI(api_key=config.openai_api_key.get_secret_value())
+        self.base_url = None
+        batch_api_key = os.getenv("OPENAI_BATCH_API_KEY", "").strip()
+        api_key = batch_api_key or config.openai_api_key.get_secret_value()
+        if api_key:
+            api_key = api_key.strip()
+        if batch_api_key:
+            batch_base_url = os.getenv("OPENAI_BATCH_BASE_URL", "").strip()
+            if batch_base_url:
+                self.base_url = batch_base_url
+            else:
+                self.base_url = "https://api.openai.com/v1"
+        if openai is None:
+            self.client = None
+            logger.warning(
+                f"OpenAI client unavailable; batch operations disabled: {_OPENAI_IMPORT_ERROR}"
+            )
+        elif not api_key or api_key == "placeholder":
+            self.client = None
+            logger.warning("OpenAI API key missing; batch operations disabled.")
+        else:
+            if self.base_url:
+                self.client = openai.OpenAI(api_key=api_key, base_url=self.base_url)
+            else:
+                self.client = openai.OpenAI(api_key=api_key)
         self.batch_dir = Path("artifacts/batch")
         self.batch_dir.mkdir(parents=True, exist_ok=True)
         self.ws_manager = ws_manager
         logger.info("BatchManager initialized")
+
+    def _ensure_client(self) -> None:
+        if self.client is None:
+            if _OPENAI_IMPORT_ERROR:
+                raise RuntimeError(f"OpenAI client unavailable: {_OPENAI_IMPORT_ERROR}")
+            raise RuntimeError("OpenAI client unavailable (missing API key).")
+
+    def _coerce_metadata(self, metadata: Dict[str, Any]) -> Dict[str, str]:
+        coerced: Dict[str, str] = {}
+        for key, value in metadata.items():
+            if value is None:
+                continue
+            coerced[str(key)] = str(value)
+        return coerced
+
+    def _resolve_batch_model(self) -> str:
+        batch_model = os.getenv("OPENAI_BATCH_MODEL", "").strip()
+        if batch_model:
+            return batch_model
+        config_model = getattr(self.config, "openai_model", "")
+        if config_model:
+            config_model = str(config_model).strip()
+        fallback = os.getenv("OPENAI_BATCH_FALLBACK_MODEL", "gpt-4o-mini").strip()
+        if not config_model:
+            return fallback
+        if "/" in config_model:
+            logger.warning(
+                "Configured model not supported for batch; using fallback model."
+            )
+            return fallback
+        return config_model
+
+    def _format_task_prompt(self, task: Dict[str, Any]) -> str:
+        task_id = task.get("id") or task.get("task_id") or "unknown"
+        title = task.get("title") or "Untitled Task"
+        priority = task.get("priority", "medium")
+        status = task.get("status", "unknown")
+        quest_id = task.get("quest_id", "")
+        description = task.get("description") or ""
+        dependencies = task.get("dependencies") or task.get("depends_on") or []
+        tags = task.get("tags") or []
+        artifacts_path = task.get("artifacts_path") or ""
+
+        deps_display = dependencies if isinstance(dependencies, list) else [dependencies]
+        deps_text = ", ".join([str(dep) for dep in deps_display if dep]) or "none"
+        tags_text = ", ".join([str(tag) for tag in tags if tag]) or "none"
+        quest_text = quest_id or "none"
+        artifacts_text = artifacts_path or "none"
+        description_text = description.strip() or "No description provided."
+
+        return (
+            f"Task ID: {task_id}\n"
+            f"Title: {title}\n"
+            f"Priority: {priority}\n"
+            f"Status: {status}\n"
+            f"Quest ID: {quest_text}\n"
+            f"Dependencies: {deps_text}\n"
+            f"Tags: {tags_text}\n"
+            f"Artifacts Path: {artifacts_text}\n\n"
+            f"Description:\n{description_text}\n\n"
+            "Provide a detailed, AAS-specific implementation plan. If code changes are "
+            "required, include fenced code blocks with explicit file paths using this format:\n"
+            "File: path/to/file.py\n"
+            "```python\n"
+            "# code\n"
+            "```\n"
+            "Also include validation or test steps."
+        )
 
     async def submit_batch_intelligently(
         self,
@@ -37,57 +136,73 @@ class BatchManager(ManagerProtocol):
     ) -> Dict[str, Any]:
         """
         Submit a batch with intelligent optimization for size, timing, and resource allocation.
-        
+
         This method uses the Predictive Batch Optimizer to determine optimal configuration.
         """
         try:
             # Get batch optimizer from hub if available
             batch_optimizer = None
-            if hasattr(self, 'hub') and self.hub and hasattr(self.hub, 'batch_optimizer'):
+            if (
+                hasattr(self, "hub")
+                and self.hub
+                and hasattr(self.hub, "batch_optimizer")
+            ):
                 batch_optimizer = self.hub.batch_optimizer
-            elif hasattr(self, '_batch_optimizer'):
+            elif hasattr(self, "_batch_optimizer"):
                 batch_optimizer = self._batch_optimizer
-            
+
             if not batch_optimizer:
                 # Fallback to regular batch submission
-                logger.info("🔄 Batch optimizer not available, using standard submission")
+                logger.info(
+                    "🔄 Batch optimizer not available, using standard submission"
+                )
                 requests = self._convert_tasks_to_requests(tasks)
-                batch_id = await self.submit_batch(requests, description, metadata or {})
+                batch_id = await self.submit_batch(
+                    requests, description, metadata or {}
+                )
                 return {
                     "batch_id": batch_id,
                     "optimization_used": False,
-                    "message": "Standard batch submission used"
+                    "message": "Standard batch submission used",
                 }
-            
+
             # Parse deadline if provided
             deadline_dt = None
             if deadline:
                 from datetime import datetime
+
                 try:
                     deadline_dt = datetime.fromisoformat(deadline)
                 except ValueError:
                     logger.warning(f"Invalid deadline format: {deadline}")
-            
+
             # Get optimization prediction
             from core.predictive_batch_optimizer import BatchStrategy
-            strategy_enum = BatchStrategy(strategy.lower()) if strategy.lower() in [s.value for s in BatchStrategy] else BatchStrategy.ADAPTIVE
-            
+
+            strategy_enum = (
+                BatchStrategy(strategy.lower())
+                if strategy.lower() in [s.value for s in BatchStrategy]
+                else BatchStrategy.ADAPTIVE
+            )
+
             prediction = batch_optimizer.predict_optimal_batch_configuration(
                 tasks=tasks,
                 strategy=strategy_enum,
                 priority=priority,
-                deadline=deadline_dt
+                deadline=deadline_dt,
             )
-            
+
             # Split tasks into optimal batches
-            batch_groups = self._split_tasks_into_optimal_batches(tasks, prediction.optimal_batch_size)
-            
+            batch_groups = self._split_tasks_into_optimal_batches(
+                tasks, prediction.optimal_batch_size
+            )
+
             submitted_batches = []
-            
+
             for i, task_group in enumerate(batch_groups):
                 # Convert tasks to requests
                 requests = self._convert_tasks_to_requests(task_group)
-                
+
                 # Enhanced metadata with prediction info
                 enhanced_metadata = {
                     **(metadata or {}),
@@ -98,19 +213,23 @@ class BatchManager(ManagerProtocol):
                     "strategy_used": prediction.strategy_used.value,
                     "confidence": prediction.confidence,
                     "batch_group": i + 1,
-                    "total_groups": len(batch_groups)
+                    "total_groups": len(batch_groups),
                 }
-                
+
                 # Submit batch
                 batch_description = f"{description} (Group {i+1}/{len(batch_groups)})"
-                batch_id = await self.submit_batch(requests, batch_description, enhanced_metadata)
-                
-                submitted_batches.append({
-                    "batch_id": batch_id,
-                    "task_count": len(task_group),
-                    "group_number": i + 1
-                })
-            
+                batch_id = await self.submit_batch(
+                    requests, batch_description, enhanced_metadata
+                )
+
+                submitted_batches.append(
+                    {
+                        "batch_id": batch_id,
+                        "task_count": len(task_group),
+                        "group_number": i + 1,
+                    }
+                )
+
             # Return comprehensive result
             result = {
                 "submitted_batches": submitted_batches,
@@ -122,15 +241,17 @@ class BatchManager(ManagerProtocol):
                     "confidence": prediction.confidence,
                     "strategy_used": prediction.strategy_used.value,
                     "reasoning": prediction.reasoning,
-                    "recommended_timing": prediction.recommended_timing.isoformat()
+                    "recommended_timing": prediction.recommended_timing.isoformat(),
                 },
                 "total_tasks": len(tasks),
-                "total_batches": len(batch_groups)
+                "total_batches": len(batch_groups),
             }
-            
-            logger.success(f"🎯 Intelligently submitted {len(batch_groups)} optimized batches for {len(tasks)} tasks")
+
+            logger.success(
+                f"🎯 Intelligently submitted {len(batch_groups)} optimized batches for {len(tasks)} tasks"
+            )
             return result
-            
+
         except Exception as e:
             logger.error(f"Intelligent batch submission failed: {e}")
             # Fallback to regular submission
@@ -140,62 +261,52 @@ class BatchManager(ManagerProtocol):
                 "batch_id": batch_id,
                 "optimization_used": False,
                 "error": str(e),
-                "message": "Fell back to standard batch submission"
+                "message": "Fell back to standard batch submission",
             }
 
-    def _convert_tasks_to_requests(self, tasks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    def _convert_tasks_to_requests(
+        self, tasks: List[Dict[str, Any]]
+    ) -> List[Dict[str, Any]]:
         """Convert task objects to OpenAI batch request format."""
         requests = []
-        
-        for task in tasks:
-            task_id = task.get("id", f"task-{len(requests)}")
-            title = task.get("title", "Untitled Task")
-            description = task.get("description", "")
-            priority = task.get("priority", "medium")
-            
-            prompt = f"""Task: {title}
-Task ID: {task_id}
-Priority: {priority}
-Description: {description}
 
-Provide a comprehensive implementation plan for this task following AAS conventions.
-Include specific steps, code examples, and testing approaches where applicable.
-"""
-            
+        model = self._resolve_batch_model()
+        for task in tasks:
+            prompt = self._format_task_prompt(task)
+            task_id = task.get("id", f"task-{len(requests)}")
+
             request = {
                 "custom_id": task_id,
                 "method": "POST",
                 "url": "/v1/chat/completions",
                 "body": {
-                    "model": self.config.openai_model,
+                    "model": model,
                     "messages": [
                         {
                             "role": "system",
-                            "content": "You are an expert software architect and implementation specialist. Provide detailed, actionable implementation plans."
+                            "content": "You are an expert software architect and implementation specialist. Provide detailed, actionable implementation plans.",
                         },
-                        {"role": "user", "content": prompt}
+                        {"role": "user", "content": prompt},
                     ],
                     "max_tokens": 4000,
-                    "temperature": 0.7
-                }
+                    "temperature": 0.7,
+                },
             }
-            
+
             requests.append(request)
-        
+
         return requests
 
     def _split_tasks_into_optimal_batches(
-        self, 
-        tasks: List[Dict[str, Any]], 
-        optimal_batch_size: int
+        self, tasks: List[Dict[str, Any]], optimal_batch_size: int
     ) -> List[List[Dict[str, Any]]]:
         """Split tasks into optimally-sized batches."""
         batches = []
-        
+
         for i in range(0, len(tasks), optimal_batch_size):
-            batch = tasks[i:i + optimal_batch_size]
+            batch = tasks[i : i + optimal_batch_size]
             batches.append(batch)
-        
+
         return batches
 
     def learn_from_batch_completion(
@@ -204,59 +315,67 @@ Include specific steps, code examples, and testing approaches where applicable.
         processing_time_seconds: float,
         cost: float,
         success_rate: float,
-        request_count: int
+        request_count: int,
     ):
         """
         Learn from batch completion to improve future predictions.
-        
+
         This method should be called when a batch completes to enable learning.
         """
         try:
             # Get batch optimizer
             batch_optimizer = None
-            if hasattr(self, 'hub') and self.hub and hasattr(self.hub, 'batch_optimizer'):
+            if (
+                hasattr(self, "hub")
+                and self.hub
+                and hasattr(self.hub, "batch_optimizer")
+            ):
                 batch_optimizer = self.hub.batch_optimizer
-            
+
             if not batch_optimizer:
                 logger.debug("Batch optimizer not available for learning")
                 return
-            
+
             # Get batch status to find original prediction
             batch_status = self.get_batch_status(batch_id)
             metadata = batch_status.get("metadata", {})
-            
+
             if not metadata.get("optimization_used"):
                 logger.debug(f"Batch {batch_id} was not optimized, skipping learning")
                 return
-            
+
             # Create prediction object from metadata
             from core.predictive_batch_optimizer import BatchPrediction, BatchStrategy
             from datetime import timedelta, datetime
-            
+
             prediction = BatchPrediction(
                 optimal_batch_size=metadata.get("predicted_batch_size", request_count),
-                estimated_processing_time=timedelta(seconds=metadata.get("predicted_processing_time_seconds", 0)),
+                estimated_processing_time=timedelta(
+                    seconds=metadata.get("predicted_processing_time_seconds", 0)
+                ),
                 estimated_cost=metadata.get("predicted_cost", 0.0),
                 confidence=metadata.get("confidence", 0.5),
                 strategy_used=BatchStrategy(metadata.get("strategy_used", "balanced")),
                 reasoning=[],
                 recommended_timing=datetime.now(),
-                resource_requirements={}
+                resource_requirements={},
             )
-            
+
             # Create actual outcome
             actual_outcome = {
                 "processing_time_seconds": processing_time_seconds,
                 "cost": cost,
                 "success_rate": success_rate,
-                "request_count": request_count
+                "request_count": request_count,
             }
-            
+
             # Learn from outcome
-            batch_optimizer.learn_from_batch_outcome(batch_id, prediction, actual_outcome)
-            
+            batch_optimizer.learn_from_batch_outcome(
+                batch_id, prediction, actual_outcome
+            )
+
             logger.success(f"📊 Learned from batch completion: {batch_id}")
-            
+
         except Exception as e:
             logger.error(f"Failed to learn from batch completion: {e}")
 
@@ -267,9 +386,11 @@ Include specific steps, code examples, and testing approaches where applicable.
         metadata: Optional[Dict[str, Any]] = None,
     ) -> str:
         """Submit a batch job with automatic request formatting."""
+        self._ensure_client()
+        safe_metadata = self._coerce_metadata(metadata or {})
         try:
             batch_id = await asyncio.to_thread(
-                self._submit_batch_sync, requests, description, metadata or {}
+                self._submit_batch_sync, requests, description, safe_metadata
             )
         except Exception as e:
             logger.error(f"Failed to submit batch: {e}")
@@ -297,6 +418,7 @@ Include specific steps, code examples, and testing approaches where applicable.
         metadata: Dict[str, Any],
     ) -> str:
         """Sync portion of batch submission to keep the event loop responsive."""
+        self._ensure_client()
         # 1. Create JSONL locally
         batch_uuid = uuid.uuid4().hex[:32]
         input_file = self.batch_dir / f"batch_{batch_uuid}_input.jsonl"
@@ -321,6 +443,7 @@ Include specific steps, code examples, and testing approaches where applicable.
 
     def get_batch_status(self, batch_id: str) -> Dict[str, Any]:
         """Get batch status and progress."""
+        self._ensure_client()
         try:
             batch = self.client.batches.retrieve(batch_id)
             return {
@@ -340,6 +463,7 @@ Include specific steps, code examples, and testing approaches where applicable.
 
     def list_active_batches(self) -> List[Dict[str, Any]]:
         """List all active/pending batches."""
+        self._ensure_client()
         try:
             batches = self.client.batches.list(limit=100)
             return [
@@ -373,18 +497,14 @@ Include specific steps, code examples, and testing approaches where applicable.
         """
         High-level method to batch a single task.
         """
-        prompt = f"""Task: {task_details['title']}
-Task ID: {task_id}
-Priority: {task_details.get('priority', 'medium')}
-
-Provide a comprehensive implementation plan for this task following AAS conventions.
-"""
+        model = self._resolve_batch_model()
+        prompt = self._format_task_prompt({**task_details, "id": task_id})
         request = {
             "custom_id": task_id,
             "method": "POST",
             "url": "/v1/chat/completions",
             "body": {
-                "model": self.config.openai_model,
+                "model": model,
                 "messages": [
                     {
                         "role": "system",
@@ -408,15 +528,16 @@ Provide a comprehensive implementation plan for this task following AAS conventi
         High-level method to batch multiple tasks.
         """
         requests = []
+        model = self._resolve_batch_model()
         for task in tasks:
-            prompt = f"Task: {task['title']}\nTask ID: {task['id']}"
+            prompt = self._format_task_prompt(task)
             requests.append(
                 {
                     "custom_id": task["id"],
                     "method": "POST",
                     "url": "/v1/chat/completions",
                     "body": {
-                        "model": self.config.openai_model,
+                        "model": model,
                         "messages": [{"role": "user", "content": prompt}],
                         "max_tokens": 2000,
                     },

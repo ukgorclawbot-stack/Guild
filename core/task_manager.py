@@ -190,9 +190,7 @@ class TaskManager(ManagerProtocol):
             logger.warning("Batch manager not initialized")
             return None
 
-        unbatched = await asyncio.to_thread(
-            self.find_unbatched_tasks, max_tasks
-        )
+        unbatched = await asyncio.to_thread(self.find_unbatched_tasks, max_tasks)
         if not unbatched:
             return None
 
@@ -581,14 +579,14 @@ class TaskManager(ManagerProtocol):
     ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
         """
         Claim a task using intelligence coordination for optimal routing.
-        
+
         This is the enhanced version that uses all available intelligence to make
         smart decisions about task assignment.
-        
+
         Args:
             task_id: Specific task ID to claim, or None for next available
             actor_name: Name of the actor claiming the task
-            
+
         Returns:
             Tuple of (claimed_task, intelligence_report)
         """
@@ -597,32 +595,29 @@ class TaskManager(ManagerProtocol):
         try:
             # Access hub through the manager hierarchy
             from core.managers import ManagerHub
+
             hub = ManagerHub.create(config=self.config)
             intelligence_coordinator = hub.intelligence
         except Exception as e:
             logger.debug(f"Intelligence coordinator not available: {e}")
-        
+
         if intelligence_coordinator:
             # Use intelligent coordination
             return intelligence_coordinator.orchestrate_intelligent_task_claim(
-                task_id=task_id,
-                requesting_agent=actor_name
+                task_id=task_id, requesting_agent=actor_name
             )
         else:
             # Fallback to existing method
             logger.info("🔄 Falling back to standard task claiming")
-            claimed_task = self.claim_task(
-                task_id=task_id,
-                actor_name=actor_name
-            )
-            
+            claimed_task = self.claim_task(task_id=task_id, actor_name=actor_name)
+
             fallback_report = {
                 "timestamp": datetime.now().isoformat(),
                 "requesting_agent": actor_name,
                 "fallback_used": True,
-                "message": "Intelligence coordinator not available, used standard claiming"
+                "message": "Intelligence coordinator not available, used standard claiming",
             }
-            
+
             return claimed_task, fallback_report
 
     def _sync_task_to_markdown(self, task: Task):
@@ -682,6 +677,21 @@ class TaskManager(ManagerProtocol):
             "updated": task["updated"],
             "batched": self._is_task_batched(task_id),
         }
+
+        try:
+            with self.db.get_session() as session:
+                db_task = session.query(Task).filter(Task.id == task_id).first()
+                if db_task:
+                    status.update(
+                        {
+                            "quest_id": db_task.quest_id,
+                            "description": db_task.description or "",
+                            "tags": list(db_task.tags or []),
+                            "artifacts_path": db_task.artifacts_path,
+                        }
+                    )
+        except Exception as e:
+            logger.debug(f"Failed to load task metadata from DB: {e}")
 
         if status["batched"]:
             batch_info = self.batch_history["batched_tasks"][task_id]
