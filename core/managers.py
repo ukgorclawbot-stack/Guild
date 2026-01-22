@@ -569,7 +569,7 @@ class ManagerHub:
         try:
             # Access the hub to create it if needed
             hub = self.plugin_communication_hub
-            
+
             if not self._communication_hub_initialized:
                 await hub._plugin_initialize()
                 self._communication_hub_initialized = True
