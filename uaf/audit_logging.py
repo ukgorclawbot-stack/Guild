@@ -42,6 +42,9 @@ class AuditEventType(Enum):
     ROLE_DELETED = "role_deleted"
     ROLE_ASSIGNED = "role_assigned"
     ROLE_REMOVED = "role_removed"
+    AUDIT_READ = "audit_read"
+    AUDIT_DELETE = "audit_delete"
+    AUDIT_EXPORT = "audit_export"
 
 
 class AuditSeverity(Enum):
