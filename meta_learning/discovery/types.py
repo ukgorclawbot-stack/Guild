@@ -1,4 +1,7 @@
-"""Data models for the capability discovery system."""
+"""
+Data models for the Capability Discovery Engine.
+Defines all types used for emergent behavior detection and cross-domain transfer.
+"""
 
 from __future__ import annotations
 
@@ -6,10 +9,11 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
+import uuid
 
 
 class CapabilityType(Enum):
-    """Types of discovered capabilities."""
+    """Types of capabilities that can be discovered."""
 
     OPTIMIZATION = "optimization"
     PATTERN_RECOGNITION = "pattern_recognition"
@@ -17,32 +21,45 @@ class CapabilityType(Enum):
     SYNTHESIS = "synthesis"
     TRANSFER = "transfer"
     EMERGENT = "emergent"
+    HYBRID = "hybrid"
 
 
 class BehaviorType(Enum):
-    """Types of emergent behaviors detected during synthesis."""
+    """Types of emergent behaviors that can be detected."""
 
     PERFORMANCE_ANOMALY = "performance_anomaly"
     NOVEL_PATTERN = "novel_pattern"
     UNEXPECTED_SUCCESS = "unexpected_success"
     CROSS_DOMAIN_EMERGENCE = "cross_domain_emergence"
     SYNTHESIS_INNOVATION = "synthesis_innovation"
+    ADAPTATION_BREAKTHROUGH = "adaptation_breakthrough"
+
+
+class ValidationStatus(Enum):
+    """Status of capability validation."""
+
+    PENDING = "pending"
+    VALIDATED = "validated"
+    FAILED = "failed"
+    UNCERTAIN = "uncertain"
+    REQUIRES_HUMAN_REVIEW = "requires_human_review"
 
 
 @dataclass
 class EmergentBehavior:
-    """Detected emergent behavior during synthesis."""
+    """Represents an emergent behavior detected during synthesis."""
 
-    id: str
-    behavior_type: BehaviorType
-    description: str
-    detection_context: Dict[str, Any]
-    statistical_significance: float
-    confidence_score: float
-    source_strategies: List[str]
-    performance_delta: float
-    detected_at: datetime
-    validation_status: str = "pending"
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    behavior_type: BehaviorType = BehaviorType.PERFORMANCE_ANOMALY
+    description: str = ""
+    detection_context: Dict[str, Any] = field(default_factory=dict)
+    statistical_significance: float = 0.0  # Z-score or p-value
+    confidence_score: float = 0.0  # 0.0 to 1.0
+    source_strategies: List[str] = field(default_factory=list)
+    performance_delta: float = 0.0  # Performance improvement/change
+    detected_at: datetime = field(default_factory=datetime.now)
+    validation_status: ValidationStatus = ValidationStatus.PENDING
+    metadata: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for serialization."""
@@ -56,25 +73,29 @@ class EmergentBehavior:
             "source_strategies": self.source_strategies,
             "performance_delta": self.performance_delta,
             "detected_at": self.detected_at.isoformat(),
-            "validation_status": self.validation_status,
+            "validation_status": self.validation_status.value,
+            "metadata": self.metadata,
         }
 
 
 @dataclass
 class Capability:
-    """Represents a discovered capability derived from emergent behaviors."""
+    """Represents a discovered capability."""
 
-    id: str
-    name: str
-    capability_type: CapabilityType
-    description: str
-    source_behaviors: List[str]
-    performance_characteristics: Dict[str, float]
-    domain_applicability: List[str]
-    transferability_score: float
-    validation_results: List[Dict[str, Any]]
-    discovered_at: datetime
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    name: str = ""
+    capability_type: CapabilityType = CapabilityType.EMERGENT
+    description: str = ""
+    source_behaviors: List[str] = field(default_factory=list)
+    performance_characteristics: Dict[str, float] = field(default_factory=dict)
+    domain_applicability: List[str] = field(default_factory=list)
+    transferability_score: float = 0.0  # 0.0 to 1.0
+    validation_results: List[Dict[str, Any]] = field(default_factory=list)
+    discovered_at: datetime = field(default_factory=datetime.now)
     last_validated: Optional[datetime] = None
+    usage_count: int = 0
+    success_rate: float = 0.0
+    tags: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for serialization."""
@@ -89,58 +110,74 @@ class Capability:
             "transferability_score": self.transferability_score,
             "validation_results": self.validation_results,
             "discovered_at": self.discovered_at.isoformat(),
-            "last_validated": self.last_validated.isoformat() if self.last_validated else None,
+            "last_validated": (
+                self.last_validated.isoformat() if self.last_validated else None
+            ),
+            "usage_count": self.usage_count,
+            "success_rate": self.success_rate,
+            "tags": self.tags,
         }
 
 
 @dataclass
 class DomainPattern:
-    """Abstract pattern extracted from a domain-specific strategy."""
+    """Represents an abstract pattern extracted from a domain."""
 
-    id: str
-    domain: str
-    pattern_type: str
-    abstract_representation: Dict[str, Any]
-    transferability_indicators: List[str]
-    success_contexts: List[Dict[str, Any]]
-    extraction_confidence: float
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    domain: str = ""
+    pattern_type: str = ""
+    abstract_representation: Dict[str, Any] = field(default_factory=dict)
+    transferability_indicators: List[str] = field(default_factory=list)
+    success_contexts: List[Dict[str, Any]] = field(default_factory=list)
+    extraction_confidence: float = 0.0
+    complexity_score: float = 0.0
+    generalization_potential: float = 0.0
 
 
 @dataclass
 class TransferableElement:
-    """Element that can be transferred across domains."""
+    """Represents an element that can be transferred between domains."""
 
-    id: str
-    source_domain: str
-    target_domain: str
-    element_type: str
-    adaptation_requirements: List[str]
-    transfer_confidence: float
-    constraint_compatibility: Dict[str, bool]
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    source_domain: str = ""
+    target_domain: str = ""
+    element_type: str = ""
+    adaptation_requirements: List[str] = field(default_factory=list)
+    transfer_confidence: float = 0.0
+    constraint_compatibility: Dict[str, bool] = field(default_factory=dict)
+    adaptation_complexity: float = 0.0
+    expected_effectiveness: float = 0.0
 
 
 @dataclass
 class TransferResult:
-    """Result of a cross-domain transfer attempt."""
+    """Results of a cross-domain transfer attempt."""
 
-    transfer_id: str
-    source_strategy_id: str
-    adapted_strategy_id: str
-    effectiveness_score: float
-    performance_improvement: float
-    adaptation_success: bool
-    failure_reasons: List[str]
-    validation_metrics: Dict[str, float]
+    transfer_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    source_strategy_id: str = ""
+    adapted_strategy_id: str = ""
+    source_domain: str = ""
+    target_domain: str = ""
+    effectiveness_score: float = 0.0
+    performance_improvement: float = 0.0
+    adaptation_success: bool = False
+    failure_reasons: List[str] = field(default_factory=list)
+    validation_metrics: Dict[str, float] = field(default_factory=dict)
+    transfer_time: datetime = field(default_factory=datetime.now)
+    adaptation_effort: float = 0.0  # Computational cost
 
 
 @dataclass
 class EvolutionTrack:
     """Tracks the evolution of a capability over time."""
 
-    capability_id: str
-    history: List[Dict[str, Any]]
-    trend: str
-    last_updated: datetime
+    capability_id: str = ""
+    evolution_points: List[Dict[str, Any]] = field(default_factory=list)
+    performance_trajectory: List[float] = field(default_factory=list)
+    usage_trajectory: List[int] = field(default_factory=list)
+    improvement_rate: float = 0.0
+    stability_score: float = 0.0
+    last_updated: datetime = field(default_factory=datetime.now)
 
 
 @dataclass
@@ -169,31 +206,41 @@ class FailurePattern:
 
 @dataclass
 class DiscoveredCapability:
-    """Capability along with supporting evidence."""
+    """Extended capability with discovery metadata."""
 
     capability: Capability
-    behaviors: List[EmergentBehavior]
-    evidence_score: float
+    discovery_method: str = ""
+    discovery_confidence: float = 0.0
+    validation_history: List[Dict[str, Any]] = field(default_factory=list)
+    impact_score: float = 0.0
+    novelty_score: float = 0.0
 
 
 @dataclass
 class CatalogEntry:
-    """Catalog entry for a discovered capability."""
+    """Entry in the capability catalog."""
 
-    capability: Capability
-    metadata: Dict[str, Any]
-    indexed_at: datetime
-    search_tags: List[str]
+    capability_id: str = ""
+    catalog_metadata: Dict[str, Any] = field(default_factory=dict)
+    search_keywords: List[str] = field(default_factory=list)
+    category_tags: List[str] = field(default_factory=list)
+    popularity_score: float = 0.0
+    last_accessed: Optional[datetime] = None
+    access_count: int = 0
 
 
 @dataclass
 class CapabilityRecommendation:
-    """Recommendation for a capability in a given task context."""
+    """Recommendation of a capability for a specific task."""
 
-    capability_id: str
-    score: float
-    reason: str
-    matched_domains: List[str]
+    capability_id: str = ""
+    task_id: str = ""
+    relevance_score: float = 0.0
+    confidence: float = 0.0
+    reasoning: str = ""
+    expected_benefit: float = 0.0
+    implementation_complexity: float = 0.0
+    recommended_at: datetime = field(default_factory=datetime.now)
 
 
 @dataclass

@@ -18,6 +18,7 @@ Components:
 from .types import (
     CapabilityType,
     BehaviorType,
+    ValidationStatus,
     EmergentBehavior,
     Capability,
     DomainPattern,
@@ -29,7 +30,7 @@ from .types import (
     DiscoveredCapability,
     CatalogEntry,
     CapabilityRecommendation,
-    ValidationResult
+    ValidationResult,
 )
 
 from .behavior_monitor import EmergentBehaviorMonitor
@@ -37,26 +38,28 @@ from .transfer_engine import CrossDomainTransferEngine
 from .capability_discovery_engine import CapabilityDiscoveryEngine
 
 __all__ = [
-    # Types
-    'CapabilityType',
-    'BehaviorType', 
-    'EmergentBehavior',
-    'Capability',
-    'DomainPattern',
-    'TransferableElement',
-    'TransferResult',
-    'EvolutionTrack',
-    'AdaptedStrategy',
-    'FailurePattern',
-    'DiscoveredCapability',
-    'CatalogEntry',
-    'CapabilityRecommendation',
-    'ValidationResult',
-    
+    # Enums
+    "CapabilityType",
+    "BehaviorType",
+    "ValidationStatus",
+    # Core Types
+    "EmergentBehavior",
+    "Capability",
+    "DomainPattern",
+    "TransferableElement",
+    "TransferResult",
+    "EvolutionTrack",
+    # Extended Types
+    "AdaptedStrategy",
+    "FailurePattern",
+    "DiscoveredCapability",
+    "CatalogEntry",
+    "CapabilityRecommendation",
+    "ValidationResult",
     # Components
-    'EmergentBehaviorMonitor',
-    'CrossDomainTransferEngine',
-    'CapabilityDiscoveryEngine'
+    "EmergentBehaviorMonitor",
+    "CrossDomainTransferEngine",
+    "CapabilityDiscoveryEngine",
 ]
 
 __version__ = "1.0.0"
