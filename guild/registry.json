@@ -1091,8 +1091,8 @@
       "id": "AAS-282",
       "priority": "Medium",
       "title": "Implement Code-Aware Completions",
-      "status": "Unknown",
-      "assignee": null,
+      "status": "Done",
+      "assignee": "GitHub Copilot",
       "dependencies": [
         "AAS-113"
       ],
