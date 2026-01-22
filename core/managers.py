@@ -485,6 +485,28 @@ class ManagerHub:
 
         return self._plugin_communication_hub
 
+    @property
+    def evolution_controller(self):
+        """Evolution Controller - Recursive self-improvement system for the orchestration."""
+        if not hasattr(self, "_evolution_controller"):
+            from meta_learning.orchestration.core.evolution_controller import EvolutionController
+
+            # Evolution controller configuration
+            evolution_config = {
+                "evolution_enabled": True,
+                "evolution_interval_hours": 24,
+                "min_improvement_threshold": 0.05,
+                "max_concurrent_optimizations": 3,
+                "safety_threshold": 0.9,  # Don't apply changes that decrease performance below 90% of baseline
+                "rollback_enabled": True,
+                "human_approval_required": False,  # For autonomous operation
+            }
+
+            self._evolution_controller = EvolutionController(evolution_config)
+            self._evolution_controller_initialized = False
+
+        return self._evolution_controller
+
     def _auto_register_plugins_in_mesh(self):
         """Automatically register existing plugins in the intelligence mesh."""
         try:
@@ -579,3 +601,36 @@ class ManagerHub:
         except Exception as e:
             logger.error(f"❌ Failed to initialize Plugin Communication Hub: {e}")
             return False
+
+    async def initialize_evolution_controller(self) -> bool:
+        """Initialize the evolution controller for recursive self-improvement."""
+        try:
+            # Access the controller to create it if needed
+            controller = self.evolution_controller
+
+            if not self._evolution_controller_initialized:
+                # Evolution controller is ready once instantiated
+                self._evolution_controller_initialized = True
+                logger.success("✅ Evolution Controller initialized")
+                logger.info(
+                    f"📊 Evolution config: enabled={controller.evolution_enabled}, "
+                    f"interval={controller.evolution_interval_hours}h, "
+                    f"threshold={controller.min_improvement_threshold}"
+                )
+                return True
+            return False  # Already initialized
+        except Exception as e:
+            logger.error(f"❌ Failed to initialize Evolution Controller: {e}")
+            return False
+
+    async def start_evolution_cycle(self) -> Optional[str]:
+        """Start a new evolution cycle for system self-improvement."""
+        try:
+            if not self._evolution_controller_initialized:
+                await self.initialize_evolution_controller()
+
+            cycle_id = await self.evolution_controller.start_evolution_cycle()
+            return cycle_id
+        except Exception as e:
+            logger.error(f"❌ Evolution cycle failed: {e}")
+            return None
