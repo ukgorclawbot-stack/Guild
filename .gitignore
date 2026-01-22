@@ -140,3 +140,4 @@ desktop.ini
 
 # VS local cache
 .vs/
+dashboard/src-tauri/target/
