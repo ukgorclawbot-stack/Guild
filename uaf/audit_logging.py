@@ -34,6 +34,14 @@ class AuditEventType(Enum):
     PERMISSION_DENIED = "permission_denied"
     CONFIGURATION_CHANGED = "configuration_changed"
     SYSTEM_ERROR = "system_error"
+    USER_CREATED = "user_created"
+    USER_UPDATED = "user_updated"
+    USER_DELETED = "user_deleted"
+    ROLE_CREATED = "role_created"
+    ROLE_UPDATED = "role_updated"
+    ROLE_DELETED = "role_deleted"
+    ROLE_ASSIGNED = "role_assigned"
+    ROLE_REMOVED = "role_removed"
 
 
 class AuditSeverity(Enum):
