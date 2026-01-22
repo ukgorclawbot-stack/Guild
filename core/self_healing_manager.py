@@ -5,11 +5,21 @@ import json
 from core.workspace_manager import WorkspaceCoordinator
 from core.knowledge_manager import KnowledgeManager
 from core.config import AASConfig, load_config
+from core.agentic_self_healing_protocol import AgenticSelfHealingProtocol
+from core.db_manager import DatabaseManager
 
 
-class SelfHealingManager:
+class SelfHealingManager(AgenticSelfHealingProtocol):
     """
     Orchestrates automated recovery from environment and UI failures.
+    
+    Extends AgenticSelfHealingProtocol with:
+    - Multi-modal error analysis
+    - Knowledge graph integration
+    - Autonomous remediation
+    - Failure prediction
+    - Learning feedback loops
+    
     Uses KnowledgeManager to find solutions and WorkspaceCoordinator for diagnostics.
     """
 
@@ -18,10 +28,14 @@ class SelfHealingManager:
         config: Optional[AASConfig] = None,
         workspace: Optional[WorkspaceCoordinator] = None,
         knowledge: Optional[KnowledgeManager] = None,
+        db: Optional[DatabaseManager] = None,
     ):
         self.config = config or load_config()
         self.workspace = workspace or WorkspaceCoordinator()
         self.knowledge = knowledge or KnowledgeManager(config=self.config)
+        
+        # Initialize parent class (AgenticSelfHealingProtocol)
+        super().__init__(config=self.config, workspace=self.workspace, knowledge=self.knowledge, db=db)
 
     def handle_failure(
         self, error_message: str, task_id: Optional[str] = None
