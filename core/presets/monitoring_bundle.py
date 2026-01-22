@@ -10,7 +10,6 @@ import os
 from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
-from loguru import logger
 
 from core.event_bus import EventBus
 from core.integrations.datadog import datadog_configured, send_datadog_log

@@ -44,7 +44,7 @@
   versions: 0.64.2.dev
   seconds_per_case: 119.6
   total_cost: 0.0000
-  
+
 - dirname: 2024-11-22-14-53-26--hyperbolic-qwen25coder32binstruct
   test_cases: 133
   model: "Hyperbolic: BF16"
@@ -67,7 +67,7 @@
   versions: 0.64.2.dev
   seconds_per_case: 33.2
   total_cost: 0.0000
-  
+
 - dirname: 2024-11-22-17-53-35--qwen25-coder-32b-Instruct-4bit
   test_cases: 133
   model: "mlx-community: 4bit"
@@ -136,7 +136,7 @@
   versions: 0.64.2.dev
   seconds_per_case: 21.2
   total_cost: 0.1420
-  
+
 - dirname: 2024-11-23-21-08-53--ollama-qwen2.5-coder:32b-instruct-q4_K_M-8kctx
   test_cases: 133
   model: "Ollama: q4_K_M"
@@ -274,7 +274,7 @@
   versions: 0.64.2.dev
   seconds_per_case: 41.5
   total_cost: 0.1402
-  
+
 - dirname: 2024-11-24-15-00-50--qwen25-32b-or-deepinfra
   test_cases: 133
   model: "Deepinfra via OpenRouter: BF16"

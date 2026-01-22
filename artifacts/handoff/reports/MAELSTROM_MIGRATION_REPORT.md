@@ -1,7 +1,7 @@
 # Project Maelstrom Migration Report
 
-**Date:** 2026-01-07  
-**Agent:** GitHub Copilot  
+**Date:** 2026-01-07
+**Agent:** GitHub Copilot
 **Tasks:** AAS-012, AAS-013, AAS-014
 
 ---
@@ -66,7 +66,7 @@ game_automation/
 - `game.get_position` - Query current position
 - `game.list_routes` - List available routes
 
-### 2. DanceBot Plugin  
+### 2. DanceBot Plugin
 **Location:** `plugins/dance_bot/`
 
 ```

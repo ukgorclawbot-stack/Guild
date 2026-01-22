@@ -28,18 +28,18 @@ class PluginComplianceFixer:
     async def fix_critical_plugins(self):
         """Fix the most critical plugins."""
         logger.info("🔧 Fixing critical plugins for compliance...")
-        
+
         # Focus on the most important plugins
         critical_plugins = [
             "autoscrap_mimic",
-            "game_automation", 
+            "game_automation",
             "maelstrom",
             "home_assistant",
-            "sysadmin"
+            "sysadmin",
         ]
-        
+
         results = {}
-        
+
         for plugin_name in critical_plugins:
             try:
                 result = await self._fix_plugin(plugin_name)
@@ -48,33 +48,37 @@ class PluginComplianceFixer:
             except Exception as e:
                 logger.error(f"❌ Failed to fix {plugin_name}: {e}")
                 results[plugin_name] = {"success": False, "error": str(e)}
-        
+
         return results
 
     async def _fix_plugin(self, plugin_name: str) -> Dict[str, Any]:
         """Fix a specific plugin."""
         plugin_dir = self.plugins_directory / plugin_name
         plugin_file = plugin_dir / "plugin.py"
-        
+
         if not plugin_file.exists():
             return {"success": False, "error": "Plugin file not found"}
-        
+
         # Read the existing plugin
-        with open(plugin_file, 'r', encoding='utf-8') as f:
+        with open(plugin_file, "r", encoding="utf-8") as f:
             original_content = f.read()
-        
+
         # Generate compliant version
-        compliant_content = self._generate_compliant_plugin(plugin_name, original_content)
-        
+        compliant_content = self._generate_compliant_plugin(
+            plugin_name, original_content
+        )
+
         # Write the fixed plugin
-        with open(plugin_file, 'w', encoding='utf-8') as f:
+        with open(plugin_file, "w", encoding="utf-8") as f:
             f.write(compliant_content)
-        
+
         return {"success": True, "fixed": True}
 
-    def _generate_compliant_plugin(self, plugin_name: str, original_content: str) -> str:
+    def _generate_compliant_plugin(
+        self, plugin_name: str, original_content: str
+    ) -> str:
         """Generate a compliant plugin based on the original."""
-        
+
         # Plugin-specific fixes
         if plugin_name == "autoscrap_mimic":
             return self._fix_autoscrap_mimic(original_content)
@@ -116,14 +120,14 @@ class Plugin(UnifiedPluginBase):
     async def _plugin_initialize(self) -> None:
         """Initialize plugin-specific resources."""
         logger.info("🚀 Initializing AutoScrap Mimic plugin")
-        
+
         # Initialize the original scraper
         try:
             from plugins.autoscrap_mimic.plugin import AutoScraperPlugin
             self.scraper = AutoScraperPlugin()
         except Exception as e:
             logger.warning(f"Could not import original scraper: {e}")
-        
+
         logger.success("✅ AutoScrap Mimic plugin initialized")
 
     async def _plugin_start(self) -> None:
@@ -144,15 +148,15 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None
     ) -> Any:
         """Execute a specific capability."""
-        
+
         if capability_name == "Scrape Url" and self.scraper:
             url = data.get("url") if isinstance(data, dict) else str(data)
             return await self.scraper.scrape_url(url)
-        
+
         elif capability_name == "Batch Scrape" and self.scraper:
             urls = data.get("urls", []) if isinstance(data, dict) else data
             return await self.scraper.batch_scrape(urls)
-        
+
         else:
             return {
                 "capability": capability_name,
@@ -166,7 +170,7 @@ class Plugin(UnifiedPluginBase):
 def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="autoscrap_mimic",
         version="1.0.0",
@@ -176,7 +180,7 @@ def create_plugin(hub=None) -> Plugin:
         intelligence_enabled=True,
         mesh_integration=True
     )
-    
+
     return Plugin(manifest, hub)
 
 
@@ -217,7 +221,7 @@ class Plugin(UnifiedPluginBase):
     async def _plugin_initialize(self) -> None:
         """Initialize plugin-specific resources."""
         logger.info("🚀 Initializing Game Automation plugin")
-        
+
         # Try to initialize the original plugin
         try:
             from plugins.game_automation.plugin import GameAutomationPlugin
@@ -227,7 +231,7 @@ class Plugin(UnifiedPluginBase):
             await self.game_plugin.setup()
         except Exception as e:
             logger.warning(f"Could not import original game plugin: {e}")
-        
+
         logger.success("✅ Game Automation plugin initialized")
 
     async def _plugin_start(self) -> None:
@@ -250,14 +254,14 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None
     ) -> Any:
         """Execute a specific capability."""
-        
+
         if self.game_plugin and hasattr(self.game_plugin, 'handle_move_to'):
             if capability_name == "Handle Move To":
                 x = data.get("x", 0)
                 y = data.get("y", 0)
                 z = data.get("z")
                 return await self.game_plugin.handle_move_to(x, y, z)
-        
+
         return {
             "capability": capability_name,
             "input_data": data,
@@ -270,7 +274,7 @@ class Plugin(UnifiedPluginBase):
 def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="game_automation",
         version="1.0.0",
@@ -280,7 +284,7 @@ def create_plugin(hub=None) -> Plugin:
         intelligence_enabled=True,
         mesh_integration=True
     )
-    
+
     return Plugin(manifest, hub)
 
 
@@ -321,7 +325,7 @@ class Plugin(UnifiedPluginBase):
     async def _plugin_initialize(self) -> None:
         """Initialize plugin-specific resources."""
         logger.info("🚀 Initializing Maelstrom plugin")
-        
+
         # Try to initialize the original plugin
         try:
             from plugins.maelstrom.plugin import MaelstromPlugin
@@ -331,7 +335,7 @@ class Plugin(UnifiedPluginBase):
             await self.maelstrom_plugin.setup()
         except Exception as e:
             logger.warning(f"Could not import original maelstrom plugin: {e}")
-        
+
         logger.success("✅ Maelstrom plugin initialized")
 
     async def _plugin_start(self) -> None:
@@ -354,7 +358,7 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None
     ) -> Any:
         """Execute a specific capability."""
-        
+
         if self.maelstrom_plugin:
             if capability_name == "Start Maelstrom":
                 return await self.maelstrom_plugin.start_maelstrom()
@@ -362,7 +366,7 @@ class Plugin(UnifiedPluginBase):
                 return await self.maelstrom_plugin.stop_maelstrom()
             elif capability_name == "Handle Status":
                 return await self.maelstrom_plugin.handle_status()
-        
+
         return {
             "capability": capability_name,
             "input_data": data,
@@ -375,7 +379,7 @@ class Plugin(UnifiedPluginBase):
 def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="maelstrom",
         version="1.0.0",
@@ -385,7 +389,7 @@ def create_plugin(hub=None) -> Plugin:
         intelligence_enabled=True,
         mesh_integration=True
     )
-    
+
     return Plugin(manifest, hub)
 
 
@@ -445,7 +449,7 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None
     ) -> Any:
         """Execute a specific capability."""
-        
+
         return {
             "capability": capability_name,
             "input_data": data,
@@ -458,7 +462,7 @@ class Plugin(UnifiedPluginBase):
 def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="home_assistant",
         version="1.0.0",
@@ -468,7 +472,7 @@ def create_plugin(hub=None) -> Plugin:
         intelligence_enabled=True,
         mesh_integration=True
     )
-    
+
     return Plugin(manifest, hub)
 
 
@@ -528,7 +532,7 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None
     ) -> Any:
         """Execute a specific capability."""
-        
+
         if capability_name == "Get System Stats":
             import psutil
             return {
@@ -537,7 +541,7 @@ class Plugin(UnifiedPluginBase):
                 "disk_usage": psutil.disk_usage('/').percent,
                 "timestamp": datetime.now().isoformat()
             }
-        
+
         return {
             "capability": capability_name,
             "input_data": data,
@@ -550,7 +554,7 @@ class Plugin(UnifiedPluginBase):
 def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="sysadmin",
         version="1.0.0",
@@ -560,7 +564,7 @@ def create_plugin(hub=None) -> Plugin:
         intelligence_enabled=True,
         mesh_integration=True
     )
-    
+
     return Plugin(manifest, hub)
 
 
@@ -620,7 +624,7 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None
     ) -> Any:
         """Execute a specific capability."""
-        
+
         return {{
             "capability": capability_name,
             "input_data": data,
@@ -633,7 +637,7 @@ class Plugin(UnifiedPluginBase):
 def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="{plugin_name}",
         version="1.0.0",
@@ -643,7 +647,7 @@ def create_plugin(hub=None) -> Plugin:
         intelligence_enabled=True,
         mesh_integration=True
     )
-    
+
     return Plugin(manifest, hub)
 
 
@@ -662,35 +666,37 @@ async def main():
     """Main plugin compliance fix process."""
     logger.info("🚀 Starting AAS Plugin Compliance Fix")
     logger.info("=" * 60)
-    
+
     try:
         fixer = PluginComplianceFixer()
         results = await fixer.fix_critical_plugins()
-        
+
         # Save results
-        results_file = f"plugin_fix_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        with open(results_file, 'w') as f:
+        results_file = (
+            f"plugin_fix_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        )
+        with open(results_file, "w") as f:
             json.dump(results, f, indent=2)
-        
+
         print("\n" + "=" * 60)
         print("🎉 PLUGIN COMPLIANCE FIX SUMMARY")
         print("=" * 60)
-        
+
         successful = sum(1 for r in results.values() if r.get("success"))
         total = len(results)
-        
+
         print(f"\n📊 RESULTS:")
         print(f"  Total Plugins Fixed: {successful}/{total}")
         print(f"  Results File: {results_file}")
-        
+
         for plugin_name, result in results.items():
             status = "✅" if result.get("success") else "❌"
             print(f"  {status} {plugin_name}")
-        
+
         print(f"\n🚀 Critical plugins are now compliant!")
-        
+
         return 0
-        
+
     except Exception as e:
         logger.error(f"❌ Plugin compliance fix failed: {e}")
         return 1

@@ -173,7 +173,10 @@ def route_llm_env(env: Dict[str, str], log: bool = True) -> Dict[str, str]:
     if not skip_gpu:
         gpu_stats = _get_gpu_metrics()
         if gpu_stats:
-            if gpu_stats["util"] >= gpu_threshold or gpu_stats["memory"] >= gpu_mem_threshold:
+            if (
+                gpu_stats["util"] >= gpu_threshold
+                or gpu_stats["memory"] >= gpu_mem_threshold
+            ):
                 use_local = False
                 reasons.append("gpu")
 
@@ -413,9 +416,7 @@ def update_runtime_registry(instance_id: str, runtime: dict) -> None:
     }
     REGISTRY_FILE.write_text(json.dumps(registry, indent=2), encoding="utf-8")
     if active_instance:
-        ACTIVE_FILE.write_text(
-            json.dumps(active_instance, indent=2), encoding="utf-8"
-        )
+        ACTIVE_FILE.write_text(json.dumps(active_instance, indent=2), encoding="utf-8")
 
 
 def launch_hub(

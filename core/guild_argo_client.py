@@ -299,7 +299,7 @@ Format your response as JSON:
 
     def _build_execution_prompt(self, subtask: Subtask) -> str:
         """Build prompt for subtask execution."""
-        return f"""Execute the following subtask:
+        return """Execute the following subtask:
 
 Title: {subtask.title}
 Description: {subtask.description}

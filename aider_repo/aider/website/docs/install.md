@@ -14,7 +14,7 @@ description: How to install and get started pair programming with aider.
 {% include get-started.md %}
 
 This will install aider in its own separate python environment.
-If needed, 
+If needed,
 aider-install will also install a separate version of python 3.12 to use with aider.
 
 Once aider is installed,
@@ -25,7 +25,7 @@ See the [usage instructions](https://aider.chat/docs/usage.html) to start coding
 ## One-liners
 
 These one-liners will install aider, along with python 3.12 if needed.
-They are based on the 
+They are based on the
 [uv installers](https://docs.astral.sh/uv/getting-started/installation/).
 
 #### Mac & Linux
@@ -60,7 +60,7 @@ uv tool install --force --python python3.12 --with pip aider-chat@latest
 
 This will install uv using your existing python version 3.8-3.13,
 and use it to install aider.
-If needed, 
+If needed,
 uv will automatically install a separate python 3.12 to use with aider.
 
 Also see the
@@ -88,7 +88,7 @@ methods is usually safer.
 #### Install with pip
 
 If you install with pip, you should consider
-using a 
+using a
 [virtual environment](https://docs.python.org/3/library/venv.html)
 to keep aider's dependencies separated.
 
@@ -112,4 +112,3 @@ they often install aider with incorrect dependencies.
 
 There are some [optional install steps](/docs/install/optional.html) you could consider.
 See the [usage instructions](https://aider.chat/docs/usage.html) to start coding with aider.
-

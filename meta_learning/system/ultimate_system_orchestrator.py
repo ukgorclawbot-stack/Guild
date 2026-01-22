@@ -98,9 +98,15 @@ class UltimateSystemOrchestrator(BaseComponent):
     def __init__(self, config: Optional[Dict[str, Any]] = None):
         super().__init__("ultimate_system_orchestrator", config)
 
-        self.enable_emergent_intelligence = self.config.get("enable_emergent_intelligence", True)
-        self.enable_autonomous_evolution = self.config.get("enable_autonomous_evolution", True)
-        self.enable_recursive_optimization = self.config.get("enable_recursive_optimization", True)
+        self.enable_emergent_intelligence = self.config.get(
+            "enable_emergent_intelligence", True
+        )
+        self.enable_autonomous_evolution = self.config.get(
+            "enable_autonomous_evolution", True
+        )
+        self.enable_recursive_optimization = self.config.get(
+            "enable_recursive_optimization", True
+        )
         self.enable_aas_integration = self.config.get("enable_aas_integration", True)
 
         self.intelligence_coordinator = EmergentIntelligenceCoordinator(
@@ -162,7 +168,9 @@ class UltimateSystemOrchestrator(BaseComponent):
         health_report = self.health_monitor.assess_health(component_status)
         emergent_signals = []
         if self.enable_emergent_intelligence:
-            emergent_signals = self.intelligence_coordinator.analyze_signals(component_status)
+            emergent_signals = self.intelligence_coordinator.analyze_signals(
+                component_status
+            )
         validation_report = self.comprehensive_validator.validate_system(
             {"components": component_status}
         )
@@ -184,11 +192,7 @@ class UltimateSystemOrchestrator(BaseComponent):
         )
         self.system_state.total_components = len(component_status)
         self.system_state.operational_components = len(
-            [
-                status
-                for status in component_status.values()
-                if isinstance(status, dict)
-            ]
+            [status for status in component_status.values() if isinstance(status, dict)]
         )
 
         return {
@@ -232,7 +236,9 @@ class UltimateSystemOrchestrator(BaseComponent):
         if not self.meta_learning_engine:
             return {"status": "skipped", "reason": "no_meta_learning_engine"}
         try:
-            result = await self.meta_learning_engine.recursive_optimizer.trigger_recursive_optimization_cycle()
+            result = (
+                await self.meta_learning_engine.recursive_optimizer.trigger_recursive_optimization_cycle()
+            )
             return {"status": "completed", "result": result}
         except Exception as exc:
             return {"status": "failed", "error": str(exc)}
@@ -272,7 +278,11 @@ class UltimateSystemOrchestrator(BaseComponent):
         if self.meta_learning_engine:
             statuses["meta_learning"] = self.meta_learning_engine.get_engine_status()
         if self.recursive_orchestrator:
-            statuses["recursive"] = await self.recursive_orchestrator.get_system_status()
+            statuses["recursive"] = (
+                await self.recursive_orchestrator.get_system_status()
+            )
         if self.aas_integration:
-            statuses["aas_integration"] = await self.aas_integration.get_integration_status()
+            statuses["aas_integration"] = (
+                await self.aas_integration.get_integration_status()
+            )
         return statuses

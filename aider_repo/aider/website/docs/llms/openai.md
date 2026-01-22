@@ -46,7 +46,7 @@ you could do `aider --model gpt-4-0125-preview`.
 
 ## Reasoning models from other providers
 
-Many of OpenAI's 
+Many of OpenAI's
 "reasoning" models have restrictions on streaming and setting the temperature parameter.
 Some also support different levels of "reasoning effort".
 Aider is configured to work properly with these models

@@ -61,9 +61,3 @@ const recording_url = "https://gist.githubusercontent.com/paul-gauthier/66b1b5aa
 - 24:56 Let's have aider update the project's HISTORY file.
 - 25:35 We can refine the HISTORY entries a bit.
 - 26:20 All done!
-
-
-
-
-
-

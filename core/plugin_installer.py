@@ -42,7 +42,7 @@ class PluginInstallRecord:
             "source": {
                 "type": self.source.type,
                 "url": self.source.url,
-                "ref": self.source.ref,
+                "re": self.source.ref,
                 "commit": self.source.commit,
             },
             "runtime": {"kind": "venv", "path": self.runtime_path},
@@ -206,7 +206,9 @@ def _venv_python(venv_dir: Path) -> Path:
     return venv_dir / "bin" / "python"
 
 
-def _resolve_version_target(plugins_root: Path, version: str, commit: Optional[str]) -> Path:
+def _resolve_version_target(
+    plugins_root: Path, version: str, commit: Optional[str]
+) -> Path:
     if commit:
         short_commit = commit[:7]
         candidate = plugins_root / f"{version}+{short_commit}"

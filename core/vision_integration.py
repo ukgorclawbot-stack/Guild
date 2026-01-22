@@ -14,7 +14,7 @@ Provides integration between the multi-modal vision module and existing AAS infr
 import asyncio
 import json
 import uuid
-from typing import Optional, Dict, List, Any, Callable
+from typing import Optional, Dict, List, Any
 from dataclasses import dataclass, asdict, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,7 +25,6 @@ from core.multimodal_vision import (
     MultiModalAnalyzer,
     AnalysisResult,
     AnalysisType,
-    ImageData,
 )
 from core.pipeline_manager import PipelineManager
 from core.pipeline_state_machine import PipelineType
@@ -43,7 +42,7 @@ async def register_vision_pipeline_templates(
     pipeline_manager: PipelineManager,
 ) -> None:
     """Register vision analysis pipeline templates with PipelineManager."""
-    
+
     # Vision Batch Analysis Template
     await pipeline_manager.create_template(
         name="Vision Analysis Batch",
@@ -71,7 +70,7 @@ async def register_vision_pipeline_templates(
             }
         }
     )
-    
+
     # Vision Ensemble Analysis Template
     await pipeline_manager.create_template(
         name="Vision Analysis Ensemble",
@@ -94,7 +93,7 @@ async def register_vision_pipeline_templates(
             }
         }
     )
-    
+
     # Vision Streaming Pipeline Template
     await pipeline_manager.create_template(
         name="Vision Stream Analysis",
@@ -118,7 +117,7 @@ async def register_vision_pipeline_templates(
             }
         }
     )
-    
+
     # Document Processing Template
     await pipeline_manager.create_template(
         name="Document Processing",
@@ -140,7 +139,7 @@ async def register_vision_pipeline_templates(
             }
         }
     )
-    
+
     logger.info("✅ Vision pipeline templates registered")
 
 
@@ -152,7 +151,7 @@ async def register_vision_pipeline_templates(
 @dataclass
 class VisionAnalysisEvent:
     """Event for handoff reporting."""
-    
+
     analysis_id: str
     image_path: str
     analysis_types: List[str]
@@ -165,23 +164,23 @@ class VisionAnalysisEvent:
 
 class VisionHandoffReporter:
     """Reports vision analysis results to handoff/Linear system."""
-    
+
     def __init__(self, guild_manager: Optional[Any] = None):
         """Initialize with guild manager for Linear integration."""
         self.guild_manager = guild_manager
         self.event_queue: List[VisionAnalysisEvent] = []
-    
+
     async def report_analysis(self, event: VisionAnalysisEvent) -> None:
         """Report vision analysis event."""
         self.event_queue.append(event)
-        
+
         # Determine priority based on status
         priority = {
             "error": "critical",
             "warning": "high",
             "success": "low"
         }.get(event.status, "medium")
-        
+
         logger.info(
             f"📊 Vision Analysis Report [${priority}]",
             extra={
@@ -192,21 +191,21 @@ class VisionHandoffReporter:
                 "message": event.message
             }
         )
-        
+
         # If error or low confidence, report to guild/Linear
         if event.status in ["error", "warning"] and self.guild_manager:
             try:
                 await self._create_linear_issue(event)
             except Exception as e:
                 logger.error(f"Failed to create Linear issue: {e}")
-    
+
     async def _create_linear_issue(self, event: VisionAnalysisEvent) -> None:
         """Create Linear issue for vision analysis problems."""
         if not self.guild_manager:
             return
-        
+
         title = f"Vision Analysis Issue: {event.message[:50]}"
-        description = f"""
+        description = """
 ## Vision Analysis Report
 
 **Analysis ID:** {event.analysis_id}
@@ -224,7 +223,7 @@ class VisionHandoffReporter:
 
 **Timestamp:** {event.timestamp}
 """
-        
+
         try:
             issue_id = await self.guild_manager.create_issue(
                 title=title,
@@ -243,7 +242,7 @@ class VisionHandoffReporter:
 
 class MultiModelVisionAnalyzer:
     """Ensemble vision analysis using multiple models for consensus."""
-    
+
     def __init__(
         self,
         image_processor: ImageProcessor,
@@ -255,28 +254,28 @@ class MultiModelVisionAnalyzer:
         self.merlin_manager = merlin_manager
         self.models = models or ["clip-vit-base", "internvl-26b", "llava-next-13b"]
         self.consensus_cache: Dict[str, Dict[str, Any]] = {}
-    
+
     async def analyze_with_ensemble(
         self,
         image_path: str,
         use_cache: bool = True
     ) -> Dict[str, Any]:
         """Run parallel analysis across models, return consensus."""
-        
+
         # Check cache
         if use_cache and image_path in self.consensus_cache:
             logger.debug(f"Using cached consensus for {image_path}")
             return self.consensus_cache[image_path]
-        
+
         logger.info(f"🔄 Running ensemble analysis on {image_path}")
-        
+
         # Run single model analysis as baseline
         baseline_result = await self.image_processor.analyze_image(image_path)
-        
+
         # If Merlin not available, return baseline with synthetic ensemble
         if not self.merlin_manager:
             return self._create_synthetic_ensemble_result(baseline_result)
-        
+
         # Run parallel analysis across ensemble models
         try:
             tasks = [
@@ -284,35 +283,35 @@ class MultiModelVisionAnalyzer:
                 for model in self.models
             ]
             model_results = await asyncio.gather(*tasks, return_exceptions=True)
-            
+
             # Process results
             valid_results = [
                 r for r in model_results
                 if not isinstance(r, Exception)
             ]
-            
+
             if not valid_results:
                 logger.warning("Ensemble analysis failed, returning baseline")
                 return self._create_synthetic_ensemble_result(baseline_result)
-            
+
             # Compute consensus
             consensus = self._aggregate_ensemble_results(valid_results)
-            
+
             # Cache result
             self.consensus_cache[image_path] = consensus
-            
+
             logger.info(
                 f"✅ Ensemble consensus: {consensus['consensus_label']} "
                 f"(confidence: {consensus['confidence']:.2%}, "
                 f"agreement: {consensus['model_agreement']:.2%})"
             )
-            
+
             return consensus
-            
+
         except Exception as e:
             logger.error(f"Ensemble analysis failed: {e}")
             return self._create_synthetic_ensemble_result(baseline_result)
-    
+
     async def _analyze_with_model(
         self,
         image_path: str,
@@ -329,30 +328,30 @@ class MultiModelVisionAnalyzer:
         except Exception as e:
             logger.warning(f"Model {model_id} analysis failed: {e}")
             raise
-    
+
     def _aggregate_ensemble_results(
         self,
         results: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
         """Aggregate results from multiple models."""
-        
+
         labels = []
         confidences = []
-        
+
         for result in results:
             if "result" in result and "label" in result["result"]:
                 labels.append(result["result"]["label"])
                 confidences.append(result["result"].get("confidence", 0.5))
-        
+
         # Determine consensus label (most common)
         consensus_label = max(set(labels), key=labels.count) if labels else "unknown"
-        
+
         # Compute average confidence
         avg_confidence = sum(confidences) / len(confidences) if confidences else 0.0
-        
+
         # Measure agreement (% of models that agree with consensus)
         agreement = labels.count(consensus_label) / len(labels) if labels else 0.0
-        
+
         return {
             "consensus_label": consensus_label,
             "confidence": avg_confidence,
@@ -360,7 +359,7 @@ class MultiModelVisionAnalyzer:
             "individual_results": results,
             "models_run": len(results),
         }
-    
+
     def _create_synthetic_ensemble_result(
         self,
         baseline_result: AnalysisResult
@@ -386,7 +385,7 @@ class MultiModelVisionAnalyzer:
 @dataclass
 class VisionDocument:
     """Document for RAG indexing."""
-    
+
     doc_id: str
     image_id: str
     content: str
@@ -400,25 +399,25 @@ class VisionDocument:
 
 class VisionRAGIntegration:
     """Index vision analysis results for semantic search."""
-    
+
     def __init__(self, vector_store: Optional[Any] = None):
         """Initialize RAG integration."""
         self.vector_store = vector_store
         self.indexed_documents: Dict[str, VisionDocument] = {}
         self.index_queue: List[VisionDocument] = []
-    
+
     async def index_analysis(
         self,
         analysis_result: AnalysisResult,
         image_path: str
     ) -> str:
         """Add vision analysis to searchable knowledge base."""
-        
+
         doc_id = str(uuid.uuid4())
-        
+
         # Create embedding text from analysis
         embedding_text = self._create_embedding_text(analysis_result, image_path)
-        
+
         document = VisionDocument(
             doc_id=doc_id,
             image_id=analysis_result.analysis_id,
@@ -432,10 +431,10 @@ class VisionRAGIntegration:
                 "text_content": analysis_result.text_content,
             }
         )
-        
+
         self.indexed_documents[doc_id] = document
         self.index_queue.append(document)
-        
+
         # If vector store available, index immediately
         if self.vector_store:
             try:
@@ -447,41 +446,41 @@ class VisionRAGIntegration:
                 logger.info(f"✅ Indexed vision analysis: {doc_id}")
             except Exception as e:
                 logger.error(f"Failed to index document: {e}")
-        
+
         return doc_id
-    
+
     async def search_similar_images(
         self,
         query: str,
         top_k: int = 5
     ) -> List[VisionDocument]:
         """Find similar analyzed images by semantic search."""
-        
+
         if not self.vector_store:
             logger.warning("Vector store not available for search")
             return []
-        
+
         try:
             results = await self.vector_store.search(query, top_k=top_k)
-            
+
             documents = []
             for result in results:
                 doc_id = result.get("doc_id")
                 if doc_id in self.indexed_documents:
                     documents.append(self.indexed_documents[doc_id])
-            
+
             logger.info(f"🔍 Found {len(documents)} similar images")
             return documents
-            
+
         except Exception as e:
             logger.error(f"Search failed: {e}")
             return []
-    
+
     async def flush_index_queue(self) -> int:
         """Flush pending documents to vector store."""
         if not self.vector_store or not self.index_queue:
             return 0
-        
+
         indexed_count = 0
         while self.index_queue:
             document = self.index_queue.pop(0)
@@ -494,10 +493,10 @@ class VisionRAGIntegration:
                 indexed_count += 1
             except Exception as e:
                 logger.error(f"Failed to index: {e}")
-        
+
         logger.info(f"✅ Flushed {indexed_count} documents to vector store")
         return indexed_count
-    
+
     @staticmethod
     def _create_embedding_text(
         result: AnalysisResult,
@@ -510,21 +509,21 @@ class VisionRAGIntegration:
             f"Image: {Path(image_path).name}",
             f"Analysis: {analysis_type_str}",
         ]
-        
+
         if result.content:
             if "classification" in result.content:
                 parts.append(f"Classification: {result.content['classification']}")
             if "labels" in result.content:
                 parts.append(f"Labels: {', '.join(result.content['labels'])}")
-        
+
         if result.text_content:
             parts.append(f"Text: {result.text_content[:200]}")
-        
+
         if result.entities:
             parts.append(f"Entities: {', '.join(result.entities)}")
-        
+
         parts.append(f"Confidence: {result.confidence:.1%}")
-        
+
         return "\n".join(parts)
 
 
@@ -536,7 +535,7 @@ class VisionRAGIntegration:
 @dataclass
 class DistillationExample:
     """Single training example for model distillation."""
-    
+
     image_path: str
     label: str
     explanation: str
@@ -548,12 +547,12 @@ class DistillationExample:
 
 class VisionDistillationDatasetGenerator:
     """Generate training data from vision analysis for model distillation."""
-    
+
     def __init__(self, ensemble_analyzer: MultiModelVisionAnalyzer):
         """Initialize with ensemble analyzer."""
         self.ensemble_analyzer = ensemble_analyzer
         self.examples: List[DistillationExample] = []
-    
+
     async def generate_dataset(
         self,
         image_dir: Path,
@@ -562,9 +561,9 @@ class VisionDistillationDatasetGenerator:
         recursive: bool = True
     ) -> int:
         """Generate distillation dataset from image directory."""
-        
+
         logger.info(f"📊 Generating distillation dataset from {image_dir}")
-        
+
         # Find all image files (glob with multiple extensions)
         image_files = []
         for ext in ['png', 'jpg', 'jpeg', 'webp']:
@@ -572,13 +571,13 @@ class VisionDistillationDatasetGenerator:
                 image_files.extend(image_dir.glob(f"**/*.{ext}"))
             else:
                 image_files.extend(image_dir.glob(f"*.{ext}"))
-        
+
         image_files = sorted(set(image_files))
-        
+
         logger.info(f"Found {len(image_files)} images to process")
-        
+
         example_count = 0
-        
+
         with open(output_jsonl, 'w') as f:
             for image_path in image_files:
                 try:
@@ -586,7 +585,7 @@ class VisionDistillationDatasetGenerator:
                     result = await self.ensemble_analyzer.analyze_with_ensemble(
                         str(image_path)
                     )
-                    
+
                     # Filter by confidence
                     if result.get("confidence", 0) < min_confidence:
                         logger.debug(
@@ -594,7 +593,7 @@ class VisionDistillationDatasetGenerator:
                             f"(confidence: {result['confidence']:.1%})"
                         )
                         continue
-                    
+
                     # Create training example
                     example = DistillationExample(
                         image_path=str(image_path),
@@ -607,45 +606,45 @@ class VisionDistillationDatasetGenerator:
                             "individual_results": result.get("individual_results", [])
                         }
                     )
-                    
+
                     self.examples.append(example)
-                    
+
                     # Write to JSONL
                     example_dict = asdict(example)
                     f.write(json.dumps(example_dict) + '\n')
-                    
+
                     example_count += 1
-                    
+
                     if example_count % 10 == 0:
                         logger.info(f"Generated {example_count} training examples...")
-                    
+
                 except Exception as e:
                     logger.error(f"Failed to process {image_path}: {e}")
                     continue
-        
+
         logger.info(f"✅ Generated {example_count} training examples to {output_jsonl}")
         return example_count
-    
+
     async def merge_datasets(
         self,
         dataset_files: List[Path],
         output_jsonl: Path
     ) -> int:
         """Merge multiple distillation datasets."""
-        
+
         total_examples = 0
-        
+
         with open(output_jsonl, 'w') as out_f:
             for dataset_file in dataset_files:
                 if not dataset_file.exists():
                     logger.warning(f"Dataset not found: {dataset_file}")
                     continue
-                
+
                 with open(dataset_file, 'r') as in_f:
                     for line in in_f:
                         out_f.write(line)
                         total_examples += 1
-        
+
         logger.info(f"✅ Merged {total_examples} examples from {len(dataset_files)} datasets")
         return total_examples
 
@@ -657,7 +656,7 @@ class VisionDistillationDatasetGenerator:
 
 class DocumentProcessingPipeline:
     """High-accuracy document analysis using ensemble + validation."""
-    
+
     def __init__(
         self,
         ensemble_analyzer: MultiModelVisionAnalyzer,
@@ -669,7 +668,7 @@ class DocumentProcessingPipeline:
         self.rag_integration = rag_integration
         self.handoff_reporter = handoff_reporter
         self.validation_threshold = 0.85
-    
+
     async def process_document(
         self,
         doc_path: str,
@@ -678,12 +677,12 @@ class DocumentProcessingPipeline:
         enable_validation: bool = True,
     ) -> Dict[str, Any]:
         """Extract text, tables, structure from document."""
-        
+
         logger.info(f"📄 Processing document: {doc_path}")
-        
+
         # Run ensemble OCR
         ocr_results = await self.ensemble_analyzer.analyze_with_ensemble(doc_path)
-        
+
         # Report if confidence is low
         if enable_validation and ocr_results.get("confidence", 0) < self.validation_threshold:
             event = VisionAnalysisEvent(
@@ -695,7 +694,7 @@ class DocumentProcessingPipeline:
                 message=f"Low OCR confidence: {ocr_results['confidence']:.1%}"
             )
             await self.handoff_reporter.report_analysis(event)
-        
+
         # Index extracted content
         await self.rag_integration.index_analysis(
             analysis_result=AnalysisResult(
@@ -708,7 +707,7 @@ class DocumentProcessingPipeline:
             ),
             image_path=doc_path
         )
-        
+
         result = {
             "document_path": doc_path,
             "ocr_results": ocr_results,
@@ -719,9 +718,9 @@ class DocumentProcessingPipeline:
                 "confidence_threshold": self.validation_threshold
             }
         }
-        
+
         logger.info(f"✅ Document processed: {doc_path}")
-        
+
         return result
 
 
@@ -732,15 +731,15 @@ class DocumentProcessingPipeline:
 
 class VisionMetrics:
     """Prometheus metrics for vision analysis."""
-    
+
     _initialized = False
     _metrics = {}
-    
+
     def __init__(self):
         """Initialize metrics (singleton pattern to avoid registry conflicts)."""
         try:
             from prometheus_client import Counter, Histogram, Gauge
-            
+
             # Only initialize once globally
             if not VisionMetrics._initialized:
                 try:
@@ -749,19 +748,19 @@ class VisionMetrics:
                         'Total vision analyses performed',
                         ['analysis_type', 'status']
                     )
-                    
+
                     self.analysis_latency = Histogram(
                         'vision_analysis_latency_seconds',
                         'Vision analysis latency in seconds',
                         ['analysis_type']
                     )
-                    
+
                     self.model_confidence = Gauge(
                         'vision_model_confidence',
                         'Average model confidence score',
                         ['analysis_type', 'model_name']
                     )
-                    
+
                     VisionMetrics._metrics = {
                         'analyses_total': self.analyses_total,
                         'analysis_latency': self.analysis_latency,
@@ -778,13 +777,13 @@ class VisionMetrics:
                 self.analyses_total = VisionMetrics._metrics.get('analyses_total')
                 self.analysis_latency = VisionMetrics._metrics.get('analysis_latency')
                 self.model_confidence = VisionMetrics._metrics.get('model_confidence')
-            
+
             self.metrics_available = True
-            
+
         except ImportError:
             logger.warning("Prometheus not available for vision metrics")
             self.metrics_available = False
-    
+
     async def record_analysis(
         self,
         analysis_type: str,
@@ -794,19 +793,19 @@ class VisionMetrics:
         model_name: str = "default"
     ) -> None:
         """Record analysis metrics."""
-        
+
         if not self.metrics_available:
             return
-        
+
         self.analyses_total.labels(
             analysis_type=analysis_type,
             status=status
         ).inc()
-        
+
         self.analysis_latency.labels(
             analysis_type=analysis_type
         ).observe(latency_seconds)
-        
+
         self.model_confidence.labels(
             analysis_type=analysis_type,
             model_name=model_name
@@ -828,46 +827,46 @@ async def setup_vision_integration(
 ) -> Dict[str, Any]:
     """
     Complete vision integration setup.
-    
+
     Returns dict with all initialized components.
     """
-    
+
     logger.info("🚀 Setting up vision integration...")
-    
+
     # 1. Register pipeline templates
     await register_vision_pipeline_templates(pipeline_manager)
-    
+
     # 2. Initialize components
     image_processor = ImageProcessor()
     multi_modal_analyzer = MultiModalAnalyzer()
-    
+
     # 3. Ensemble analyzer
     ensemble_analyzer = MultiModelVisionAnalyzer(
         image_processor=image_processor,
         merlin_manager=merlin_manager
     )
-    
+
     # 4. Handoff reporting
     handoff_reporter = VisionHandoffReporter(guild_manager=guild_manager)
-    
+
     # 5. RAG integration
     rag_integration = VisionRAGIntegration(vector_store=vector_store)
-    
+
     # 6. Document processing
     document_pipeline = DocumentProcessingPipeline(
         ensemble_analyzer=ensemble_analyzer,
         rag_integration=rag_integration,
         handoff_reporter=handoff_reporter,
     )
-    
+
     # 7. Distillation dataset generator
     distillation_generator = VisionDistillationDatasetGenerator(
         ensemble_analyzer=ensemble_analyzer
     )
-    
+
     # 8. Metrics
     vision_metrics = VisionMetrics()
-    
+
     components = {
         "image_processor": image_processor,
         "multi_modal_analyzer": multi_modal_analyzer,
@@ -878,7 +877,7 @@ async def setup_vision_integration(
         "distillation_generator": distillation_generator,
         "metrics": vision_metrics,
     }
-    
+
     logger.info("✅ Vision integration setup complete")
-    
+
     return components

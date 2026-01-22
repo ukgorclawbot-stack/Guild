@@ -4,14 +4,14 @@
 
 ### READY FOR IMPLEMENTATION (Priority Order)
 
-1. **✅ READY: Task 6.1a - Data Models** 
+1. **✅ READY: Task 6.1a - Data Models**
    - File: `codex_task_6_1_data_models.md`
    - Status: Ready for immediate implementation
    - Dependencies: None
    - Estimated Time: 30 minutes
 
 2. **✅ READY: Task 6.1b - EmergentBehaviorMonitor**
-   - File: `codex_task_6_1_behavior_monitor.md` 
+   - File: `codex_task_6_1_behavior_monitor.md`
    - Status: Ready for immediate implementation
    - Dependencies: Task 6.1a completed
    - Estimated Time: 2 hours

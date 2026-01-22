@@ -9,15 +9,18 @@ import requests
 from loguru import logger
 from plugins.zyte_repo_discovery.core.zyte_client import ZyteClient
 from plugins.zyte_repo_discovery.core.github_scraper import GitHubScraper
-from plugins.zyte_repo_discovery.core.repo_analyzer import RepositoryAnalyzer, AnalysisResult
+from plugins.zyte_repo_discovery.core.repo_analyzer import (
+    RepositoryAnalyzer,
+    AnalysisResult,
+)
 
 
 class RepositoryDiscoveryService:
     """Orchestrates repository discovery and analysis."""
-    
+
     def __init__(self, config):
         """Initialize discovery service.
-        
+
         Args:
             config: AAS configuration object
         """
@@ -37,6 +40,7 @@ class RepositoryDiscoveryService:
             else:
                 # Attempt to load from config.yaml plugins section
                 import yaml  # type: ignore
+
                 cfg_path = Path("config.yaml")
                 if cfg_path.exists():
                     raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
@@ -53,24 +57,24 @@ class RepositoryDiscoveryService:
             api_key = os.getenv("ZYTE_API_KEY")
             if api_key:
                 zyte_config["api_key"] = api_key
-        
+
         self.zyte = ZyteClient(
             api_key=zyte_config.get("api_key"),
             timeout=zyte_config.get("timeout", 30),
-            retries=zyte_config.get("retries", 3)
+            retries=zyte_config.get("retries", 3),
         )
-        
+
         self.scraper = GitHubScraper(self.zyte)
 
         weights = analysis_config.get("fit_score_weights", {})
         self.analyzer = RepositoryAnalyzer(weights=weights if weights else None)
-        
+
         # Cache path
         self.cache_db = Path(cache_config.get("db_path", "artifacts/zyte_discovery.db"))
         self.cache_db.parent.mkdir(parents=True, exist_ok=True)
-        
+
         logger.info("RepositoryDiscoveryService initialized")
-    
+
     async def discover(
         self,
         language: str = "python",
@@ -134,7 +138,9 @@ class RepositoryDiscoveryService:
                     "per_page": per_page,
                     "page": page,
                 }
-                resp = requests.get(base_url, headers=headers, params=params, timeout=20)
+                resp = requests.get(
+                    base_url, headers=headers, params=params, timeout=20
+                )
                 if resp.status_code != 200:
                     logger.warning(
                         f"GitHub search failed: {resp.status_code} {resp.text[:200]}"
@@ -187,27 +193,29 @@ class RepositoryDiscoveryService:
                 logger.debug(f"Enrichment failed for {rec.get('full_name')}: {e}")
             enriched.append(rec)
 
-        logger.info(f"Discovery complete: Found {len(results)} repositories (enriched {max_enrich})")
+        logger.info(
+            f"Discovery complete: Found {len(results)} repositories (enriched {max_enrich})"
+        )
         if not results:
-            logger.warning(f"GitHub search returned 0 results. Query='{query}' topics={topics} stars>={min_stars} bias={use_bias}")
+            logger.warning(
+                f"GitHub search returned 0 results. Query='{query}' topics={topics} stars>={min_stars} bias={use_bias}"
+            )
         return results
-    
+
     async def analyze_repos(
-        self,
-        repos: List[Dict[str, Any]],
-        include_recommendations: bool = True
+        self, repos: List[Dict[str, Any]], include_recommendations: bool = True
     ) -> List[AnalysisResult]:
         """Analyze list of repositories.
-        
+
         Args:
             repos: List of repository metadata dicts
             include_recommendations: Include recommendations in result
-            
+
         Returns:
             List of AnalysisResult objects
         """
         logger.info(f"Analyzing {len(repos)} repositories")
-        
+
         results = []
         for repo in repos:
             try:
@@ -215,28 +223,28 @@ class RepositoryDiscoveryService:
                 results.append(result)
             except Exception as e:
                 logger.error(f"Failed to analyze {repo.get('full_name')}: {e}")
-                
+
         logger.info(f"Analysis complete: {len(results)} repositories analyzed")
         return results
-    
+
     async def export_analysis(
         self,
         results: List[AnalysisResult],
         format_type: str = "json",
-        destination: Optional[str] = None
+        destination: Optional[str] = None,
     ) -> bool:
         """Export analysis results.
-        
+
         Args:
             results: Analysis results to export
             format_type: Export format (json, csv)
             destination: Output file path or integration name
-            
+
         Returns:
             True if export successful
         """
         logger.info(f"Exporting {len(results)} analysis results as {format_type}")
-        
+
         try:
             if format_type == "json":
                 data = [
@@ -245,45 +253,45 @@ class RepositoryDiscoveryService:
                         "category": r.category.value,
                         "fit_score": r.fit_score,
                         "use_case": r.suggested_use_case,
-                        "recommendation": r.integration_recommendation
+                        "recommendation": r.integration_recommendation,
                     }
                     for r in results
                 ]
-                
+
                 output_path = Path(destination or "artifacts/repo_candidates.json")
                 output_path.parent.mkdir(parents=True, exist_ok=True)
-                
+
                 with open(output_path, "w") as f:
                     json.dump(data, f, indent=2)
-                    
+
                 logger.info(f"Exported analysis to {output_path}")
                 return True
-                
+            logger.error(f"Unsupported export format: {format_type}")
+            return False
+
         except Exception as e:
             logger.error(f"Export failed: {e}")
             return False
-    
+
     async def get_cached_results(
-        self,
-        query_filter: Optional[Dict[str, Any]] = None,
-        limit: int = 100
+        self, query_filter: Optional[Dict[str, Any]] = None, limit: int = 100
     ) -> List[Dict[str, Any]]:
         """Retrieve cached discovery results.
-        
+
         Args:
             query_filter: Filter criteria
             limit: Maximum results
-            
+
         Returns:
             List of cached results
         """
         logger.info("Retrieving cached results")
         # TODO: Implement database queries
         return []
-    
+
     async def health_check_zyte(self) -> bool:
         """Check Zyte connectivity.
-        
+
         Returns:
             True if Zyte is accessible
         """
@@ -291,8 +299,4 @@ class RepositoryDiscoveryService:
         if is_healthy:
             logger.info("Zyte health check passed")
         else:
-            logger.error("Zyte health check failed")
-        return is_healthy
-
-
-__all__ = ["RepositoryDiscoveryService"]
+            logger.error("Zyte health ch

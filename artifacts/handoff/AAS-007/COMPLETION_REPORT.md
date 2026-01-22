@@ -4,7 +4,7 @@
 Successfully integrated LangGraph into the AAS ecosystem to enable autonomous task decomposition. This allows the system to take complex, high-level tasks and break them down into actionable sub-tasks that are automatically added to the `ACTIVE_TASKS.md` board.
 
 ## Changes
-- **`core/handoff/agent.py`**: 
+- **`core/handoff/agent.py`**:
     - Defined a LangGraph `StateGraph` for task decomposition.
     - Implemented a `decompose_task` node using `ChatOpenAI` with structured output.
     - Implemented a `write_to_board` node that interfaces with `HandoffManager` to persist sub-tasks.

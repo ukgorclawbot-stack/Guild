@@ -14,7 +14,7 @@ First, install aider:
 Then configure your API keys and endpoint:
 
 ```
-# Mac/Linux:                                           
+# Mac/Linux:
 export AZURE_API_KEY=<key>
 export AZURE_API_VERSION=2024-12-01-preview
 export AZURE_API_BASE=https://myendpt.openai.azure.com

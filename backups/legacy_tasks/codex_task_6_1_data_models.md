@@ -94,7 +94,7 @@ class DomainPattern:
     extraction_confidence: float = 0.0
     complexity_score: float = 0.0
     generalization_potential: float = 0.0
-    
+
 @dataclass
 class TransferableElement:
     """Represents an element that can be transferred between domains."""

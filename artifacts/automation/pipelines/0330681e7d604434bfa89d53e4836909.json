@@ -1,0 +1,61 @@
+{
+  "run_id": "0330681e7d604434bfa89d53e4836909",
+  "goal": "Pipeline integration smoke test",
+  "status": "failed",
+  "current_stage": "failed",
+  "progress": 0.5,
+  "quest_id": "Q-006",
+  "task_ids": [
+    "AAS-020",
+    "AAS-021",
+    "AAS-022"
+  ],
+  "batch_ids": [],
+  "error": "No module named 'openai'",
+  "errors": [
+    "No module named 'openai'"
+  ],
+  "metadata": {
+    "priority": "medium",
+    "task_type": "feature",
+    "batch": true,
+    "wait_for_batch": true,
+    "poll_interval_s": 10.0,
+    "timeout_s": 300.0,
+    "implement": true,
+    "validate": false,
+    "deploy": false,
+    "notify": false
+  },
+  "stage_results": [
+    {
+      "stage": "decompose",
+      "status": "success",
+      "output": {
+        "quest_id": "Q-006",
+        "task_ids": [
+          "AAS-020",
+          "AAS-021",
+          "AAS-022"
+        ]
+      },
+      "errors": [],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": "batch"
+    },
+    {
+      "stage": "batch",
+      "status": "failed",
+      "output": null,
+      "errors": [
+        "No module named 'openai'"
+      ],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": null
+    }
+  ],
+  "started_at": 1769064288.0991788,
+  "completed_at": 1769064290.3449874
+}

@@ -12,4 +12,3 @@
 
 (module_procedure_statement
   name: (name) @name.definition.function) @definition.function
-   

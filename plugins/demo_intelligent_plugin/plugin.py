@@ -28,14 +28,14 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
 
     def __init__(self, hub=None):
         super().__init__("demo_intelligent", hub)
-        
+
         # Plugin-specific state
         self.processed_items = 0
         self.collaboration_count = 0
-        
+
         # Initialize mesh integration
         self.initialize_mesh_integration()
-        
+
         logger.info("🎭 Demo Intelligent Plugin initialized")
 
     def get_capabilities(self) -> List[PluginCapability]:
@@ -50,12 +50,12 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
                     "properties": {
                         "sentiment": {"type": "string"},
                         "keywords": {"type": "array"},
-                        "complexity": {"type": "number"}
-                    }
+                        "complexity": {"type": "number"},
+                    },
                 },
                 complexity_level=0.3,
                 estimated_duration=timedelta(seconds=2),
-                tags=["nlp", "analysis", "text"]
+                tags=["nlp", "analysis", "text"],
             ),
             PluginCapability(
                 name="data_transformation",
@@ -64,7 +64,7 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
                 output_schema={"type": "any"},
                 complexity_level=0.4,
                 estimated_duration=timedelta(seconds=1),
-                tags=["data", "transformation", "format"]
+                tags=["data", "transformation", "format"],
             ),
             PluginCapability(
                 name="simple_math",
@@ -73,39 +73,39 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
                     "type": "object",
                     "properties": {
                         "operation": {"type": "string"},
-                        "values": {"type": "array"}
-                    }
+                        "values": {"type": "array"},
+                    },
                 },
                 output_schema={"type": "number"},
                 complexity_level=0.1,
                 estimated_duration=timedelta(milliseconds=100),
-                tags=["math", "calculation", "simple"]
-            )
+                tags=["math", "calculation", "simple"],
+            ),
         ]
 
     def process_data(self, data: Any, context: Dict[str, Any]) -> Any:
         """Process data using this plugin's capabilities."""
         start_time = time.time()
-        
+
         try:
             # Determine what type of processing to do based on context
             capability = context.get("capability", "data_transformation")
-            
+
             if capability == "text_analysis":
                 result = self._analyze_text(data)
             elif capability == "simple_math":
                 result = self._perform_math(data)
             else:
                 result = self._transform_data(data)
-            
+
             # Record success
             duration = timedelta(seconds=time.time() - start_time)
             self.record_success(duration)
             self.processed_items += 1
-            
+
             logger.success(f"🎭 Demo plugin processed data: {capability}")
             return result
-            
+
         except Exception as e:
             # Record failure
             duration = timedelta(seconds=time.time() - start_time)
@@ -118,67 +118,72 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
         data: Any,
         context: Dict[str, Any],
         workflow_id: Optional[str] = None,
-        step: Optional[int] = None
+        step: Optional[int] = None,
     ) -> Any:
         """Execute a specific capability."""
         if workflow_id:
-            logger.info(f"🔗 Demo plugin executing in workflow {workflow_id}, step {step}")
-        
+            logger.info(
+                f"🔗 Demo plugin executing in workflow {workflow_id}, step {step}"
+            )
+
         # Add capability context and process
         return self.process_data(data, context)
 
     def demonstrate_plugin_discovery(self) -> Dict[str, Any]:
         """Demonstrate discovering other plugins in the mesh."""
         logger.info("🔍 Demonstrating plugin discovery...")
-        
-        results = {
-            "timestamp": time.time(),
-            "discoveries": {}
-        }
-        
+
+        results: Dict[str, Any] = {"timestamp": time.time(), "discoveries": {}}
+
         # Look for different types of capabilities
         capabilities_to_find = [
-            "text_processing", "image_analysis", "data_validation",
-            "code_generation", "testing", "documentation"
+            "text_processing",
+            "image_analysis",
+            "data_validation",
+            "code_generation",
+            "testing",
+            "documentation",
         ]
-        
+
         for capability in capabilities_to_find:
             plugins = self.discover_plugins_for_capability(capability)
             results["discoveries"][capability] = plugins
-            
+
             if plugins:
-                logger.info(f"   Found {len(plugins)} plugins for {capability}: {', '.join(plugins)}")
+                logger.info(
+                    f"   Found {len(plugins)} plugins for {capability}: {', '.join(plugins)}"
+                )
             else:
                 logger.debug(f"   No plugins found for {capability}")
-        
+
         return results
 
     def demonstrate_collaboration(self, task_data: Any) -> Any:
         """Demonstrate requesting collaboration from other plugins."""
         logger.info("🤝 Demonstrating plugin collaboration...")
-        
+
         # Try to find a plugin that can handle complex text processing
         collaboration_id = self.request_collaboration(
             capability_needed="advanced_text_processing",
             context={
                 "task_data": task_data,
                 "requesting_reason": "Task too complex for basic analysis",
-                "priority": "high"
+                "priority": "high",
             },
-            priority=0.8
+            priority=0.8,
         )
-        
+
         if collaboration_id:
             self.collaboration_count += 1
             logger.success(f"🎉 Collaboration requested: {collaboration_id}")
-            
+
             # In a real implementation, we'd wait for the result
             # For demo purposes, we'll simulate it
             return {
                 "collaboration_id": collaboration_id,
                 "status": "requested",
                 "original_data": task_data,
-                "note": "Collaboration requested from specialist plugin"
+                "note": "Collaboration requested from specialist plugin",
             }
         else:
             logger.warning("No plugins available for collaboration")
@@ -187,17 +192,17 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
     def demonstrate_delegation(self, complex_task: Any) -> Any:
         """Demonstrate delegating a task to a specialist plugin."""
         logger.info("🎯 Demonstrating task delegation...")
-        
+
         # Try to delegate to a specialist
         result = self.delegate_to_specialist(
             task_data=complex_task,
             required_capability="complex_analysis",
             context={
                 "delegation_reason": "Task requires specialized analysis",
-                "fallback_available": True
-            }
+                "fallback_available": True,
+            },
         )
-        
+
         if result:
             logger.success("✅ Task successfully delegated")
             return result
@@ -209,7 +214,7 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
         """Get current status of the demo plugin."""
         performance = self.get_performance_metrics()
         context = self.get_context()
-        
+
         return {
             "plugin_name": self.name,
             "processed_items": self.processed_items,
@@ -219,64 +224,64 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
                 "mesh_available": context.mesh_available,
                 "collaboration_enabled": context.collaboration_enabled,
                 "available_capabilities": context.available_capabilities,
-                "current_collaborations": len(context.current_collaborations)
+                "current_collaborations": len(context.current_collaborations),
             },
-            "mesh_integration": self._mesh is not None
+            "mesh_integration": self._mesh is not None,
         }
 
     # Private helper methods
-    
+
     def _analyze_text(self, text: str) -> Dict[str, Any]:
         """Simple text analysis implementation."""
         if not isinstance(text, str):
             text = str(text)
-        
+
         # Simple sentiment analysis
         positive_words = ["good", "great", "excellent", "amazing", "wonderful"]
         negative_words = ["bad", "terrible", "awful", "horrible", "disappointing"]
-        
+
         text_lower = text.lower()
         positive_count = sum(1 for word in positive_words if word in text_lower)
         negative_count = sum(1 for word in negative_words if word in text_lower)
-        
+
         if positive_count > negative_count:
             sentiment = "positive"
         elif negative_count > positive_count:
             sentiment = "negative"
         else:
             sentiment = "neutral"
-        
+
         # Extract keywords (simple word frequency)
         words = text_lower.split()
         word_freq = {}
         for word in words:
             if len(word) > 3:  # Only consider words longer than 3 characters
                 word_freq[word] = word_freq.get(word, 0) + 1
-        
+
         keywords = sorted(word_freq.items(), key=lambda x: x[1], reverse=True)[:5]
         keywords = [word for word, freq in keywords]
-        
+
         # Calculate complexity (simple metric based on word length and sentence count)
         avg_word_length = sum(len(word) for word in words) / len(words) if words else 0
-        sentence_count = text.count('.') + text.count('!') + text.count('?')
+        sentence_count = text.count(".") + text.count("!") + text.count("?")
         complexity = min(1.0, (avg_word_length / 10) + (sentence_count / 20))
-        
+
         return {
             "sentiment": sentiment,
             "keywords": keywords,
             "complexity": complexity,
             "word_count": len(words),
-            "sentence_count": sentence_count
+            "sentence_count": sentence_count,
         }
 
     def _perform_math(self, data: Dict[str, Any]) -> float:
         """Simple math operations."""
         operation = data.get("operation", "sum")
         values = data.get("values", [])
-        
+
         if not values:
             return 0.0
-        
+
         if operation == "sum":
             return sum(values)
         elif operation == "average":
@@ -295,7 +300,7 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
             "original_data": data,
             "transformed_at": time.time(),
             "transformation": "demo_transformation",
-            "processed_by": self.name
+            "processed_by": self.name,
         }
 
     def _fallback_processing(self, data: Any) -> Dict[str, Any]:
@@ -304,15 +309,15 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
             "data": data,
             "processed_by": self.name,
             "processing_type": "fallback",
-            "note": "Processed locally due to no collaboration available"
+            "note": "Processed locally due to no collaboration available",
         }
 
     # Mesh event handlers (optional overrides)
-    
+
     def on_mesh_event(self, event: Dict[str, Any]):
         """Handle mesh events with demo-specific logic."""
         super().on_mesh_event(event)
-        
+
         event_type = event.get("event")
         if event_type == "plugin_joined":
             plugin_name = event.get("plugin")
@@ -323,19 +328,23 @@ class DemoIntelligentPlugin(IntelligentPluginBase):
         request_id: str,
         requesting_plugin: str,
         capability: str,
-        context: Dict[str, Any]
+        context: Dict[str, Any],
     ) -> bool:
         """Handle capability requests with demo-specific logic."""
-        logger.info(f"🎭 Demo plugin received capability request: {capability} from {requesting_plugin}")
-        
+        logger.info(
+            f"🎭 Demo plugin received capability request: {capability} from {requesting_plugin}"
+        )
+
         # Use parent class logic but add demo-specific logging
-        result = super().handle_capability_request(request_id, requesting_plugin, capability, context)
-        
+        result = super().handle_capability_request(
+            request_id, requesting_plugin, capability, context
+        )
+
         if result:
             logger.success(f"🎭 Demo plugin accepted collaboration: {request_id}")
         else:
             logger.info(f"🎭 Demo plugin declined collaboration: {request_id}")
-        
+
         return result
 
 
@@ -348,4 +357,4 @@ def register():
 # For direct instantiation
 def create_plugin(hub=None):
     """Create and return a demo intelligent plugin instance."""
-    return DemoIntelligentPlugin(hub=hub)
+    return DemoIntelligentPl

@@ -6,8 +6,7 @@ Provides sliding window, token bucket, and leaky bucket implementations.
 from enum import Enum
 from datetime import datetime, timedelta
 from typing import Dict, Optional, Callable, Any
-from dataclasses import dataclass, field
-import asyncio
+from dataclasses import dataclass
 import time
 
 
@@ -40,11 +39,11 @@ class RateLimitStatus:
 
 class RateLimiter:
     """Base rate limiter class."""
-    
+
     def __init__(self, config: RateLimitConfig):
         self.config = config
         self.requests: Dict[str, list] = {}
-    
+
     async def check_limit(self, identifier: str) -> RateLimitStatus:
         """Check if request is within rate limit."""
         raise NotImplementedError
@@ -52,20 +51,20 @@ class RateLimiter:
 
 class SlidingWindowLimiter(RateLimiter):
     """Sliding window rate limiter."""
-    
+
     async def check_limit(self, identifier: str) -> RateLimitStatus:
         """Check rate limit using sliding window."""
         now = datetime.now()
-        
+
         if identifier not in self.requests:
             self.requests[identifier] = []
-        
+
         # Remove old requests outside window
         cutoff = now - timedelta(seconds=self.config.window_size_seconds)
         self.requests[identifier] = [
             ts for ts in self.requests[identifier] if ts > cutoff
         ]
-        
+
         if len(self.requests[identifier]) < self.config.max_requests:
             self.requests[identifier].append(now)
             remaining = self.config.max_requests - len(self.requests[identifier])
@@ -88,23 +87,23 @@ class SlidingWindowLimiter(RateLimiter):
 
 class TokenBucketLimiter(RateLimiter):
     """Token bucket rate limiter."""
-    
+
     def __init__(self, config: RateLimitConfig):
         super().__init__(config)
         self.buckets: Dict[str, Dict[str, Any]] = {}
-    
+
     async def check_limit(self, identifier: str) -> RateLimitStatus:
         """Check rate limit using token bucket."""
         now = time.time()
-        
+
         if identifier not in self.buckets:
             self.buckets[identifier] = {
                 "tokens": self.config.bucket_capacity,
                 "last_refill": now
             }
-        
+
         bucket = self.buckets[identifier]
-        
+
         # Add tokens based on time passed
         time_passed = now - bucket["last_refill"]
         new_tokens = time_passed * self.config.refill_rate
@@ -113,7 +112,7 @@ class TokenBucketLimiter(RateLimiter):
             bucket["tokens"] + new_tokens
         )
         bucket["last_refill"] = now
-        
+
         if bucket["tokens"] >= 1.0:
             bucket["tokens"] -= 1.0
             return RateLimitStatus(
@@ -132,33 +131,33 @@ class TokenBucketLimiter(RateLimiter):
 
 class RateLimitMiddleware:
     """Middleware for rate limiting."""
-    
+
     def __init__(self, limiter: RateLimiter, get_identifier: Callable = None):
         self.limiter = limiter
         self.get_identifier = get_identifier or self._default_identifier
-    
+
     @staticmethod
     def _default_identifier(request) -> str:
         """Default identifier extraction (IP address)."""
         return getattr(request, "client", ("unknown",))[0]
-    
+
     async def __call__(self, request, call_next):
         """Rate limiting middleware."""
         identifier = self.get_identifier(request)
         status = await self.limiter.check_limit(identifier)
-        
+
         if not status.allowed:
             return {
                 "status": 429,
                 "detail": "Rate limit exceeded",
                 "retry_after": status.retry_after_seconds
             }
-        
+
         response = await call_next(request)
-        
+
         # Add rate limit headers
         response.headers["X-RateLimit-Remaining"] = str(status.remaining)
         if status.reset_at:
             response.headers["X-RateLimit-Reset"] = status.reset_at.isoformat()
-        
+
         return response

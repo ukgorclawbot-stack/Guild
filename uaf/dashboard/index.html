@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UAF Dashboard - Unified Agent Framework</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        .glow {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+        .metric-card {
+            transition: transform 0.2s;
+        }
+        .metric-card:hover {
+            transform: translateY(-4px);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100">
+    <!-- Navigation -->
+    <nav class="bg-gray-800 border-b border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold text-blue-400">🧙 UAF Dashboard</h1>
+                    <span class="ml-4 text-sm text-gray-400">Unified Agent Framework</span>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="loadDashboard()" class="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
+                        📊 Overview
+                    </button>
+                    <button onclick="loadAgents()" class="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
+                        🤖 Agents
+                    </button>
+                    <button onclick="loadTasks()" class="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
+                        📋 Tasks
+                    </button>
+                    <button onclick="loadCache()" class="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
+                        💾 Cache
+                    </button>
+                    <button onclick="loadCosts()" class="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
+                        💰 Costs
+                    </button>
+                    <button onclick="loadSettings()" class="px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
+                        ⚙️ Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div id="content">
+            <!-- Dashboard content will be loaded here -->
+        </div>
+    </main>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let metricsChart = null;
+        let costChart = null;
+
+        // Load dashboard overview
+        async function loadDashboard() {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8">Dashboard Overview</h2>
+                
+                <!-- Metrics Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="metric-card bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-400">Total Requests</p>
+                                <p class="text-3xl font-bold text-blue-400" id="total-requests">-</p>
+                            </div>
+                            <div class="text-4xl">📊</div>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-400">Success Rate</p>
+                                <p class="text-3xl font-bold text-green-400" id="success-rate">-</p>
+                            </div>
+                            <div class="text-4xl">✅</div>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-400">Avg Latency</p>
+                                <p class="text-3xl font-bold text-yellow-400" id="avg-latency">-</p>
+                            </div>
+                            <div class="text-4xl">⚡</div>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-400">Total Cost</p>
+                                <p class="text-3xl font-bold text-purple-400" id="total-cost">-</p>
+                            </div>
+                            <div class="text-4xl">💰</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-gray-800 rounded-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">Request Metrics</h3>
+                        <canvas id="metricsChart"></canvas>
+                    </div>
+                    
+                    <div class="bg-gray-800 rounded-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">Cost Distribution</h3>
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Status Indicator -->
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h3 class="text-xl font-bold mb-4">System Status</h3>
+                    <div id="system-status" class="space-y-2">
+                        <div class="flex items-center">
+                            <div class="w-3 h-3 rounded-full bg-yellow-400 mr-3 animate-pulse"></div>
+                            <span>Checking status...</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Load metrics
+            await updateMetrics();
+            
+            // Create charts
+            createMetricsChart();
+            createCostChart();
+        }
+
+        // Update metrics from API
+        async function updateMetrics() {
+            try {
+                const response = await fetch(`${API_BASE}/merlin/uaf/metrics`);
+                const data = await response.json();
+                
+                document.getElementById('total-requests').textContent = data.requests || 0;
+                document.getElementById('success-rate').textContent = `${data.success_rate_percent || 0}%`;
+                document.getElementById('avg-latency').textContent = `${data.average_latency_ms || 0}ms`;
+                
+                // Update status
+                const statusDiv = document.getElementById('system-status');
+                statusDiv.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 rounded-full bg-green-400 mr-3"></div>
+                        <span>UAF Online - ${data.delegates_count || 0} delegates active</span>
+                    </div>
+                    <div class="text-sm text-gray-400 mt-2">
+                        ${data.requests || 0} requests, ${data.failures || 0} failures
+                    </div>
+                `;
+                
+            } catch (error) {
+                console.error('Failed to load metrics:', error);
+                const statusDiv = document.getElementById('system-status');
+                statusDiv.innerHTML = `
+                    <div class="flex items-center">
+                        <div class="w-3 h-3 rounded-full bg-red-400 mr-3"></div>
+                        <span>UAF Offline or unavailable</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Create metrics chart
+        function createMetricsChart() {
+            const ctx = document.getElementById('metricsChart');
+            if (metricsChart) metricsChart.destroy();
+            
+            metricsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Requests',
+                        data: [12, 19, 15, 25, 22, 30, 28],
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#fff' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#374151' }
+                        },
+                        x: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#374151' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Create cost chart
+        function createCostChart() {
+            const ctx = document.getElementById('costChart');
+            if (costChart) costChart.destroy();
+            
+            costChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Local (Free)', 'OpenAI', 'Anthropic', 'Gemini'],
+                    datasets: [{
+                        data: [65, 20, 10, 5],
+                        backgroundColor: [
+                            'rgb(34, 197, 94)',
+                            'rgb(59, 130, 246)',
+                            'rgb(168, 85, 247)',
+                            'rgb(251, 146, 60)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#fff' },
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load agents view
+        function loadAgents() {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8">Agent Management</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Local Agents -->
+                    <div class="bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold">🏠 LM Studio</h3>
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-500 text-white">Online</span>
+                        </div>
+                        <p class="text-sm text-gray-400 mb-4">Local inference engine</p>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span>Cost:</span>
+                                <span class="text-green-400">Free</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Latency:</span>
+                                <span>~300ms</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- OpenAI -->
+                    <div class="bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold">🤖 OpenAI</h3>
+                            <span class="px-2 py-1 text-xs rounded-full bg-gray-500 text-white">Available</span>
+                        </div>
+                        <p class="text-sm text-gray-400 mb-4">GPT-4o-mini</p>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span>Cost:</span>
+                                <span class="text-yellow-400">$0.15/1k</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Latency:</span>
+                                <span>~2s</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Anthropic -->
+                    <div class="bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold">🧠 Anthropic</h3>
+                            <span class="px-2 py-1 text-xs rounded-full bg-gray-500 text-white">Available</span>
+                        </div>
+                        <p class="text-sm text-gray-400 mb-4">Claude 3.5 Sonnet</p>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span>Cost:</span>
+                                <span class="text-yellow-400">$3.00/1k</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Latency:</span>
+                                <span>~2.5s</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Gemini -->
+                    <div class="bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold">✨ Gemini</h3>
+                            <span class="px-2 py-1 text-xs rounded-full bg-gray-500 text-white">Available</span>
+                        </div>
+                        <p class="text-sm text-gray-400 mb-4">Gemini 1.5 Flash</p>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span>Cost:</span>
+                                <span class="text-green-400">$0.075/1k</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Latency:</span>
+                                <span>~1.5s</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- OpenCode Adapter -->
+                    <div class="bg-gray-800 rounded-lg p-6 glow">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-xl font-bold">🔧 OpenCode</h3>
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-500 text-white">Online</span>
+                        </div>
+                        <p class="text-sm text-gray-400 mb-4">Fallback adapter</p>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span>Cost:</span>
+                                <span class="text-green-400">Free</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Latency:</span>
+                                <span>~500ms</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Load tasks view
+        function loadTasks() {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8">Task History</h2>
+                
+                <div class="bg-gray-800 rounded-lg overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-700">
+                        <thead class="bg-gray-700">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Task</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Agent</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Time</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase">Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-700">
+                            <tr>
+                                <td class="px-6 py-4 text-sm">Write Python function</td>
+                                <td class="px-6 py-4 text-sm">LM Studio</td>
+                                <td class="px-6 py-4"><span class="px-2 py-1 text-xs rounded-full bg-green-500 text-white">Success</span></td>
+                                <td class="px-6 py-4 text-sm">324ms</td>
+                                <td class="px-6 py-4 text-sm text-green-400">$0.00</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 text-sm">Code review</td>
+                                <td class="px-6 py-4 text-sm">Claude 3.5</td>
+                                <td class="px-6 py-4"><span class="px-2 py-1 text-xs rounded-full bg-green-500 text-white">Success</span></td>
+                                <td class="px-6 py-4 text-sm">2.1s</td>
+                                <td class="px-6 py-4 text-sm text-yellow-400">$0.03</td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 text-sm">Research query</td>
+                                <td class="px-6 py-4 text-sm">Gemini Flash</td>
+                                <td class="px-6 py-4"><span class="px-2 py-1 text-xs rounded-full bg-green-500 text-white">Success</span></td>
+                                <td class="px-6 py-4 text-sm">1.5s</td>
+                                <td class="px-6 py-4 text-sm text-green-400">$0.01</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // Load costs view
+        function loadCosts() {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8">Cost Analysis</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-gray-800 rounded-lg p-6">
+                        <p class="text-sm text-gray-400">Today</p>
+                        <p class="text-3xl font-bold text-green-400">$0.42</p>
+                    </div>
+                    <div class="bg-gray-800 rounded-lg p-6">
+                        <p class="text-sm text-gray-400">This Month</p>
+                        <p class="text-3xl font-bold text-blue-400">$12.50</p>
+                    </div>
+                    <div class="bg-gray-800 rounded-lg p-6">
+                        <p class="text-sm text-gray-400">Savings (Local)</p>
+                        <p class="text-3xl font-bold text-purple-400">$87.30</p>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-800 rounded-lg p-6">
+                    <h3 class="text-xl font-bold mb-4">Cost Breakdown</h3>
+                    <canvas id="costBreakdownChart"></canvas>
+                </div>
+            `;
+            
+            // Create chart
+            const ctx = document.getElementById('costBreakdownChart');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Local', 'OpenAI', 'Anthropic', 'Gemini'],
+                    datasets: [{
+                        label: 'Cost ($)',
+                        data: [0, 5.30, 4.20, 3.00],
+                        backgroundColor: [
+                            'rgb(34, 197, 94)',
+                            'rgb(59, 130, 246)',
+                            'rgb(168, 85, 247)',
+                            'rgb(251, 146, 60)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#fff' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#374151' }
+                        },
+                        x: {
+                            ticks: { color: '#9ca3af' },
+                            grid: { color: '#374151' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load settings view
+        function loadSettings() {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8">Settings</h2>
+                
+                <div class="space-y-6">
+                    <div class="bg-gray-800 rounded-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">Agent Priority</h3>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" checked class="mr-3">
+                                <span>Try local models first (cost optimization)</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" checked class="mr-3">
+                                <span>Enable cloud fallback</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-800 rounded-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">Budget Limits</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Daily Budget ($)</label>
+                                <input type="number" value="5.00" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Monthly Budget ($)</label>
+                                <input type="number" value="100.00" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-800 rounded-lg p-6">
+                        <h3 class="text-xl font-bold mb-4">API Keys</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">OpenAI API Key</label>
+                                <input type="password" placeholder="sk-..." class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Anthropic API Key</label>
+                                <input type="password" placeholder="sk-ant-..." class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-400 mb-2">Google API Key</label>
+                                <input type="password" placeholder="AIza..." class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded">
+                        Save Settings
+                    </button>
+                </div>
+            `;
+        }
+
+        // Load dashboard on page load
+        loadDashboard();
+        
+        // Auto-refresh metrics every 10 seconds
+        setInterval(updateMetrics, 10000);
+    </script>
+</body>
+</html>

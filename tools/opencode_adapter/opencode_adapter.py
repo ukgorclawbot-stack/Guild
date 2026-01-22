@@ -26,8 +26,8 @@ metrics = {
     "retry_stats": {
         "total_retries": 0,
         "successful_retries": 0,
-        "exhausted_retries": 0
-    }
+        "exhausted_retries": 0,
+    },
 }
 
 SCHEMA_DIR = os.path.join(os.path.dirname(__file__), "../../contracts/schema")
@@ -69,9 +69,7 @@ def validate_contract_multi_version(contract):
     versions = ["1.0.0"]  # Add more versions as needed
     for version in versions:
         try:
-            schema_file = schema_template.replace(
-                "v1", f"v{version.split('.')[0]}"
-            )
+            schema_file = schema_template.replace("v1", f"v{version.split('.')[0]}")
             schema_path = os.path.join(SCHEMA_DIR, schema_file)
             with open(schema_path, "r") as f:
                 schema = json.load(f)
@@ -219,26 +217,26 @@ def run_agent_with_retry(
     contract: Dict[str, Any],
     agent_name: str,
     log_file: Optional[str] = None,
-    retry_policy: Optional[RetryPolicy] = None
+    retry_policy: Optional[RetryPolicy] = None,
 ) -> bool:
     """
     Run agent with automatic retry on failure.
-    
+
     Usage:
-        run_agent_with_retry(contract, "opencode", log_file="task.log", 
+        run_agent_with_retry(contract, "opencode", log_file="task.log",
                            retry_policy=RetryPolicy(max_retries=5))
     """
     task_id = contract.get("task_id", f"{agent_name}-{int(time.time())}")
-    
+
     def agent_wrapper(c, log):
         return run_agent(c, agent_name, log_file=log)
-    
+
     return retry_manager.execute_with_retry(
         task_id=task_id,
         func=agent_wrapper,
         contract=contract,
         policy=retry_policy,
-        log_file=log_file
+        log_file=log_file,
     )
 
 
@@ -498,9 +496,11 @@ def verify_contract_signature(contract):
 
 # === LABOR RETRY MECHANISM ===
 
+
 @dataclass
 class RetryPolicy:
     """Configuration for retry behavior"""
+
     max_retries: int = 3
     initial_delay: float = 1.0
     backoff_multiplier: float = 2.0
@@ -511,6 +511,7 @@ class RetryPolicy:
 @dataclass
 class TaskState:
     """State management for retryable tasks"""
+
     task_id: str
     attempt: int = 0
     last_error: Optional[str] = None
@@ -521,98 +522,102 @@ class TaskState:
 
 class LaborRetryManager:
     """Manages retry logic for labor-intensive tasks with state persistence"""
-    
+
     def __init__(self, state_dir: str = "artifacts/retry_states"):
         self.state_dir = Path(state_dir)
         self.state_dir.mkdir(parents=True, exist_ok=True)
         self.active_tasks: Dict[str, TaskState] = {}
-    
+
     def calculate_delay(self, attempt: int, policy: RetryPolicy) -> float:
         """Calculate delay for next retry with exponential backoff"""
-        delay = policy.initial_delay * (policy.backoff_multiplier ** attempt)
+        delay = policy.initial_delay * (policy.backoff_multiplier**attempt)
         delay = min(delay, policy.max_delay)
-        
+
         if policy.jitter:
             import random
+
             jitter = random.uniform(0, delay * 0.1)  # +/- 10% jitter
             delay += jitter
-        
+
         return delay
-    
+
     def save_task_state(self, state: TaskState):
         """Persist task state to disk for crash recovery"""
         state_file = self.state_dir / f"{state.task_id}.json"
         state.state_file = str(state_file)
-        
+
         with open(state_file, "w") as f:
-            json.dump({
-                "task_id": state.task_id,
-                "attempt": state.attempt,
-                "last_error": state.last_error,
-                "last_attempt_time": state.last_attempt_time,
-                "contract_snapshot": state.contract_snapshot
-            }, f, indent=2)
-    
+            json.dump(
+                {
+                    "task_id": state.task_id,
+                    "attempt": state.attempt,
+                    "last_error": state.last_error,
+                    "last_attempt_time": state.last_attempt_time,
+                    "contract_snapshot": state.contract_snapshot,
+                },
+                f,
+                indent=2,
+            )
+
     def load_task_state(self, task_id: str) -> Optional[TaskState]:
         """Load task state from disk"""
         state_file = self.state_dir / f"{task_id}.json"
-        
+
         if not state_file.exists():
             return None
-        
+
         with open(state_file, "r") as f:
             data = json.load(f)
-        
+
         return TaskState(
             task_id=data["task_id"],
             attempt=data["attempt"],
             last_error=data.get("last_error"),
             last_attempt_time=data.get("last_attempt_time", 0.0),
             contract_snapshot=data.get("contract_snapshot"),
-            state_file=str(state_file)
+            state_file=str(state_file),
         )
-    
+
     def cleanup_task_state(self, task_id: str):
         """Remove task state after successful completion"""
         state_file = self.state_dir / f"{task_id}.json"
         if state_file.exists():
             state_file.unlink()
-        
+
         if task_id in self.active_tasks:
             del self.active_tasks[task_id]
-    
+
     def execute_with_retry(
         self,
         task_id: str,
         func: Callable,
         contract: Dict[str, Any],
         policy: Optional[RetryPolicy] = None,
-        log_file: Optional[str] = None
+        log_file: Optional[str] = None,
     ) -> bool:
         """
         Execute a function with retry logic.
-        
+
         Args:
             task_id: Unique identifier for the task
             func: Function to execute (should return True on success)
             contract: Contract/config dictionary for the task
             policy: Retry policy (uses default if None)
             log_file: Optional log file path
-        
+
         Returns:
             True if successful (possibly after retries), False if exhausted
         """
         if policy is None:
             policy = RetryPolicy()
-        
+
         # Try to load existing state (for crash recovery)
         state = self.load_task_state(task_id) or TaskState(
-            task_id=task_id,
-            contract_snapshot=contract.copy()
+            task_id=task_id, contract_snapshot=contract.copy()
         )
-        
+
         self.active_tasks[task_id] = state
-        
+
         while state.attempt <= policy.max_retries:
             try:
                 # Log attempt
@@ -621,71 +626,79 @@ class LaborRetryManager:
                 if log_file:
                     with open(log_file, "a") as f:
                         f.write(f"{attempt_msg}\n")
-                
+
                 # Execute the function
                 state.last_attempt_time = time.time()
                 success = func(contract, log_file)
-                
+
                 if success:
-                    success_msg = f"[retry] Task {task_id} succeeded on attempt {state.attempt}"
+                    success_msg = (
+                        f"[retry] Task {task_id} succeeded on attempt {state.attempt}"
+                    )
                     print(success_msg)
                     if log_file:
                         with open(log_file, "a") as f:
                             f.write(f"{success_msg}\n")
-                    
+
                     # Update metrics
                     if state.attempt > 0:
                         metrics["retry_stats"]["total_retries"] += state.attempt
                         metrics["retry_stats"]["successful_retries"] += 1
-                    
+
                     # Cleanup state
                     self.cleanup_task_state(task_id)
                     return True
-                
+
                 # Failed, prepare for retry
                 state.attempt += 1
                 state.last_error = "Function returned False"
-                
+
                 if state.attempt <= policy.max_retries:
                     delay = self.calculate_delay(state.attempt - 1, policy)
-                    retry_msg = f"[retry] Task {task_id} failed, retrying in {delay:.2f}s"
+                    retry_msg = (
+                        f"[retry] Task {task_id} failed, retrying in {delay:.2f}s"
+                    )
                     print(retry_msg)
                     if log_file:
                         with open(log_file, "a") as f:
                             f.write(f"{retry_msg}\n")
-                    
+
                     # Save state before sleeping
                     self.save_task_state(state)
                     time.sleep(delay)
-                
+
             except Exception as e:
                 state.attempt += 1
                 state.last_error = str(e)
-                
-                error_msg = f"[retry] Task {task_id} error on attempt {state.attempt}: {e}"
+
+                error_msg = (
+                    f"[retry] Task {task_id} error on attempt {state.attempt}: {e}"
+                )
                 print(error_msg, file=sys.stderr)
                 if log_file:
                     with open(log_file, "a") as f:
                         f.write(f"{error_msg}\n")
-                
+
                 if state.attempt <= policy.max_retries:
                     delay = self.calculate_delay(state.attempt - 1, policy)
                     self.save_task_state(state)
                     time.sleep(delay)
-        
+
         # Exhausted all retries
-        exhausted_msg = f"[retry] Task {task_id} exhausted all {policy.max_retries} retries"
+        exhausted_msg = (
+            f"[retry] Task {task_id} exhausted all {policy.max_retries} retries"
+        )
         print(exhausted_msg, file=sys.stderr)
         if log_file:
             with open(log_file, "a") as f:
                 f.write(f"{exhausted_msg}\n")
-        
+
         metrics["retry_stats"]["total_retries"] += state.attempt
         metrics["retry_stats"]["exhausted_retries"] += 1
-        
+
         # Keep failed state for investigation
         self.save_task_state(state)
-        
+
         return False
 
 
@@ -693,38 +706,45 @@ class LaborRetryManager:
 retry_manager = LaborRetryManager()
 
 
-def with_retry(max_retries: int = 3, initial_delay: float = 1.0, backoff_multiplier: float = 2.0):
+def with_retry(
+    max_retries: int = 3, initial_delay: float = 1.0, backoff_multiplier: float = 2.0
+):
     """
     Decorator to add retry logic to any function.
-    
+
     Usage:
         @with_retry(max_retries=5, initial_delay=2.0)
         def my_labor_task(contract, log_file=None):
             # ... task implementation
             return True  # or False on failure
     """
+
     def decorator(func: Callable) -> Callable:
-        def wrapper(contract: Dict[str, Any], log_file: Optional[str] = None, **kwargs) -> bool:
+        def wrapper(
+            contract: Dict[str, Any], log_file: Optional[str] = None, **kwargs
+        ) -> bool:
             policy = RetryPolicy(
                 max_retries=max_retries,
                 initial_delay=initial_delay,
-                backoff_multiplier=backoff_multiplier
+                backoff_multiplier=backoff_multiplier,
             )
-            
+
             task_id = contract.get("task_id", f"{func.__name__}-{int(time.time())}")
-            
+
             return retry_manager.execute_with_retry(
                 task_id=task_id,
                 func=lambda c, log: func(c, log, **kwargs),
                 contract=contract,
                 policy=policy,
-                log_file=log_file
+                log_file=log_file,
             )
-        
+
         wrapper.__name__ = f"{func.__name__}_with_retry"
-        wrapper.__doc__ = f"Retry-enabled version of {func.__name__}\n\n{func.__doc__ or ''}"
+        wrapper.__doc__ = (
+            f"Retry-enabled version of {func.__name__}\n\n{func.__doc__ or ''}"
+        )
         return wrapper
-    
+
     return decorator
 
 

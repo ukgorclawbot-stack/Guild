@@ -10,13 +10,13 @@ $results = @()
 if (Test-Path "AutoWizard101") {
     $rootSize = (Get-ChildItem "AutoWizard101" -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB
     Write-Host "Found AutoWizard101 at root ($([math]::Round($rootSize, 2)) MB)" -ForegroundColor Yellow
-    
+
     # Check if it's truly duplicate
     if (Test-Path "game_manager/maelstrom/AutoWizard101") {
         Write-Host "  Comparing with game_manager/maelstrom/AutoWizard101..." -ForegroundColor Gray
         $rootREADME = Get-FileHash "AutoWizard101/README.md" -ErrorAction SilentlyContinue
         $gameREADME = Get-FileHash "game_manager/maelstrom/AutoWizard101/README.md" -ErrorAction SilentlyContinue
-        
+
         if ($rootREADME.Hash -eq $gameREADME.Hash) {
             Write-Host "  DUPLICATE CONFIRMED - Removing root copy" -ForegroundColor Green
             Remove-Item "AutoWizard101" -Recurse -Force
@@ -33,7 +33,7 @@ if (Test-Path "game_manager/maelstrom/publish") {
     $pubSize = (Get-ChildItem "game_manager/maelstrom/publish" -Recurse -File | Measure-Object -Property Length -Sum).Sum / 1MB
     Write-Host "`nFound publish directory ($([math]::Round($pubSize, 2)) MB)" -ForegroundColor Yellow
     Write-Host "  Moving to artifacts/builds/" -ForegroundColor Gray
-    
+
     New-Item -ItemType Directory -Path "artifacts/builds" -Force | Out-Null
     Move-Item "game_manager/maelstrom/publish" -Destination "artifacts/builds/maelstrom_publish" -Force
     $results += "Moved game_manager/maelstrom/publish -> artifacts/builds/"
@@ -52,7 +52,7 @@ foreach ($dir in $uiDirs) {
 if ($totalUISize -gt 0) {
     Write-Host "`nFound UI audit directories ($([math]::Round($totalUISize, 2)) MB total)" -ForegroundColor Yellow
     Write-Host "  Moving to artifacts/ui_audits/" -ForegroundColor Gray
-    
+
     New-Item -ItemType Directory -Path "artifacts/ui_audits" -Force | Out-Null
     foreach ($dir in $uiDirs) {
         if (Test-Path $dir) {

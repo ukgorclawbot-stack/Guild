@@ -181,7 +181,7 @@ Full walkthrough of a complete agent session showing:
 
 ---
 
-**Version**: 1.0  
-**Created**: 2026-01-03  
-**Status**: Ready for use  
+**Version**: 1.0
+**Created**: 2026-01-03
+**Status**: Ready for use
 **Next Review**: 2026-04-03

@@ -16,6 +16,7 @@ print()
 print("1. Checking dependencies...")
 try:
     import zyte_api
+
     print(f"   ✓ zyte-api installed")
 except ImportError as e:
     print(f"   ✗ zyte-api missing: {e}")
@@ -23,6 +24,7 @@ except ImportError as e:
 
 try:
     import requests
+
     print(f"   ✓ requests {requests.__version__}")
 except ImportError:
     print("   ✗ requests missing")
@@ -30,6 +32,7 @@ except ImportError:
 
 try:
     import bs4
+
     print(f"   ✓ beautifulsoup4 {bs4.__version__}")
 except ImportError:
     print("   ✗ beautifulsoup4 missing")
@@ -37,6 +40,7 @@ except ImportError:
 
 try:
     import github
+
     print(f"   ✓ pygithub installed")
 except ImportError:
     print("   ✗ pygithub missing")
@@ -44,6 +48,7 @@ except ImportError:
 
 try:
     import sqlalchemy
+
     print(f"   ✓ sqlalchemy {sqlalchemy.__version__}")
 except ImportError:
     print("   ✗ sqlalchemy missing")
@@ -51,6 +56,7 @@ except ImportError:
 
 try:
     import pydantic
+
     print(f"   ✓ pydantic {pydantic.__version__}")
 except ImportError:
     print("   ✗ pydantic missing")
@@ -58,6 +64,7 @@ except ImportError:
 
 try:
     import loguru
+
     print("   ✓ loguru installed")
 except ImportError:
     print("   ✗ loguru missing")
@@ -102,7 +109,7 @@ print("3. Checking environment configuration...")
 env_file = project_root / ".env"
 if env_file.exists():
     print("   ✓ .env file exists")
-    
+
     # Check for ZYTE_API_KEY
     with open(env_file) as f:
         env_content = f.read()
@@ -129,6 +136,7 @@ print()
 print("4. Testing plugin structure...")
 try:
     from plugins.zyte_repo_discovery import register
+
     print("   ✓ Plugin imports successfully")
 except ImportError as e:
     if "core.config" in str(e) or "hub" in str(e).lower():

@@ -57,7 +57,7 @@ JetBrains IDE.
 
 ## Discover available models
 
-Copilot hosts many models (OpenAI, Anthropic, Google, etc).  
+Copilot hosts many models (OpenAI, Anthropic, Google, etc).
 List the models your subscription allows with:
 
 ```bash
@@ -103,9 +103,8 @@ show-model-warnings: false
 
 ## FAQ
 
-* Calls made through aider are billed through your Copilot subscription  
+* Calls made through aider are billed through your Copilot subscription
   (aider will still print *estimated* costs).
 * The Copilot docs explicitly allow third-party “agents” that hit this API – aider is playing by
   the rules.
 * Aider talks directly to the REST endpoint—no web-UI scraping or browser automation.
-

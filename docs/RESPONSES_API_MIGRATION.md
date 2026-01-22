@@ -1,7 +1,7 @@
 # OpenAI Responses API Migration Benefits for AAS
 
-**Status:** Ready for implementation (AAS-106)  
-**Priority:** High  
+**Status:** Ready for implementation (AAS-106)
+**Priority:** High
 **Estimated Impact:** 40-80% cost reduction, 3% intelligence improvement
 
 ---
@@ -173,7 +173,7 @@ response = client.responses.create(
     input=f"""
     Error during task execution:
     {error_traceback}
-    
+
     Research this error and suggest fixes.
     """,
     tools=[
@@ -268,7 +268,7 @@ response = client.responses.create(
   - [ ] Update message format: `messages=[...]` → `input=...` + `instructions=...`
   - [ ] Add native tools: web_search, file_search, code_interpreter
   - [ ] Enable stateful conversations: `store=True`, `previous_response_id`
-  
+
 - [ ] Update `core/config/manager.py`
   - [ ] Add `responses_api_enabled: bool = True`
   - [ ] Add `enable_web_search: bool = True`
@@ -309,12 +309,12 @@ response = client.responses.create(
 
 ## Timeline & Priority
 
-**Priority:** High  
-**Complexity:** Medium  
-**Estimated Effort:** 2-3 agent sessions  
-**Dependencies:** AAS-003 (Pydantic RCS) ✅  
-**Blocks:** None (incremental migration possible)  
-**Recommended Start:** After AAS-032 (Database Layer) completes  
+**Priority:** High
+**Complexity:** Medium
+**Estimated Effort:** 2-3 agent sessions
+**Dependencies:** AAS-003 (Pydantic RCS) ✅
+**Blocks:** None (incremental migration possible)
+**Recommended Start:** After AAS-032 (Database Layer) completes
 
 **Why High Priority:**
 1. 40-80% cost savings on agent operations

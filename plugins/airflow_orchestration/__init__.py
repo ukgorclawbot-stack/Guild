@@ -10,6 +10,7 @@ from pydantic_settings import BaseSettings
 
 class AirflowConfig(BaseSettings):
     """Airflow configuration."""
+
     enabled: bool = Field(default=False, alias="AIRFLOW_ENABLED")
     airflow_url: str = Field(default="http://localhost:8080", alias="AIRFLOW_URL")
     airflow_user: str = Field(default="airflow", alias="AIRFLOW_USER")
@@ -46,17 +47,19 @@ class AirflowService:
         if not self.session:
             headers = {
                 "Authorization": self._get_auth(),
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
             }
             self.session = aiohttp.ClientSession(headers=headers)
 
             try:
                 async with self.session.get(
                     f"{self.config.airflow_url}/api/v1/health",
-                    timeout=aiohttp.ClientTimeout(total=5)
+                    timeout=aiohttp.ClientTimeout(total=5),
                 ) as resp:
                     if resp.status == 200:
-                        logger.info(f"✓ Connected to Airflow at {self.config.airflow_url}")
+                        logger.info(
+                            f"✓ Connected to Airflow at {self.config.airflow_url}"
+                        )
                     else:
                         logger.warning(f"Airflow health check returned {resp.status}")
             except Exception as e:
@@ -73,7 +76,7 @@ class AirflowService:
         self,
         dag_id: str,
         tasks: List[Dict[str, Any]],
-        schedule_interval: str = "@daily"
+        schedule_interval: str = "@daily",
     ) -> Dict[str, Any]:
         """Create a new DAG in Airflow."""
         await self.connect()
@@ -86,13 +89,12 @@ class AirflowService:
                 "is_paused": False,
                 "tasks": tasks,
                 "start_date": "2024-01-01",
-                "catchup": False
+                "catchup": False,
             }
 
             # Call Airflow REST API
             async with self.session.post(
-                f"{self.config.airflow_url}/api/v1/dags",
-                json=dag_spec
+                f"{self.config.airflow_url}/api/v1/dags", json=dag_spec
             ) as resp:
                 if resp.status == 200:
                     self.dags[dag_id] = dag_spec
@@ -101,7 +103,7 @@ class AirflowService:
                         "status": "success",
                         "dag_id": dag_id,
                         "task_count": len(tasks),
-                        "schedule": schedule_interval
+                        "schedule": schedule_interval,
                     }
                 else:
                     error_text = await resp.text()
@@ -111,7 +113,9 @@ class AirflowService:
             logger.error(f"DAG creation failed: {e}")
             return {"status": "error", "message": str(e)}
 
-    async def trigger_dag(self, dag_id: str, conf: Optional[Dict] = None) -> Dict[str, Any]:
+    async def trigger_dag(
+        self, dag_id: str, conf: Optional[Dict] = None
+    ) -> Dict[str, Any]:
         """Trigger a DAG run."""
         await self.connect()
         if dag_id not in self.dags:
@@ -121,7 +125,10 @@ class AirflowService:
                     f"{self.config.airflow_url}/api/v1/dags/{dag_id}"
                 ) as resp:
                     if resp.status != 200:
-                        return {"status": "error", "message": f"DAG not found: {dag_id}"}
+                        return {
+                            "status": "error",
+                            "message": f"DAG not found: {dag_id}",
+                        }
             except Exception:
                 return {"status": "error", "message": f"DAG not found: {dag_id}"}
 
@@ -129,12 +136,11 @@ class AirflowService:
             payload = {
                 "conf": conf or {},
                 "dag_run_id": f"{dag_id}_run_{len(self._dag_runs.get(dag_id, []))}",
-                "execution_date": "2024-01-01T00:00:00Z"
+                "execution_date": "2024-01-01T00:00:00Z",
             }
 
             async with self.session.post(
-                f"{self.config.airflow_url}/api/v1/dags/{dag_id}/dagRuns",
-                json=payload
+                f"{self.config.airflow_url}/api/v1/dags/{dag_id}/dagRuns", json=payload
             ) as resp:
                 if resp.status == 200:
                     result = await resp.json()
@@ -142,14 +148,16 @@ class AirflowService:
 
                     if dag_id not in self._dag_runs:
                         self._dag_runs[dag_id] = []
-                    self._dag_runs[dag_id].append({"run_id": run_id, "state": "running"})
+                    self._dag_runs[dag_id].append(
+                        {"run_id": run_id, "state": "running"}
+                    )
 
                     logger.info(f"✓ DAG triggered: {dag_id} (run: {run_id})")
                     return {
                         "status": "success",
                         "dag_id": dag_id,
                         "run_id": run_id,
-                        "state": "running"
+                        "state": "running",
                     }
                 else:
                     return {"status": "error", "code": resp.status}
@@ -157,7 +165,9 @@ class AirflowService:
             logger.error(f"DAG trigger failed: {e}")
             return {"status": "error", "message": str(e)}
 
-    async def get_dag_status(self, dag_id: str, run_id: Optional[str] = None) -> Dict[str, Any]:
+    async def get_dag_status(
+        self, dag_id: str, run_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Get status of a DAG or specific DAG run."""
         await self.connect()
         try:
@@ -174,7 +184,7 @@ class AirflowService:
                             "run_id": run_id,
                             "state": run_data.get("state"),
                             "start_date": run_data.get("start_date"),
-                            "end_date": run_data.get("end_date")
+                            "end_date": run_data.get("end_date"),
                         }
             else:
                 # Get DAG info
@@ -188,7 +198,7 @@ class AirflowService:
                             "dag_id": dag_id,
                             "is_paused": dag_data.get("is_paused"),
                             "tasks_total": len(dag_data.get("tasks", [])),
-                            "description": dag_data.get("description")
+                            "description": dag_data.get("description"),
                         }
 
             return {"status": "error", "message": "DAG or run not found"}
@@ -201,8 +211,7 @@ class AirflowService:
         await self.connect()
         try:
             async with self.session.get(
-                f"{self.config.airflow_url}/api/v1/dags",
-                params={"limit": limit}
+                f"{self.config.airflow_url}/api/v1/dags", params={"limit": limit}
             ) as resp:
                 if resp.status == 200:
                     data = await resp.json()
@@ -216,10 +225,10 @@ class AirflowService:
                                 "dag_id": d.get("dag_id"),
                                 "is_paused": d.get("is_paused"),
                                 "owner": d.get("owner"),
-                                "tasks": len(d.get("tasks", []))
+                                "tasks": len(d.get("tasks", [])),
                             }
                             for d in dags
-                        ]
+                        ],
                     }
                 else:
                     return {"status": "error", "code": resp.status}
@@ -231,7 +240,7 @@ class AirflowService:
         """Convert AAS Guild task to Airflow DAG specification."""
         try:
             dag_id = f"guild_{task_spec.get('id', 'unknown').replace('-', '_').lower()}"
-            steps = task_spec.get('steps', [])
+            steps = task_spec.get("steps", [])
 
             # Convert guild steps to Airflow operators
             airflow_tasks = []
@@ -239,16 +248,18 @@ class AirflowService:
                 task_def = {
                     "task_id": f"step_{i}",
                     "operator": "BashOperator",
-                    "bash_command": step.get('command', 'echo "step"') if isinstance(step, dict) else f'echo "{step}"',
-                    "depends_on_past": False
+                    "bash_command": (
+                        step.get("command", 'echo "step"')
+                        if isinstance(step, dict)
+                        else f'echo "{step}"'
+                    ),
+                    "depends_on_past": False,
                 }
                 airflow_tasks.append(task_def)
 
             # Create the DAG
             result = await self.create_dag(
-                dag_id,
-                airflow_tasks,
-                schedule_interval="@once"
+                dag_id, airflow_tasks, schedule_interval="@once"
             )
 
             if result["status"] == "success":
@@ -258,7 +269,9 @@ class AirflowService:
             logger.error(f"Guild task conversion failed: {e}")
             return {"status": "error", "message": str(e)}
 
-    async def get_task_logs(self, dag_id: str, run_id: str, task_id: str) -> Dict[str, Any]:
+    async def get_task_logs(
+        self, dag_id: str, run_id: str, task_id: str
+    ) -> Dict[str, Any]:
         """Get logs for a specific task in a DAG run."""
         await self.connect()
         try:
@@ -272,7 +285,7 @@ class AirflowService:
                         "dag_id": dag_id,
                         "run_id": run_id,
                         "task_id": task_id,
-                        "logs": logs
+                        "logs": logs,
                     }
                 else:
                     return {"status": "error", "code": resp.status}
@@ -286,7 +299,7 @@ class AirflowService:
         try:
             async with self.session.patch(
                 f"{self.config.airflow_url}/api/v1/dags/{dag_id}",
-                json={"is_paused": True}
+                json={"is_paused": True},
             ) as resp:
                 if resp.status == 200:
                     logger.info(f"✓ DAG paused: {dag_id}")
@@ -309,8 +322,10 @@ class AirflowPlugin:
 
     async def setup(self):
         """Setup plugin on hub startup."""
-        config = getattr(self.hub.config, 'plugins', {}).get('airflow_orchestration', {})
-        if isinstance(config, dict) and not config.get('enabled', False):
+        config = getattr(self.hub.config, "plugins", {}).get(
+            "airflow_orchestration", {}
+        )
+        if isinstance(config, dict) and not config.get("enabled", False):
             logger.info("Airflow plugin disabled in config")
             return
 
@@ -318,13 +333,15 @@ class AirflowPlugin:
         await self.service.connect()
 
         # Register all commands
-        self.hub.register_command('airflow_create_dag', self.service.create_dag)
-        self.hub.register_command('airflow_trigger_dag', self.service.trigger_dag)
-        self.hub.register_command('airflow_get_status', self.service.get_dag_status)
-        self.hub.register_command('airflow_list_dags', self.service.list_dags)
-        self.hub.register_command('airflow_convert_task', self.service.convert_guild_task)
-        self.hub.register_command('airflow_get_logs', self.service.get_task_logs)
-        self.hub.register_command('airflow_pause_dag', self.service.pause_dag)
+        self.hub.register_command("airflow_create_dag", self.service.create_dag)
+        self.hub.register_command("airflow_trigger_dag", self.service.trigger_dag)
+        self.hub.register_command("airflow_get_status", self.service.get_dag_status)
+        self.hub.register_command("airflow_list_dags", self.service.list_dags)
+        self.hub.register_command(
+            "airflow_convert_task", self.service.convert_guild_task
+        )
+        self.hub.register_command("airflow_get_logs", self.service.get_task_logs)
+        self.hub.register_command("airflow_pause_dag", self.service.pause_dag)
 
         logger.info("✓ Airflow orchestration plugin ready with 7 commands")
 

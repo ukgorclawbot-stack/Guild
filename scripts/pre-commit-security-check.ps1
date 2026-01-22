@@ -73,8 +73,8 @@ foreach ($keyPattern in $keyPatterns) {
     $matches = git diff --cached | Select-String -Pattern $keyPattern
     if ($matches) {
         # Exclude matches in security scanning tools
-        $excluded = $matches | Where-Object { 
-            $_.Path -notmatch "(scan_for_secrets|ApiSender|HandoffUtility)" 
+        $excluded = $matches | Where-Object {
+            $_.Path -notmatch "(scan_for_secrets|ApiSender|HandoffUtility)"
         }
         if ($excluded) {
             $issues += "❌ Private key detected in: $($excluded.Path)"
@@ -104,8 +104,8 @@ foreach ($credPattern in $credPatterns) {
     $matches = git diff --cached | Select-String -Pattern $credPattern
     if ($matches) {
         # Exclude test files and examples
-        $excluded = $matches | Where-Object { 
-            $_.Path -notmatch "(test_|_test\.py|\.example|\.md|conftest\.py)" 
+        $excluded = $matches | Where-Object {
+            $_.Path -notmatch "(test_|_test\.py|\.example|\.md|conftest\.py)"
         }
         if ($excluded) {
             $issues += "⚠️  Potential credential detected: $($excluded.Path):$($excluded.LineNumber)"
@@ -156,11 +156,11 @@ if ($issues.Count -eq 0) {
 } else {
     Write-Host "❌ Security issues detected:" -ForegroundColor Red
     Write-Host ""
-    
+
     foreach ($issue in $issues) {
         Write-Host "  $issue"
     }
-    
+
     Write-Host ""
     Write-Host "Please fix these issues before committing." -ForegroundColor Yellow
     Write-Host ""
@@ -169,11 +169,11 @@ if ($issues.Count -eq 0) {
     Write-Host ""
     Write-Host "⚠️  REMEMBER: Never commit actual secrets! Use .env files." -ForegroundColor Yellow
     Write-Host ""
-    
+
     if ($BypassSecurityCheck) {
         Write-Host "⚠️  Security check bypassed by user." -ForegroundColor Yellow
         exit 0
     }
-    
+
     exit 1
 }

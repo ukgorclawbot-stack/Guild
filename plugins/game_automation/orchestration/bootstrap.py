@@ -21,7 +21,9 @@ def build_adapter(hub: Any) -> Wizard101Adapter:
     return Wizard101Adapter(hub=hub)
 
 
-def load_routes(routes_dir: str = "artifacts/routes") -> Dict[str, List[Dict[str, float]]]:
+def load_routes(
+    routes_dir: str = "artifacts/routes",
+) -> Dict[str, List[Dict[str, float]]]:
     routes: Dict[str, List[Dict[str, float]]] = {}
     if not os.path.exists(routes_dir):
         return routes

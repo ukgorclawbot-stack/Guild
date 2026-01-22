@@ -17,10 +17,10 @@ from .workflow import WorkflowAnalyzer
 __all__ = [
     "BaseAnalyzer",
     "ArchitectureAnalyzer",
-    "FeatureGapAnalyzer", 
+    "FeatureGapAnalyzer",
     "IntegrationAnalyzer",
     "TechnicalDebtAnalyzer",
     "StrategicAlignmentAnalyzer",
     "SynergyAnalyzer",
-    "WorkflowAnalyzer"
+    "WorkflowAnalyzer",
 ]

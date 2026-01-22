@@ -329,7 +329,7 @@ def register_plugin():
         In a real implementation, this would call an AAS Agent or LLM API.
         """
         # Placeholder for LLM-driven logic extraction
-        return f"""# LLM Extracted Logic for {target_name}
+        return """# LLM Extracted Logic for {target_name}
     import os
     print(f"Mimic: Running AI-extracted logic for {target_name}")
     # Logic would be synthesized here based on source_code analysis
@@ -555,7 +555,7 @@ def register_plugin():
 def {plugin_id}_run(contract, log_file=None):
     # Shadowed Mock Logic for {target_name}
     trace_data = {json.dumps(trace_log)}
-    print(f"Mimic Shadow: Simulating {target_name} behavior")
+    print("Mimic Shadow: Simulating {target_name} behavior")
     return True
 """
         with open(converted_path, "w") as f:

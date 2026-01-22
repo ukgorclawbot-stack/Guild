@@ -10,4 +10,3 @@ set -e
 
 sed -i 's/\bxtest(/test(/g' *.spec.js
 npm run test
-

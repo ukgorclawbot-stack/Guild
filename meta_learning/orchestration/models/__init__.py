@@ -14,12 +14,12 @@ from .ecosystem_context import EcosystemContext
 from .orchestration_metrics import OrchestrationMetrics, PerformanceMetric
 
 __all__ = [
-    'PluginCandidate',
-    'DiscoverySearchCriteria',
-    'PluginStrategy',
-    'IntegrationStrategy', 
-    'EvolutionResult',
-    'EcosystemContext',
-    'OrchestrationMetrics',
-    'PerformanceMetric'
+    "PluginCandidate",
+    "DiscoverySearchCriteria",
+    "PluginStrategy",
+    "IntegrationStrategy",
+    "EvolutionResult",
+    "EcosystemContext",
+    "OrchestrationMetrics",
+    "PerformanceMetric",
 ]

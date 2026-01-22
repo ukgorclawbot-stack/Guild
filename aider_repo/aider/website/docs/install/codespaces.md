@@ -36,4 +36,3 @@ inside your codespace terminal.
   height: 100%;
 }
 </style>
-

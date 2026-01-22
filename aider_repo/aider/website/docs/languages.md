@@ -32,11 +32,11 @@ That said, if aider already has support for linting your language,
 then it should be possible to add repo map support.
 To build a repo map, aider needs the `tags.scm` file
 from the given language's tree-sitter grammar.
-If you can find and share that file in a 
+If you can find and share that file in a
 [GitHub issue](https://github.com/Aider-AI/aider/issues),
 then it may be possible to add repo map support.
 
-If aider doesn't already support linting your language, 
+If aider doesn't already support linting your language,
 it will be more complicated to add support.
 Aider relies on
 [tree-sitter-language-pack](https://github.com/Goldziher/tree-sitter-language-pack)
@@ -260,5 +260,3 @@ cog.out(get_supported_languages_md())
 | zig                  | .zig                 |    ✓     |   ✓    |
 
 <!--[[[end]]]-->
-
-

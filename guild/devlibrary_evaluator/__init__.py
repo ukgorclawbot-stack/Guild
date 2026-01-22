@@ -31,7 +31,7 @@ __author__ = "AAS Development Team"
 __all__ = [
     "DevLibraryEvaluatorPlugin",
     "ArchitectureAnalyzer",
-    "FeatureGapAnalyzer", 
+    "FeatureGapAnalyzer",
     "IntegrationAnalyzer",
     "TechnicalDebtAnalyzer",
     "StrategicAlignmentAnalyzer",

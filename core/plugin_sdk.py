@@ -5,7 +5,7 @@ from typing import Any, Callable, Dict, Optional
 
 def command(name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
-        setattr(func, "_aas_command", name)
+        func._aas_command = name
         return func
 
     return decorator
@@ -13,7 +13,7 @@ def command(name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
 
 def job(name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
-        setattr(func, "_aas_job", name)
+        func._aas_job = name
         return func
 
     return decorator

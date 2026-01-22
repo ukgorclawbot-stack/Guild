@@ -15,10 +15,13 @@ import importlib
 import json
 import sys
 from loguru import logger
+
 try:
-    import tomllib
+    import tomllib as _tomllib
 except ImportError:  # pragma: no cover
-    import tomli as tomllib
+    import tomli as _tomllib
+
+tomllib = _tomllib
 
 
 @dataclass
@@ -82,16 +85,16 @@ def _load_pyproject_plugins(root: Path) -> Dict[str, PluginMeta]:
         try:
             data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
             project = data.get("project", {})
-            entry_points = project.get("entry-points") or project.get("entry_points") or {}
+            entry_points = (
+                project.get("entry-points") or project.get("entry_points") or {}
+            )
             group = entry_points.get("aas.plugins") or {}
             if not group:
                 continue
-            tool_meta = (
-                data.get("tool", {})
-                .get("aas", {})
-                .get("plugin", {})
+            tool_meta = data.get("tool", {}).get("aas", {}).get("plugin", {})
+            plugin_id = (
+                tool_meta.get("id") or project.get("name") or pyproject.parent.name
             )
-            plugin_id = tool_meta.get("id") or project.get("name") or pyproject.parent.name
             description = tool_meta.get("name") or project.get("description") or ""
             enabled = bool(tool_meta.get("enabled", True))
             _, entry_value = next(iter(group.items()))

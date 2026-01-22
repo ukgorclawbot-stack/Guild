@@ -324,6 +324,6 @@ This generates:
 
 ---
 
-**Last Updated:** January 20, 2026  
-**Status:** Planning Phase  
+**Last Updated:** January 20, 2026
+**Status:** Planning Phase
 **Owner:** AAS Core Team + ChatGPT/Sixth (AHP)

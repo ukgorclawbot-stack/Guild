@@ -15,4 +15,3 @@ echo "Using terminal size: $TMUX_SIZE"
 
 # Start asciinema recording with the tmux window size
 asciinema rec -c "tmux attach -t 0 -r" --headless --tty-size $TMUX_SIZE $*
-

@@ -25,12 +25,12 @@ sync_repo() {
           --exclude-from="$EXCLUDE_FILE" \
           "$REPO_ROOT/" \
           "$DEST:~/aider/" || sleep 0.1
-    
+
     rsync -av .env .gitignore .aider.model.settings.yml "$DEST:~/aider/." || sleep 0.1
 
     echo Done syncing, waiting.
 }
-    
+
 sync_repo
 
 while true; do
@@ -38,8 +38,7 @@ while true; do
         sync_repo
     done
 done
-                              
+
 
 # Clean up
 rm "$EXCLUDE_FILE"
-

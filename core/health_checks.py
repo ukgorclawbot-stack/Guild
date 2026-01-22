@@ -46,7 +46,7 @@ class HealthCheckResult:
 
 class HealthChecker:
     """Performs health checks on system components."""
-    
+
     def __init__(self, config: Optional[Dict[str, Any]] = None):
         """Initialize health checker."""
         self.config = config or {}
@@ -57,7 +57,7 @@ class HealthChecker:
         self.error_count = 0
         self.last_error: Optional[str] = None
         self.last_error_time: Optional[datetime] = None
-    
+
     def record_request(self, success: bool = True, error_msg: Optional[str] = None):
         """Record request for metrics."""
         self.request_count += 1
@@ -65,7 +65,7 @@ class HealthChecker:
             self.error_count += 1
             self.last_error = error_msg
             self.last_error_time = datetime.now()
-    
+
     async def check_component(self, component_name: str, check_fn) -> bool:
         """Check a single component."""
         try:
@@ -79,11 +79,11 @@ class HealthChecker:
             self.components_status[component_name] = False
             self.record_request(False, str(e))
             return False
-    
+
     def _calculate_metrics(self) -> HealthMetrics:
         """Calculate current metrics."""
         import psutil
-        
+
         process = psutil.Process()
         uptime = (datetime.now() - self.start_time).total_seconds()
         memory_mb = process.memory_info().rss / 1024 / 1024
@@ -92,7 +92,7 @@ class HealthChecker:
             self.error_count / self.request_count
             if self.request_count > 0 else 0.0
         )
-        
+
         return HealthMetrics(
             uptime_seconds=uptime,
             memory_mb=memory_mb,
@@ -105,27 +105,27 @@ class HealthChecker:
             last_error=self.last_error,
             last_error_time=self.last_error_time
         )
-    
+
     def _determine_status(self) -> HealthStatus:
         """Determine overall health status."""
         if not self.components_status:
             return HealthStatus.UNKNOWN
-        
+
         healthy_count = sum(1 for v in self.components_status.values() if v)
         total_count = len(self.components_status)
-        
+
         if healthy_count == total_count:
             return HealthStatus.HEALTHY
         elif healthy_count > total_count / 2:
             return HealthStatus.DEGRADED
         else:
             return HealthStatus.UNHEALTHY
-    
+
     async def get_health(self) -> HealthCheckResult:
         """Get overall health status."""
         metrics = self._calculate_metrics()
         status = self._determine_status()
-        
+
         return HealthCheckResult(
             status=status,
             timestamp=datetime.now(),
@@ -141,21 +141,21 @@ class HealthChecker:
                 "total_components": len(self.components_status)
             }
         )
-    
+
     async def get_ready(self) -> HealthCheckResult:
         """Get readiness status."""
         # Check if all critical components are ready
         ready = all(self.components_status.values()) if self.components_status else False
-        
+
         status = HealthStatus.HEALTHY if ready else HealthStatus.UNHEALTHY
-        
+
         return HealthCheckResult(
             status=status,
             timestamp=datetime.now(),
             message="Ready to serve requests" if ready else "Not ready",
             components=self.components_status
         )
-    
+
     async def get_live(self) -> HealthCheckResult:
         """Get liveness status (is the process alive and responding)."""
         return HealthCheckResult(
@@ -168,11 +168,11 @@ class HealthChecker:
 
 class HealthEndpoints:
     """FastAPI endpoints for health checks."""
-    
+
     def __init__(self, checker: Optional[HealthChecker] = None):
         """Initialize health endpoints."""
         self.checker = checker or HealthChecker()
-    
+
     async def health(self) -> Dict[str, Any]:
         """GET /health - Overall system health."""
         result = await self.checker.get_health()
@@ -186,7 +186,7 @@ class HealthEndpoints:
             "healthy_components": result.details.get("healthy_components", 0),
             "total_components": result.details.get("total_components", 0)
         }
-    
+
     async def readiness(self) -> Dict[str, Any]:
         """GET /readiness - Readiness to serve traffic."""
         result = await self.checker.get_ready()
@@ -196,7 +196,7 @@ class HealthEndpoints:
             "message": result.message,
             "components": result.components
         }
-    
+
     async def liveness(self) -> Dict[str, Any]:
         """GET /liveness - Liveness probe (is the process alive)."""
         result = await self.checker.get_live()
@@ -210,17 +210,17 @@ class HealthEndpoints:
 def setup_health_endpoints(app, checker: Optional[HealthChecker] = None):
     """Setup FastAPI health check endpoints."""
     endpoints = HealthEndpoints(checker)
-    
+
     @app.get("/health")
     async def health():
         return await endpoints.health()
-    
+
     @app.get("/readiness")
     async def readiness():
         return await endpoints.readiness()
-    
+
     @app.get("/liveness")
     async def liveness():
         return await endpoints.liveness()
-    
+
     return endpoints

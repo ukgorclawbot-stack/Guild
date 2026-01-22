@@ -28,7 +28,9 @@ class StructuredLoggingConfig:
     # Output format
     json_format: bool = True
     enable_console: bool = True
-    console_format: str = "{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <8} | {extra[agent_id]:<15} | {extra[workflow_id]:<20} | {message}"
+    console_format: str = (
+        "{time:YYYY-MM-DD HH:mm:ss.SSS} | {level: <8} | {extra[agent_id]:<15} | {extra[workflow_id]:<20} | {message}"
+    )
 
     # Log levels
     log_level: str = "INFO"
@@ -266,8 +268,6 @@ if __name__ == "__main__":
     print()
 
     # Environment-specific configuration
-    import os
-
     os.environ["AAS_ENVIRONMENT"] = "production"
     os.environ["AAS_LOG_LEVEL"] = "DEBUG"
     os.environ["AAS_LOG_CONSOLE"] = "true"

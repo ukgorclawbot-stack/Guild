@@ -9,6 +9,7 @@ class ZyteRepoDiscoveryPlugin:
         from plugins.zyte_repo_discovery.services.discovery import (
             RepositoryDiscoveryService,
         )
+
         config = getattr(hub, "config", {})
         self.service = RepositoryDiscoveryService(config)
 

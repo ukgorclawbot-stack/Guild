@@ -57,7 +57,10 @@ class StabilityMonitor(BaseComponent):
         numeric_metrics = self._numeric_metrics(metrics)
         stability_score = self._extract_stability_score(numeric_metrics)
         volatility = self._calculate_volatility(stability_score)
-        stable = stability_score >= self.stability_threshold and volatility <= self.volatility_threshold
+        stable = (
+            stability_score >= self.stability_threshold
+            and volatility <= self.volatility_threshold
+        )
 
         snapshot = StabilitySnapshot(
             timestamp=datetime.now(),
@@ -92,7 +95,10 @@ class StabilityMonitor(BaseComponent):
         scores = [snapshot.stability_score for snapshot in history]
         avg_score = mean(scores)
         volatility = pstdev(scores) if len(scores) > 1 else 0.0
-        stable = avg_score >= self.stability_threshold and volatility <= self.volatility_threshold
+        stable = (
+            avg_score >= self.stability_threshold
+            and volatility <= self.volatility_threshold
+        )
 
         return {
             "stable": stable,
@@ -120,7 +126,10 @@ class StabilityMonitor(BaseComponent):
         return 1.0
 
     def _calculate_volatility(self, stability_score: float) -> float:
-        scores = [snapshot.stability_score for snapshot in self._history[-self.history_window :]]
+        scores = [
+            snapshot.stability_score
+            for snapshot in self._history[-self.history_window :]
+        ]
         scores.append(stability_score)
         if len(scores) < 2:
             return 0.0

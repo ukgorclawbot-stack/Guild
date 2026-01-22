@@ -2,7 +2,7 @@
 Timestamp: 2026-01-06T03:51:49.0985958-05:00
 
 ## Task Board Health
-**Health Score**: Needs Attention  
+**Health Score**: Needs Attention
 **Total Tasks**: 37 (per registry.json)
 
 ### Stale Tasks

@@ -63,7 +63,7 @@ class AASInstallerUIPlugin:
             "primary_color": "#007acc",
             "secondary_color": "#f0f0f0",
             "accent_color": "#ff6b35",
-            "background_color": "#ffffff",
+            "background_color": "#ffff",
             "text_color": "#333333",
             "success_color": "#28a745",
             "error_color": "#dc3545",

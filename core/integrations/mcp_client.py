@@ -51,7 +51,11 @@ class MCPClient:
             try:
                 response = requests.get(url, timeout=self.timeout_s, headers=headers)
                 if response.status_code < 400:
-                    return {"status": "ok", "url": url, "http_status": response.status_code}
+                    return {
+                        "status": "ok",
+                        "url": url,
+                        "http_status": response.status_code,
+                    }
                 last_error = f"HTTP {response.status_code}"
             except Exception as exc:
                 last_error = str(exc)

@@ -138,7 +138,7 @@ The AAS Hydra represents the evolution of problem-solving from reactive to truly
 ```
 Maelstrom (Monitor) continuously scans:
 ├── System Performance Metrics
-├── Resource Usage Patterns  
+├── Resource Usage Patterns
 ├── Error Rates and Anomalies
 ├── Plugin Health Status
 ├── Integration Points

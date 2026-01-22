@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { 
-  LayoutDashboard, 
-  ListTodo, 
-  Activity, 
-  Terminal, 
-  Settings, 
-  Shield, 
+import {
+  LayoutDashboard,
+  ListTodo,
+  Activity,
+  Terminal,
+  Settings,
+  Shield,
   Zap,
   CheckCircle2,
   Clock,
@@ -344,6 +344,9 @@ function App() {
   const [batchSummary, setBatchSummary] = useState<{ batches_submitted?: number; batches_completed?: number; tasks_processed?: number; total_cost_saved?: number }>({});
   const [githubJobs, setGithubJobs] = useState<GitJob[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [dataErrors, setDataErrors] = useState<Record<string, string>>({});
   const [merlinStatus, setMerlinStatus] = useState<MerlinStatus | null>(null);
   const [merlinSeedStatus, setMerlinSeedStatus] = useState<MerlinSeedStatus | null>(null);
   const [maelstromStatus, setMaelstromStatus] = useState<MaelstromStatus | null>(null);
@@ -353,6 +356,8 @@ function App() {
   const [maelstromTelemetry, setMaelstromTelemetry] = useState<MaelstromTelemetryResponse | null>(null);
   const [maelstromBots, setMaelstromBots] = useState<MaelstromBotsResponse | null>(null);
   const [maelstromOverlay, setMaelstromOverlay] = useState<MaelstromOverlayResponse | null>(null);
+  const [systemsLoading, setSystemsLoading] = useState(false);
+  const [systemsError, setSystemsError] = useState<string | null>(null);
   const [remoteDomain, setRemoteDomain] = useState('');
   const [remoteGithubQuery, setRemoteGithubQuery] = useState('');
   const [remoteIncludeGithub, setRemoteIncludeGithub] = useState(false);
@@ -369,6 +374,7 @@ function App() {
     () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window,
     []
   );
+  const hasLoadedRef = useRef(false);
   const [desktopConfig, setDesktopConfig] = useState<DesktopConfig | null>(null);
   const [desktopApiBase, setDesktopApiBase] = useState('');
   const [desktopWorkspaceRoot, setDesktopWorkspaceRoot] = useState('');
@@ -465,6 +471,8 @@ function App() {
   const fetchSystems = useCallback(async () => {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    setSystemsLoading(true);
+    setSystemsError(null);
     try {
       const [
         merlinData,
@@ -496,8 +504,21 @@ function App() {
       setMaelstromTelemetry(maelstromTelemetryData);
       setMaelstromBots(maelstromBotsData);
       setMaelstromOverlay(maelstromOverlayData);
+      const hasAnyData = [
+        merlinData,
+        merlinSeedData,
+        maelstromStatusData,
+        maelstromScriptsData,
+        maelstromMacrosData,
+        maelstromSettingsData,
+        maelstromTelemetryData,
+        maelstromBotsData,
+        maelstromOverlayData
+      ].some(value => value !== null);
+      setSystemsError(hasAnyData ? null : 'Systems endpoints unavailable');
     } finally {
       clearTimeout(timeout);
+      setSystemsLoading(false);
     }
   }, []);
 
@@ -642,18 +663,37 @@ function App() {
   }, []);
 
   const fetchData = useCallback(async () => {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+    const errors: Record<string, string> = {};
+    let coreReachable = false;
+    const isInitialLoad = !hasLoadedRef.current;
 
-      const healthRes = await fetch(`${API_BASE}/health`, { signal: controller.signal });
-      if (healthRes.ok) {
+    if (isInitialLoad) {
+      setIsLoading(true);
+    } else {
+      setIsRefreshing(true);
+    }
+    setApiError(null);
+
+    const recordError = (key: string, err: unknown) => {
+      errors[key] = getErrorMessage(err);
+    };
+
+    try {
+      try {
+        const healthRes = await fetch(`${API_BASE}/health`, { signal: controller.signal });
+        if (!healthRes.ok) throw new Error(`Health ${healthRes.status}`);
         const healthData = await healthRes.json();
         setHealth(healthData);
+        coreReachable = true;
+      } catch (err) {
+        recordError('health', err);
       }
 
-      const configRes = await fetch(`${API_BASE}/config/all`, { signal: controller.signal });
-      if (configRes.ok) {
+      try {
+        const configRes = await fetch(`${API_BASE}/config/all`, { signal: controller.signal });
+        if (!configRes.ok) throw new Error(`Config ${configRes.status}`);
         const configData = await configRes.json();
         setConfig(configData);
         setLmStudioUrl(configData.lm_studio_url);
@@ -668,83 +708,94 @@ function App() {
         setBatchCheckInterval(configData.batch_monitor_check_interval ?? 60);
         setNgrokRegion(configData.ngrok_region || 'us');
         setNgrokPort(typeof configData.ngrok_port === 'number' ? configData.ngrok_port : 8000);
+        coreReachable = true;
+      } catch (err) {
+        recordError('config', err);
       }
 
-      const tasksRes = await fetch(`${API_BASE}/tasks`, { signal: controller.signal });
-      if (tasksRes.ok) {
+      try {
+        const tasksRes = await fetch(`${API_BASE}/tasks`, { signal: controller.signal });
+        if (!tasksRes.ok) throw new Error(`Tasks ${tasksRes.status}`);
         const tasksData = await tasksRes.json();
         setTasks(tasksData.tasks || []);
+        coreReachable = true;
+      } catch (err) {
+        recordError('tasks', err);
       }
 
-      const agentsRes = await fetch(`${API_BASE}/agents`, { signal: controller.signal });
-      if (agentsRes.ok) {
+      try {
+        const agentsRes = await fetch(`${API_BASE}/agents`, { signal: controller.signal });
+        if (!agentsRes.ok) throw new Error(`Agents ${agentsRes.status}`);
         const agentsData = await agentsRes.json();
         setAgents(agentsData || []);
+        coreReachable = true;
+      } catch (err) {
+        recordError('agents', err);
       }
-      
+
       try {
         const gitRes = await fetch(`${API_BASE}/git/status`, { signal: controller.signal });
-        if (gitRes.ok) {
-          setGitStatus(await gitRes.json());
-        }
-      } catch {
-        /* ignore */
+        if (!gitRes.ok) throw new Error(`Git ${gitRes.status}`);
+        setGitStatus(await gitRes.json());
+      } catch (err) {
+        recordError('git', err);
       }
+
       try {
         const jobsRes = await fetch(`${API_BASE}/github/jobs?limit=50`, { signal: controller.signal });
-        if (jobsRes.ok) {
-          const data = await jobsRes.json();
-          setGithubJobs(data.jobs || []);
-        }
-      } catch {
-        /* ignore */
+        if (!jobsRes.ok) throw new Error(`GitHub jobs ${jobsRes.status}`);
+        const data = await jobsRes.json();
+        setGithubJobs(data.jobs || []);
+      } catch (err) {
+        recordError('github', err);
       }
-      
+
       try {
         const batchRes = await fetch(`${API_BASE}/batch/status`, { signal: controller.signal });
-        if (batchRes.ok) {
-          const batchData = await batchRes.json();
-          setBatches(batchData.active_batches || []);
-          setBatchStats({ 
-            total: (batchData.active_batches || []).length, 
-            configured: batchData.configured || false,
-            cost_savings: batchData.cost_savings || '0%'
-          });
-          if (batchData.auto_monitor_enabled !== undefined) {
-            setAutoMonitorEnabled(batchData.auto_monitor_enabled);
-          }
+        if (!batchRes.ok) throw new Error(`Batch status ${batchRes.status}`);
+        const batchData = await batchRes.json();
+        setBatches(batchData.active_batches || []);
+        setBatchStats({
+          total: (batchData.active_batches || []).length,
+          configured: batchData.configured || false,
+          cost_savings: batchData.cost_savings || '0%'
+        });
+        if (batchData.auto_monitor_enabled !== undefined) {
+          setAutoMonitorEnabled(batchData.auto_monitor_enabled);
         }
-      } catch {
-        setBatchStats({ total: 0, configured: false, cost_savings: '0%' });
+      } catch (err) {
+        recordError('batch', err);
       }
-      
+
       try {
         const summaryRes = await fetch(`${API_BASE}/batch/summary`, { signal: controller.signal });
-        if (summaryRes.ok) {
-          setBatchSummary(await summaryRes.json());
-        }
-      } catch {
-        /* ignore */
+        if (!summaryRes.ok) throw new Error(`Batch summary ${summaryRes.status}`);
+        setBatchSummary(await summaryRes.json());
+      } catch (err) {
+        recordError('batchSummary', err);
       }
 
       try {
         const ollamaRes = await fetch('http://localhost:11434/api/tags', { signal: controller.signal });
-        if (ollamaRes.ok) {
-          const data = await ollamaRes.json();
-          setOllamaModels(data.models || []);
-          setOllamaStatus('online');
-        } else {
-          setOllamaStatus('offline');
-        }
-      } catch {
+        if (!ollamaRes.ok) throw new Error(`Ollama ${ollamaRes.status}`);
+        const data = await ollamaRes.json();
+        setOllamaModels(data.models || []);
+        setOllamaStatus('online');
+      } catch (err) {
+        recordError('ollama', err);
         setOllamaStatus('offline');
       }
-
+    } finally {
       clearTimeout(timeout);
-      setApiError(null);
-    } catch (err) {
-      console.error("Failed to fetch dashboard data:", err);
-      setApiError('API unreachable');
+      hasLoadedRef.current = true;
+      setIsLoading(false);
+      setIsRefreshing(false);
+      setDataErrors(errors);
+
+      if (!coreReachable) {
+        const coreError = errors.health || errors.config || errors.tasks || errors.agents;
+        setApiError(coreError ? `API unreachable: ${coreError}` : 'API unreachable');
+      }
     }
   }, []);
 
@@ -871,14 +922,14 @@ function App() {
 
   useEffect(() => {
     let isMounted = true;
-    
+
     const tick = () => {
       if (isMounted) fetchData();
     };
 
     tick();
     const interval = setInterval(tick, 60000); // lightweight fallback; primary updates via WebSocket
-    
+
     return () => {
       isMounted = false;
       clearInterval(interval);
@@ -896,7 +947,7 @@ function App() {
 
   useEffect(() => {
     const socket = new WebSocket(`${WS_BASE}/ws/events`);
-    
+
     socket.onopen = () => {
       console.log("Connected to AAS WebSocket");
       setWsConnected(true);
@@ -1120,20 +1171,34 @@ function App() {
               <div className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
               <span className={`text-sm font-medium ${wsConnected ? 'text-emerald-400' : 'text-rose-400'}`}>{wsConnected ? 'Live Updates' : 'Reconnecting...'}</span>
             </div>
+            {(isLoading || isRefreshing) && (
+              <div className="px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg animate-pulse">
+                <p className="text-xs text-slate-400">{isRefreshing ? 'Refreshing' : 'Loading'}</p>
+                <p className="text-sm text-white font-mono">{isRefreshing ? 'Updating...' : 'Fetching...'}</p>
+              </div>
+            )}
             <div className="px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg">
               <p className="text-xs text-slate-400">Git Branch</p>
-              <p className="text-sm text-white font-mono">{gitStatus.branch || '---'}</p>
+              <p className="text-sm text-white font-mono">
+                {isLoading ? '...' : dataErrors.git ? '---' : gitStatus.branch || '---'}
+              </p>
             </div>
             <div className="px-4 py-2 bg-slate-800 border border-slate-700 rounded-lg">
               <p className="text-xs text-slate-400">Batches</p>
-              <p className="text-sm text-white font-mono">{batchSummary.batches_completed ?? 0}/{batchSummary.batches_submitted ?? 0}</p>
+              <p className="text-sm text-white font-mono">
+                {isLoading
+                  ? '...'
+                  : dataErrors.batchSummary
+                    ? '--/--'
+                    : `${batchSummary.batches_completed ?? 0}/${batchSummary.batches_submitted ?? 0}`}
+              </p>
             </div>
           </div>
         </header>
 
         {apiError && (
           <div className="mb-6 p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-100 flex items-center justify-between">
-            <span className="text-sm font-medium">API unreachable. Base URL: {API_BASE}</span>
+            <span className="text-sm font-medium">{apiError} (Base URL: {API_BASE})</span>
             <button
               onClick={() => fetchData()}
               className="px-3 py-1 text-xs font-semibold bg-amber-500/20 border border-amber-500/50 rounded hover:bg-amber-500/30 transition"
@@ -1146,10 +1211,38 @@ function App() {
         {activeTab === 'overview' && (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <StatCard label="Active Tasks" value={activeTasks.length.toString()} icon={<ListTodo className="text-indigo-400" />} trend="Live" />
-              <StatCard label="Fleet Health" value={health?.health_score || '---'} icon={<Activity className="text-emerald-400" />} trend={healthTrend} />
-              <StatCard label="Agents Online" value={agents.length.toString()} icon={<User className="text-amber-400" />} trend="Active" />
-              <StatCard label="Uptime" value={health?.uptime || '---'} icon={<Clock className="text-sky-400" />} trend="Stable" />
+              <StatCard
+                label="Active Tasks"
+                value={dataErrors.tasks ? '---' : activeTasks.length.toString()}
+                icon={<ListTodo className="text-indigo-400" />}
+                trend={dataErrors.tasks ? 'Error' : 'Live'}
+                loading={isLoading}
+                error={Boolean(dataErrors.tasks)}
+              />
+              <StatCard
+                label="Fleet Health"
+                value={dataErrors.health ? '---' : health?.health_score || '---'}
+                icon={<Activity className="text-emerald-400" />}
+                trend={dataErrors.health ? 'Error' : healthTrend}
+                loading={isLoading}
+                error={Boolean(dataErrors.health)}
+              />
+              <StatCard
+                label="Agents Online"
+                value={dataErrors.agents ? '---' : agents.length.toString()}
+                icon={<User className="text-amber-400" />}
+                trend={dataErrors.agents ? 'Error' : 'Active'}
+                loading={isLoading}
+                error={Boolean(dataErrors.agents)}
+              />
+              <StatCard
+                label="Uptime"
+                value={dataErrors.health ? '---' : health?.uptime || '---'}
+                icon={<Clock className="text-sky-400" />}
+                trend={dataErrors.health ? 'Error' : 'Stable'}
+                loading={isLoading}
+                error={Boolean(dataErrors.health)}
+              />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -1169,7 +1262,21 @@ function App() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
-                      {normalizedTasks.length === 0 && (
+                      {isLoading && normalizedTasks.length === 0 && (
+                        <tr>
+                          <td colSpan={4} className="px-6 py-6 text-sm text-slate-500 italic">
+                            Loading tasks...
+                          </td>
+                        </tr>
+                      )}
+                      {!isLoading && dataErrors.tasks && normalizedTasks.length === 0 && (
+                        <tr>
+                          <td colSpan={4} className="px-6 py-6 text-sm text-rose-400">
+                            Unable to load tasks: {dataErrors.tasks}
+                          </td>
+                        </tr>
+                      )}
+                      {!isLoading && !dataErrors.tasks && normalizedTasks.length === 0 && (
                         <tr>
                           <td colSpan={4} className="px-6 py-6 text-sm text-slate-500 italic">
                             No tasks available.
@@ -1227,6 +1334,11 @@ function App() {
                   <p className="text-sm text-slate-400">Webhook/poller events processed through GitHub App pipeline</p>
                 </div>
               </div>
+              {dataErrors.github && (
+                <div className="mb-4 p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 text-sm">
+                  GitHub jobs unavailable: {dataErrors.github}
+                </div>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -1240,7 +1352,19 @@ function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {githubJobs.length === 0 && (
+                    {isLoading && githubJobs.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-4 text-center text-slate-500">Loading jobs...</td>
+                      </tr>
+                    )}
+                    {!isLoading && dataErrors.github && githubJobs.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="px-3 py-4 text-center text-rose-400">
+                          Unable to load jobs: {dataErrors.github}
+                        </td>
+                      </tr>
+                    )}
+                    {!isLoading && !dataErrors.github && githubJobs.length === 0 && (
                       <tr>
                         <td colSpan={6} className="px-3 py-4 text-center text-slate-500">No jobs yet</td>
                       </tr>
@@ -1272,6 +1396,11 @@ function App() {
 
         {activeTab === 'tasks' && (
           <div className="space-y-6">
+            {dataErrors.tasks && (
+              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 text-sm">
+                Task feed unavailable: {dataErrors.tasks}
+              </div>
+            )}
             <section className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
               <div className="p-6 border-b border-slate-800">
                 <h3 className="text-lg font-semibold text-white">Active Tasks ({activeTasks.length})</h3>
@@ -1288,7 +1417,21 @@ function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
-                    {activeTasks.length === 0 && (
+                    {isLoading && activeTasks.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-6 py-6 text-sm text-slate-500 italic">
+                          Loading tasks...
+                        </td>
+                      </tr>
+                    )}
+                    {!isLoading && dataErrors.tasks && activeTasks.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="px-6 py-6 text-sm text-rose-400">
+                          Unable to load tasks: {dataErrors.tasks}
+                        </td>
+                      </tr>
+                    )}
+                    {!isLoading && !dataErrors.tasks && activeTasks.length === 0 && (
                       <tr>
                         <td colSpan={5} className="px-6 py-6 text-sm text-slate-500 italic">
                           No active tasks.
@@ -1315,7 +1458,7 @@ function App() {
             </section>
 
             <section className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-              <button 
+              <button
                 onClick={() => setShowCompletedTasks(!showCompletedTasks)}
                 className="w-full p-6 flex items-center justify-between hover:bg-slate-800/30 transition-colors"
               >
@@ -1328,7 +1471,7 @@ function App() {
                   <span>{completedTasks.length} Done</span>
                 </div>
               </button>
-              
+
               {showCompletedTasks && (
                 <div className="border-t border-slate-800 overflow-x-auto">
                   <table className="w-full text-left border-collapse">
@@ -1342,7 +1485,21 @@ function App() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800">
-                      {completedTasks.length === 0 && (
+                      {isLoading && completedTasks.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="px-6 py-6 text-sm text-slate-500 italic">
+                            Loading completed tasks...
+                          </td>
+                        </tr>
+                      )}
+                      {!isLoading && dataErrors.tasks && completedTasks.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="px-6 py-6 text-sm text-rose-400">
+                            Unable to load completed tasks: {dataErrors.tasks}
+                          </td>
+                        </tr>
+                      )}
+                      {!isLoading && !dataErrors.tasks && completedTasks.length === 0 && (
                         <tr>
                           <td colSpan={5} className="px-6 py-6 text-sm text-slate-500 italic">
                             No completed tasks yet.
@@ -1398,9 +1555,9 @@ function App() {
                     <div key={idx} className="flex items-start gap-3 p-2 hover:bg-slate-900/50 rounded transition-colors">
                       <span className="text-slate-600 text-xs shrink-0">{event.timestamp}</span>
                       <span className={`text-xs font-bold shrink-0 ${
-                        event.type === 'SYSTEM' ? 'text-cyan-400' : 
-                        event.type === 'TASK' ? 'text-indigo-400' : 
-                        event.type === 'AGENT' ? 'text-purple-400' : 
+                        event.type === 'SYSTEM' ? 'text-cyan-400' :
+                        event.type === 'TASK' ? 'text-indigo-400' :
+                        event.type === 'AGENT' ? 'text-purple-400' :
                         'text-slate-400'
                       }`}>[{event.type}]</span>
                       <span className={`${event.color} flex-1`}>{event.message}</span>
@@ -1417,15 +1574,27 @@ function App() {
 
         {activeTab === 'batch' && (
           <div className="space-y-6">
+            {dataErrors.batch && (
+              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 text-sm">
+                Batch status unavailable: {dataErrors.batch}
+              </div>
+            )}
+            {dataErrors.batchSummary && (
+              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 text-sm">
+                Batch summary unavailable: {dataErrors.batchSummary}
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800">
                 <div className="flex items-center gap-3 mb-2">
                   <Zap className="text-amber-400" size={24} />
                   <h3 className="text-sm font-medium text-slate-400">Active Batches</h3>
                 </div>
-                <p className="text-3xl font-bold text-white">{batchStats.total}</p>
+                <p className="text-3xl font-bold text-white">
+                  {isLoading ? '...' : dataErrors.batch ? '---' : batchStats.total}
+                </p>
               </div>
-              
+
               <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800">
                 <div className="flex items-center gap-3 mb-2">
                   {batchStats.configured ? (
@@ -1435,17 +1604,29 @@ function App() {
                   )}
                   <h3 className="text-sm font-medium text-slate-400">API Status</h3>
                 </div>
-                <p className={`text-2xl font-bold ${batchStats.configured ? 'text-emerald-400' : 'text-amber-400'}`}>
-                  {batchStats.configured ? 'Configured' : 'Not Configured'}
+                <p className={`text-2xl font-bold ${
+                  isLoading
+                    ? 'text-slate-400'
+                    : dataErrors.batch
+                      ? 'text-rose-400'
+                      : batchStats.configured
+                        ? 'text-emerald-400'
+                        : 'text-amber-400'
+                }`}>
+                  {isLoading ? 'Loading...' : dataErrors.batch ? 'Unavailable' : batchStats.configured ? 'Configured' : 'Not Configured'}
                 </p>
               </div>
-              
+
               <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800">
                 <div className="flex items-center gap-3 mb-2">
                   <Activity className="text-indigo-400" size={24} />
                   <h3 className="text-sm font-medium text-slate-400">Cost Savings</h3>
                 </div>
-                <p className="text-3xl font-bold text-emerald-400">{batchStats.cost_savings}</p>
+                <p className={`text-3xl font-bold ${
+                  isLoading ? 'text-slate-400' : dataErrors.batch ? 'text-rose-400' : 'text-emerald-400'
+                }`}>
+                  {isLoading ? '...' : dataErrors.batch ? '---' : batchStats.cost_savings}
+                </p>
                 <p className="text-xs text-slate-500 mt-1">≤24h completion</p>
               </div>
             </div>
@@ -1456,7 +1637,7 @@ function App() {
                   <h3 className="text-lg font-semibold text-white">Submit New Batch</h3>
                   <p className="text-sm text-slate-400 mt-1">✨ Completes within 24 hours • 50% cost savings</p>
                 </div>
-                <button 
+                <button
                   onClick={async () => {
                     try {
                     const res = await fetch(`${API_BASE}/batch/submit`, {
@@ -1620,7 +1801,17 @@ function App() {
                 <h3 className="text-lg font-semibold text-white">Active Batches ({batches.length})</h3>
               </div>
               <div className="p-6">
-                {batches.length === 0 ? (
+                {isLoading && batches.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Zap className="mx-auto text-slate-600 mb-4" size={48} />
+                    <p className="text-slate-500 italic">Loading batches...</p>
+                  </div>
+                ) : dataErrors.batch && batches.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Zap className="mx-auto text-rose-500 mb-4" size={48} />
+                    <p className="text-rose-400">Unable to load batches: {dataErrors.batch}</p>
+                  </div>
+                ) : batches.length === 0 ? (
                   <div className="text-center py-12">
                     <Zap className="mx-auto text-slate-600 mb-4" size={48} />
                     <p className="text-slate-500 italic">No active batches</p>
@@ -1690,6 +1881,9 @@ function App() {
                 </div>
               </div>
               <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-4">
+                {dataErrors.git && (
+                  <p className="text-rose-400 text-sm mb-2">Git status unavailable: {dataErrors.git}</p>
+                )}
                 <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Branch</p>
                 <p className="font-mono text-white text-sm mb-4">{gitStatus.branch || '---'}</p>
                 <p className="text-xs uppercase tracking-wide text-slate-500 mb-2">Working Tree</p>
@@ -1704,6 +1898,16 @@ function App() {
 
         {activeTab === 'systems' && (
           <div className="space-y-8">
+            {systemsLoading && (
+              <div className="p-3 rounded-lg border border-slate-800 bg-slate-900/60 text-slate-400 text-sm animate-pulse">
+                Loading system telemetry...
+              </div>
+            )}
+            {systemsError && (
+              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 text-sm">
+                Systems data unavailable: {systemsError}
+              </div>
+            )}
             {isDesktop && (
               <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
                 <div className="flex items-center justify-between mb-6">
@@ -2195,54 +2399,86 @@ function App() {
         )}
 
         {activeTab === 'health' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
-              <h3 className="text-lg font-semibold text-white mb-6">Active Agent Fleet</h3>
-              <div className="space-y-6">
-                {agents.length === 0 && <p className="text-slate-500 italic">No agents currently online</p>}
-                {agents.map(agent => (
-                  <div key={agent.session_id} className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
-                    <div className="flex justify-between items-start mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30">
-                          <User className="w-6 h-6 text-indigo-400" />
+          <div className="space-y-4">
+            {(dataErrors.agents || dataErrors.health) && (
+              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 text-sm space-y-1">
+                {dataErrors.agents && <p>Agents unavailable: {dataErrors.agents}</p>}
+                {dataErrors.health && <p>Health metrics unavailable: {dataErrors.health}</p>}
+              </div>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+                <h3 className="text-lg font-semibold text-white mb-6">Active Agent Fleet</h3>
+                <div className="space-y-6">
+                  {isLoading && agents.length === 0 && (
+                    <p className="text-slate-500 italic">Loading agents...</p>
+                  )}
+                  {!isLoading && dataErrors.agents && agents.length === 0 && (
+                    <p className="text-rose-400">Unable to load agents: {dataErrors.agents}</p>
+                  )}
+                  {!isLoading && !dataErrors.agents && agents.length === 0 && (
+                    <p className="text-slate-500 italic">No agents currently online</p>
+                  )}
+                  {agents.map(agent => (
+                    <div key={agent.session_id} className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30">
+                            <User className="w-6 h-6 text-indigo-400" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-white">{agent.agent_name}</h4>
+                            <p className="text-xs text-slate-400">{agent.session_id}</p>
+                          </div>
+                        </div>
+                        <span className="px-2 py-1 bg-emerald-500/10 text-emerald-500 text-[10px] font-bold rounded uppercase tracking-wider border border-emerald-500/20">Active</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4 text-sm mb-4">
+                        <div>
+                          <p className="text-slate-500 text-xs mb-1">Current Task</p>
+                          <p className="text-slate-200 font-mono">{agent.current_task || 'Idle'}</p>
                         </div>
                         <div>
-                          <h4 className="font-bold text-white">{agent.agent_name}</h4>
-                          <p className="text-xs text-slate-400">{agent.session_id}</p>
+                          <p className="text-slate-500 text-xs mb-1">Active Tasks</p>
+                          <p className="text-slate-200">{agent.active_tasks}</p>
                         </div>
                       </div>
-                      <span className="px-2 py-1 bg-emerald-500/10 text-emerald-500 text-[10px] font-bold rounded uppercase tracking-wider border border-emerald-500/20">Active</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-4 text-sm mb-4">
-                      <div>
-                        <p className="text-slate-500 text-xs mb-1">Current Task</p>
-                        <p className="text-slate-200 font-mono">{agent.current_task || 'Idle'}</p>
-                      </div>
-                      <div>
-                        <p className="text-slate-500 text-xs mb-1">Active Tasks</p>
-                        <p className="text-slate-200">{agent.active_tasks}</p>
-                      </div>
-                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+                <h3 className="text-lg font-semibold text-white mb-6">System Health Metrics</h3>
+                {isLoading && !health && (
+                  <p className="text-slate-500 italic">Loading health metrics...</p>
+                )}
+                {!isLoading && dataErrors.health && !health && (
+                  <p className="text-rose-400">Unable to load health metrics: {dataErrors.health}</p>
+                )}
+                {!isLoading && !dataErrors.health && !health && (
+                  <p className="text-slate-500 italic">No health data available</p>
+                )}
+                {health && (
+                  <div className="space-y-4">
+                    <HealthMetric label="CPU Usage" value={health?.metrics.cpu_usage || '0%'} progress={health?.metrics.cpu_progress || 0} color="bg-indigo-500" />
+                    <HealthMetric label="Memory Usage" value={health?.metrics.memory_usage || '0%'} progress={health?.metrics.memory_progress || 0} color="bg-sky-500" />
+                    <HealthMetric label="Network Latency" value={health?.metrics.network_latency || '0ms'} progress={health?.metrics.network_progress || 0} color={health?.metrics.network_latency === 'timeout' ? 'bg-rose-500' : 'bg-emerald-500'} />
+                    <HealthMetric label="Database Load" value={health?.metrics.database_load || '0%'} progress={health?.metrics.database_progress || 0} color={health?.metrics.database_load === 'healthy' ? 'bg-amber-500' : 'bg-rose-500'} />
                   </div>
-                ))}
-              </div>
-            </section>
-            
-            <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
-              <h3 className="text-lg font-semibold text-white mb-6">System Health Metrics</h3>
-              <div className="space-y-4">
-                <HealthMetric label="CPU Usage" value={health?.metrics.cpu_usage || '0%'} progress={health?.metrics.cpu_progress || 0} color="bg-indigo-500" />
-                <HealthMetric label="Memory Usage" value={health?.metrics.memory_usage || '0%'} progress={health?.metrics.memory_progress || 0} color="bg-sky-500" />
-                <HealthMetric label="Network Latency" value={health?.metrics.network_latency || '0ms'} progress={health?.metrics.network_progress || 0} color={health?.metrics.network_latency === 'timeout' ? 'bg-rose-500' : 'bg-emerald-500'} />
-                <HealthMetric label="Database Load" value={health?.metrics.database_load || '0%'} progress={health?.metrics.database_progress || 0} color={health?.metrics.database_load === 'healthy' ? 'bg-amber-500' : 'bg-rose-500'} />
-              </div>
-            </section>
+                )}
+              </section>
+            </div>
           </div>
         )}
 
         {activeTab === 'security' && (
           <div className="space-y-8">
+            {dataErrors.config && (
+              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 text-sm">
+                Config data unavailable: {dataErrors.config}
+              </div>
+            )}
             <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
               <h3 className="text-lg font-semibold text-white mb-6">Security Overview</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -2251,7 +2487,7 @@ function App() {
                     <Shield className="text-emerald-400" size={20} />
                     <h4 className="font-bold text-white">Policy Mode</h4>
                   </div>
-                  <select 
+                  <select
                     value={config?.policy_mode || 'live_advisory'}
                     onChange={(e) => updateConfig('policy_mode', e.target.value)}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm font-mono text-emerald-400"
@@ -2266,7 +2502,7 @@ function App() {
                     <Shield className="text-indigo-400" size={20} />
                     <h4 className="font-bold text-white">Autonomy</h4>
                   </div>
-                  <select 
+                  <select
                     value={config?.autonomy_level || 'advisory'}
                     onChange={(e) => updateConfig('autonomy_level', e.target.value)}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm font-mono text-indigo-400"
@@ -2282,8 +2518,8 @@ function App() {
                     <h4 className="font-bold text-white">Encryption</h4>
                   </div>
                   <p className="text-sm text-slate-400">
-                    {config?.encryption_enabled 
-                      ? "AES-256 encryption is active and protecting your secrets." 
+                    {config?.encryption_enabled
+                      ? "AES-256 encryption is active and protecting your secrets."
                       : "Encryption key not found. Secrets are stored in plaintext!"}
                   </p>
                 </div>
@@ -2294,6 +2530,11 @@ function App() {
 
         {activeTab === 'settings' && (
           <div className="space-y-8">
+            {dataErrors.config && (
+              <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-200 text-sm">
+                Config data unavailable: {dataErrors.config}
+              </div>
+            )}
             <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
               <h3 className="text-lg font-semibold text-white mb-6">System Settings</h3>
               <div className="space-y-6 max-w-2xl">
@@ -2302,7 +2543,7 @@ function App() {
                     <h4 className="font-bold text-white">Debug Mode</h4>
                     <p className="text-sm text-slate-400">Enable verbose logging for troubleshooting.</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => updateConfig('debug_mode', !config?.debug_mode)}
                     className={`w-12 h-6 rounded-full relative transition-colors ${config?.debug_mode ? 'bg-indigo-600' : 'bg-slate-700'}`}
                   >
@@ -2314,7 +2555,7 @@ function App() {
                     <h4 className="font-bold text-white">Require Consent</h4>
                     <p className="text-sm text-slate-400">Require user approval for critical operations.</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => updateConfig('require_consent', !config?.require_consent)}
                     className={`w-12 h-6 rounded-full relative transition-colors ${config?.require_consent ? 'bg-emerald-600' : 'bg-slate-700'}`}
                   >
@@ -2326,7 +2567,7 @@ function App() {
                     <h4 className="font-bold text-white">Allow Screenshots</h4>
                     <p className="text-sm text-slate-400">Allow AI agents to capture screen for visual tasks.</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => updateConfig('allow_screenshots', !config?.allow_screenshots)}
                     className={`w-12 h-6 rounded-full relative transition-colors ${config?.allow_screenshots ? 'bg-indigo-600' : 'bg-slate-700'}`}
                   >
@@ -2338,7 +2579,7 @@ function App() {
                     <h4 className="font-bold text-white">Responses API</h4>
                     <p className="text-sm text-slate-400">Enable OpenAI Responses API endpoints.</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => updateConfig('responses_api_enabled', !config?.responses_api_enabled)}
                     className={`w-12 h-6 rounded-full relative transition-colors ${config?.responses_api_enabled ? 'bg-emerald-600' : 'bg-slate-700'}`}
                   >
@@ -2350,7 +2591,7 @@ function App() {
                     <h4 className="font-bold text-white">Web Search</h4>
                     <p className="text-sm text-slate-400">Allow agents to call the web search tool.</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => updateConfig('enable_web_search', !config?.enable_web_search)}
                     className={`w-12 h-6 rounded-full relative transition-colors ${config?.enable_web_search ? 'bg-emerald-600' : 'bg-slate-700'}`}
                   >
@@ -2362,7 +2603,7 @@ function App() {
                     <h4 className="font-bold text-white">File Search</h4>
                     <p className="text-sm text-slate-400">Enable file search/indexing tools for agents.</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => updateConfig('enable_file_search', !config?.enable_file_search)}
                     className={`w-12 h-6 rounded-full relative transition-colors ${config?.enable_file_search ? 'bg-emerald-600' : 'bg-slate-700'}`}
                   >
@@ -2374,7 +2615,7 @@ function App() {
                     <h4 className="font-bold text-white">Code Interpreter</h4>
                     <p className="text-sm text-slate-400">Permit the code interpreter tool for tasks.</p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => updateConfig('enable_code_interpreter', !config?.enable_code_interpreter)}
                     className={`w-12 h-6 rounded-full relative transition-colors ${config?.enable_code_interpreter ? 'bg-emerald-600' : 'bg-slate-700'}`}
                   >
@@ -2383,7 +2624,7 @@ function App() {
                 </div>
                 <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
                   <h4 className="font-bold text-white mb-2">OpenAI Model</h4>
-                  <select 
+                  <select
                     value={config?.openai_model || 'gpt-4o'}
                     onChange={(e) => updateConfig('openai_model', e.target.value)}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm font-mono text-indigo-400"
@@ -2397,10 +2638,10 @@ function App() {
                 </div>
                 <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
                   <h4 className="font-bold text-white mb-2">API Endpoint</h4>
-                  <input 
-                    type="text" 
-                    readOnly 
-                    value={API_BASE} 
+                  <input
+                    type="text"
+                    readOnly
+                    value={API_BASE}
                     className="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm font-mono text-indigo-400"
                   />
                 </div>
@@ -2411,13 +2652,16 @@ function App() {
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-lg font-semibold text-white">Local LM Server (Ollama)</h3>
                 <div className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                  ollamaStatus === 'online' 
-                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                  ollamaStatus === 'online'
+                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                     : 'bg-rose-500/10 text-rose-500 border-rose-500/20'
                 }`}>
                   {ollamaStatus.toUpperCase()}
                 </div>
               </div>
+              {dataErrors.ollama && (
+                <p className="text-sm text-rose-400 mb-4">Ollama status unavailable: {dataErrors.ollama}</p>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {ollamaModels.length === 0 && <p className="text-slate-500 italic col-span-full">No local models found.</p>}
                 {ollamaModels.map(model => (
@@ -2440,8 +2684,8 @@ function App() {
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-lg font-semibold text-white">LM Studio Server</h3>
                 <div className={`px-3 py-1 rounded-full text-xs font-bold border ${
-                  lmStudioStatus === 'online' 
-                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' 
+                  lmStudioStatus === 'online'
+                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                     : 'bg-rose-500/10 text-rose-500 border-rose-500/20'
                 }`}>
                   {lmStudioStatus.toUpperCase()}
@@ -2453,13 +2697,13 @@ function App() {
                   <h4 className="font-bold text-white">Endpoint</h4>
                 </div>
                 <div className="flex gap-2">
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     value={lmStudioUrl}
                     onChange={(e) => setLmStudioUrl(e.target.value)}
                     className="flex-1 bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm font-mono text-indigo-400"
                   />
-                  <button 
+                  <button
                     onClick={() => updateConfig('lm_studio_url', lmStudioUrl)}
                     className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors"
                   >
@@ -2488,7 +2732,7 @@ function App() {
                       {config?.ngrok_configured ? 'Auth token configured.' : 'Auth token missing in .env.'}
                     </p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => updateConfig('ngrok_enabled', !config?.ngrok_enabled)}
                     className={`w-12 h-6 rounded-full relative transition-colors ${config?.ngrok_enabled ? 'bg-emerald-600' : 'bg-slate-700'}`}
                   >
@@ -2497,7 +2741,7 @@ function App() {
                 </div>
                 <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700">
                   <h4 className="font-bold text-white mb-2">Region</h4>
-                  <select 
+                  <select
                     value={ngrokRegion}
                     onChange={(e) => {
                       setNgrokRegion(e.target.value);
@@ -2525,7 +2769,7 @@ function App() {
                       onChange={(e) => setNgrokPort(Number(e.target.value))}
                       className="flex-1 bg-slate-950 border border-slate-700 rounded px-3 py-2 text-sm font-mono text-indigo-400"
                     />
-                    <button 
+                    <button
                       onClick={() => updateConfig('ngrok_port', ngrokPort)}
                       className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors"
                     >
@@ -2544,11 +2788,11 @@ function App() {
 
 function NavItem({ icon, label, active, onClick }: { icon: React.ReactNode, label: string, active?: boolean, onClick: () => void }) {
   return (
-    <button 
+    <button
       onClick={onClick}
       className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-all ${
-        active 
-          ? 'bg-indigo-600/10 text-indigo-400 border border-indigo-600/20' 
+        active
+          ? 'bg-indigo-600/10 text-indigo-400 border border-indigo-600/20'
           : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
       }`}
     >
@@ -2558,23 +2802,46 @@ function NavItem({ icon, label, active, onClick }: { icon: React.ReactNode, labe
   );
 }
 
-function StatCard({ label, value, icon, trend }: { label: string, value: string, icon: React.ReactNode, trend: string }) {
+function StatCard({
+  label,
+  value,
+  icon,
+  trend,
+  loading = false,
+  error = false
+}: {
+  label: string,
+  value: string,
+  icon: React.ReactNode,
+  trend: string,
+  loading?: boolean,
+  error?: boolean
+}) {
+  const badgeStyle = error
+    ? 'bg-rose-500/10 text-rose-500'
+    : trend.startsWith('+') || trend === 'Stable' || trend === '100%' || trend === 'Max'
+      ? 'bg-emerald-500/10 text-emerald-500'
+      : 'bg-amber-500/10 text-amber-500';
   return (
     <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800">
       <div className="flex justify-between items-start mb-4">
         <div className="p-2 bg-slate-800 rounded-lg">
           {icon}
         </div>
-        <span className={`text-xs font-bold px-2 py-1 rounded-full ${
-          trend.startsWith('+') || trend === 'Stable' || trend === '100%' || trend === 'Max'
-            ? 'bg-emerald-500/10 text-emerald-500'
-            : 'bg-amber-500/10 text-amber-500'
-        }`}>
-          {trend}
-        </span>
+        {loading ? (
+          <div className="h-5 w-16 rounded-full bg-slate-800 animate-pulse" />
+        ) : (
+          <span className={`text-xs font-bold px-2 py-1 rounded-full ${badgeStyle}`}>
+            {trend}
+          </span>
+        )}
       </div>
       <p className="text-slate-400 text-sm font-medium mb-1">{label}</p>
-      <p className="text-2xl font-bold text-white">{value}</p>
+      {loading ? (
+        <div className="h-7 w-20 rounded bg-slate-800 animate-pulse" />
+      ) : (
+        <p className="text-2xl font-bold text-white">{value}</p>
+      )}
     </div>
   );
 }

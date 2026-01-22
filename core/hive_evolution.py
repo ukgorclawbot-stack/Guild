@@ -12,56 +12,64 @@ The evolution maintains full backward compatibility while adding transformative 
 """
 
 import asyncio
-import json
-import time
 import uuid
-from typing import Dict, List, Optional, Any, Set, Tuple, Union
+from typing import Dict, List, Optional, Any, Set
 from datetime import datetime, timedelta
 from dataclasses import dataclass, field, asdict
 from enum import Enum
 from loguru import logger
 
-from core.hive_core import HiveCore, SwarmIntelligenceEngine, ComponentInsight, SwarmInsight, SwarmDecision, DecisionContext
-from core.merlin_swarm import AgentCollective, SwarmRole, SwarmTask, ConsensusType
-from core.plugin_intelligence_mesh import PluginIntelligenceMesh, CollaborationType, PluginNode
-from core.mesh_network import MeshNetwork, NetworkTopologyType, PeerConnection
-from core.shared_intelligence_service import SharedIntelligenceService, IntelligenceRequest, IntelligenceResponse
+from core.hive_core import (
+    HiveCore,
+    ComponentInsight,
+    DecisionContext,
+    SwarmDecisionType,
+)
+from core.merlin_swarm import AgentCollective
+from core.mesh_network import MeshNetwork
+from core.shared_intelligence_service import (
+    IntelligenceRequest,
+)
 from core.managers import ManagerHub
 
 
 class HiveNodeType(Enum):
     """Types of nodes in the Hive network."""
-    CORE_HUB = "core_hub"                    # Central Hive Core
-    PLUGIN_NODE = "plugin_node"              # Individual plugin
-    MERLIN_AGENT = "merlin_agent"            # Merlin agent
+
+    CORE_HUB = "core_hub"  # Central Hive Core
+    PLUGIN_NODE = "plugin_node"  # Individual plugin
+    MERLIN_AGENT = "merlin_agent"  # Merlin agent
     CHIMERA_SYNTHESIS = "chimera_synthesis"  # Chimera plugin combination
-    EXTERNAL_SYSTEM = "external_system"      # External integration
-    EDGE_GATEWAY = "edge_gateway"            # Edge computing gateway
+    EXTERNAL_SYSTEM = "external_system"  # External integration
+    EDGE_GATEWAY = "edge_gateway"  # Edge computing gateway
 
 
 class HiveIntelligenceLevel(Enum):
     """Levels of intelligence in the Hive system."""
-    REACTIVE = "reactive"                    # Responds to events
-    ADAPTIVE = "adaptive"                    # Learns and adapts
-    PREDICTIVE = "predictive"                # Predicts and prepares
-    AUTONOMOUS = "autonomous"                # Self-managing
-    COLLECTIVE = "collective"                # Swarm intelligence
-    TRANSCENDENT = "transcendent"            # Beyond individual capabilities
+
+    REACTIVE = "reactive"  # Responds to events
+    ADAPTIVE = "adaptive"  # Learns and adapts
+    PREDICTIVE = "predictive"  # Predicts and prepares
+    AUTONOMOUS = "autonomous"  # Self-managing
+    COLLECTIVE = "collective"  # Swarm intelligence
+    TRANSCENDENT = "transcendent"  # Beyond individual capabilities
 
 
 class HiveDecisionScope(Enum):
     """Scope of decisions in the Hive system."""
-    LOCAL = "local"                          # Single node decision
-    CLUSTER = "cluster"                      # Group of related nodes
-    DOMAIN = "domain"                        # Specific capability domain
-    SYSTEM = "system"                        # Entire AAS system
-    ECOSYSTEM = "ecosystem"                  # AAS + external systems
-    UNIVERSAL = "universal"                  # Cross-system optimization
+
+    LOCAL = "local"  # Single node decision
+    CLUSTER = "cluster"  # Group of related nodes
+    DOMAIN = "domain"  # Specific capability domain
+    SYSTEM = "system"  # Entire AAS system
+    ECOSYSTEM = "ecosystem"  # AAS + external systems
+    UNIVERSAL = "universal"  # Cross-system optimization
 
 
 @dataclass
 class HiveNode:
     """Represents a node in the Hive network."""
+
     node_id: str
     node_type: HiveNodeType
     intelligence_level: HiveIntelligenceLevel
@@ -77,6 +85,7 @@ class HiveNode:
 @dataclass
 class HiveCluster:
     """Represents a cluster of related nodes."""
+
     cluster_id: str
     cluster_type: str
     member_nodes: Set[str]
@@ -89,6 +98,7 @@ class HiveCluster:
 @dataclass
 class CollectiveDecision:
     """Decision made by the collective Hive intelligence."""
+
     decision_id: str
     scope: HiveDecisionScope
     decision_type: str
@@ -105,6 +115,7 @@ class CollectiveDecision:
 @dataclass
 class HiveKnowledge:
     """Knowledge entry in the collective Hive memory."""
+
     knowledge_id: str
     knowledge_type: str  # "pattern", "solution", "optimization", "prediction"
     content: Dict[str, Any]
@@ -120,45 +131,47 @@ class HiveKnowledge:
 class HiveTopologyOptimizer:
     """
     Optimizes the Hive network topology for maximum efficiency.
-    
+
     This optimizer continuously analyzes communication patterns, load distribution,
     and performance metrics to adapt the network topology dynamically.
     """
 
-    def __init__(self, hive_core: 'DistributedHiveCore'):
+    def __init__(self, hive_core: "DistributedHiveCore"):
         """Initialize the topology optimizer."""
         self.hive_core = hive_core
         self.optimization_history: List[Dict[str, Any]] = []
         self.topology_metrics: Dict[str, float] = {}
-        
+
         # Optimization parameters
         self.optimization_interval = timedelta(minutes=5)
         self.load_threshold = 0.8
         self.latency_threshold = 100.0  # milliseconds
         self.efficiency_target = 0.9
-        
+
         logger.info("🔧 Hive Topology Optimizer initialized")
 
     async def optimize_topology(self) -> Dict[str, Any]:
         """Optimize the Hive network topology based on current metrics."""
         logger.info("🔧 Starting Hive topology optimization...")
-        
+
         # Analyze current topology
         current_metrics = await self._analyze_current_topology()
-        
+
         # Identify optimization opportunities
         opportunities = await self._identify_optimization_opportunities(current_metrics)
-        
+
         # Generate optimization proposals
         proposals = await self._generate_optimization_proposals(opportunities)
-        
+
         # Select best optimization strategy
         selected_strategy = await self._select_optimization_strategy(proposals)
-        
+
         # Apply optimization
         if selected_strategy:
             result = await self._apply_optimization(selected_strategy)
-            logger.success(f"✅ Topology optimization applied: {selected_strategy['type']}")
+            logger.success(
+                f"✅ Topology optimization applied: {selected_strategy['type']}"
+            )
             return result
         else:
             logger.info("ℹ️ No optimization needed - topology is already optimal")
@@ -168,77 +181,98 @@ class HiveTopologyOptimizer:
         """Analyze the current network topology and performance."""
         nodes = self.hive_core.nodes
         clusters = self.hive_core.clusters
-        
+
         # Calculate topology metrics
         metrics = {
             "total_nodes": len(nodes),
             "total_clusters": len(clusters),
-            "avg_node_load": sum(n.current_load for n in nodes.values()) / len(nodes) if nodes else 0,
-            "avg_performance": sum(n.performance_score for n in nodes.values()) / len(nodes) if nodes else 0,
+            "avg_node_load": (
+                sum(n.current_load for n in nodes.values()) / len(nodes) if nodes else 0
+            ),
+            "avg_performance": (
+                sum(n.performance_score for n in nodes.values()) / len(nodes)
+                if nodes
+                else 0
+            ),
             "connectivity_ratio": self._calculate_connectivity_ratio(),
             "load_distribution": self._calculate_load_distribution(),
             "bottleneck_nodes": self._identify_bottleneck_nodes(),
-            "underutilized_nodes": self._identify_underutilized_nodes()
+            "underutilized_nodes": self._identify_underutilized_nodes(),
         }
-        
+
         return metrics
 
-    async def _identify_optimization_opportunities(self, metrics: Dict[str, Any]) -> List[Dict[str, Any]]:
+    async def _identify_optimization_opportunities(
+        self, metrics: Dict[str, Any]
+    ) -> List[Dict[str, Any]]:
         """Identify opportunities for topology optimization."""
         opportunities = []
-        
+
         # High load nodes need load balancing
         if metrics["avg_node_load"] > self.load_threshold:
-            opportunities.append({
-                "type": "load_balancing",
-                "priority": 0.9,
-                "description": "High average node load detected",
-                "affected_nodes": metrics["bottleneck_nodes"]
-            })
-        
+            opportunities.append(
+                {
+                    "type": "load_balancing",
+                    "priority": 0.9,
+                    "description": "High average node load detected",
+                    "affected_nodes": metrics["bottleneck_nodes"],
+                }
+            )
+
         # Poor connectivity needs mesh enhancement
         if metrics["connectivity_ratio"] < 0.6:
-            opportunities.append({
-                "type": "connectivity_enhancement",
-                "priority": 0.7,
-                "description": "Low connectivity ratio detected",
-                "target_ratio": 0.8
-            })
-        
+            opportunities.append(
+                {
+                    "type": "connectivity_enhancement",
+                    "priority": 0.7,
+                    "description": "Low connectivity ratio detected",
+                    "target_ratio": 0.8,
+                }
+            )
+
         # Underutilized nodes can be better integrated
         if metrics["underutilized_nodes"]:
-            opportunities.append({
-                "type": "resource_integration",
-                "priority": 0.6,
-                "description": "Underutilized nodes detected",
-                "affected_nodes": metrics["underutilized_nodes"]
-            })
-        
+            opportunities.append(
+                {
+                    "type": "resource_integration",
+                    "priority": 0.6,
+                    "description": "Underutilized nodes detected",
+                    "affected_nodes": metrics["underutilized_nodes"],
+                }
+            )
+
         return opportunities
 
     def _calculate_connectivity_ratio(self) -> float:
         """Calculate the connectivity ratio of the network."""
         if not self.hive_core.nodes:
             return 0.0
-        
-        total_possible_connections = len(self.hive_core.nodes) * (len(self.hive_core.nodes) - 1)
+
+        total_possible_connections = len(self.hive_core.nodes) * (
+            len(self.hive_core.nodes) - 1
+        )
         if total_possible_connections == 0:
             return 1.0
-        
-        actual_connections = sum(len(node.connections) for node in self.hive_core.nodes.values())
+
+        actual_connections = sum(
+            len(node.connections) for node in self.hive_core.nodes.values()
+        )
         return actual_connections / total_possible_connections
 
     def _calculate_load_distribution(self) -> Dict[str, float]:
         """Calculate load distribution statistics."""
         if not self.hive_core.nodes:
             return {}
-        
+
         loads = [node.current_load for node in self.hive_core.nodes.values()]
         return {
             "min": min(loads),
             "max": max(loads),
             "avg": sum(loads) / len(loads),
-            "std_dev": (sum((x - sum(loads) / len(loads)) ** 2 for x in loads) / len(loads)) ** 0.5
+            "std_dev": (
+                sum((x - sum(loads) / len(loads)) ** 2 for x in loads) / len(loads)
+            )
+            ** 0.5,
         }
 
     def _identify_bottleneck_nodes(self) -> List[str]:
@@ -264,54 +298,56 @@ class CollectiveIntelligenceEngine:
     all Hive nodes to make system-wide optimization decisions.
     """
 
-    def __init__(self, hive_core: 'DistributedHiveCore'):
+    def __init__(self, hive_core: "DistributedHiveCore"):
         """Initialize the collective intelligence engine."""
         self.hive_core = hive_core
         self.collective_memory: Dict[str, HiveKnowledge] = {}
         self.decision_patterns: Dict[str, Any] = {}
         self.prediction_models: Dict[str, Any] = {}
-        
+
         # Intelligence parameters
         self.consensus_threshold = 0.7
         self.confidence_threshold = 0.8
         self.learning_rate = 0.1
         self.memory_retention = timedelta(days=30)
-        
+
         logger.info("🧠 Collective Intelligence Engine initialized")
 
     async def make_collective_decision(
-        self, 
+        self,
         decision_context: DecisionContext,
-        participating_nodes: Optional[Set[str]] = None
+        participating_nodes: Optional[Set[str]] = None,
     ) -> CollectiveDecision:
         """
         Make a collective decision using input from multiple Hive nodes.
-        
+
         Args:
             decision_context: Context for the decision
             participating_nodes: Specific nodes to include (None for all relevant)
-            
+
         Returns:
             Collective decision with consensus information
         """
         logger.info(f"🧠 Making collective decision: {decision_context.decision_type}")
-        
+
         # Determine participating nodes
         if participating_nodes is None:
             participating_nodes = await self._select_relevant_nodes(decision_context)
-        
+
         # Gather insights from participating nodes
-        insights = await self._gather_node_insights(decision_context, participating_nodes)
-        
+        insights = await self._gather_node_insights(
+            decision_context, participating_nodes
+        )
+
         # Generate decision proposals
         proposals = await self._generate_decision_proposals(decision_context, insights)
-        
+
         # Evaluate proposals using collective intelligence
         evaluation = await self._evaluate_proposals(proposals, insights)
-        
+
         # Reach consensus on best proposal
         consensus = await self._reach_consensus(evaluation, participating_nodes)
-        
+
         # Create collective decision
         decision = CollectiveDecision(
             decision_id=str(uuid.uuid4()),
@@ -323,48 +359,53 @@ class CollectiveIntelligenceEngine:
             chosen_action=consensus["chosen_action"],
             confidence_score=consensus["confidence"],
             expected_outcomes=consensus["expected_outcomes"],
-            fallback_actions=consensus.get("fallback_actions", [])
+            fallback_actions=consensus.get("fallback_actions", []),
         )
-        
+
         # Learn from decision
         await self._learn_from_decision(decision, insights)
-        
-        logger.success(f"✅ Collective decision made with {consensus['confidence']:.2f} confidence")
+
+        logger.success(
+            f"✅ Collective decision made with {consensus['confidence']:.2f} confidence"
+        )
         return decision
 
     async def _select_relevant_nodes(self, context: DecisionContext) -> Set[str]:
         """Select nodes relevant to the decision context."""
         relevant_nodes = set()
-        
+
         # Include nodes with relevant capabilities
         for node_id, node in self.hive_core.nodes.items():
-            if any(cap in context.parameters.get("required_capabilities", []) for cap in node.capabilities):
+            if any(
+                cap in context.parameters.get("required_capabilities", [])
+                for cap in node.capabilities
+            ):
                 relevant_nodes.add(node_id)
-        
+
         # Include high-performance nodes for critical decisions
         if context.priority > 0.8:
             high_performers = sorted(
                 self.hive_core.nodes.items(),
                 key=lambda x: x[1].performance_score,
-                reverse=True
-            )[:5]  # Top 5 performers
+                reverse=True,
+            )[
+                :5
+            ]  # Top 5 performers
             relevant_nodes.update(node_id for node_id, _ in high_performers)
-        
+
         # Ensure minimum participation
         if len(relevant_nodes) < 3:
             all_nodes = list(self.hive_core.nodes.keys())
-            relevant_nodes.update(all_nodes[:max(3, len(all_nodes))])
-        
+            relevant_nodes.update(all_nodes[: max(3, len(all_nodes))])
+
         return relevant_nodes
 
     async def _gather_node_insights(
-        self, 
-        context: DecisionContext, 
-        nodes: Set[str]
+        self, context: DecisionContext, nodes: Set[str]
     ) -> Dict[str, ComponentInsight]:
         """Gather insights from participating nodes."""
         insights = {}
-        
+
         for node_id in nodes:
             try:
                 # Request insight from node
@@ -374,35 +415,35 @@ class CollectiveIntelligenceEngine:
                     service_type="decision_insight",
                     parameters={
                         "decision_context": asdict(context),
-                        "node_perspective": True
-                    }
+                        "node_perspective": True,
+                    },
                 )
-                
+
                 # Get insight (this would be implemented by each node type)
                 insight = await self._request_node_insight(node_id, insight_request)
                 if insight:
                     insights[node_id] = insight
-                    
+
             except Exception as e:
                 logger.warning(f"Failed to get insight from node {node_id}: {e}")
-        
+
         return insights
 
     async def learn_pattern(self, pattern_data: Dict[str, Any]) -> str:
         """Learn a new pattern from system behavior."""
         pattern_id = str(uuid.uuid4())
-        
+
         knowledge = HiveKnowledge(
             knowledge_id=pattern_id,
             knowledge_type="pattern",
             content=pattern_data,
             source_nodes=set(pattern_data.get("source_nodes", [])),
             validation_score=pattern_data.get("confidence", 0.5),
-            tags=pattern_data.get("tags", [])
+            tags=pattern_data.get("tags", []),
         )
-        
+
         self.collective_memory[pattern_id] = knowledge
-        
+
         logger.info(f"📚 Learned new pattern: {pattern_id}")
         return pattern_id
 
@@ -410,21 +451,25 @@ class CollectiveIntelligenceEngine:
         """Predict outcomes based on collective knowledge."""
         # Find similar patterns in collective memory
         similar_patterns = await self._find_similar_patterns(scenario)
-        
+
         # Aggregate predictions from similar patterns
         predictions = []
         for pattern in similar_patterns:
             if "outcomes" in pattern.content:
-                predictions.append({
-                    "prediction": pattern.content["outcomes"],
-                    "confidence": pattern.validation_score,
-                    "source_pattern": pattern.knowledge_id
-                })
-        
+                predictions.append(
+                    {
+                        "prediction": pattern.content["outcomes"],
+                        "confidence": pattern.validation_score,
+                        "source_pattern": pattern.knowledge_id,
+                    }
+                )
+
         # Combine predictions
         if predictions:
             combined_prediction = await self._combine_predictions(predictions)
-            logger.info(f"🔮 Generated prediction with {combined_prediction['confidence']:.2f} confidence")
+            logger.info(
+                f"🔮 Generated prediction with {combined_prediction['confidence']:.2f} confidence"
+            )
             return combined_prediction
         else:
             logger.warning("⚠️ No similar patterns found for prediction")
@@ -435,7 +480,7 @@ class DistributedHiveCore(HiveCore):
     """
     Distributed Hive Core that extends the existing HiveCore with
     advanced collective intelligence and mesh network capabilities.
-    
+
     This evolution maintains full backward compatibility while adding:
     - Distributed mesh networks extending to Merlin Swarm
     - Collective decision-making across all system components
@@ -446,54 +491,59 @@ class DistributedHiveCore(HiveCore):
     def __init__(self, hub: ManagerHub):
         """Initialize the Distributed Hive Core."""
         super().__init__(hub)
-        
+
         # Distributed components
         self.nodes: Dict[str, HiveNode] = {}
         self.clusters: Dict[str, HiveCluster] = {}
         self.topology_optimizer = HiveTopologyOptimizer(self)
         self.collective_intelligence = CollectiveIntelligenceEngine(self)
-        
+
         # Network components
         self.mesh_network = MeshNetwork(self)
         self.merlin_swarm = AgentCollective(self)
-        
+
         # Integration with existing systems
         self.plugin_mesh = hub.plugin_mesh
         self.shared_intelligence = hub.shared_intelligence
-        
+
         # Hive configuration
         self.intelligence_level = HiveIntelligenceLevel.COLLECTIVE
         self.auto_optimization = True
         self.cross_system_learning = True
-        
+
         logger.info("🏗️ Distributed Hive Core initialized")
 
     async def initialize_hive_network(self):
         """Initialize the distributed Hive network."""
         logger.info("🚀 Initializing Hive network...")
-        
+
         # Register core hub as primary node
         await self.register_hive_node(
             node_id="core_hub",
             node_type=HiveNodeType.CORE_HUB,
             intelligence_level=HiveIntelligenceLevel.COLLECTIVE,
-            capabilities=["coordination", "optimization", "decision_making", "learning"]
+            capabilities=[
+                "coordination",
+                "optimization",
+                "decision_making",
+                "learning",
+            ],
         )
-        
+
         # Integrate existing plugin mesh
         await self._integrate_plugin_mesh()
-        
+
         # Integrate Merlin swarm
         await self._integrate_merlin_swarm()
-        
+
         # Start topology optimization
         if self.auto_optimization:
             asyncio.create_task(self._continuous_optimization())
-        
+
         # Start collective learning
         if self.cross_system_learning:
             asyncio.create_task(self._continuous_learning())
-        
+
         logger.success("✅ Hive network initialized successfully")
 
     async def register_hive_node(
@@ -502,7 +552,7 @@ class DistributedHiveCore(HiveCore):
         node_type: HiveNodeType,
         intelligence_level: HiveIntelligenceLevel,
         capabilities: List[str],
-        metadata: Optional[Dict[str, Any]] = None
+        metadata: Optional[Dict[str, Any]] = None,
     ) -> bool:
         """Register a new node in the Hive network."""
         try:
@@ -511,20 +561,20 @@ class DistributedHiveCore(HiveCore):
                 node_type=node_type,
                 intelligence_level=intelligence_level,
                 capabilities=capabilities,
-                metadata=metadata or {}
+                metadata=metadata or {},
             )
-            
+
             self.nodes[node_id] = node
-            
+
             # Announce node to network
             await self._announce_node_to_network(node)
-            
+
             # Update topology
             await self._update_network_topology()
-            
+
             logger.success(f"✅ Registered Hive node: {node_id} ({node_type.value})")
             return True
-            
+
         except Exception as e:
             logger.error(f"❌ Failed to register Hive node {node_id}: {e}")
             return False
@@ -534,7 +584,7 @@ class DistributedHiveCore(HiveCore):
         cluster_id: str,
         cluster_type: str,
         member_nodes: Set[str],
-        coordination_strategy: str = "consensus"
+        coordination_strategy: str = "consensus",
     ) -> bool:
         """Create a cluster of related Hive nodes."""
         try:
@@ -542,26 +592,28 @@ class DistributedHiveCore(HiveCore):
             invalid_nodes = member_nodes - set(self.nodes.keys())
             if invalid_nodes:
                 raise ValueError(f"Invalid nodes: {invalid_nodes}")
-            
+
             # Aggregate capabilities from member nodes
             cluster_capabilities = []
             for node_id in member_nodes:
                 cluster_capabilities.extend(self.nodes[node_id].capabilities)
             cluster_capabilities = list(set(cluster_capabilities))  # Remove duplicates
-            
+
             cluster = HiveCluster(
                 cluster_id=cluster_id,
                 cluster_type=cluster_type,
                 member_nodes=member_nodes,
                 cluster_capabilities=cluster_capabilities,
-                coordination_strategy=coordination_strategy
+                coordination_strategy=coordination_strategy,
             )
-            
+
             self.clusters[cluster_id] = cluster
-            
-            logger.success(f"✅ Created Hive cluster: {cluster_id} with {len(member_nodes)} nodes")
+
+            logger.success(
+                f"✅ Created Hive cluster: {cluster_id} with {len(member_nodes)} nodes"
+            )
             return True
-            
+
         except Exception as e:
             logger.error(f"❌ Failed to create Hive cluster {cluster_id}: {e}")
             return False
@@ -571,11 +623,11 @@ class DistributedHiveCore(HiveCore):
         task_description: str,
         required_capabilities: List[str],
         priority: float = 0.5,
-        deadline: Optional[datetime] = None
+        deadline: Optional[datetime] = None,
     ) -> Dict[str, Any]:
         """Execute a task using collective Hive intelligence."""
         logger.info(f"🎯 Executing collective task: {task_description}")
-        
+
         # Create decision context
         context = DecisionContext(
             decision_id=str(uuid.uuid4()),
@@ -584,18 +636,18 @@ class DistributedHiveCore(HiveCore):
                 "task_description": task_description,
                 "required_capabilities": required_capabilities,
                 "priority": priority,
-                "deadline": deadline.isoformat() if deadline else None
+                "deadline": deadline.isoformat() if deadline else None,
             },
             priority=priority,
-            deadline=deadline
+            deadline=deadline,
         )
-        
+
         # Make collective decision on task execution
         decision = await self.collective_intelligence.make_collective_decision(context)
-        
+
         # Execute the chosen action
         result = await self._execute_collective_action(decision)
-        
+
         logger.success(f"✅ Collective task completed: {task_description}")
         return result
 
@@ -603,7 +655,7 @@ class DistributedHiveCore(HiveCore):
         """Integrate existing plugin mesh into Hive network."""
         if not self.plugin_mesh:
             return
-        
+
         # Register each plugin as a Hive node
         for plugin_name, plugin_node in self.plugin_mesh.nodes.items():
             await self.register_hive_node(
@@ -614,11 +666,13 @@ class DistributedHiveCore(HiveCore):
                 metadata={
                     "plugin_instance": plugin_node.instance,
                     "success_rate": plugin_node.success_rate,
-                    "avg_response_time": plugin_node.avg_response_time.total_seconds()
-                }
+                    "avg_response_time": plugin_node.avg_response_time.total_seconds(),
+                },
             )
-        
-        logger.success(f"✅ Integrated {len(self.plugin_mesh.nodes)} plugins into Hive network")
+
+        logger.success(
+            f"✅ Integrated {len(self.plugin_mesh.nodes)} plugins into Hive network"
+        )
 
     async def _integrate_merlin_swarm(self):
         """Integrate Merlin swarm into Hive network."""
@@ -632,17 +686,21 @@ class DistributedHiveCore(HiveCore):
                 metadata={
                     "agent_profile": agent_profile,
                     "role": agent_profile.role.value,
-                    "expertise_areas": agent_profile.expertise_areas
-                }
+                    "expertise_areas": agent_profile.expertise_areas,
+                },
             )
-        
-        logger.success(f"✅ Integrated {len(self.merlin_swarm.agents)} Merlin agents into Hive network")
+
+        logger.success(
+            f"✅ Integrated {len(self.merlin_swarm.agents)} Merlin agents into Hive network"
+        )
 
     async def _continuous_optimization(self):
         """Continuously optimize the Hive network topology."""
         while True:
             try:
-                await asyncio.sleep(self.topology_optimizer.optimization_interval.total_seconds())
+                await asyncio.sleep(
+                    self.topology_optimizer.optimization_interval.total_seconds()
+                )
                 await self.topology_optimizer.optimize_topology()
             except Exception as e:
                 logger.error(f"❌ Topology optimization error: {e}")
@@ -662,21 +720,35 @@ class DistributedHiveCore(HiveCore):
             "hive_core": {
                 "intelligence_level": self.intelligence_level.value,
                 "auto_optimization": self.auto_optimization,
-                "cross_system_learning": self.cross_system_learning
+                "cross_system_learning": self.cross_system_learning,
             },
             "network": {
                 "total_nodes": len(self.nodes),
                 "total_clusters": len(self.clusters),
-                "node_types": {nt.value: sum(1 for n in self.nodes.values() if n.node_type == nt) for nt in HiveNodeType},
-                "intelligence_levels": {il.value: sum(1 for n in self.nodes.values() if n.intelligence_level == il) for il in HiveIntelligenceLevel}
+                "node_types": {
+                    nt.value: sum(1 for n in self.nodes.values() if n.node_type == nt)
+                    for nt in HiveNodeType
+                },
+                "intelligence_levels": {
+                    il.value: sum(
+                        1 for n in self.nodes.values() if n.intelligence_level == il
+                    )
+                    for il in HiveIntelligenceLevel
+                },
             },
             "collective_intelligence": {
-                "knowledge_entries": len(self.collective_intelligence.collective_memory),
-                "decision_patterns": len(self.collective_intelligence.decision_patterns),
-                "prediction_models": len(self.collective_intelligence.prediction_models)
+                "knowledge_entries": len(
+                    self.collective_intelligence.collective_memory
+                ),
+                "decision_patterns": len(
+                    self.collective_intelligence.decision_patterns
+                ),
+                "prediction_models": len(
+                    self.collective_intelligence.prediction_models
+                ),
             },
             "topology": await self.topology_optimizer._analyze_current_topology(),
-            "timestamp": datetime.now().isoformat()
+            "timestamp": datetime.now().isoformat(),
         }
 
 

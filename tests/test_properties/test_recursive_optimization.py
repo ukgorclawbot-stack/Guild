@@ -36,7 +36,10 @@ def optimizer_state_generator(draw):
             st.lists(
                 st.dictionaries(
                     st.sampled_from(["optimization_type", "score"]),
-                    st.one_of(st.text(min_size=1, max_size=10), st.floats(min_value=0.0, max_value=1.0)),
+                    st.one_of(
+                        st.text(min_size=1, max_size=10),
+                        st.floats(min_value=0.0, max_value=1.0),
+                    ),
                 ),
                 max_size=10,
             )
@@ -53,9 +56,13 @@ class TestRecursiveOptimization:
         improvement_threshold=st.floats(min_value=0.01, max_value=0.2),
     )
     @settings(max_examples=50, deadline=None)
-    def test_recursive_optimizer_optimization(self, optimizer_state, improvement_threshold):
+    def test_recursive_optimizer_optimization(
+        self, optimizer_state, improvement_threshold
+    ):
         """Optimizer should return structured results for recursive optimization."""
-        optimizer = RevolutionaryRecursiveOptimizer({"improvement_threshold": improvement_threshold})
+        optimizer = RevolutionaryRecursiveOptimizer(
+            {"improvement_threshold": improvement_threshold}
+        )
         optimizer.initialize()
 
         optimization_result = asyncio.run(optimizer.optimize_optimizer(optimizer_state))
@@ -91,7 +98,9 @@ class TestRecursiveOptimization:
     @settings(max_examples=30, deadline=None)
     def test_optimization_strategy_evolution(self, optimizer_state):
         """Optimizer should track strategy performance across cycles."""
-        optimizer = RevolutionaryRecursiveOptimizer({"enable_autonomous_evolution": True})
+        optimizer = RevolutionaryRecursiveOptimizer(
+            {"enable_autonomous_evolution": True}
+        )
         optimizer.initialize()
 
         for _ in range(2):

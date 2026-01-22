@@ -164,20 +164,23 @@ def register_plugin():
 
                     # Rename all top-level definitions to avoid collisions
                     class Renamer(ast.NodeTransformer):
+                        def __init__(self, plugin_id: str):
+                            self.plugin_id = plugin_id
+
                         def visit_FunctionDef(self, node):
-                            if node.name == f"{pid}_run":
-                                node.name = f"internal_{pid}_run"
+                            if node.name == f"{self.plugin_id}_run":
+                                node.name = f"internal_{self.plugin_id}_run"
                             else:
                                 # Prefix other functions to avoid collisions
-                                node.name = f"{pid}_{node.name}"
+                                node.name = f"{self.plugin_id}_{node.name}"
                             return node
 
                         def visit_ClassDef(self, node):
                             # Prefix classes to avoid collisions
-                            node.name = f"{pid}_{node.name}"
+                            node.name = f"{self.plugin_id}_{node.name}"
                             return node
 
-                    transformer = Renamer()
+                    transformer = Renamer(pid)
                     new_tree = transformer.visit(tree)
 
                     # Filter out registration boilerplate from the new tree
@@ -220,7 +223,7 @@ def register_plugin():
             orchestration = f"""
     import concurrent.futures
     with concurrent.futures.ThreadPoolExecutor() as executor:
-        futures = {{executor.submit(func, contract, log_file): pid 
+        futures = {{executor.submit(func, contract, log_file): pid
                    for pid, func in [({', '.join([f"('{pid}', internal_{pid}_run)" for pid in parent_ids])})]}}
         for future in concurrent.futures.as_completed(futures):
             p_id = futures[future]
@@ -257,7 +260,7 @@ def register_plugin():
 
         return f"""
 def {chimera_id}_run(contract, log_file=None):
-    print(f"Chimera: Executing {name} (Hybrid Synthesis - {mode})")
+    print("Chimera: Executing {name} (Hybrid Synthesis - {mode})")
     results = {{}}
 {shared_state_init}
 {orchestration}

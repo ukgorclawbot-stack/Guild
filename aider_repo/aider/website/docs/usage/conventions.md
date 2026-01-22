@@ -23,8 +23,8 @@ We would simply create a file like `CONVENTIONS.md` with those lines
 and then we can add it to the aider chat, along with the file(s)
 that we want to edit.
 
-It's best to load the conventions file with `/read CONVENTIONS.md` 
-or `aider --read CONVENTIONS.md`. 
+It's best to load the conventions file with `/read CONVENTIONS.md`
+or `aider --read CONVENTIONS.md`.
 This way it is marked as read-only, and cached if prompt caching
 is enabled.
 
@@ -54,13 +54,13 @@ See below for an example of how the conventions can affect the code
 that aider writes.
 
 <div class="chat-transcript" markdown="1">
-> $ aider --read CONVENTIONS.md useragent.py  
->  
-> Aider v0.24.2-dev  
-> Added CONVENTIONS.md to the chat.  
-> Added useragent.py to the chat.  
+> $ aider --read CONVENTIONS.md useragent.py
+>
+> Aider v0.24.2-dev
+> Added CONVENTIONS.md to the chat.
+> Added useragent.py to the chat.
 
-#### write a function that uses httpbin to check the user agent on the request. return the ua.  
+#### write a function that uses httpbin to check the user agent on the request. return the ua.
 
 To fulfill your request, I will:
 
@@ -82,7 +82,7 @@ Here is the diff for the `useragent.py` file:
 
 This function uses `httpx` to make a GET request to `httpbin.org/user-agent`, which returns a JSON response containing the user agent of the HTTP client. The function then extracts the user agent string from the JSON response and returns it.
 
-> Applied edit to useragent.py  
+> Applied edit to useragent.py
 </div>
 
 GPT correctly used `httpx` and provided type hints.
@@ -93,13 +93,13 @@ In this case, GPT used `requests` and skipped types,
 which is perhaps more typical in small python scripts.
 
 <div class="chat-transcript" markdown="1">
-> $ aider useragent.py  
->  
-> Aider v0.24.2-dev  
-> Added useragent.py to the chat.  
+> $ aider useragent.py
+>
+> Aider v0.24.2-dev
+> Added useragent.py to the chat.
 
 
-#### write a function that uses httpbin to check the user agent on the request. return the ua.  
+#### write a function that uses httpbin to check the user agent on the request. return the ua.
 
 ```diff
 --- /dev/null
@@ -113,7 +113,5 @@ which is perhaps more typical in small python scripts.
 +    return user_agent
 ```
 
-> Applied edit to useragent.py  
+> Applied edit to useragent.py
 </div>
-
-

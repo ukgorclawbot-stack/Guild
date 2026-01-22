@@ -8,7 +8,7 @@ You can send long, multi-line messages in the chat in a few ways:
   - Use multiline-mode, which swaps the function of Meta-Enter and Enter, so that Enter inserts a newline, and Meta-Enter submits your command. To enable multiline mode:
     - Use the `/multiline-mode` command to toggle it during a session.
     - Use the `--multiline` switch.
-  
+
 Example with a tag:
 ```
 {python

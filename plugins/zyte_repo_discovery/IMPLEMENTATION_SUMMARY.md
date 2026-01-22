@@ -2,10 +2,10 @@
 
 ## Plugin Status: ✅ Complete & Ready
 
-**Location**: `plugins/zyte_repo_discovery/`  
-**Version**: 1.0.0  
-**Status**: Implementation complete, ready for integration with AAS Hub  
-**Created**: 2025 Session  
+**Location**: `plugins/zyte_repo_discovery/`
+**Version**: 1.0.0
+**Status**: Implementation complete, ready for integration with AAS Hub
+**Created**: 2025 Session
 
 ---
 
@@ -86,7 +86,7 @@ Each factor scores 0-1:
 - **Repurpose Cost (15%)**: Effort to integrate (Python bias, dependency count)
 - **Dependency Health (10%)**: Number & quality of dependencies
 
-**Final Score**: Weighted average → 0-1 scale  
+**Final Score**: Weighted average → 0-1 scale
 **Interpretation**:
 - ≥0.80 = "Excellent fit" (immediate candidate)
 - ≥0.60 = "Good fit" (explore further)
@@ -130,17 +130,17 @@ from plugins.zyte_repo_discovery.services.discovery import RepositoryDiscoverySe
 
 async def main():
     service = RepositoryDiscoveryService(config)
-    
+
     repos = await service.discover(
         language="python",
         topics=["automation"],
         min_stars=50,
         limit=20
     )
-    
+
     # Analyze discovered repos
     results = await service.analyze_repos(repos)
-    
+
     # Show top candidates
     for result in sorted(results, key=lambda r: r.fit_score, reverse=True)[:5]:
         print(f"{result.full_name}: {result.fit_score:.2f} - {result.suggested_use_case}")
@@ -348,12 +348,12 @@ Review the infrastructure and provide feedback/adjustments to scoring weights
 
 ## Summary
 
-✅ **Complete plugin infrastructure for GitHub repository discovery**  
-✅ **Zyte integration with retry logic & exponential backoff**  
-✅ **Intelligent multi-factor fit scoring (transparent heuristics)**  
-✅ **SQLite caching layer for historical analysis**  
-✅ **Optional Linear integration for issue creation**  
-✅ **Comprehensive documentation & examples**  
-✅ **Ready for AAS Hub integration**  
+✅ **Complete plugin infrastructure for GitHub repository discovery**
+✅ **Zyte integration with retry logic & exponential backoff**
+✅ **Intelligent multi-factor fit scoring (transparent heuristics)**
+✅ **SQLite caching layer for historical analysis**
+✅ **Optional Linear integration for issue creation**
+✅ **Comprehensive documentation & examples**
+✅ **Ready for AAS Hub integration**
 
 **Status**: Production-ready. Awaiting deployment or user feedback.

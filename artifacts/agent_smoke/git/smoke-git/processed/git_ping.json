@@ -1,0 +1,1 @@
+{"source": "smoke-git", "message_type": "git_ping", "payload": {"hello": "git_ping"}}

@@ -5,7 +5,7 @@ import std.stdio;
  */
 void main() {
     writeln("Hello, D language!");
-    
+
     auto greeter = new Greeter("World");
     writeln(greeter.greet());
 }
@@ -15,11 +15,11 @@ void main() {
  */
 class Greeter {
     private string name;
-    
+
     this(string name) {
         this.name = name;
     }
-    
+
     string greet() {
         return "Hello, " ~ name ~ "!";
     }

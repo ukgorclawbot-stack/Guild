@@ -151,6 +151,14 @@ class DatabaseManager:
         shutil.copy2(self.db_path, backup_path_obj)
         logger.info(f"Database backed up to {backup_path_obj}")
 
+    def shutdown(self) -> None:
+        """Dispose of database connections."""
+        try:
+            self.engine.dispose()
+            logger.info("Database connections disposed")
+        except Exception as e:
+            logger.warning(f"Failed to dispose database connections: {e}")
+
     def get_table_stats(self) -> dict:
         """
         Get statistics about database tables.

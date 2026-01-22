@@ -2,9 +2,9 @@
 nav_exclude: true
 ---
 
-<meta http-equiv="Content-Security-Policy" 
-    content="default-src 'self'; 
-             script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; 
+<meta http-equiv="Content-Security-Policy"
+    content="default-src 'self';
+             script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com;
              connect-src http: https:;
              style-src 'self' 'unsafe-inline';">
 
@@ -64,7 +64,7 @@ window.onload = function() {
     var urlParams = new URLSearchParams(window.location.search);
     var conv = urlParams.get('mdurl');
     if (!conv || !isValidUrl(conv)) {
-        document.querySelector('#shared-transcript').innerHTML = 
+        document.querySelector('#shared-transcript').innerHTML =
             '<div style="color: red; padding: 1em;">Error: Invalid or missing URL provided</div>';
         return;
     }
@@ -93,9 +93,8 @@ window.onload = function() {
     })
     .catch(error => {
         console.error('Error fetching markdown:', error);
-        document.querySelector('#shared-transcript').innerHTML = 
+        document.querySelector('#shared-transcript').innerHTML =
             '<div style="color: red; padding: 1em;">Error: Failed to load chat transcript</div>';
     });
 }
 </script>
-

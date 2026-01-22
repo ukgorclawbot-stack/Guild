@@ -33,7 +33,7 @@ layout: none
             </nav>
         </div>
     </header>
-    
+
     <section class="hero">
         <div class="container">
             <div class="hero-grid">
@@ -44,13 +44,13 @@ layout: none
                         a new project or build on your existing
                         codebase.
                     </p>
-                    
+
                     <div class="buttons">
                         <a href="#getting-started" class="btn btn-primary">Get Started</a>
                         <a href="/docs/" class="btn btn-secondary">Documentation</a>
                     </div>
                 </div>
-                
+
                 <div class="hero-video">
                     <div class="video-container">
                         <video autoplay loop muted playsinline preload="metadata">
@@ -60,7 +60,7 @@ layout: none
                     </div>
                 </div>
             </div>
-            
+
             <div class="stats-container">
 <!--[[[cog
 from scripts.homepage import get_badges_html
@@ -87,11 +87,11 @@ cog.out(text)
     <span class="badge-label">🔄 Singularity</span>
     <span class="badge-value">88%</span>
 </a>
-<!--[[[end]]]-->  
+<!--[[[end]]]-->
             </div>
         </div>
     </section>
-    
+
     <section class="features" id="features">
         <div class="container">
             <h2 class="section-title">Features</h2>
@@ -166,7 +166,7 @@ cog.out(text)
                         <h3 class="feature-title">Voice-to-code</h3>
                     </div>
                     <p>
-                        Speak with aider about your code! Request new features, 
+                        Speak with aider about your code! Request new features,
                         test cases or bug fixes using your voice and let aider
                         implement the changes.
                     </p>
@@ -196,7 +196,7 @@ cog.out(text)
             </div>
         </div>
     </section>
-    
+
     <section class="models" id="getting-started">
         <div class="container">
             <h2 class="section-title">Getting Started</h2>
@@ -227,7 +227,7 @@ aider --model o3-mini --api-key openai=&lt;key&gt;</code></pre>
             </div>
         </div>
     </section>
-    
+
     <section class="testimonials">
         <div class="container">
             <h2 class="section-title">Kind Words From Users</h2>
@@ -249,12 +249,12 @@ aider --model o3-mini --api-key openai=&lt;key&gt;</code></pre>
             padding: 20px;
             box-sizing: border-box;
         }
-        
+
         .testimonial-text {
             line-height: 1.5;
             margin-bottom: 15px;
         }
-        
+
         .testimonial-author {
             margin-top: auto;
             padding-top: 10px;
@@ -464,11 +464,11 @@ const testimonials = [
 
         // Shuffle the testimonials for initial display
         const shuffledTestimonials = shuffleArray([...testimonials]);
-        
+
         // Select the first 6 for display
         const displayCount = Math.min(6, shuffledTestimonials.length);
         const initialTestimonials = shuffledTestimonials.slice(0, displayCount);
-        
+
         // Function to create a testimonial card
         function createTestimonialCard(testimonial, index) {
             return `
@@ -483,22 +483,22 @@ const testimonials = [
         function initializeTestimonials() {
             const container = document.getElementById('testimonial-container');
             let html = '';
-            
+
             for (let i = 0; i < displayCount; i++) {
                 html += createTestimonialCard(initialTestimonials[i], i);
             }
-            
+
             container.innerHTML = html;
-            
+
             // Set a fixed height for all testimonial cards after they've been created
             setTimeout(setMaxTestimonialHeight, 50);
         }
-        
+
         // Calculate and set the maximum height for all testimonial cards
         function setMaxTestimonialHeight() {
             const cards = document.querySelectorAll('.testimonial-card');
             if (!cards.length) return;
-            
+
             // Find the maximum height among all cards
             let maxHeight = 0;
             cards.forEach(card => {
@@ -507,10 +507,10 @@ const testimonials = [
                 const height = card.offsetHeight;
                 maxHeight = Math.max(maxHeight, height);
             });
-            
+
             // Add a bit of extra padding to ensure enough space
             maxHeight += 20;
-            
+
             // Set the max height on all cards
             cards.forEach(card => {
                 card.style.height = `${maxHeight}px`;
@@ -525,15 +525,15 @@ const testimonials = [
                 const notCurrentlyDisplayed = !initialTestimonials.some(
                     it => it.author === t.author && it.text === t.text
                 );
-                
+
                 // Not in the recently removed list
                 const notRecentlyRemoved = !recentlyRemoved.some(
                     rt => rt.author === t.author && rt.text === t.text
                 );
-                
+
                 return notCurrentlyDisplayed && notRecentlyRemoved;
             });
-            
+
             let newTestimonial;
             if (remainingTestimonials.length > 0) {
                 const randomIndex = Math.floor(Math.random() * remainingTestimonials.length);
@@ -543,7 +543,7 @@ const testimonials = [
                 const notDisplayed = testimonials.filter(
                     t => !initialTestimonials.some(it => it.author === t.author && it.text === t.text)
                 );
-                
+
                 if (notDisplayed.length > 0) {
                     const randomIndex = Math.floor(Math.random() * notDisplayed.length);
                     newTestimonial = notDisplayed[randomIndex];
@@ -553,10 +553,10 @@ const testimonials = [
                     newTestimonial = testimonials[randomIndex];
                 }
             }
-            
+
             // Replace the testimonial at the given index
             initialTestimonials[index] = newTestimonial;
-            
+
             // Update the displayed testimonial
             const testimonialElement = document.getElementById(`testimonial-${index}`);
             if (testimonialElement) {
@@ -564,20 +564,20 @@ const testimonials = [
                 testimonialElement.style.transition = "opacity 0.4s ease, transform 0.4s ease";
                 testimonialElement.style.opacity = "0";
                 testimonialElement.style.transform = "translateY(10px)";
-                
+
                 // Update content when fully faded out
                 setTimeout(() => {
                     // Keep the current height during the content swap
                     const currentHeight = testimonialElement.style.height;
-                    
+
                     testimonialElement.innerHTML = `
                         <p class="testimonial-text">${newTestimonial.text}</p>
                         <p class="testimonial-author">— <a href="${newTestimonial.link}" target="_blank">${newTestimonial.author}</a></p>
                     `;
-                    
+
                     // Ensure the height remains consistent
                     testimonialElement.style.height = currentHeight;
-                    
+
                     // Start fade in
                     setTimeout(() => {
                         testimonialElement.style.opacity = "1";
@@ -590,13 +590,13 @@ const testimonials = [
         // Initialize testimonials
         document.addEventListener('DOMContentLoaded', function() {
             initializeTestimonials();
-            
+
             // Track the last flipped card index to avoid repeats
             let lastFlippedIndex = -1;
-            
+
             // Track recently removed testimonials to prevent immediate reuse
             let recentlyRemovedTestimonials = [];
-            
+
             // Rotate one testimonial at a time, randomly selecting which one to change
             setInterval(function() {
                 // Select a random index that's different from the last flipped one
@@ -604,25 +604,25 @@ const testimonials = [
                 do {
                     randomIndex = Math.floor(Math.random() * displayCount);
                 } while (randomIndex === lastFlippedIndex && displayCount > 1);
-                
+
                 // Store the testimonial being removed to prevent immediate reuse
                 const removedTestimonial = initialTestimonials[randomIndex];
                 recentlyRemovedTestimonials.push(removedTestimonial);
-                
+
                 // Limit the recently removed list to avoid depleting the pool too much
                 if (recentlyRemovedTestimonials.length > 3) {
                     recentlyRemovedTestimonials.shift(); // Remove oldest entry
                 }
-                
+
                 // Update the selected testimonial, passing the list of testimonials to avoid
                 updateSingleTestimonial(randomIndex, recentlyRemovedTestimonials);
-                
+
                 // Store this index as the last flipped
                 lastFlippedIndex = randomIndex;
             }, 1500);
         });
     </script>
-    
+
     <section class="info-section" id="more-info">
         <div class="container">
             <h2 class="section-title">More Information</h2>
@@ -654,7 +654,7 @@ const testimonials = [
             </div>
         </div>
     </section>
-    
+
     <footer>
         <div class="container">
             <div class="footer-links">
@@ -665,30 +665,30 @@ const testimonials = [
             </div>
         </div>
     </footer>
-    
+
     <!-- Add Prism.js for syntax highlighting -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
-    
+
     <!-- Logo Progressive Enhancement -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const logoContainer = document.getElementById('logo-container');
             const textContent = logoContainer.textContent; // Save the text for fallback
-            
+
             // Create new image element
             const logoImg = new Image();
             logoImg.src = '/assets/logo.svg';
             logoImg.alt = 'Aider Logo';
             logoImg.style.height = '1.8rem';
             logoImg.style.verticalAlign = 'middle';
-            
+
             // Only replace if image loads successfully
             logoImg.onload = function() {
                 logoContainer.textContent = ''; // Clear text
                 logoContainer.appendChild(logoImg);
             };
-            
+
             // If image fails to load, do nothing (keep the text)
             logoImg.onerror = function() {
                 console.log('SVG logo failed to load, keeping text fallback');

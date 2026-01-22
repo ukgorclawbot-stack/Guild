@@ -16,7 +16,9 @@ class RecommendationEngine:
         self.manager_hub = manager_hub
         self.logger = getattr(manager_hub, "logger", None)
 
-    async def generate_recommendations(self, analysis_results: Any, config: Any) -> List[PrioritizedRecommendation]:
+    async def generate_recommendations(
+        self, analysis_results: Any, config: Any
+    ) -> List[PrioritizedRecommendation]:
         if self.logger:
             self.logger.info("Recommendation engine placeholder running")
         return []

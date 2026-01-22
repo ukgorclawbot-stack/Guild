@@ -8,7 +8,7 @@ nav_order: 28
 Aider expects to be installed with the
 correct versions of all of its required dependencies.
 
-If you've been linked to this doc from a GitHub issue, 
+If you've been linked to this doc from a GitHub issue,
 or if aider is reporting `ImportErrors`
 it is likely that your
 aider install is using incorrect dependencies.
@@ -48,7 +48,7 @@ If you are installing aider directly with pip
 you should be careful about upgrading or downgrading the python packages that
 aider uses.
 
-In particular, be careful with the packages with pinned versions 
+In particular, be careful with the packages with pinned versions
 noted at the end of
 [aider's requirements.in file](https://github.com/Aider-AI/aider/blob/main/requirements/requirements.in).
 These versions are pinned because aider is known not to work with the

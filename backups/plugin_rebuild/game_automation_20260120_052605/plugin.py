@@ -375,7 +375,9 @@ class GameAutomationPlugin(PluginBase):
                 from .orchestration.registry import build_trainer_config
 
                 TrainerClass = get_trainer(name)
-                trainer = TrainerClass(build_trainer_config("easy", {}), self._wizard_adapter)
+                trainer = TrainerClass(
+                    build_trainer_config("easy", {}), self._wizard_adapter
+                )
                 return await trainer.calibrate()
             except ValueError as e:
                 return {"success": False, "error": str(e)}

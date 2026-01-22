@@ -43,7 +43,9 @@ class RecursiveImprovementTracker(BaseComponent):
             return False
         return True
 
-    def record_improvement(self, improvement_id: str, metadata: Optional[Dict[str, Any]] = None) -> None:
+    def record_improvement(
+        self, improvement_id: str, metadata: Optional[Dict[str, Any]] = None
+    ) -> None:
         """Record a new improvement."""
         metadata = metadata or {}
         lineage = metadata.get("lineage", [])
@@ -57,11 +59,15 @@ class RecursiveImprovementTracker(BaseComponent):
         self._records[improvement_id] = record
         self._enforce_limit()
 
-    def update_status(self, improvement_id: str, status: str, details: Optional[Dict[str, Any]] = None) -> None:
+    def update_status(
+        self, improvement_id: str, status: str, details: Optional[Dict[str, Any]] = None
+    ) -> None:
         """Update status for an improvement."""
         record = self._records.get(improvement_id)
         if not record:
-            self.record_improvement(improvement_id, {"status": status, "details": details or {}})
+            self.record_improvement(
+                improvement_id, {"status": status, "details": details or {}}
+            )
             return
         record.status = status
         if details:

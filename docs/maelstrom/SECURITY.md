@@ -18,4 +18,3 @@
 ## Related References
 - SECURITY_NOTES.md (additional guidance)
 - README.md → Runtime guards (policy/guard context)
-

@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import grpc
-import warnings
 
 from . import bridge_pb2 as bridge__pb2
 

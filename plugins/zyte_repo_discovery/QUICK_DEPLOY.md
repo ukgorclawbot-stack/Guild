@@ -160,15 +160,15 @@ python -c "from plugins.zyte_repo_discovery import register; print('✓ Plugin f
 
 ## Deployment Status
 
-✅ **Code**: Production-ready  
-✅ **Documentation**: Complete  
-✅ **Hub Integration**: Added to `core/main.py`  
-✅ **Dependencies**: Pinned in `requirements.txt`  
-✅ **Setup Scripts**: Ready (SETUP.bat, SETUP.sh)  
+✅ **Code**: Production-ready
+✅ **Documentation**: Complete
+✅ **Hub Integration**: Added to `core/main.py`
+✅ **Dependencies**: Pinned in `requirements.txt`
+✅ **Setup Scripts**: Ready (SETUP.bat, SETUP.sh)
 
 **Ready for deployment!**
 
 ---
 
-**Date**: 2025  
+**Date**: 2025
 **Status**: Deployment Ready

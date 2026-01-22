@@ -257,7 +257,7 @@ class MyAgent:
     def __init__(self, agent_id):
         self.agent_id = agent_id
         self.logger = get_structured_logger()
-        
+
         # Register agent context
         agent_context = AgentContext(
             agent_id=agent_id,
@@ -265,29 +265,29 @@ class MyAgent:
             capabilities=["my_capabilities"]
         )
         self.logger.register_agent(agent_context)
-    
+
     def execute_task(self, task_id, task_title):
         # Log task assignment
         self.logger.log_task_assignment(self.agent_id, task_id, task_title)
-        
+
         # Start timing
         self.logger.start_timer(f"task_{task_id}")
-        
+
         try:
             # Execute task...
             result = self._do_work(task_id)
-            
+
             # End timing
             duration = self.logger.end_timer(f"task_{task_id}")
-            
+
             # Log completion
             self.logger.log_task_completion(
-                self.agent_id, task_id, task_title, 
+                self.agent_id, task_id, task_title,
                 success=True, duration_ms=duration
             )
-            
+
             return result
-            
+
         except Exception as e:
             # Log error with context
             self.logger.error(

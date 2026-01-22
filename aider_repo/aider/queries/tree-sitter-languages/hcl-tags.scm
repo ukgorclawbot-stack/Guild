@@ -3,42 +3,42 @@
 ;; tags.scm for Terraform (tree-sitter-hcl)
 
 ; === Definitions: Terraform Blocks ===
-(block 
+(block
   (identifier) @block_type
   (string_lit (template_literal) @resource_type)
   (string_lit (template_literal) @name.definition.resource)
   (body) @definition.resource
 ) (#eq? @block_type "resource")
 
-(block 
+(block
   (identifier) @block_type
   (string_lit (template_literal) @name.definition.module)
   (body) @definition.module
 ) (#eq? @block_type "module")
 
-(block 
+(block
   (identifier) @block_type
   (string_lit (template_literal) @name.definition.variable)
   (body) @definition.variable
 ) (#eq? @block_type "variable")
 
-(block 
+(block
   (identifier) @block_type
   (string_lit (template_literal) @name.definition.output)
   (body) @definition.output
 ) (#eq? @block_type "output")
 
-(block 
+(block
   (identifier) @block_type
   (string_lit (template_literal) @name.definition.provider)
   (body) @definition.provider
 ) (#eq? @block_type "provider")
 
-(block 
+(block
   (identifier) @block_type
-  (body 
-    (attribute 
-       (identifier) @name.definition.local 
+  (body
+    (attribute
+       (identifier) @name.definition.local
        (expression) @definition.local
     )+
   )

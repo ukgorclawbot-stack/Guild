@@ -4,9 +4,8 @@ Maelstrom Plugin - Unified System Compliant
 Process management and gRPC integration.
 """
 
-import asyncio
 from datetime import datetime
-from typing import Dict, List, Optional, Any
+from typing import Dict, Optional, Any
 from loguru import logger
 
 from core.unified_plugin_system import UnifiedPluginBase, PluginManifest
@@ -23,17 +22,18 @@ class Plugin(UnifiedPluginBase):
     async def _plugin_initialize(self) -> None:
         """Initialize plugin-specific resources."""
         logger.info("🚀 Initializing Maelstrom plugin")
-        
+
         # Try to initialize the original plugin
         try:
             from plugins.maelstrom.plugin import MaelstromPlugin
             from core.config import AASConfig
+
             config = AASConfig()
             self.maelstrom_plugin = MaelstromPlugin(config, self.hub)
             await self.maelstrom_plugin.setup()
         except Exception as e:
             logger.warning(f"Could not import original maelstrom plugin: {e}")
-        
+
         logger.success("✅ Maelstrom plugin initialized")
 
     async def _plugin_start(self) -> None:
@@ -53,10 +53,10 @@ class Plugin(UnifiedPluginBase):
         capability_name: str,
         data: Any,
         context: Dict[str, Any],
-        workflow_id: Optional[str] = None
+        workflow_id: Optional[str] = None,
     ) -> Any:
         """Execute a specific capability."""
-        
+
         if self.maelstrom_plugin:
             if capability_name == "Start Maelstrom":
                 return await self.maelstrom_plugin.start_maelstrom()
@@ -64,30 +64,35 @@ class Plugin(UnifiedPluginBase):
                 return await self.maelstrom_plugin.stop_maelstrom()
             elif capability_name == "Handle Status":
                 return await self.maelstrom_plugin.handle_status()
-        
+
         return {
             "capability": capability_name,
             "input_data": data,
             "processed": True,
             "timestamp": datetime.now().isoformat(),
-            "message": f"Executed {capability_name} capability"
+            "message": f"Executed {capability_name} capability",
         }
 
 
 def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="maelstrom",
         version="1.0.0",
         description="Process management and gRPC integration",
         plugin_type=PluginType.AUTOMATION,
-        capabilities=["Start Maelstrom", "Stop Maelstrom", "Handle Status", "Handle Start"],
+        capabilities=[
+            "Start Maelstrom",
+            "Stop Maelstrom",
+            "Handle Status",
+            "Handle Start",
+        ],
         intelligence_enabled=True,
-        mesh_integration=True
+        mesh_integration=True,
     )
-    
+
     return Plugin(manifest, hub)
 
 

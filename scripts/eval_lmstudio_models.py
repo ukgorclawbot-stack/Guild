@@ -55,11 +55,7 @@ def _chat_completion(
     )
     response.raise_for_status()
     data = response.json()
-    content = (
-        data.get("choices", [{}])[0]
-        .get("message", {})
-        .get("content", "")
-    )
+    content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
     usage = data.get("usage", {}) or {}
     return content, usage
 
@@ -81,7 +77,7 @@ def _judge_response(
         f"{prompt}\n\n"
         "Response:\n"
         f"{response}\n\n"
-        "Return JSON: {\"score\": 0-10, \"adheres\": true/false, \"notes\": \"...\"}"
+        'Return JSON: {"score": 0-10, "adheres": true/false, "notes": "..."}'
     )
     messages = [
         {"role": "system", "content": system},
@@ -155,7 +151,9 @@ def _get_path_value(data: Any, path: str) -> Any:
 
 
 def _count_bullets(text: str) -> int:
-    return len([line for line in text.splitlines() if line.lstrip().startswith(("-", "*"))])
+    return len(
+        [line for line in text.splitlines() if line.lstrip().startswith(("-", "*"))]
+    )
 
 
 def _run_checks(checks: List[Dict[str, Any]], text: str) -> Tuple[int, int, List[str]]:
@@ -183,7 +181,9 @@ def _run_checks(checks: List[Dict[str, Any]], text: str) -> Tuple[int, int, List
             parsed_json = parsed_json or _extract_json(text)
             expected = check.get("equals")
             path = check.get("path", "")
-            value = _get_path_value(parsed_json, path) if parsed_json is not None else None
+            value = (
+                _get_path_value(parsed_json, path) if parsed_json is not None else None
+            )
             if value == expected:
                 passed += 1
             else:
@@ -204,7 +204,10 @@ def _run_checks(checks: List[Dict[str, Any]], text: str) -> Tuple[int, int, List
                 failures.append("contains")
         elif ctype == "number":
             expected = check.get("equals")
-            if re.fullmatch(r"[+-]?\d+", text.strip()) and int(text.strip()) == expected:
+            if (
+                re.fullmatch(r"[+-]?\d+", text.strip())
+                and int(text.strip()) == expected
+            ):
                 passed += 1
             else:
                 failures.append("number")
@@ -383,7 +386,9 @@ def main() -> int:
                     )
                     latency = (time.time() - started) * 1000
                     prompt_tokens, completion_tokens = _safe_tokens(usage, content)
-                    tokens_per_sec = completion_tokens / (latency / 1000) if latency > 0 else 0
+                    tokens_per_sec = (
+                        completion_tokens / (latency / 1000) if latency > 0 else 0
+                    )
                     passed, total, failures = _run_checks(checks, content)
                     total_checks += total
                     total_passed += passed
@@ -402,19 +407,23 @@ def main() -> int:
                                 temperature=args.judge_temperature,
                             )
                             if judgment:
-                                judge_scores.append(
-                                    {"model": judge_model, **judgment}
-                                )
+                                judge_scores.append({"model": judge_model, **judgment})
                         if judge_scores:
-                            judge_score = sum(
-                                j["score"] for j in judge_scores
-                            ) / (10 * len(judge_scores))
+                            judge_score = sum(j["score"] for j in judge_scores) / (
+                                10 * len(judge_scores)
+                            )
 
                     quality_checks = None
                     if total:
                         quality_checks = passed / total
-                    quality_values = [v for v in [quality_checks, judge_score] if v is not None]
-                    quality = sum(quality_values) / len(quality_values) if quality_values else None
+                    quality_values = [
+                        v for v in [quality_checks, judge_score] if v is not None
+                    ]
+                    quality = (
+                        sum(quality_values) / len(quality_values)
+                        if quality_values
+                        else None
+                    )
                     if quality is not None:
                         total_quality += quality
                         total_quality_count += 1

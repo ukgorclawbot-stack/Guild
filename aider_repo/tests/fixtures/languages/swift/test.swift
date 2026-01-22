@@ -1,11 +1,11 @@
 // Swift greeting example
 class Greeter {
     let name: String
-    
+
     init(name: String) {
         self.name = name
     }
-    
+
     func greet() -> String {
         return "Hello, \(name)!"
     }

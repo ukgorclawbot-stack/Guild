@@ -112,7 +112,7 @@ print(f"Success rate: {summary['plugins']['success_rate']:.1f}%")
 {
   "default_theme": {
     "primary_color": "#007acc",
-    "secondary_color": "#f0f0f0", 
+    "secondary_color": "#f0f0f0",
     "accent_color": "#ff6b35",
     "background_color": "#ffffff",
     "text_color": "#333333"
@@ -153,7 +153,7 @@ The plugin includes several built-in theme presets:
 {
   "primary_color": "#000000",
   "secondary_color": "#ffffff",
-  "background_color": "#ffffff", 
+  "background_color": "#ffffff",
   "text_color": "#000000"
 }
 ```
@@ -271,11 +271,11 @@ Create new theme variant with validation.
 merlin_plugin = MerlinInstallerUIPlugin()
 
 # Update progress
-result = await merlin_plugin.execute("update_progress:50", 
+result = await merlin_plugin.execute("update_progress:50",
                                      message="Processing plugins...")
 
 # Add log entry
-result = await merlin_plugin.execute("add_log:info:Installation complete", 
+result = await merlin_plugin.execute("add_log:info:Installation complete",
                                      category="setup")
 
 # Get UI components
@@ -348,7 +348,7 @@ The plugin streams various events to Merlin:
 #### Plugin Updates
 ```json
 {
-  "event_type": "plugin_update", 
+  "event_type": "plugin_update",
   "timestamp": 1705498215.456,
   "source": "aas_installer_ui",
   "data": {

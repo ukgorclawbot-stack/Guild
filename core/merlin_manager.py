@@ -128,7 +128,7 @@ class MerlinManager:
             if os.name == "nt":
                 cmd = ["taskkill", "/PID", str(pid), "/T"]
                 if force:
-                    cmd.append("/F")
+                    cmd.append("/")
                 subprocess.run(cmd, check=False, capture_output=True, text=True)
             else:
                 os.kill(pid, signal.SIGTERM)
@@ -145,7 +145,7 @@ class MerlinManager:
             try:
                 if os.name == "nt":
                     subprocess.run(
-                        ["taskkill", "/PID", str(pid), "/T", "/F"],
+                        ["taskkill", "/PID", str(pid), "/T", "/"],
                         check=False,
                         capture_output=True,
                         text=True,

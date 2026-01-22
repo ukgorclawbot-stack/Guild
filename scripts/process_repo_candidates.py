@@ -91,7 +91,9 @@ def _load_candidates() -> Dict[str, Any]:
     return json.loads(CANDIDATES_PATH.read_text(encoding="utf-8"))
 
 
-def _select_candidate(data: Dict[str, Any], name: Optional[str]) -> Optional[Dict[str, Any]]:
+def _select_candidate(
+    data: Dict[str, Any], name: Optional[str]
+) -> Optional[Dict[str, Any]]:
     candidates = data.get("candidates", [])
     if name:
         for entry in candidates:
@@ -111,7 +113,9 @@ async def _run_mimic_analysis(url: str) -> Dict[str, Any]:
 
 def _create_scaffold(candidate: Candidate, plugin_id: str) -> Path:
     generator = PluginTemplateGenerator()
-    plugin_type = PluginType.MIMIC if candidate.category == "mimic" else PluginType.INTEGRATION
+    plugin_type = (
+        PluginType.MIMIC if candidate.category == "mimic" else PluginType.INTEGRATION
+    )
     capabilities = candidate.capabilities or _default_capabilities(candidate)
     description = candidate.reason or f"Plugin derived from {candidate.full_name}"
     return generator.generate_plugin_template(
@@ -123,12 +127,16 @@ def _create_scaffold(candidate: Candidate, plugin_id: str) -> Path:
     )
 
 
-def _update_candidate(entry: Dict[str, Any], plugin_dir: Path, mimic_result: Optional[Dict[str, Any]]) -> None:
+def _update_candidate(
+    entry: Dict[str, Any], plugin_dir: Path, mimic_result: Optional[Dict[str, Any]]
+) -> None:
     entry["status"] = "processed"
     entry["processed_at"] = datetime.now(timezone.utc).isoformat()
     actions = entry.get("actions") or {}
     if mimic_result is not None:
-        actions["mimic_analyze"] = "queued" if mimic_result.get("status") == "success" else "failed"
+        actions["mimic_analyze"] = (
+            "queued" if mimic_result.get("status") == "success" else "failed"
+        )
         actions["mimic_result"] = mimic_result
     actions["scaffold"] = "created"
     actions["plugin_dir"] = str(plugin_dir)
@@ -162,7 +170,9 @@ def _update_integration_endpoints(plugin_id: str) -> bool:
         text=True,
     )
     if result.returncode != 0:
-        logger.warning(f"Endpoint update failed for {plugin_id}: {result.stderr.strip()}")
+        logger.warning(
+            f"Endpoint update failed for {plugin_id}: {result.stderr.strip()}"
+        )
         return False
     return True
 
@@ -185,7 +195,9 @@ def _repo_owner(candidate: Candidate) -> str:
     return ""
 
 
-def _upsert_catalog_entry(candidate: Candidate, plugin_id: str, allow_external: bool) -> Dict[str, Any]:
+def _upsert_catalog_entry(
+    candidate: Candidate, plugin_id: str, allow_external: bool
+) -> Dict[str, Any]:
     if not CATALOG_PATH.exists():
         catalog = {"version": 1, "plugins": []}
     else:
@@ -229,9 +241,19 @@ def _upsert_catalog_entry(candidate: Candidate, plugin_id: str, allow_external: 
 async def main() -> int:
     parser = argparse.ArgumentParser(description="Process next repo candidate.")
     parser.add_argument("--name", help="Process a specific full_name or URL.")
-    parser.add_argument("--dry-run", action="store_true", help="Show next candidate only.")
-    parser.add_argument("--allow-external-catalog", action="store_true", help="Allow catalog entries for non-allowlisted owners.")
-    parser.add_argument("--backfill-catalog", action="store_true", help="Upsert catalog entries for all candidates.")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Show next candidate only."
+    )
+    parser.add_argument(
+        "--allow-external-catalog",
+        action="store_true",
+        help="Allow catalog entries for non-allowlisted owners.",
+    )
+    parser.add_argument(
+        "--backfill-catalog",
+        action="store_true",
+        help="Upsert catalog entries for all candidates.",
+    )
     args = parser.parse_args()
 
     data = _load_candidates()
@@ -277,7 +299,9 @@ async def main() -> int:
     endpoints_updated = False
     if candidate.category == "integration":
         endpoints_updated = _update_integration_endpoints(plugin_id)
-    catalog_result = _upsert_catalog_entry(candidate, plugin_id, args.allow_external_catalog)
+    catalog_result = _upsert_catalog_entry(
+        candidate, plugin_id, args.allow_external_catalog
+    )
 
     entry["plugin_id"] = plugin_id
     _update_candidate(entry, plugin_dir, mimic_result)

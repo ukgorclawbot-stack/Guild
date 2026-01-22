@@ -9,8 +9,8 @@ The Aaroneous Automation Suite (AAS) is designed to work seamlessly with multipl
 ### Primary Agents
 
 #### 1. **Codex CLI** (OpenAI)
-**Type:** Command-line coding agent  
-**Models:** GPT-4, GPT-4 Turbo, GPT-5.2 Pro  
+**Type:** Command-line coding agent
+**Models:** GPT-4, GPT-4 Turbo, GPT-5.2 Pro
 **Strengths:** Complex refactoring, architectural planning, multi-file edits
 
 **Installation:**
@@ -58,8 +58,8 @@ codex config set workspace /path/to/AaroneousAutomationSuite
 ---
 
 #### 2. **GitHub Copilot** (Microsoft)
-**Type:** IDE-integrated assistant + chat + CLI  
-**Models:** GPT-4 based (proprietary)  
+**Type:** IDE-integrated assistant + chat + CLI
+**Models:** GPT-4 based (proprietary)
 **Strengths:** Real-time code completion, inline suggestions, workspace-aware chat
 
 **Integration:**
@@ -86,8 +86,8 @@ gh copilot explain "core/handoff/manager.py"
 ---
 
 #### 3. **Claude Code** (Anthropic)
-**Type:** Desktop app coding agent  
-**Models:** Claude 3.5 Sonnet, Claude Opus  
+**Type:** Desktop app coding agent
+**Models:** Claude 3.5 Sonnet, Claude Opus
 **Strengths:** Long context (200K tokens), nuanced reasoning, ethical considerations
 
 **Setup:**
@@ -112,8 +112,8 @@ gh copilot explain "core/handoff/manager.py"
 ---
 
 #### 4. **Sixth** (Custom Agent)
-**Type:** Specialized AAS agent  
-**Models:** Configurable (OpenAI, Anthropic, local)  
+**Type:** Specialized AAS agent
+**Models:** Configurable (OpenAI, Anthropic, local)
 **Strengths:** AAS-specific workflows, Linear integration, task decomposition
 
 **Configuration:**
@@ -142,8 +142,8 @@ python core/main.py sixth --interactive
 ---
 
 #### 5. **Cline** (VS Code Extension)
-**Type:** Agentic coding assistant  
-**Models:** OpenAI, Anthropic, Ollama (configurable)  
+**Type:** Agentic coding assistant
+**Models:** OpenAI, Anthropic, Ollama (configurable)
 **Strengths:** Multi-step task execution, file operations, terminal commands
 
 **Installation:**
@@ -174,8 +174,8 @@ code --install-extension saoudrizwan.claude-dev
 ---
 
 #### 6. **Aider** (Terminal-Based)
-**Type:** Pair programming CLI agent  
-**Models:** GPT-4, Claude, local models via Ollama  
+**Type:** Pair programming CLI agent
+**Models:** GPT-4, Claude, local models via Ollama
 **Strengths:** Git-aware editing, test-driven development, commit generation
 
 **Installation:**
@@ -210,8 +210,8 @@ aider --auto-commits  # Auto-commit successful changes
 ---
 
 #### 7. **CodeGPT** (IDE Extension)
-**Type:** Multi-IDE coding assistant  
-**Models:** OpenAI, Anthropic, Azure, local  
+**Type:** Multi-IDE coding assistant
+**Models:** OpenAI, Anthropic, Azure, local
 **Strengths:** Cross-IDE support, custom agents, prompt templates
 
 **Supported IDEs:**
@@ -230,8 +230,8 @@ aider --auto-commits  # Auto-commit successful changes
 ### Local/Offline Agents
 
 #### 8. **ARGO** (Task Decomposition Agent)
-**Type:** Native Python agent runtime  
-**Models:** Ollama (Mistral, CodeLlama, etc.)  
+**Type:** Native Python agent runtime
+**Models:** Ollama (Mistral, CodeLlama, etc.)
 **Strengths:** Autonomous task decomposition, memory persistence
 
 **Setup:** See [Local Agent Framework Integration](docs/LOCAL_AGENTS.md)
@@ -247,8 +247,8 @@ result = await argo.execute_goal("Implement spell damage calculation")
 ---
 
 #### 9. **Observer AI** (Vision-Based Agent)
-**Type:** Screen observation and automation  
-**Models:** GPT-4 Vision, Claude 3 Vision  
+**Type:** Screen observation and automation
+**Models:** GPT-4 Vision, Claude 3 Vision
 **Strengths:** UI/UX testing, visual debugging, screenshot analysis
 
 **Installation:**
@@ -721,6 +721,6 @@ python core/main.py health
 
 ---
 
-**Last Updated:** 2026-01-02  
-**Maintainer:** Copilot (AAS-101)  
+**Last Updated:** 2026-01-02
+**Maintainer:** Copilot (AAS-101)
 **Version:** 1.0

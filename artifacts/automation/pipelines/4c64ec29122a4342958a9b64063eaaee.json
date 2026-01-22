@@ -1,0 +1,94 @@
+{
+  "run_id": "4c64ec29122a4342958a9b64063eaaee",
+  "goal": "Pipeline integration smoke test",
+  "status": "failed",
+  "current_stage": "failed",
+  "progress": 0.75,
+  "quest_id": "Q-010",
+  "task_ids": [
+    "AAS-032",
+    "AAS-033",
+    "AAS-034"
+  ],
+  "batch_ids": [
+    "batch_69727c48b2e88190a754e75b2c3fad7e"
+  ],
+  "error": "One or more batches failed.",
+  "errors": [
+    "One or more batches failed."
+  ],
+  "metadata": {
+    "priority": "medium",
+    "task_type": "feature",
+    "batch": true,
+    "wait_for_batch": true,
+    "poll_interval_s": 10.0,
+    "timeout_s": 300.0,
+    "implement": true,
+    "validate": false,
+    "deploy": false,
+    "notify": false
+  },
+  "stage_results": [
+    {
+      "stage": "decompose",
+      "status": "success",
+      "output": {
+        "quest_id": "Q-010",
+        "task_ids": [
+          "AAS-032",
+          "AAS-033",
+          "AAS-034"
+        ]
+      },
+      "errors": [],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": "batch"
+    },
+    {
+      "stage": "batch",
+      "status": "success",
+      "output": {
+        "batch_id": "batch_69727c48b2e88190a754e75b2c3fad7e"
+      },
+      "errors": [],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": null
+    },
+    {
+      "stage": "wait",
+      "status": "failed",
+      "output": {
+        "batches": [
+          {
+            "batch_id": "batch_69727c48b2e88190a754e75b2c3fad7e",
+            "status": {
+              "id": "batch_69727c48b2e88190a754e75b2c3fad7e",
+              "status": "failed",
+              "created_at": 1769110600,
+              "request_counts": {
+                "total": 0,
+                "completed": 0,
+                "failed": 0
+              },
+              "metadata": {
+                "task_count": "3"
+              }
+            }
+          }
+        ],
+        "retrievals": []
+      },
+      "errors": [
+        "One or more batches failed."
+      ],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": null
+    }
+  ],
+  "started_at": 1769110583.6962407,
+  "completed_at": 1769110610.932243
+}

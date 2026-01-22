@@ -53,7 +53,9 @@ class MinigameConfig:
 
     def get_timing(self) -> Dict[str, float]:
         """Get timing profile for current difficulty."""
-        return dict(self.timing_profiles.get(self.difficulty, self.timing_profiles["easy"]))
+        return dict(
+            self.timing_profiles.get(self.difficulty, self.timing_profiles["easy"])
+        )
 
 
 class MinigameTrainer(ABC):
@@ -192,7 +194,6 @@ class MinigameTrainer(ABC):
         4. Update score/metrics
         5. Handle game-over conditions
         """
-        pass
 
     @abstractmethod
     async def _detect_game_state(self) -> Dict[str, Any]:
@@ -201,7 +202,6 @@ class MinigameTrainer(ABC):
 
         Returns dict with game-specific state info.
         """
-        pass
 
     @abstractmethod
     async def _execute_action(self, action: str, **kwargs) -> bool:
@@ -215,7 +215,6 @@ class MinigameTrainer(ABC):
         Returns:
             True if action succeeded
         """
-        pass
 
     # === Status & Metrics ===
 

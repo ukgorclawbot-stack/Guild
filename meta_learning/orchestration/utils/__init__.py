@@ -14,6 +14,6 @@ from .cache_manager import OrchestrationCacheManager
 
 __all__ = [
     "DiscoveryPerformanceTracker",
-    "StrategyValidationEngine", 
-    "OrchestrationCacheManager"
+    "StrategyValidationEngine",
+    "OrchestrationCacheManager",
 ]

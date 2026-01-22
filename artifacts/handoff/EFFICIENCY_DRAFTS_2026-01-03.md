@@ -1,6 +1,6 @@
 # Efficiency Improvement Drafts for Sixth
-**Date:** 2026-01-03  
-**Status:** Ready for Review  
+**Date:** 2026-01-03
+**Status:** Ready for Review
 **Focus:** Background autonomous work, offline capabilities, reduced API costs
 
 ## Context
@@ -14,8 +14,8 @@
 ## 🎯 High-Priority: Background Execution Framework
 
 ### Draft 1: Async Task Queue with Priority Lanes
-**Effort:** 3-4 hours  
-**Offline:** 95% (only sync for final reporting)  
+**Effort:** 3-4 hours
+**Offline:** 95% (only sync for final reporting)
 **Cost Reduction:** High (eliminates batch API for task orchestration)
 
 **Proposal:**
@@ -31,11 +31,11 @@ class BackgroundWorker:
     def __init__(self, task_manager, max_workers=4):
         self.queues = {priority: asyncio.Queue() for priority in TaskPriority}
         self.workers = {}  # priority -> list of worker tasks
-    
+
     async def enqueue(self, task, priority=TaskPriority.NORMAL):
         await self.queues[priority].put(task)
         # Persist to DB immediately for crash recovery
-    
+
     async def process_queue(self, priority):
         while True:
             task = await self.queues[priority].get()
@@ -50,8 +50,8 @@ class BackgroundWorker:
 ---
 
 ### Draft 2: Local LLM Task Decomposition
-**Effort:** 4-5 hours  
-**Offline:** 100%  
+**Effort:** 4-5 hours
+**Offline:** 100%
 **Cost Reduction:** Extreme (replaces GPT-4 for decomposition)
 
 **Proposal:**
@@ -62,7 +62,7 @@ class BackgroundWorker:
 
 **Architecture:**
 ```
-Linear Issue → Local LLM Decomposition → Subtask Queue → 
+Linear Issue → Local LLM Decomposition → Subtask Queue →
 Background Execution → Local Validation → OpenAI Final Check (optional)
 ```
 
@@ -77,8 +77,8 @@ Background Execution → Local Validation → OpenAI Final Check (optional)
 ---
 
 ### Draft 3: Cron-Style Maintenance Tasks
-**Effort:** 2 hours  
-**Offline:** 100%  
+**Effort:** 2 hours
+**Offline:** 100%
 **Cost Reduction:** N/A (infrastructure)
 
 **Proposal:**
@@ -93,12 +93,12 @@ scheduled_tasks:
     schedule: "0 * * * *"  # Hourly
     command: "mypy core/ plugins/"
     report_to: artifacts/health/type_errors.json
-  
+
   - name: "test_suite"
     schedule: "0 3 * * *"  # Daily 3am
     command: "pytest tests/"
     report_to: artifacts/health/test_results.json
-  
+
   - name: "defrag_workspace"
     schedule: "0 2 * * 0"  # Sunday 2am
     command: "pwsh scripts/defrag_workspace.ps1"
@@ -114,8 +114,8 @@ scheduled_tasks:
 ## 🔧 Medium-Priority: Code Quality Automation
 
 ### Draft 4: Self-Healing Import Resolver
-**Effort:** 3 hours  
-**Offline:** 100%  
+**Effort:** 3 hours
+**Offline:** 100%
 **Cost Reduction:** Medium (reduces debug iterations)
 
 **Proposal:**
@@ -142,8 +142,8 @@ def resolve_missing_imports(mypy_output):
 ---
 
 ### Draft 5: SQLAlchemy Query Linter
-**Effort:** 2-3 hours  
-**Offline:** 100%  
+**Effort:** 2-3 hours
+**Offline:** 100%
 **Cost Reduction:** Low (prevents runtime bugs)
 
 **Proposal:**
@@ -165,8 +165,8 @@ if session.query(Task).filter(Task.status != TaskStatus.QUEUED).count():
 ---
 
 ### Draft 6: Test File Organizer
-**Effort:** 1-2 hours  
-**Offline:** 100%  
+**Effort:** 1-2 hours
+**Offline:** 100%
 **Cost Reduction:** N/A (infrastructure)
 
 **Proposal:**
@@ -189,8 +189,8 @@ for file in scripts/test_*.py:
 ## 💾 High-Priority: Local Processing Pipeline
 
 ### Draft 7: Embedded Vector Search (Offline RAG)
-**Effort:** 5-6 hours  
-**Offline:** 100% after initial indexing  
+**Effort:** 5-6 hours
+**Offline:** 100% after initial indexing
 **Cost Reduction:** Extreme (no OpenAI embeddings)
 
 **Proposal:**
@@ -213,8 +213,8 @@ artifacts/vector_db/
 ---
 
 ### Draft 8: Local Code Analysis Pipeline
-**Effort:** 4 hours  
-**Offline:** 100%  
+**Effort:** 4 hours
+**Offline:** 100%
 **Cost Reduction:** High (replaces GPT-4 for code understanding)
 
 **Proposal:**
@@ -240,8 +240,8 @@ artifacts/vector_db/
 ---
 
 ### Draft 9: In-House Test Generation
-**Effort:** 6-8 hours  
-**Offline:** 90% (can use local LLM)  
+**Effort:** 6-8 hours
+**Offline:** 90% (can use local LLM)
 **Cost Reduction:** Extreme (replaces GPT-4 test generation)
 
 **Proposal:**
@@ -269,8 +269,8 @@ async def test_claim_task_success():
 ## 🚀 Medium-Priority: Workflow Optimization
 
 ### Draft 10: Smart Branch Manager
-**Effort:** 3 hours  
-**Offline:** 95% (only push at end)  
+**Effort:** 3 hours
+**Offline:** 95% (only push at end)
 **Cost Reduction:** Medium (reduces coordination overhead)
 
 **Proposal:**
@@ -291,8 +291,8 @@ async def test_claim_task_success():
 ---
 
 ### Draft 11: Incremental Type Checking
-**Effort:** 2-3 hours  
-**Offline:** 100%  
+**Effort:** 2-3 hours
+**Offline:** 100%
 **Cost Reduction:** Low (speeds up development)
 
 **Proposal:**
@@ -308,8 +308,8 @@ async def test_claim_task_success():
 ---
 
 ### Draft 12: Dependency Graph Visualizer
-**Effort:** 3-4 hours  
-**Offline:** 100%  
+**Effort:** 3-4 hours
+**Offline:** 100%
 **Cost Reduction:** N/A (planning tool)
 
 **Proposal:**
@@ -330,8 +330,8 @@ artifacts/diagrams/dependency_graph.html
 ## 📊 Low-Priority: Monitoring & Observability
 
 ### Draft 13: Lightweight Telemetry System
-**Effort:** 4 hours  
-**Offline:** 100% (local storage)  
+**Effort:** 4 hours
+**Offline:** 100% (local storage)
 **Cost Reduction:** N/A (observability)
 
 **Proposal:**
@@ -353,8 +353,8 @@ artifacts/diagrams/dependency_graph.html
 ---
 
 ### Draft 14: Health Check Endpoint
-**Effort:** 2 hours  
-**Offline:** 100%  
+**Effort:** 2 hours
+**Offline:** 100%
 **Cost Reduction:** N/A (infrastructure)
 
 **Proposal:**
@@ -376,8 +376,8 @@ artifacts/diagrams/dependency_graph.html
 ---
 
 ### Draft 15: Auto-Generated Changelog
-**Effort:** 2-3 hours  
-**Offline:** 100%  
+**Effort:** 2-3 hours
+**Offline:** 100%
 **Cost Reduction:** N/A (documentation)
 
 **Proposal:**
@@ -401,8 +401,8 @@ artifacts/diagrams/dependency_graph.html
 ## 🧪 High-Priority: Testing Infrastructure
 
 ### Draft 16: Mutation Testing (Offline Quality Check)
-**Effort:** 5 hours  
-**Offline:** 100%  
+**Effort:** 5 hours
+**Offline:** 100%
 **Cost Reduction:** Medium (improves test quality)
 
 **Proposal:**
@@ -422,8 +422,8 @@ artifacts/diagrams/dependency_graph.html
 ---
 
 ### Draft 17: Property-Based Testing Generator
-**Effort:** 4-5 hours  
-**Offline:** 100%  
+**Effort:** 4-5 hours
+**Offline:** 100%
 **Cost Reduction:** High (more robust than unit tests)
 
 **Proposal:**
@@ -448,8 +448,8 @@ async def test_claim_task_idempotency(task_id, agent_id):
 ---
 
 ### Draft 18: Snapshot Testing for Config/Protos
-**Effort:** 2 hours  
-**Offline:** 100%  
+**Effort:** 2 hours
+**Offline:** 100%
 **Cost Reduction:** Low (prevents breaking changes)
 
 **Proposal:**
@@ -466,8 +466,8 @@ async def test_claim_task_idempotency(task_id, agent_id):
 ## 🔄 Medium-Priority: Automation Workflows
 
 ### Draft 19: Self-Updating Documentation
-**Effort:** 3-4 hours  
-**Offline:** 100%  
+**Effort:** 3-4 hours
+**Offline:** 100%
 **Cost Reduction:** N/A (maintenance)
 
 **Proposal:**
@@ -485,8 +485,8 @@ git add docs/api/
 ---
 
 ### Draft 20: Background Task Recovery System
-**Effort:** 4 hours  
-**Offline:** 100%  
+**Effort:** 4 hours
+**Offline:** 100%
 **Cost Reduction:** High (reduces failed task waste)
 
 **Proposal:**
@@ -499,12 +499,12 @@ git add docs/api/
 class RecoverableTask:
     def __init__(self, task_id, checkpoint_interval=30):
         self.checkpoint_interval = checkpoint_interval
-    
+
     async def execute_with_checkpoints(self, work_fn):
         checkpoint = load_checkpoint(self.task_id)
         if checkpoint:
             resume_from = checkpoint["progress"]
-        
+
         async for progress in work_fn(resume_from):
             save_checkpoint(self.task_id, progress)
             await asyncio.sleep(self.checkpoint_interval)
@@ -571,8 +571,8 @@ class RecoverableTask:
 11. **Draft 16:** Mutation Testing → quality assurance
 12. **Draft 17:** Property Testing → robust testing
 
-**Total Effort:** 36-46 hours (~1 week of work)  
-**Expected Cost Savings:** $200-500/month in API costs  
+**Total Effort:** 36-46 hours (~1 week of work)
+**Expected Cost Savings:** $200-500/month in API costs
 **Background Execution:** 95%+ of work runs offline
 
 ---
@@ -604,6 +604,6 @@ class RecoverableTask:
 
 ---
 
-**Saved:** 2026-01-03 (Pre-Restart Checkpoint)  
-**Status:** Ready for Sixth's review upon restart  
+**Saved:** 2026-01-03 (Pre-Restart Checkpoint)
+**Status:** Ready for Sixth's review upon restart
 **Contact:** Copilot for clarifications on any draft

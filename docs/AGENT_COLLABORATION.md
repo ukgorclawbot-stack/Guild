@@ -82,24 +82,24 @@ help_response = {
 class AgentSession(Base):
     """Active agent session tracking."""
     __tablename__ = "agent_sessions"
-    
+
     id = Column(String(50), primary_key=True)  # session-uuid
     agent_name = Column(String(50), nullable=False)
     agent_version = Column(String(20), nullable=True)
     capabilities = Column(JSON, nullable=False)  # Capability profile
     status = Column(String(20), nullable=False, default="active")  # active, idle, offline
     current_task_id = Column(String(20), ForeignKey("tasks.id"), nullable=True)
-    
+
     # Session metadata
     checked_in_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     last_activity = Column(DateTime, nullable=False, default=datetime.utcnow)
     heartbeat_interval = Column(Integer, default=300)  # 5 minutes
-    
+
     # Workload tracking
     active_tasks_count = Column(Integer, default=0)
     completed_tasks_count = Column(Integer, default=0)
     help_requests_count = Column(Integer, default=0)
-    
+
     def __repr__(self):
         return f"<AgentSession {self.agent_name} ({self.status})>"
 
@@ -107,32 +107,32 @@ class AgentSession(Base):
 class HelpRequest(Base):
     """Help request between agents."""
     __tablename__ = "help_requests"
-    
+
     id = Column(String(50), primary_key=True)
     task_id = Column(String(20), ForeignKey("tasks.id"), nullable=False)
     requester_session_id = Column(String(50), ForeignKey("agent_sessions.id"), nullable=False)
     helper_session_id = Column(String(50), ForeignKey("agent_sessions.id"), nullable=True)
-    
+
     # Request details
     help_type = Column(String(50), nullable=False)  # code_review, debugging, architecture, testing
     context = Column(Text, nullable=False)
     urgency = Column(String(20), default="medium")  # low, medium, high, critical
     estimated_time = Column(Integer, nullable=True)  # minutes
-    
+
     # Status tracking
     status = Column(String(20), nullable=False, default="open")  # open, accepted, completed, cancelled
     response_message = Column(Text, nullable=True)
-    
+
     # Timestamps
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     accepted_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
-    
+
     # Relationships
     task = relationship("Task", foreign_keys=[task_id])
     requester = relationship("AgentSession", foreign_keys=[requester_session_id])
     helper = relationship("AgentSession", foreign_keys=[helper_session_id])
-    
+
     def __repr__(self):
         return f"<HelpRequest {self.id}: {self.help_type} ({self.status})>"
 
@@ -140,20 +140,20 @@ class HelpRequest(Base):
 class TaskLock(Base):
     """Fine-grained task locking for conflict prevention."""
     __tablename__ = "task_locks"
-    
+
     task_id = Column(String(20), ForeignKey("tasks.id"), primary_key=True)
     session_id = Column(String(50), ForeignKey("agent_sessions.id"), nullable=False)
     lock_type = Column(String(20), nullable=False)  # "active", "soft", "helper"
-    
+
     # Lock metadata
     acquired_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     expires_at = Column(DateTime, nullable=False)  # Auto-release after timeout
     last_heartbeat = Column(DateTime, nullable=False, default=datetime.utcnow)
-    
+
     # Relationships
     task = relationship("Task")
     session = relationship("AgentSession")
-    
+
     def __repr__(self):
         return f"<TaskLock {self.task_id} by {self.session_id} ({self.lock_type})>"
 ```
@@ -163,33 +163,33 @@ class TaskLock(Base):
 ```python
 class AgentCollaborationManager:
     """Manages agent check-ins, help requests, and capability matching."""
-    
+
     def __init__(self, db: DatabaseManager):
         self.db = db
         self.capabilities = AGENT_CAPABILITIES
-    
+
     # ===== Check-In/Check-Out =====
-    
+
     def check_in(
-        self, 
-        agent_name: str, 
+        self,
+        agent_name: str,
         capabilities: Optional[Dict[str, Any]] = None
     ) -> str:
         """
         Register agent session and return session ID.
-        
+
         Args:
             agent_name: Name of the agent (e.g., "GitHub Copilot")
             capabilities: Optional custom capability profile
-            
+
         Returns:
             Session ID for tracking this agent's work
         """
         import uuid
         from datetime import timedelta
-        
+
         session_id = f"session-{uuid.uuid4().hex[:12]}"
-        
+
         # Use default capabilities if not provided
         caps = capabilities or self.capabilities.get(agent_name, {
             "strengths": ["general"],
@@ -197,7 +197,7 @@ class AgentCollaborationManager:
             "context_window": "medium",
             "best_for": ["general_tasks"]
         })
-        
+
         with self.db.get_session() as session:
             agent_session = AgentSession(
                 id=session_id,
@@ -209,11 +209,11 @@ class AgentCollaborationManager:
             )
             session.add(agent_session)
             session.commit()
-        
+
         logger.info(f"✅ {agent_name} checked in: {session_id}")
         self._print_agent_roster()
         return session_id
-    
+
     def check_out(self, session_id: str):
         """Mark agent session as offline."""
         with self.db.get_session() as session:
@@ -223,7 +223,7 @@ class AgentCollaborationManager:
                 agent_session.last_activity = datetime.utcnow()
                 session.commit()
                 logger.info(f"👋 {agent_session.agent_name} checked out")
-    
+
     def heartbeat(self, session_id: str):
         """Update agent session activity timestamp."""
         with self.db.get_session() as session:
@@ -231,7 +231,7 @@ class AgentCollaborationManager:
             if agent_session:
                 agent_session.last_activity = datetime.utcnow()
                 session.commit()
-    
+
     def get_active_agents(self) -> List[Dict[str, Any]]:
         """Get list of currently active agents."""
         with self.db.get_session() as session:
@@ -244,13 +244,13 @@ class AgentCollaborationManager:
                 "active_tasks": a.active_tasks_count,
                 "last_activity": a.last_activity.isoformat()
             } for a in agents]
-    
+
     def _print_agent_roster(self):
         """Print current agent roster with capabilities."""
         agents = self.get_active_agents()
         if not agents:
             return
-        
+
         print("\n🤝 Active Agent Roster:")
         for agent in agents:
             caps = agent["capabilities"]
@@ -258,30 +258,30 @@ class AgentCollaborationManager:
             task = f" [Working: {agent['current_task']}]" if agent["current_task"] else ""
             print(f"  • {agent['agent_name']}: {strengths}{task}")
         print()
-    
+
     # ===== Task Locking =====
-    
+
     def acquire_task_lock(
-        self, 
-        task_id: str, 
-        session_id: str, 
+        self,
+        task_id: str,
+        session_id: str,
         lock_type: str = "active",
         timeout_minutes: int = 60
     ) -> bool:
         """
         Acquire lock on a task.
-        
+
         Args:
             task_id: Task to lock
             session_id: Agent session requesting lock
             lock_type: "active" (full control), "soft" (intent), "helper" (read)
             timeout_minutes: Auto-release timeout
-            
+
         Returns:
             True if lock acquired, False if task already locked
         """
         from datetime import timedelta
-        
+
         with self.db.get_session() as session:
             # Check for existing active lock
             existing_lock = session.query(TaskLock).filter_by(
@@ -289,7 +289,7 @@ class AgentCollaborationManager:
             ).filter(
                 TaskLock.lock_type.in_(["active", "soft"])
             ).first()
-            
+
             if existing_lock and existing_lock.session_id != session_id:
                 # Task already locked by another agent
                 lock_owner = session.query(AgentSession).filter_by(
@@ -299,7 +299,7 @@ class AgentCollaborationManager:
                     f"❌ Task {task_id} already locked by {lock_owner.agent_name}"
                 )
                 return False
-            
+
             # Acquire lock
             lock = TaskLock(
                 task_id=task_id,
@@ -310,7 +310,7 @@ class AgentCollaborationManager:
                 last_heartbeat=datetime.utcnow()
             )
             session.add(lock)
-            
+
             # Update agent session
             agent_session = session.query(AgentSession).filter_by(
                 id=session_id
@@ -318,11 +318,11 @@ class AgentCollaborationManager:
             if lock_type == "active":
                 agent_session.current_task_id = task_id
                 agent_session.active_tasks_count += 1
-            
+
             session.commit()
             logger.info(f"🔒 {agent_session.agent_name} acquired {lock_type} lock on {task_id}")
             return True
-    
+
     def release_task_lock(self, task_id: str, session_id: str):
         """Release lock on a task."""
         with self.db.get_session() as session:
@@ -330,22 +330,22 @@ class AgentCollaborationManager:
                 task_id=task_id,
                 session_id=session_id
             ).first()
-            
+
             if lock:
                 session.delete(lock)
-                
+
                 # Update agent session
                 agent_session = session.query(AgentSession).filter_by(
                     id=session_id
                 ).first()
                 if lock.lock_type == "active":
                     agent_session.current_task_id = None
-                
+
                 session.commit()
                 logger.info(f"🔓 Released lock on {task_id}")
-    
+
     # ===== Help Requests =====
-    
+
     def request_help(
         self,
         task_id: str,
@@ -357,7 +357,7 @@ class AgentCollaborationManager:
     ) -> str:
         """
         Create a help request for a task.
-        
+
         Args:
             task_id: Task needing help
             requester_session_id: Agent requesting help
@@ -365,20 +365,20 @@ class AgentCollaborationManager:
             context: Description of what help is needed
             urgency: low, medium, high, critical
             estimated_time: Estimated minutes needed
-            
+
         Returns:
             Help request ID
         """
         import uuid
-        
+
         request_id = f"help-{uuid.uuid4().hex[:12]}"
-        
+
         with self.db.get_session() as session:
             # Get requester info
             requester = session.query(AgentSession).filter_by(
                 id=requester_session_id
             ).first()
-            
+
             help_request = HelpRequest(
                 id=request_id,
                 task_id=task_id,
@@ -390,45 +390,45 @@ class AgentCollaborationManager:
                 status="open"
             )
             session.add(help_request)
-            
+
             # Update requester stats
             requester.help_requests_count += 1
-            
+
             session.commit()
-        
+
         logger.info(f"🆘 {requester.agent_name} requesting {help_type} help on {task_id}")
         self._broadcast_help_request(request_id)
         return request_id
-    
+
     def accept_help_request(
-        self, 
-        request_id: str, 
+        self,
+        request_id: str,
         helper_session_id: str,
         response_message: Optional[str] = None
     ) -> bool:
         """
         Accept a help request.
-        
+
         Args:
             request_id: Help request to accept
             helper_session_id: Agent offering help
             response_message: Optional message to requester
-            
+
         Returns:
             True if accepted successfully
         """
         with self.db.get_session() as session:
             help_request = session.query(HelpRequest).filter_by(id=request_id).first()
-            
+
             if not help_request or help_request.status != "open":
                 return False
-            
+
             # Update help request
             help_request.helper_session_id = helper_session_id
             help_request.status = "accepted"
             help_request.accepted_at = datetime.utcnow()
             help_request.response_message = response_message
-            
+
             # Acquire helper lock
             task_lock = TaskLock(
                 task_id=help_request.task_id,
@@ -439,27 +439,27 @@ class AgentCollaborationManager:
                 last_heartbeat=datetime.utcnow()
             )
             session.add(task_lock)
-            
+
             session.commit()
-            
+
             helper = session.query(AgentSession).filter_by(id=helper_session_id).first()
             requester = session.query(AgentSession).filter_by(
                 id=help_request.requester_session_id
             ).first()
-            
+
             logger.success(f"🤝 {helper.agent_name} accepted help request from {requester.agent_name}")
             return True
-    
+
     def complete_help_request(self, request_id: str, outcome: str):
         """Mark help request as completed."""
         with self.db.get_session() as session:
             help_request = session.query(HelpRequest).filter_by(id=request_id).first()
-            
+
             if help_request:
                 help_request.status = "completed"
                 help_request.completed_at = datetime.utcnow()
                 help_request.response_message = outcome
-                
+
                 # Release helper lock
                 if help_request.helper_session_id:
                     lock = session.query(TaskLock).filter_by(
@@ -469,10 +469,10 @@ class AgentCollaborationManager:
                     ).first()
                     if lock:
                         session.delete(lock)
-                
+
                 session.commit()
                 logger.info(f"✅ Help request {request_id} completed")
-    
+
     def get_open_help_requests(self) -> List[Dict[str, Any]]:
         """Get all open help requests."""
         with self.db.get_session() as session:
@@ -487,7 +487,7 @@ class AgentCollaborationManager:
                 "estimated_time": r.estimated_time,
                 "created_at": r.created_at.isoformat()
             } for r in requests]
-    
+
     def _broadcast_help_request(self, request_id: str):
         """Broadcast help request to available agents."""
         help_req = None
@@ -495,7 +495,7 @@ class AgentCollaborationManager:
             help_req = session.query(HelpRequest).filter_by(id=request_id).first()
             if not help_req:
                 return
-            
+
             print(f"\n🆘 Help Request Broadcast:")
             print(f"  Task: {help_req.task_id}")
             print(f"  Type: {help_req.help_type}")
@@ -503,96 +503,96 @@ class AgentCollaborationManager:
             print(f"  Context: {help_req.context}")
             print(f"  Estimated: {help_req.estimated_time}min" if help_req.estimated_time else "")
             print(f"\n  Suggested helpers based on capabilities:")
-            
+
             # Match capabilities
             active_agents = self.get_active_agents()
             for agent in active_agents:
                 if agent["session_id"] == help_req.requester_session_id:
                     continue  # Skip requester
-                
+
                 caps = agent["capabilities"]
                 match_score = self._calculate_capability_match(help_req.help_type, caps)
                 if match_score > 0.5:
                     print(f"    ✓ {agent['agent_name']} (match: {int(match_score*100)}%)")
             print()
-    
+
     # ===== Capability Matching =====
-    
+
     def find_best_agent_for_task(
-        self, 
+        self,
         task_description: str,
         task_tags: Optional[List[str]] = None
     ) -> Optional[Dict[str, Any]]:
         """
         Find the best available agent for a task based on capabilities.
-        
+
         Args:
             task_description: Task description text
             task_tags: Optional list of task tags
-            
+
         Returns:
             Agent info with match score, or None if no agents available
         """
         active_agents = self.get_active_agents()
         if not active_agents:
             return None
-        
+
         # Calculate match scores
         scored_agents = []
         for agent in active_agents:
             # Skip busy agents
             if agent["active_tasks"] >= 3:
                 continue
-            
+
             score = self._calculate_task_match(
-                task_description, 
+                task_description,
                 task_tags or [],
                 agent["capabilities"]
             )
-            
+
             # Penalize agents already working
             workload_penalty = agent["active_tasks"] * 0.1
             final_score = max(0, score - workload_penalty)
-            
+
             scored_agents.append({
                 **agent,
                 "match_score": final_score
             })
-        
+
         if not scored_agents:
             return None
-        
+
         # Return best match
         best_agent = max(scored_agents, key=lambda a: a["match_score"])
         return best_agent if best_agent["match_score"] > 0.3 else None
-    
+
     def _calculate_capability_match(
-        self, 
-        help_type: str, 
+        self,
+        help_type: str,
         capabilities: Dict[str, Any]
     ) -> float:
         """Calculate how well agent capabilities match help request."""
         strengths = capabilities.get("strengths", [])
         best_for = capabilities.get("best_for", [])
-        
+
         # Direct strength match
         if help_type in strengths:
             return 1.0
-        
+
         # Best-for match
         if help_type in best_for:
             return 0.9
-        
+
         # Partial matches
         help_keywords = set(help_type.split("_"))
         strength_keywords = set("_".join(strengths).split("_"))
         overlap = len(help_keywords & strength_keywords)
-        
+
         if overlap > 0:
             return 0.5 + (overlap * 0.1)
-        
+
         return 0.2  # Default low match
-    
+
     def _calculate_task_match(
         self,
         task_description: str,
@@ -601,19 +601,19 @@ class AgentCollaborationManager:
     ) -> float:
         """Calculate how well agent capabilities match a task."""
         score = 0.0
-        
+
         # Check tags against best_for
         best_for = set(capabilities.get("best_for", []))
         tag_matches = len(set(task_tags) & best_for)
         score += tag_matches * 0.3
-        
+
         # Check description keywords against strengths
         strengths = capabilities.get("strengths", [])
         desc_lower = task_description.lower()
         for strength in strengths:
             if strength.replace("_", " ") in desc_lower:
                 score += 0.2
-        
+
         # Bonus for large context window on complex tasks
         if len(task_description) > 500:
             context_size = capabilities.get("context_window", "medium")
@@ -625,7 +625,7 @@ class AgentCollaborationManager:
                 "xxlarge": 0.4
             }.get(context_size, 0.1)
             score += context_bonus
-        
+
         return min(1.0, score)
 ```
 

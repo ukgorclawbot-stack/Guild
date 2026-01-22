@@ -7,11 +7,16 @@ with AAS integration and Master Roadmap alignment.
 
 from .project import Project, AASIntegration, PluginCompliance, RoadmapAlignment
 from .analysis import AnalysisResults, EvaluationReport
-from .recommendation import Recommendation, PrioritizedRecommendation, EffortLevel, PriorityLevel
+from .recommendation import (
+    Recommendation,
+    PrioritizedRecommendation,
+    EffortLevel,
+    PriorityLevel,
+)
 
 __all__ = [
     "Project",
-    "AASIntegration", 
+    "AASIntegration",
     "PluginCompliance",
     "RoadmapAlignment",
     "AnalysisResults",
@@ -19,5 +24,5 @@ __all__ = [
     "Recommendation",
     "PrioritizedRecommendation",
     "EffortLevel",
-    "PriorityLevel"
+    "PriorityLevel",
 ]

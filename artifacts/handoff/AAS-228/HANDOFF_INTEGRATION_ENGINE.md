@@ -1,9 +1,9 @@
 # Handoff Document: AAS-228 - Integration Engine
 
-**Task ID**: AAS-228  
-**Priority**: High  
-**Status**: Queued  
-**Created**: 2026-01-03  
+**Task ID**: AAS-228
+**Priority**: High
+**Status**: Queued
+**Created**: 2026-01-03
 **Dependencies**: AAS-227 (Implementation Engine), AAS-211 (Task Decomposition)
 
 ---
@@ -170,7 +170,7 @@ class StageResult:
 ## Pipeline Stages
 
 ### Stage 1: Decompose
-**Input**: High-level goal string  
+**Input**: High-level goal string
 **Output**: List of task IDs created in ACTIVE_TASKS.md
 
 **Process**:
@@ -193,7 +193,7 @@ Tasks created:
 ---
 
 ### Stage 2: Batch
-**Input**: List of task IDs  
+**Input**: List of task IDs
 **Output**: Batch ID(s) submitted to OpenAI
 
 **Process**:
@@ -210,7 +210,7 @@ Tasks created:
 ---
 
 ### Stage 3: Wait
-**Input**: Batch ID(s)  
+**Input**: Batch ID(s)
 **Output**: Completed batch results
 
 **Process**:
@@ -227,7 +227,7 @@ Tasks created:
 ---
 
 ### Stage 4: Implement
-**Input**: Batch results  
+**Input**: Batch results
 **Output**: Created/modified files
 
 **Process**:
@@ -247,7 +247,7 @@ Tasks created:
 ---
 
 ### Stage 5: Validate
-**Input**: List of implemented task IDs  
+**Input**: List of implemented task IDs
 **Output**: Validation results
 
 **Process**:
@@ -268,7 +268,7 @@ Tasks created:
 ---
 
 ### Stage 6: Deploy
-**Input**: Validated implementations  
+**Input**: Validated implementations
 **Output**: Deployed code in main branch
 
 **Process**:
@@ -286,7 +286,7 @@ Tasks created:
 ---
 
 ### Stage 7: Notify
-**Input**: Pipeline run summary  
+**Input**: Pipeline run summary
 **Output**: Notifications sent
 
 **Process**:
@@ -328,8 +328,8 @@ aas automate status <pipeline_id>
 **New Methods**:
 ```python
 def create_tasks_from_decomposition(
-    self, 
-    parent_goal: str, 
+    self,
+    parent_goal: str,
     subtasks: List[Subtask]
 ) -> List[str]:
     """Add decomposed sub-tasks to ACTIVE_TASKS.md"""
@@ -339,7 +339,7 @@ def create_tasks_from_decomposition(
     # Return task IDs
 
 def batch_analyze_specific_tasks(
-    self, 
+    self,
     task_ids: List[str]
 ) -> str:
     """Submit specific tasks for batch analysis"""
@@ -370,8 +370,8 @@ async def _notify_pipeline_completion(self, batch_id: str):
 **New Method**:
 ```python
 async def process_pipeline_batch(
-    self, 
-    batch_id: str, 
+    self,
+    batch_id: str,
     pipeline_context: PipelineRun
 ) -> Dict[str, Any]:
     """Process batch within pipeline context"""
@@ -387,28 +387,28 @@ async def process_pipeline_batch(
 ### Failure Scenarios
 
 #### 1. Decomposition Fails
-**Cause**: ARGO client error, API timeout, invalid goal  
-**Recovery**: 
+**Cause**: ARGO client error, API timeout, invalid goal
+**Recovery**:
 - Retry with simplified prompt
 - Fall back to manual task creation
 - Notify user with error details
 
 #### 2. Batch Submission Fails
-**Cause**: OpenAI API error, rate limit, invalid format  
+**Cause**: OpenAI API error, rate limit, invalid format
 **Recovery**:
 - Retry up to 3 times with backoff
 - Split into smaller batches
 - Fall back to standard API if persistent failure
 
 #### 3. Batch Timeout
-**Cause**: OpenAI processing >24 hours  
+**Cause**: OpenAI processing >24 hours
 **Recovery**:
 - Mark batch as expired
 - Re-submit tasks individually
 - Notify user of delay
 
 #### 4. Implementation Fails
-**Cause**: Code generation error, validation failure, git conflict  
+**Cause**: Code generation error, validation failure, git conflict
 **Recovery**:
 - Keep branch for debugging
 - Mark task as "Needs Review"
@@ -416,7 +416,7 @@ async def process_pipeline_batch(
 - Continue with other tasks (don't fail entire pipeline)
 
 #### 5. Validation Fails
-**Cause**: Syntax error, import error, test failure  
+**Cause**: Syntax error, import error, test failure
 **Recovery**:
 - Auto-fix if simple (missing import, formatting)
 - Request AI re-generation for complex errors
@@ -457,7 +457,7 @@ class PipelineMetrics:
     tasks_per_run_avg: float
     success_rate: float
     cost_per_run_avg: float
-    
+
     # Per-stage metrics
     decompose_success_rate: float
     batch_success_rate: float
@@ -488,17 +488,17 @@ class AutomationConfig(BaseSettings):
     require_approval: bool = True  # Manual approval for deployment
     max_concurrent_pipelines: int = 3
     pipeline_timeout: int = 86400  # 24 hours
-    
+
     # Notification settings
     discord_webhook_url: Optional[SecretStr] = None
     notify_on_completion: bool = True
     notify_on_failure: bool = True
-    
+
     # Quality gates
     require_tests: bool = False
     require_type_checks: bool = True
     min_validation_score: float = 0.8
-    
+
     # Cost controls
     max_cost_per_pipeline: float = 10.0  # USD
     warn_at_cost: float = 5.0
@@ -537,13 +537,13 @@ async def test_full_pipeline_simple_task():
     """Test end-to-end with simple goal"""
     goal = "Create a hello world plugin"
     run = await engine.start_pipeline(goal)
-    
+
     # Wait for completion (with timeout)
     await engine.wait_for_completion(run.id, timeout=300)
-    
+
     # Verify plugin created
     assert Path("plugins/hello_world/__init__.py").exists()
-    
+
     # Verify task marked done
     status = handoff_manager.get_task_status("AAS-XXX")
     assert status == "Done"
@@ -645,7 +645,7 @@ $ aas automate "Add dark mode to Mission Control Dashboard"
    Files created: 8
    Files modified: 3
    Cost: $0.23 (50% savings via Batch API)
-   
+
 View details: https://github.com/Aarogaming/AAS/pull/42
 ```
 
@@ -727,7 +727,7 @@ View details: https://github.com/Aarogaming/AAS/pull/42
 
 ---
 
-**Status**: Ready for implementation  
-**Assignee**: TBD (queued, blocked by AAS-227)  
-**Estimated Effort**: 2-3 weeks for full system, 1 week for MVP  
+**Status**: Ready for implementation
+**Assignee**: TBD (queued, blocked by AAS-227)
+**Estimated Effort**: 2-3 weeks for full system, 1 week for MVP
 **Blockers**: AAS-227 (Implementation Engine) must be complete first

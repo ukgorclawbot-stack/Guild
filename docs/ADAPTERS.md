@@ -40,23 +40,23 @@ from core.handoff.adapter import get_adapter_for_game
 async def main():
     # Get adapter for Wizard101
     adapter = await get_adapter_for_game("wizard101", stub=grpc_stub)
-    
+
     # Connect to the game
     if await adapter.connect():
         print("Connected!")
-        
+
         # Find game window
         await adapter.find_window()
-        
+
         # Perform actions
         await adapter.click(100, 200)
         await adapter.send_key("w")
         await adapter.send_text("Hello World")
-        
+
         # Get game state
         state = await adapter.get_state()
         print(f"Player stats: {state.player_stats}")
-        
+
         # Cleanup
         await adapter.disconnect()
 
@@ -71,7 +71,7 @@ from core.handoff.adapter import detect_game
 async def auto_connect():
     # Automatically detect running game
     adapter = await detect_game()
-    
+
     if adapter:
         print(f"Detected: {adapter.game_name}")
         # Use adapter...
@@ -87,23 +87,23 @@ from core.handoff.adapter import GameAdapter, AdapterCapabilities, GameState
 class MyGameAdapter(GameAdapter):
     def __init__(self, config=None):
         super().__init__("MyGame", config)
-        
+
     def _get_capabilities(self) -> AdapterCapabilities:
         return AdapterCapabilities(
             has_window_detection=True,
             has_state_reading=True,
             has_input_injection=True
         )
-    
+
     async def connect(self) -> bool:
         self.state = AdapterState.CONNECTING
         # ... connection logic ...
         self.state = AdapterState.CONNECTED
         await self.on_connect()
         return True
-    
+
     # Implement other abstract methods...
-    
+
 # Register the adapter
 from core.handoff.adapter import adapter_registry
 adapter_registry.register("mygame", MyGameAdapter)
@@ -237,7 +237,7 @@ while True:
         logger.warning("Adapter unhealthy, reconnecting...")
         await adapter.disconnect()
         await adapter.connect()
-    
+
     await asyncio.sleep(30)
 ```
 
@@ -297,7 +297,7 @@ class MyPlugin:
     async def initialize(self, hub):
         self.adapter = await get_adapter_for_game("wizard101")
         await self.adapter.connect()
-    
+
     async def farm_gold(self):
         # Use adapter for automation
         await self.adapter.click(portal_x, portal_y)

@@ -1,6 +1,6 @@
 # AAS Manager Ease-of-Use Improvements
 
-**Date:** 2026-01-02  
+**Date:** 2026-01-02
 **Scope:** Developer Experience (DX) and End-User Experience (UX) improvements for AAS managers
 
 ---
@@ -39,51 +39,51 @@ class ManagerHub:
     """
     Central hub for initializing and accessing all AAS managers.
     Ensures consistent configuration and reduces boilerplate.
-    
+
     Usage:
         # Simple - uses defaults
         hub = ManagerHub.create()
-        
+
         # With custom config
         config = AASConfig()
         hub = ManagerHub.create(config=config)
-        
+
         # Access managers
         hub.tasks.claim_task("AAS-123")
         hub.batch.submit_batch(...)
         hub.db.get_session()
     """
-    
+
     def __init__(self, config: Optional[AASConfig] = None):
         self.config = config or AASConfig()
         self._initialize_managers()
-    
+
     @classmethod
     def create(cls, config: Optional[AASConfig] = None):
         """Factory method for creating hub"""
         return cls(config=config)
-    
+
     def _initialize_managers(self):
         """Lazy-load managers as properties"""
         self._task_manager = None
         self._handoff_manager = None
         self._batch_manager = None
         self._database_manager = None
-    
+
     @property
     def tasks(self) -> 'TaskManager':
         if self._task_manager is None:
             from core.handoff.task_manager import TaskManager
             self._task_manager = TaskManager(self.config)
         return self._task_manager
-    
+
     @property
     def handoff(self) -> 'HandoffManager':
         if self._handoff_manager is None:
             from core.handoff_manager import HandoffManager
             self._handoff_manager = HandoffManager(config=self.config)
         return self._handoff_manager
-    
+
     @property
     def batch(self) -> 'BatchManager':
         if self._batch_manager is None:
@@ -92,7 +92,7 @@ class ManagerHub:
                 api_key=self.config.openai_api_key.get_secret_value()
             )
         return self._batch_manager
-    
+
     @property
     def db(self) -> 'DatabaseManager':
         if self._database_manager is None:
@@ -112,9 +112,9 @@ class ManagerHub:
 
 ### Migration Path
 
-**Phase 1:** Add `ManagerHub` alongside existing managers (non-breaking)  
-**Phase 2:** Update CLI scripts to use hub  
-**Phase 3:** Add deprecation warnings to old patterns  
+**Phase 1:** Add `ManagerHub` alongside existing managers (non-breaking)
+**Phase 2:** Update CLI scripts to use hub
+**Phase 3:** Add deprecation warnings to old patterns
 **Phase 4:** Remove deprecated patterns in next major version
 
 ---
@@ -188,11 +188,11 @@ class ConfigValidator:
         except ValidationError as e:
             logger.error("⚠️ Configuration Error Detected")
             logger.error("="*60)
-            
+
             for error in e.errors():
                 field = error['loc'][0]
                 msg = error['msg']
-                
+
                 # Custom guidance
                 if field == 'openai_api_key':
                     logger.error(f"❌ Missing: OPENAI_API_KEY")
@@ -204,10 +204,10 @@ class ConfigValidator:
                     logger.error(f"⚠️ Optional: LINEAR_API_KEY")
                     logger.error(f"   Feature: Bi-directional Linear sync")
                     logger.error(f"   Skip: Leave blank to disable")
-            
+
             logger.error("="*60)
             logger.error(f"📖 Full docs: docs/CONFIGURATION.md")
-            
+
             raise SystemExit(1)
 ```
 
@@ -327,12 +327,12 @@ from abc import abstractmethod
 
 class ManagerProtocol(Protocol):
     """Standard interface all managers should implement"""
-    
+
     @abstractmethod
     def get_status(self) -> Dict[str, Any]:
         """Return manager health status"""
         ...
-    
+
     @abstractmethod
     def validate(self) -> bool:
         """Validate manager is properly configured"""
@@ -340,17 +340,17 @@ class ManagerProtocol(Protocol):
 
 class TaskManagerProtocol(ManagerProtocol):
     """Extended protocol for task managers"""
-    
+
     @abstractmethod
     def claim_task(self, task_id: Optional[str] = None, actor_name: str = "System") -> Optional[Dict[str, str]]:
         """Claim a task by ID or auto-select next"""
         ...
-    
+
     @abstractmethod
     def get_task_status(self, task_id: str) -> Dict[str, Any]:
         """Get detailed task status"""
         ...
-    
+
     @abstractmethod
     def list_tasks(self, status: Optional[str] = None, priority: Optional[str] = None) -> List[Dict[str, Any]]:
         """List tasks with optional filters"""
@@ -362,7 +362,7 @@ class TaskManagerProtocol(ManagerProtocol):
 # core/handoff/task_manager.py
 class TaskManager(TaskManagerProtocol):
     """Now implements standard protocol"""
-    
+
     def get_status(self) -> Dict[str, Any]:
         return {
             "type": "TaskManager",
@@ -371,7 +371,7 @@ class TaskManager(TaskManagerProtocol):
             "db_connected": self.db.engine is not None,
             "linear_enabled": self.config.linear_api_key is not None
         }
-    
+
     def validate(self) -> bool:
         try:
             # Check board exists
@@ -410,7 +410,7 @@ templates = Jinja2Templates(directory="core/web/templates")
 async def dashboard(request: Request):
     hub = ManagerHub.create()
     health = hub.tasks.get_health_summary()
-    
+
     return templates.TemplateResponse("dashboard.html", {
         "request": request,
         "health": health,

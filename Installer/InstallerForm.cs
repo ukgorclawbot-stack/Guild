@@ -353,10 +353,10 @@ public partial class InstallerForm : Form
             {
                 var backupPath = installPath + "_backup_" + DateTime.Now.ToString("yyyyMMddHHmmss");
                 LogStep($"Backing up existing installation to {backupPath}...");
-                try { 
+                try {
                     // Simple directory move for backup
                     // In a real scenario, we might want to zip it
-                    Directory.Move(installPath, backupPath); 
+                    Directory.Move(installPath, backupPath);
                 } catch (Exception ex) {
                     LogStep($"Backup failed: {ex.Message}. Proceeding with caution.");
                 }

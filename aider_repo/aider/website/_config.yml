@@ -56,14 +56,13 @@ callouts:
 kramdown:
   syntax_highlighter_opts:
     css_class: highlight
-    
+
 sass:
   style: compressed
-  
+
 # Additional CSS
 compress_html:
   clippings: all
   comments: all
   endings: all
   startings: []
-  

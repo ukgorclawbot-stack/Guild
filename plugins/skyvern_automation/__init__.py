@@ -10,6 +10,7 @@ from pydantic_settings import BaseSettings
 
 class SkyvernConfig(BaseSettings):
     """Skyvern configuration."""
+
     enabled: bool = Field(default=False, alias="SKYVERN_ENABLED")
     skyvern_url: str = Field(default="http://localhost:8000", alias="SKYVERN_URL")
     api_key: str = Field(default="", alias="SKYVERN_API_KEY")
@@ -46,10 +47,12 @@ class SkyvernService:
             try:
                 async with self.session.get(
                     f"{self.config.skyvern_url}/api/health",
-                    timeout=aiohttp.ClientTimeout(total=5)
+                    timeout=aiohttp.ClientTimeout(total=5),
                 ) as resp:
                     if resp.status == 200:
-                        logger.info(f"✓ Connected to Skyvern at {self.config.skyvern_url}")
+                        logger.info(
+                            f"✓ Connected to Skyvern at {self.config.skyvern_url}"
+                        )
                     else:
                         logger.warning(f"Skyvern health check returned {resp.status}")
             except Exception as e:
@@ -66,20 +69,20 @@ class SkyvernService:
         """Analyze screenshot with LLM and return action plan."""
         await self.connect()
         try:
-            with open(image_path, 'rb') as f:
+            with open(image_path, "rb") as f:
                 image_data = base64.b64encode(f.read()).decode()
 
             payload = {
                 "image": image_data,
                 "model": self.config.model,
-                "instructions": "Analyze this screenshot and identify interactive UI elements"
+                "instructions": "Analyze this screenshot and identify interactive UI elements",
             }
 
             # Call Skyvern API
             async with self.session.post(
                 f"{self.config.skyvern_url}/api/v1/analyze",
                 json=payload,
-                timeout=aiohttp.ClientTimeout(total=self.config.timeout)
+                timeout=aiohttp.ClientTimeout(total=self.config.timeout),
             ) as resp:
                 if resp.status == 200:
                     result = await resp.json()
@@ -90,11 +93,13 @@ class SkyvernService:
                         "ui_elements": result.get("elements", []),
                         "recommended_actions": result.get("actions", []),
                         "confidence": result.get("confidence", 0.0),
-                        "model": self.config.model
+                        "model": self.config.model,
                     }
                 else:
                     error_text = await resp.text()
-                    logger.error(f"Screenshot analysis failed: {resp.status} - {error_text}")
+                    logger.error(
+                        f"Screenshot analysis failed: {resp.status} - {error_text}"
+                    )
                     return {"status": "error", "code": resp.status}
         except FileNotFoundError:
             logger.error(f"Image file not found: {image_path}")
@@ -107,7 +112,7 @@ class SkyvernService:
         self,
         action_type: str,
         target: Optional[str] = None,
-        parameters: Optional[Dict] = None
+        parameters: Optional[Dict] = None,
     ) -> Dict[str, Any]:
         """Execute a single action (click, type, scroll, etc)."""
         await self.connect()
@@ -115,13 +120,13 @@ class SkyvernService:
             payload = {
                 "action_type": action_type,
                 "target": target or "",
-                "parameters": parameters or {}
+                "parameters": parameters or {},
             }
 
             async with self.session.post(
                 f"{self.config.skyvern_url}/api/v1/execute",
                 json=payload,
-                timeout=aiohttp.ClientTimeout(total=self.config.timeout)
+                timeout=aiohttp.ClientTimeout(total=self.config.timeout),
             ) as resp:
                 if resp.status == 200:
                     result = await resp.json()
@@ -129,7 +134,7 @@ class SkyvernService:
                     return {
                         "status": "success",
                         "action_type": action_type,
-                        "result": result.get("result", {})
+                        "result": result.get("result", {}),
                     }
                 else:
                     logger.error(f"Action execution failed: {resp.status}")
@@ -138,23 +143,22 @@ class SkyvernService:
             logger.error(f"Action execution failed: {e}")
             return {"status": "error", "message": str(e)}
 
-    async def record_workflow(self, workflow_name: str, steps: List[Dict]) -> Dict[str, Any]:
+    async def record_workflow(
+        self, workflow_name: str, steps: List[Dict]
+    ) -> Dict[str, Any]:
         """Record a new workflow from action steps."""
         try:
             import datetime
+
             self.workflows[workflow_name] = {
                 "name": workflow_name,
                 "steps": steps,
                 "created_at": datetime.datetime.now().isoformat(),
                 "status": "recorded",
-                "step_count": len(steps)
+                "step_count": len(steps),
             }
             logger.info(f"✓ Workflow recorded: {workflow_name} ({len(steps)} steps)")
-            return {
-                "status": "success",
-                "workflow": workflow_name,
-                "steps": len(steps)
-            }
+            return {"status": "success", "workflow": workflow_name, "steps": len(steps)}
         except Exception as e:
             logger.error(f"Workflow recording failed: {e}")
             return {"status": "error", "message": str(e)}
@@ -163,7 +167,10 @@ class SkyvernService:
         """Replay a recorded workflow."""
         if workflow_name not in self.workflows:
             logger.error(f"Workflow not found: {workflow_name}")
-            return {"status": "error", "message": f"Workflow not found: {workflow_name}"}
+            return {
+                "status": "error",
+                "message": f"Workflow not found: {workflow_name}",
+            }
 
         try:
             workflow = self.workflows[workflow_name]
@@ -174,7 +181,7 @@ class SkyvernService:
                 result = await self.execute_action(
                     action_type=step.get("action_type"),
                     target=step.get("target"),
-                    parameters=step.get("parameters")
+                    parameters=step.get("parameters"),
                 )
                 if result["status"] == "success":
                     executed_count += 1
@@ -182,22 +189,22 @@ class SkyvernService:
                     logger.warning(f"Step failed in workflow: {step}")
                     break
 
-            logger.info(f"✓ Workflow replayed: {workflow_name} ({executed_count}/{len(steps)} steps)")
+            logger.info(
+                f"✓ Workflow replayed: {workflow_name} ({executed_count}/{len(steps)} steps)"
+            )
             return {
                 "status": "success",
                 "workflow": workflow_name,
                 "steps_executed": executed_count,
                 "total_steps": len(steps),
-                "complete": executed_count == len(steps)
+                "complete": executed_count == len(steps),
             }
         except Exception as e:
             logger.error(f"Workflow replay failed: {e}")
             return {"status": "error", "message": str(e)}
 
     async def get_action_plan(
-        self,
-        screenshot: str,
-        instructions: str
+        self, screenshot: str, instructions: str
     ) -> Dict[str, Any]:
         """Generate action plan from screenshot and natural language instructions."""
         try:
@@ -209,13 +216,13 @@ class SkyvernService:
             payload = {
                 "instructions": instructions,
                 "analysis": analysis["analysis"],
-                "model": self.config.model
+                "model": self.config.model,
             }
 
             async with self.session.post(
                 f"{self.config.skyvern_url}/api/v1/plan",
                 json=payload,
-                timeout=aiohttp.ClientTimeout(total=self.config.timeout)
+                timeout=aiohttp.ClientTimeout(total=self.config.timeout),
             ) as resp:
                 if resp.status == 200:
                     plan_result = await resp.json()
@@ -225,7 +232,7 @@ class SkyvernService:
                         "instructions": instructions,
                         "actions": plan_result.get("actions", []),
                         "estimated_steps": len(plan_result.get("actions", [])),
-                        "confidence": plan_result.get("confidence", 0.0)
+                        "confidence": plan_result.get("confidence", 0.0),
                     }
                 else:
                     return {"status": "error", "code": resp.status}
@@ -239,14 +246,14 @@ class SkyvernService:
             {
                 "name": name,
                 "steps": workflow.get("step_count", len(workflow.get("steps", []))),
-                "created_at": workflow.get("created_at")
+                "created_at": workflow.get("created_at"),
             }
             for name, workflow in self.workflows.items()
         ]
         return {
             "status": "success",
             "workflows": workflows_list,
-            "total": len(workflows_list)
+            "total": len(workflows_list),
         }
 
     async def delete_workflow(self, workflow_name: str) -> Dict[str, Any]:
@@ -256,7 +263,10 @@ class SkyvernService:
             logger.info(f"✓ Workflow deleted: {workflow_name}")
             return {"status": "success", "workflow": workflow_name}
         else:
-            return {"status": "error", "message": f"Workflow not found: {workflow_name}"}
+            return {
+                "status": "error",
+                "message": f"Workflow not found: {workflow_name}",
+            }
 
 
 class SkyvernPlugin:
@@ -270,8 +280,8 @@ class SkyvernPlugin:
 
     async def setup(self):
         """Setup plugin on hub startup."""
-        config = getattr(self.hub.config, 'plugins', {}).get('skyvern_automation', {})
-        if isinstance(config, dict) and not config.get('enabled', False):
+        config = getattr(self.hub.config, "plugins", {}).get("skyvern_automation", {})
+        if isinstance(config, dict) and not config.get("enabled", False):
             logger.info("Skyvern plugin disabled in config")
             return
 
@@ -279,13 +289,15 @@ class SkyvernPlugin:
         await self.service.connect()
 
         # Register all commands
-        self.hub.register_command('skyvern_analyze', self.service.analyze_screenshot)
-        self.hub.register_command('skyvern_execute', self.service.execute_action)
-        self.hub.register_command('skyvern_record', self.service.record_workflow)
-        self.hub.register_command('skyvern_replay', self.service.replay_workflow)
-        self.hub.register_command('skyvern_plan', self.service.get_action_plan)
-        self.hub.register_command('skyvern_list_workflows', self.service.list_workflows)
-        self.hub.register_command('skyvern_delete_workflow', self.service.delete_workflow)
+        self.hub.register_command("skyvern_analyze", self.service.analyze_screenshot)
+        self.hub.register_command("skyvern_execute", self.service.execute_action)
+        self.hub.register_command("skyvern_record", self.service.record_workflow)
+        self.hub.register_command("skyvern_replay", self.service.replay_workflow)
+        self.hub.register_command("skyvern_plan", self.service.get_action_plan)
+        self.hub.register_command("skyvern_list_workflows", self.service.list_workflows)
+        self.hub.register_command(
+            "skyvern_delete_workflow", self.service.delete_workflow
+        )
 
         logger.info("✓ Skyvern automation plugin ready with 7 commands")
 

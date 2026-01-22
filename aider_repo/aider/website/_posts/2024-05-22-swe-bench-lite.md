@@ -9,11 +9,11 @@ nav_exclude: true
 {% endif %}
 
 # How aider scored SOTA 26.3% on SWE Bench Lite
- 
+
 [Aider scored 26.3%](https://github.com/swe-bench/experiments/pull/7)
 on the
 [SWE Bench Lite benchmark](https://www.swebench.com),
-achieving a state-of-the-art result. 
+achieving a state-of-the-art result.
 The previous top leaderboard entry was 20.3%
 from Amazon Q Developer Agent.
 
@@ -54,7 +54,7 @@ avoid wasting time and token costs.
 
 ## Benchmark methodology
 
-For the benchmark, 
+For the benchmark,
 aider was launched in each problem's git repository
 with the problem statement
 submitted as the opening chat message from "the user."
@@ -157,7 +157,7 @@ also supports the observation that aider with GPT-4o is significantly stronger t
 for this benchmark.
 
 
-| Agent      | Number&nbsp;of<br>plausible<br>solutions | Number&nbsp;of<br>correctly<br>resolved<br>solutions | Percent&nbsp;of<br>plausible<br>which<br>correctly<br>resolved<br>| 
+| Agent      | Number&nbsp;of<br>plausible<br>solutions | Number&nbsp;of<br>correctly<br>resolved<br>solutions | Percent&nbsp;of<br>plausible<br>which<br>correctly<br>resolved<br>|
 |------------|---------:|---------:|---:|
 | Aider with GPT-4o    | 239 | 66 |27.6% |
 | Aider with Opus      |  61 | 13 |21.3% |
@@ -173,7 +173,7 @@ tools to interactively explore the code base.
 
 Aider instead uses a
 [repository map](https://aider.chat/2023/10/22/repomap.html)
-to help the LLM understand the 
+to help the LLM understand the
 layout, code structure, and content of a git repo.
 The repo map is created through static analysis of the code's
 abstract syntax tree and call graph
@@ -199,7 +199,7 @@ of the file and edit it.
 To add a new /factorial/N endpoint, the most likely file that needs to be edited is app.py.
 Please add app.py to the chat so I can proceed with the changes.
 
-> app.py  
+> app.py
 > Add these files to the chat? yes
 
 </div>
@@ -268,21 +268,21 @@ make the correct changes to resolve it.
 <div class="chat-transcript" markdown="1">
 
 ```
-app.py:23:36: F821 undefined name 'num'  
-  
-app.py:  
-...⋮...  
-  6│class LongNum:  
-...⋮...  
- 19│    def expound(self, threshold):  
- 20│        number = self.basis  
- 21│        while number < threshold:  
- 22│            number *= self.factor  
- 23█        return num  
- 24│  
- 25│  
-...⋮...  
-```  
+app.py:23:36: F821 undefined name 'num'
+
+app.py:
+...⋮...
+  6│class LongNum:
+...⋮...
+ 19│    def expound(self, threshold):
+ 20│        number = self.basis
+ 21│        while number < threshold:
+ 22│            number *= self.factor
+ 23█        return num
+ 24│
+ 25│
+...⋮...
+```
 
 > Attempt to fix lint errors? yes
 
@@ -299,7 +299,7 @@ created a plausible solution.
 
 ## Testing and fixing
 
-The final crtieria for a plausible solution is that 
+The final crtieria for a plausible solution is that
 all tests must be passing.
 Aider can be configured with the command to run tests for a repo,
 and will automatically attempt to fix any test failures.
@@ -309,7 +309,7 @@ by launching aider like this:
 
 ```
 aider --test-cmd pytest
-``` 
+```
 
 For the benchmark, aider is configured with a test command that will run the
 tests that already exist in each problem's repository.
@@ -344,7 +344,7 @@ The benchmark harness uses these outcomes to determine if
 aider has produced a plausible
 solution to the current SWE Bench task.
 A plausible solution is one where aider
-returns saying that it 
+returns saying that it
 edited the repo with no outstanding
 edit, lint, or test errors.
 In this case, aider's changes are recorded

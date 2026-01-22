@@ -32,5 +32,3 @@ aider --model groq/llama3-70b-8192
 # List models available from Groq
 aider --list-models groq/
 ```
-
-

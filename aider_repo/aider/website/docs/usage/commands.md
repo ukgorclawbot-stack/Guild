@@ -81,7 +81,7 @@ It's always safe to use Control-C to interrupt aider if it isn't providing a use
 
 ## Keybindings
 
-The interactive prompt is built with [prompt-toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) which provides emacs and vi keybindings. 
+The interactive prompt is built with [prompt-toolkit](https://github.com/prompt-toolkit/python-prompt-toolkit) which provides emacs and vi keybindings.
 
 ### Emacs
 
@@ -128,5 +128,3 @@ To use vi/vim keybindings, run aider with the `--vim` switch.
 - `dd` : Delete the current line.
 - `u` : Undo the last change.
 - `Ctrl-R` : Redo the last undone change.
-
-

@@ -177,14 +177,14 @@ await crafting_system.start()
 ```python
 # Create agents with different elemental affinities
 fire_mage = await mystical_guild.create_magical_agent(
-    "Pyro the Performance Optimizer", 
-    MagicalElement.FIRE, 
+    "Pyro the Performance Optimizer",
+    MagicalElement.FIRE,
     MagicalRank.MAGE
 )
 
 code_wizard = await mystical_guild.create_magical_agent(
-    "Gandalf the Code", 
-    MagicalElement.CODE, 
+    "Gandalf the Code",
+    MagicalElement.CODE,
     MagicalRank.WIZARD
 )
 ```
@@ -193,7 +193,7 @@ code_wizard = await mystical_guild.create_magical_agent(
 ```python
 # Generate epic quests
 quest_id = await quest_system.generate_quest(
-    QuestType.BOSS_BATTLE, 
+    QuestType.BOSS_BATTLE,
     QuestDifficulty.LEGENDARY
 )
 
@@ -215,8 +215,8 @@ materials = await crafting_system.gather_materials(
 
 # Start crafting
 await crafting_system.start_crafting(
-    fire_mage, 
-    "fire_performance_orb", 
+    fire_mage,
+    "fire_performance_orb",
     "elemental_fire_altar"
 )
 ```

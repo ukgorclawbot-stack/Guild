@@ -17,7 +17,7 @@ nav_exclude: true
 Open source models like Qwen 2.5 32B Instruct are performing very well on
 aider's code editing benchmark, rivaling closed source frontier models.
 
-But pay attention to how your model is being served and quantized, 
+But pay attention to how your model is being served and quantized,
 as it can impact code editing skill.
 Open source models are often available at a variety of quantizations,
 and can be served with different token limits.
@@ -135,7 +135,7 @@ These are results from single benchmark runs, so expect normal variance of +/- 1
 document.getElementById('quantSearchInput').addEventListener('keyup', function() {
     var input = this.value.toLowerCase();
     var rows = document.querySelectorAll('tbody tr');
-    
+
     rows.forEach(function(row) {
         var text = row.textContent.toLowerCase();
         if(text.includes(input)) {
@@ -163,7 +163,7 @@ all of the Ollama results above were collected with at least an 8k context windo
 An 8k window is large enough to attempt all the coding problems in the benchmark.
 Aider sets Ollama's context window to 8k by default, starting in aider v0.65.0.
 
-You can change the Ollama server's context window with a 
+You can change the Ollama server's context window with a
 [`.aider.model.settings.yml` file](https://aider.chat/docs/config/adv-model-settings.html#model-settings)
 like this:
 

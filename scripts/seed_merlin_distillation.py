@@ -49,11 +49,7 @@ def _chat_completion(
     response.raise_for_status()
     data = response.json()
     latency_ms = (time.time() - start) * 1000
-    content = (
-        data.get("choices", [{}])[0]
-        .get("message", {})
-        .get("content", "")
-    )
+    content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
     usage = data.get("usage", {}) or {}
     return content, usage, latency_ms
 
@@ -143,7 +139,9 @@ def main() -> int:
     )
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument("--temperature", type=float, default=0.2)
-    parser.add_argument("--sleep", type=float, default=0.0, help="Sleep between prompts")
+    parser.add_argument(
+        "--sleep", type=float, default=0.0, help="Sleep between prompts"
+    )
     parser.add_argument(
         "--resource-aware",
         action="store_true",
@@ -249,7 +247,9 @@ def main() -> int:
                 )
 
         selection_model = teacher_responses[0]["model"] if teacher_responses else ""
-        selection_response = teacher_responses[0]["response"] if teacher_responses else ""
+        selection_response = (
+            teacher_responses[0]["response"] if teacher_responses else ""
+        )
         rationale = "single-teacher" if len(teachers) == 1 else "seed-run (no judge)"
 
         record = {

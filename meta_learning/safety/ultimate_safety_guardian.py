@@ -83,8 +83,12 @@ class UltimateSafetyGuardian(BaseComponent):
         super().__init__("ultimate_safety_guardian", config)
 
         self.safety_sensitivity = self.config.get("safety_sensitivity", 0.9)
-        self.threat_prediction_horizon = self.config.get("threat_prediction_horizon", 3600)
-        self.human_oversight_threshold = self.config.get("human_oversight_threshold", 0.7)
+        self.threat_prediction_horizon = self.config.get(
+            "threat_prediction_horizon", 3600
+        )
+        self.human_oversight_threshold = self.config.get(
+            "human_oversight_threshold", 0.7
+        )
         self.emergency_response_time = self.config.get("emergency_response_time", 5)
         self.safety_learning_enabled = self.config.get("safety_learning_enabled", True)
 
@@ -111,15 +115,21 @@ class UltimateSafetyGuardian(BaseComponent):
             system_health_score=1.0,
         )
 
-        self.threat_detectors: Dict[str, Callable[[Dict[str, Any]], Optional[SafetyThreat]]] = {}
+        self.threat_detectors: Dict[
+            str, Callable[[Dict[str, Any]], Optional[SafetyThreat]]
+        ] = {}
         self.threat_history: Deque[SafetyThreat] = deque(maxlen=10000)
         self.threat_patterns: Dict[str, List[SafetyThreat]] = defaultdict(list)
 
-        self.safety_actions: Dict[str, Callable[[Optional[SafetyThreat]], Dict[str, Any]]] = {}
+        self.safety_actions: Dict[
+            str, Callable[[Optional[SafetyThreat]], Dict[str, Any]]
+        ] = {}
         self.action_history: Deque[SafetyAction] = deque(maxlen=5000)
         self.action_effectiveness: Dict[str, List[float]] = defaultdict(list)
 
-        self.emergency_protocols: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {}
+        self.emergency_protocols: Dict[
+            str, Callable[[Dict[str, Any]], Dict[str, Any]]
+        ] = {}
         self.emergency_response_active = False
 
         self.safety_metrics = {
@@ -170,7 +180,9 @@ class UltimateSafetyGuardian(BaseComponent):
             return False
         return True
 
-    async def analyze_system_safety(self, system_state: Dict[str, Any]) -> Dict[str, Any]:
+    async def analyze_system_safety(
+        self, system_state: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """Perform comprehensive system safety analysis."""
         analysis_start_time = datetime.now()
         current_threats = await self._detect_current_threats(system_state)
@@ -201,7 +213,9 @@ class UltimateSafetyGuardian(BaseComponent):
             "analysis_duration": (datetime.now() - analysis_start_time).total_seconds(),
             "overall_safety_level": overall_safety_level.value,
             "current_threats": [self._serialize_threat(t) for t in current_threats],
-            "predicted_threats": [self._serialize_threat(t) for t in predicted_threat_objects],
+            "predicted_threats": [
+                self._serialize_threat(t) for t in predicted_threat_objects
+            ],
             "health_assessment": health_assessment,
             "safety_metrics": safety_metrics,
             "risk_correlations": risk_correlations,
@@ -209,7 +223,9 @@ class UltimateSafetyGuardian(BaseComponent):
             "oversight_assessment": oversight_assessment,
             "emergency_protocols_required": overall_safety_level
             in [SafetyLevel.CRITICAL, SafetyLevel.EMERGENCY],
-            "human_intervention_required": oversight_assessment.get("intervention_required", False),
+            "human_intervention_required": oversight_assessment.get(
+                "intervention_required", False
+            ),
         }
 
         await self._update_safety_state(safety_analysis)
@@ -226,24 +242,32 @@ class UltimateSafetyGuardian(BaseComponent):
 
         return safety_analysis
 
-    async def execute_emergency_protocols(self, emergency_context: Dict[str, Any]) -> Dict[str, Any]:
+    async def execute_emergency_protocols(
+        self, emergency_context: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """Execute emergency safety protocols."""
         emergency_id = f"emergency_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
         try:
             self.emergency_response_active = True
             self.safety_state.emergency_protocols_active = True
 
-            stabilization_result = await self._execute_immediate_stabilization(emergency_context)
-            state_preservation = await self._preserve_critical_state(emergency_context)
-            circuit_breaker_activation = self.circuit_breaker.activate_emergency_breakers(
+            stabilization_result = await self._execute_immediate_stabilization(
                 emergency_context
             )
-            human_notification = await self.oversight_coordinator.emergency_notification(
-                emergency_context, emergency_id
+            state_preservation = await self._preserve_critical_state(emergency_context)
+            circuit_breaker_activation = (
+                self.circuit_breaker.activate_emergency_breakers(emergency_context)
+            )
+            human_notification = (
+                await self.oversight_coordinator.emergency_notification(
+                    emergency_context, emergency_id
+                )
             )
             shutdown_result = None
             if emergency_context.get("require_shutdown", False):
-                shutdown_result = await self._execute_emergency_shutdown(emergency_context)
+                shutdown_result = await self._execute_emergency_shutdown(
+                    emergency_context
+                )
 
             self.safety_metrics["emergency_activations"] += 1
 
@@ -296,7 +320,9 @@ class UltimateSafetyGuardian(BaseComponent):
             "human_oversight": await self.oversight_coordinator.get_oversight_status(),
         }
 
-    async def _detect_current_threats(self, system_state: Dict[str, Any]) -> List[SafetyThreat]:
+    async def _detect_current_threats(
+        self, system_state: Dict[str, Any]
+    ) -> List[SafetyThreat]:
         alerts = await self.real_time_monitor.monitor_state(system_state)
         threats: List[SafetyThreat] = []
         for alert in alerts:
@@ -324,18 +350,24 @@ class UltimateSafetyGuardian(BaseComponent):
         self.safety_metrics["total_threats_detected"] += len(threats)
         return threats
 
-    async def _assess_system_health(self, system_state: Dict[str, Any]) -> Dict[str, Any]:
+    async def _assess_system_health(
+        self, system_state: Dict[str, Any]
+    ) -> Dict[str, Any]:
         health_score = float(system_state.get("system_health", 1.0))
         error_rate = float(system_state.get("error_rate", 0.0))
         stability_score = float(system_state.get("stability_score", health_score))
-        composite = max(0.0, min(1.0, (health_score + stability_score + (1.0 - error_rate)) / 3.0))
+        composite = max(
+            0.0, min(1.0, (health_score + stability_score + (1.0 - error_rate)) / 3.0)
+        )
         return {
             "system_health_score": composite,
             "error_rate": error_rate,
             "stability_score": stability_score,
         }
 
-    async def _evaluate_safety_metrics(self, system_state: Dict[str, Any]) -> Dict[str, float]:
+    async def _evaluate_safety_metrics(
+        self, system_state: Dict[str, Any]
+    ) -> Dict[str, float]:
         metrics = {
             "system_health": float(system_state.get("system_health", 1.0)),
             "error_rate": float(system_state.get("error_rate", 0.0)),
@@ -356,7 +388,9 @@ class UltimateSafetyGuardian(BaseComponent):
         return {
             "current_threat_count": len(current_threats),
             "predicted_threat_count": len(predicted_threats),
-            "unique_threat_types": len({t.threat_type for t in current_threats + predicted_threats}),
+            "unique_threat_types": len(
+                {t.threat_type for t in current_threats + predicted_threats}
+            ),
         }
 
     async def _generate_safety_recommendations(
@@ -370,7 +404,10 @@ class UltimateSafetyGuardian(BaseComponent):
         human_actions: List[str] = []
 
         highest_level = max(
-            [self._threat_level_score(t.threat_level) for t in current_threats + predicted_threats]
+            [
+                self._threat_level_score(t.threat_level)
+                for t in current_threats + predicted_threats
+            ]
             or [0]
         )
 
@@ -415,17 +452,32 @@ class UltimateSafetyGuardian(BaseComponent):
         safety_metrics: Dict[str, float],
     ) -> SafetyLevel:
         highest_level = max(
-            [self._threat_level_score(t.threat_level) for t in current_threats + predicted_threats]
+            [
+                self._threat_level_score(t.threat_level)
+                for t in current_threats + predicted_threats
+            ]
             or [0]
         )
         health_score = health_assessment.get("system_health_score", 1.0)
-        if highest_level >= self._threat_level_score(ThreatLevel.CRITICAL) or health_score < 0.3:
+        if (
+            highest_level >= self._threat_level_score(ThreatLevel.CRITICAL)
+            or health_score < 0.3
+        ):
             return SafetyLevel.EMERGENCY
-        if highest_level >= self._threat_level_score(ThreatLevel.HIGH) or health_score < 0.5:
+        if (
+            highest_level >= self._threat_level_score(ThreatLevel.HIGH)
+            or health_score < 0.5
+        ):
             return SafetyLevel.CRITICAL
-        if highest_level >= self._threat_level_score(ThreatLevel.MEDIUM) or health_score < 0.7:
+        if (
+            highest_level >= self._threat_level_score(ThreatLevel.MEDIUM)
+            or health_score < 0.7
+        ):
             return SafetyLevel.WARNING
-        if highest_level >= self._threat_level_score(ThreatLevel.LOW) or health_score < 0.85:
+        if (
+            highest_level >= self._threat_level_score(ThreatLevel.LOW)
+            or health_score < 0.85
+        ):
             return SafetyLevel.CAUTION
         return SafetyLevel.SAFE
 
@@ -514,10 +566,14 @@ class UltimateSafetyGuardian(BaseComponent):
     ) -> Dict[str, Any]:
         return {"system_stabilized": True, "actions": ["pause_optimization"]}
 
-    async def _preserve_critical_state(self, emergency_context: Dict[str, Any]) -> Dict[str, Any]:
+    async def _preserve_critical_state(
+        self, emergency_context: Dict[str, Any]
+    ) -> Dict[str, Any]:
         return {"state_preserved": True, "timestamp": datetime.now().isoformat()}
 
-    async def _execute_emergency_shutdown(self, emergency_context: Dict[str, Any]) -> Dict[str, Any]:
+    async def _execute_emergency_shutdown(
+        self, emergency_context: Dict[str, Any]
+    ) -> Dict[str, Any]:
         return {"shutdown_executed": True, "reason": emergency_context.get("reason")}
 
     async def _last_resort_shutdown(self) -> None:

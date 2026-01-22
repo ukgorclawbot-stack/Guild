@@ -17,7 +17,7 @@ it has exceeded a token limit.
 The error will include suggested actions to try and
 avoid hitting token limits.
 
-Here's an example error: 
+Here's an example error:
 
 ```
 Model gpt-3.5-turbo has hit a token limit!
@@ -41,7 +41,7 @@ The token counts that aider reports are *estimates*.
 
 ## Input tokens & context window size
 
-The most common problem is trying to send too much data to a 
+The most common problem is trying to send too much data to a
 model,
 overflowing its context window.
 Technically you can exhaust the context window if the input is
@@ -78,13 +78,13 @@ To avoid hitting output token limits:
 
 ## Other causes
 
-Sometimes token limit errors are caused by 
+Sometimes token limit errors are caused by
 non-compliant API proxy servers
 or bugs in the API server you are using to host a local model.
-Aider has been well tested when directly connecting to 
-major 
+Aider has been well tested when directly connecting to
+major
 [LLM provider cloud APIs](https://aider.chat/docs/llms.html).
-For serving local models, 
+For serving local models,
 [Ollama](https://aider.chat/docs/llms/ollama.html) is known to work well with aider.
 
 Try using aider without an API proxy server

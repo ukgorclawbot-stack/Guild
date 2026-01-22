@@ -91,8 +91,8 @@
 - 10+ hours of recorded gameplay
 - Validated dataset with train/val splits
 
-**Owner**: Core team  
-**Status**: 🔴 Not Started  
+**Owner**: Core team
+**Status**: 🔴 Not Started
 **Blockers**: None - can start immediately
 
 ### Phase 3 (Critical Path - Months 4-7)
@@ -108,8 +108,8 @@
 - Inference engine integrated with Hub
 - 80%+ success rate on validation quests
 
-**Owner**: ML engineer (TBD)  
-**Status**: 🔴 Blocked by Phases 1-2  
+**Owner**: ML engineer (TBD)
+**Status**: 🔴 Blocked by Phases 1-2
 **Blockers**: Need data collection + vision encoder
 
 ## Success Metrics
@@ -183,6 +183,6 @@
 
 ---
 
-*Last Updated: January 4, 2026*  
-*Next Review: Monthly or after phase completion*  
+*Last Updated: January 4, 2026*
+*Next Review: Monthly or after phase completion*
 *Questions? See [AI_AGENT_GUIDELINES.md](AI_AGENT_GUIDELINES.md)*

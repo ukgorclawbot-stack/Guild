@@ -13,7 +13,7 @@ This guide walks through integrating the Aaroneous Automation Suite (AAS) with L
 ## Quick Start
 
 ### Linear Team
-- **Team**: Aaroneous Automation Suite  
+- **Team**: Aaroneous Automation Suite
 - **Workspace**: https://linear.app/aarogaming
 - **Team ID**: Configure in `.env` as `LINEAR_TEAM_ID`
 
@@ -244,7 +244,7 @@ Configure webhooks: Linear Settings → Integrations → Webhooks
 After setup, verify these work:
 
 - [ ] Create test Linear issue → Appears in GitHub
-- [ ] Commit with `AAS-XXX` → Links to Linear issue  
+- [ ] Commit with `AAS-XXX` → Links to Linear issue
 - [ ] Merge PR with "Fixes AAS-XXX" → Linear issue auto-closes
 - [ ] Comment in Linear → Syncs to GitHub
 - [ ] Run `python scripts/test_gitkraken.py` → Linear operations pass

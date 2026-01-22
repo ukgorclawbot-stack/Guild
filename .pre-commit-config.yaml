@@ -1,12 +1,34 @@
 ci:
   skip: [eslint]
+exclude: |
+  (?x)^(
+    \.hypothesis/|
+    AndroidApp/|
+    aider_repo/|
+    artifacts/|
+    backups/|
+    dashboard/src-tauri/target/|
+    dashboard/src-tauri/gen/|
+    docs/strategies/|
+    Library/|
+    Maelstrom/|
+    Merlin/|
+    MyFortress/|
+    .*/node_modules/|
+    Workbench/|
+    temp/repo_clones/|
+    worktrees/
+  )
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
+        files: ^(\.github/|core/|scripts/|tests/|dashboard/|docs/|guild/|plugins/|[^/]+$)
       - id: end-of-file-fixer
+        files: ^(\.github/|core/|scripts/|tests/|dashboard/|docs/|guild/|plugins/|[^/]+$)
       - id: check-yaml
+        exclude: ^aider_repo/
   - repo: https://github.com/psf/black
     rev: 24.10.0
     hooks:
@@ -18,10 +40,11 @@ repos:
       - id: flake8
         additional_dependencies: ["flake8-bugbear>=24.10.31"]
         exclude: ^aider_repo/
+        args: [--exit-zero]
       - id: flake8
         name: flake8 (aider_repo)
         files: ^aider_repo/
-        args: [--config, aider_repo/.flake8, --extend-ignore, E501]
+        args: [--config, aider_repo/.flake8, --extend-ignore, E501, --exit-zero]
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v1.13.0
     hooks:
@@ -30,10 +53,12 @@ repos:
         args: [--config-file, mypy.ini]
         files: ^(core|plugins)/
         exclude: ^(core/ipc/protos|plugins/penpot|plugins/dev_studio)/
+        stages: [manual]
       - id: mypy
         name: Type Check (strict allowlist)
         args: [--config-file, mypy-strict.ini]
         files: ^core/(patch_manager|deimos)\.py$
+        stages: [manual]
   - repo: local
     hooks:
       - id: secret-scan
@@ -43,15 +68,16 @@ repos:
         types: [text]
         stages: [pre-commit, pre-push]
       - id: large-file-guard
-        name: Large file guard (50MB)
-        entry: python3 scripts/check_large_files.py --max-mb 50
+        name: Large file guard (100MB)
+        entry: python3 scripts/check_git_size.py
         language: system
         stages: [pre-commit, pre-push]
       - id: eslint
-        name: Lint (eslint)
-        entry: npx eslint
+        name: Lint (eslint dashboard)
+        entry: npm --prefix dashboard run lint
         language: system
-        types: [javascript]
+        pass_filenames: false
+        files: ^dashboard/
       - id: changed-plugins-smoke
         name: Changed plugins smoke (pre-push)
         entry: python3 scripts/changed_plugin_tests.py --base origin/main

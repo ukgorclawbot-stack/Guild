@@ -47,7 +47,3 @@ Example:
 ```bash
 aider --model xai/grok-3-mini-beta --reasoning-effort high
 ```
-
-
-
-

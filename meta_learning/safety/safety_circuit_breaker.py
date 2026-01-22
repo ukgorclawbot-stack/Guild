@@ -28,7 +28,9 @@ class SafetyCircuitBreaker(BaseComponent):
         super().__init__("safety_circuit_breaker", config)
         self.failure_threshold = self.config.get("failure_threshold", 3)
         self.cooldown_seconds = self.config.get("cooldown_seconds", 300)
-        self.emergency_cooldown_seconds = self.config.get("emergency_cooldown_seconds", 900)
+        self.emergency_cooldown_seconds = self.config.get(
+            "emergency_cooldown_seconds", 900
+        )
         self.state = CircuitBreakerState(
             is_open=False,
             failure_count=0,
@@ -94,7 +96,9 @@ class SafetyCircuitBreaker(BaseComponent):
             "state": self.state,
         }
 
-    def activate_emergency_breakers(self, emergency_context: Dict[str, Any]) -> Dict[str, Any]:
+    def activate_emergency_breakers(
+        self, emergency_context: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """Activate emergency circuit breaker mode."""
         self.state.is_open = True
         now = datetime.now()
@@ -120,8 +124,14 @@ class SafetyCircuitBreaker(BaseComponent):
         return {
             "is_open": self.state.is_open,
             "failure_count": self.state.failure_count,
-            "last_failure": self.state.last_failure.isoformat() if self.state.last_failure else None,
-            "opened_at": self.state.opened_at.isoformat() if self.state.opened_at else None,
-            "open_until": self.state.open_until.isoformat() if self.state.open_until else None,
+            "last_failure": (
+                self.state.last_failure.isoformat() if self.state.last_failure else None
+            ),
+            "opened_at": (
+                self.state.opened_at.isoformat() if self.state.opened_at else None
+            ),
+            "open_until": (
+                self.state.open_until.isoformat() if self.state.open_until else None
+            ),
             "last_reason": self.state.last_reason,
         }

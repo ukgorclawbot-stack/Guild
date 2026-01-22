@@ -179,13 +179,13 @@ document.addEventListener('DOMContentLoaded', function () {
           ticks: {
             autoSkip: false, // Prevent labels from being automatically skipped
             maxRotation: 90, // Allow labels to rotate up to 90 degrees
-            minRotation: 0, 
+            minRotation: 0,
             callback: function(value, index) {
               const label = this.getLabelForValue(value);
               if (label.length <= "claude-3-5-sonnet".length) {
                 return label;
               }
-              
+
               // Find all possible split positions
               const splitPositions = [];
               for (let i = 0; i < label.length; i++) {
@@ -193,17 +193,17 @@ document.addEventListener('DOMContentLoaded', function () {
                   splitPositions.push(i);
                 }
               }
-              
+
               if (splitPositions.length === 0) {
                 return label;
               }
-              
+
               // Find split position closest to middle
               const middle = label.length / 2;
               const splitIndex = splitPositions.reduce((closest, current) => {
                 return Math.abs(current - middle) < Math.abs(closest - middle) ? current : closest;
               });
-              
+
               return [
                 label.slice(0, splitIndex),
                 label.slice(splitIndex + 1)
@@ -216,18 +216,18 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   updateChart();
-  
+
   // Add search functionality for edit table
   document.getElementById('editSearchInput').addEventListener('keyup', function() {
     var searchWords = this.value.toLowerCase().split(' ').filter(word => word.length > 0);
     var tableBody = document.querySelector('table:first-of-type tbody');
     var rows = tableBody.getElementsByTagName('tr');
-    
+
     displayedData = [];
     leaderboardData.labels = [];
     leaderboardData.datasets[0].data = [];
     leaderboardData.datasets[1].data = [];
-    
+
     for (var i = 0; i < rows.length; i++) {
       var rowText = rows[i].textContent;
       if (searchWords.every(word => rowText.toLowerCase().includes(word))) {

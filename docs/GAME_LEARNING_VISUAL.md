@@ -7,7 +7,7 @@
 
 Phase 1-2: DATA COLLECTION & ENCODING (Months 1-4)
 ═══════════════════════════════════════════════════
-                                                    
+
    ┌──────────────┐        ┌──────────────┐        ┌──────────────┐
    │   Player     │        │  Maelstrom   │        │  AAS Hub     │
    │   (Human)    │───────▶│  (C# Client) │───────▶│  Recorder    │

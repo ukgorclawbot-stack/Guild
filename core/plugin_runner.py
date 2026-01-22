@@ -230,13 +230,10 @@ async def run() -> int:
     version = getattr(plugin, "version", None) or getattr(plugin, "__version__", None)
     capabilities = getattr(plugin, "capabilities", None) or []
 
-    if not hasattr(plugin, "hub"):
-        setattr(plugin, "hub", hub_client)
-    else:
-        try:
-            plugin.hub = hub_client
-        except Exception:
-            pass
+    try:
+        plugin.hub = hub_client
+    except Exception:
+        pass
     if hasattr(plugin, "set_hub"):
         try:
             plugin.set_hub(hub_client)

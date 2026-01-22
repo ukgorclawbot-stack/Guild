@@ -1,6 +1,6 @@
 # Aaroneous Automation Suite (AAS) - AI Agent Guidelines
 
-> **IMPORTANT**: Before starting work, review [AI_AGENT_GUIDELINES.md](../AI_AGENT_GUIDELINES.md) for collaboration protocols.  
+> **IMPORTANT**: Before starting work, review [AI_AGENT_GUIDELINES.md](../AI_AGENT_GUIDELINES.md) for collaboration protocols.
 > Quick reference: [AGENTS.md](../AGENTS.md)
 
 ## Project Overview

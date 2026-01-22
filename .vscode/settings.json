@@ -15,5 +15,6 @@
         }
     },
     "java.configuration.updateBuildConfiguration": "automatic",
-    "cmake.ignoreCMakeListsMissing": true
+    "cmake.ignoreCMakeListsMissing": true,
+    "CodeGPT.apiKey": "LM Studio"
 }

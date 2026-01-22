@@ -20,8 +20,8 @@ First, install aider:
 To configure Aider to use the Vertex AI API, you need to set `VERTEXAI_PROJECT` (the GCP project ID)
 and `VERTEXAI_LOCATION` (the GCP region) [environment variables for Aider](/docs/config/dotenv.html).
 
-Note that Claude on Vertex AI is only available in certain GCP regions, 
-check [the model card](https://console.cloud.google.com/vertex-ai/publishers/anthropic/model-garden/claude-3-5-sonnet) 
+Note that Claude on Vertex AI is only available in certain GCP regions,
+check [the model card](https://console.cloud.google.com/vertex-ai/publishers/anthropic/model-garden/claude-3-5-sonnet)
 for your model to see which regions are supported.
 
 Example `.env` file:
@@ -40,7 +40,7 @@ cd /to/your/project
 aider --model vertex_ai/claude-3-5-sonnet@20240620
 ```
 
-Or you can use the [YAML config](/docs/config/aider_conf.html) to set the model to any of the 
+Or you can use the [YAML config](/docs/config/aider_conf.html) to set the model to any of the
 models supported by Vertex AI.
 
 Example `.aider.conf.yml` file:

@@ -18,13 +18,13 @@ Aider now asks GPT-4 Turbo to use
 to edit your code.
 This dramatically improves GPT-4 Turbo's performance on a
 challenging
-new benchmark 
+new benchmark
 and significantly reduces its bad habit of "lazy" coding,
 where it writes
 code with comments
 like "...add logic here...".
 
-Aider's new "laziness" benchmark suite 
+Aider's new "laziness" benchmark suite
 is designed to both provoke and quantify lazy coding.
 It consists of
 89 python refactoring tasks
@@ -35,14 +35,14 @@ This new laziness benchmark produced the following results with `gpt-4-1106-prev
 
 - **GPT-4 Turbo only scored 20% as a baseline** using aider's existing "SEARCH/REPLACE block" edit format. It outputs "lazy comments" on 12 of the tasks.
 - **Aider's new unified diff edit format raised the score to 61%**. Using this format reduced laziness by 3X, with GPT-4 Turbo only using lazy comments on 4 of the tasks.
-- **It's worse to add a prompt that says the user is blind, has no hands, will tip $2000 and fears truncated code trauma.** Widely circulated "emotional appeal" folk remedies 
+- **It's worse to add a prompt that says the user is blind, has no hands, will tip $2000 and fears truncated code trauma.** Widely circulated "emotional appeal" folk remedies
 produced worse benchmark scores
 for both the baseline SEARCH/REPLACE and new unified diff editing formats.
 
 The older `gpt-4-0613` also did better on the laziness benchmark using unified diffs:
 
 - **The June GPT-4's baseline was 26%** using aider's existing "SEARCH/REPLACE block" edit format.
-- **Aider's new unified diff edit format raised June GPT-4's score to 59%**. 
+- **Aider's new unified diff edit format raised June GPT-4's score to 59%**.
 - The benchmark was designed to use large files, and
 28% of them are too large to fit in June GPT-4's 8k context window.
 This puts a hard ceiling of 72% on how well the June model could possibly score.
@@ -101,7 +101,7 @@ and flexible editing format.
 ### Choose a familiar editing format
 
 Unified diffs are perhaps the most common way to show
-code edits, because it's the 
+code edits, because it's the
 default output format of `git diff`:
 
 ```diff
@@ -300,7 +300,7 @@ If a hunk doesn't apply cleanly, aider uses a number of strategies:
 - Vary the size and offset of the "context window" of *space*  lines from the hunk that are used to localize the edit to a specific part of the file.
 - Combine the above mechanisms to progressively become more permissive about how to apply the hunk.
 
-These flexible patching strategies are critical, and 
+These flexible patching strategies are critical, and
 removing them
 radically increases the number of hunks which fail to apply.
 **Experiments where flexible patching is disabled show a 9X increase in editing errors** on aider's original Exercism benchmark.

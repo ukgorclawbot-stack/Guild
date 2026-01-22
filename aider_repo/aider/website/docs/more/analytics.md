@@ -11,7 +11,7 @@ improve aider's ability to work with LLMs, edit code and complete user requests.
 
 ## Opt-in, anonymous, no personal info
 
-Analytics are only collected if you agree and opt-in. 
+Analytics are only collected if you agree and opt-in.
 Aider respects your privacy and never collects your code, chat messages, keys or
 personal info.
 
@@ -45,7 +45,7 @@ The `--[no-]analytics` switch controls whether analytics are enabled for the
 current session:
 
 - `--analytics` will turn on analytics for the current session.
-This will *not* have any effect if you have permanently disabled analytics 
+This will *not* have any effect if you have permanently disabled analytics
 with `--analytics-disable`.
 If this is the first time you have enabled analytics, aider
 will confirm you wish to opt-in to analytics.
@@ -53,7 +53,7 @@ will confirm you wish to opt-in to analytics.
 - By default, if you don't provide `--analytics` or `--no-analytics`,
 aider will enable analytics for a random subset of users.
 Such randomly selected users will be asked if they wish to opt-in to analytics.
-This will never happen if you have permanently disabled analytics 
+This will never happen if you have permanently disabled analytics
 with `--analytics-disable`.
 
 ## Opting in
@@ -86,7 +86,7 @@ personal use of aider, updated regularly.
 
 Since aider is open source, all the places where aider collects analytics
 are visible in the source code.
-They can be viewed using 
+They can be viewed using
 [GitHub search](https://github.com/search?q=repo%3Aaider-ai%2Faider+%22.event%28%22&type=code).
 
 
@@ -124,4 +124,3 @@ please contact us by opening a
 Please see aider's
 [privacy policy](/docs/legal/privacy.html)
 for more details.
-

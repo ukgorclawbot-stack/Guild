@@ -42,21 +42,21 @@ class Plugin(UnifiedPluginBase):
     async def _plugin_initialize(self) -> None:
         """Initialize plugin-specific resources."""
         logger.info("🚀 Initializing Home Assistant plugin")
-        
+
         config = load_config(use_db=False)
         self.ha_url = getattr(config, 'home_assistant_url', 'http://localhost:8123')
         self.ha_token = getattr(config, 'home_assistant_token', '')
-        
+
         # Initialize vision bridge if available
         try:
             if self.hub and hasattr(self.hub, 'pipeline_manager'):
                 from core.vision_integration import setup_vision_integration
                 from core.handoff.manager import get_handoff_manager
-                
+
                 # Setup vision components if not already done
                 vision_modules = await setup_vision_integration()
                 handoff = get_handoff_manager()
-                
+
                 # Create bridge
                 self.bridge = await setup_vision_home_assistant_bridge(
                     self.hub.pipeline_manager,
@@ -72,7 +72,7 @@ class Plugin(UnifiedPluginBase):
                 logger.info("✅ Vision bridge initialized")
         except Exception as e:
             logger.warning(f"Vision bridge initialization skipped: {e}")
-        
+
         logger.success("✅ Home Assistant plugin initialized")
 
     async def _plugin_start(self) -> None:
@@ -95,13 +95,13 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None,
     ) -> Any:
         """Execute a specific capability."""
-        
+
         capability_name_lower = capability_name.lower()
-        
+
         # Vision-based capabilities
         if 'vision' in capability_name_lower and self.bridge:
             return await self._handle_vision_capability(capability_name, data, context)
-        
+
         # Standard capabilities
         if 'entity' in capability_name_lower:
             return await self._handle_entity_capability(capability_name, data, context)
@@ -111,7 +111,7 @@ class Plugin(UnifiedPluginBase):
             return await self._handle_device_capability(capability_name, data, context)
         elif 'status' in capability_name_lower or 'metrics' in capability_name_lower:
             return await self._handle_status_capability(capability_name, data, context)
-        
+
         return {
             "capability": capability_name,
             "input_data": data,
@@ -119,7 +119,7 @@ class Plugin(UnifiedPluginBase):
             "timestamp": datetime.now().isoformat(),
             "message": f"Executed {capability_name} capability",
         }
-    
+
     async def _handle_vision_capability(
         self,
         capability_name: str,
@@ -127,35 +127,35 @@ class Plugin(UnifiedPluginBase):
         context: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Handle vision-based automation capabilities."""
-        
+
         bridge = get_vision_home_assistant_bridge()
         if not bridge:
             return {'status': 'error', 'message': 'Vision bridge not initialized'}
-        
+
         if 'analyze_room' in capability_name.lower():
             room_id = data.get('room_id', 'living_room')
             vision_data = data.get('vision_data')  # bytes or None for demo
-            
+
             if vision_data:
                 result = await bridge.process_streaming_vision(room_id, vision_data)
                 return result
             else:
                 return {'status': 'demo', 'room_id': room_id, 'message': 'Ready for vision data'}
-        
+
         elif 'get_metrics' in capability_name.lower():
             metrics = await bridge.get_bridge_metrics()
             return {'status': 'success', 'metrics': metrics}
-        
+
         elif 'enable_automation' in capability_name.lower():
             bridge.automation_enabled = True
             return {'status': 'success', 'message': 'Automation enabled'}
-        
+
         elif 'disable_automation' in capability_name.lower():
             bridge.automation_enabled = False
             return {'status': 'success', 'message': 'Automation disabled'}
-        
+
         return {'status': 'unknown_vision_capability', 'capability': capability_name}
-    
+
     async def _handle_entity_capability(
         self,
         capability_name: str,
@@ -163,10 +163,10 @@ class Plugin(UnifiedPluginBase):
         context: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Handle entity control capabilities."""
-        
+
         entity_id = data.get('entity_id', '')
         action = data.get('action', 'get_state')
-        
+
         try:
             if action == 'get_state':
                 # Would call HA API in real implementation
@@ -186,7 +186,7 @@ class Plugin(UnifiedPluginBase):
                 }
         except Exception as e:
             return {'status': 'error', 'message': str(e)}
-    
+
     async def _handle_scene_capability(
         self,
         capability_name: str,
@@ -194,9 +194,9 @@ class Plugin(UnifiedPluginBase):
         context: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Handle scene activation capabilities."""
-        
+
         scene = data.get('scene', 'daytime')
-        
+
         return {
             'status': 'success',
             'scene': scene,
@@ -204,7 +204,7 @@ class Plugin(UnifiedPluginBase):
             'timestamp': datetime.now().isoformat(),
             'message': f'Scene {scene} activated'
         }
-    
+
     async def _handle_device_capability(
         self,
         capability_name: str,
@@ -212,10 +212,10 @@ class Plugin(UnifiedPluginBase):
         context: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Handle device control capabilities."""
-        
+
         device_id = data.get('device_id', '')
         command = data.get('command', 'status')
-        
+
         return {
             'status': 'success',
             'device_id': device_id,
@@ -223,7 +223,7 @@ class Plugin(UnifiedPluginBase):
             'timestamp': datetime.now().isoformat(),
             'message': f'Command {command} executed on {device_id}'
         }
-    
+
     async def _handle_status_capability(
         self,
         capability_name: str,
@@ -231,9 +231,9 @@ class Plugin(UnifiedPluginBase):
         context: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Handle status and metrics capabilities."""
-        
+
         bridge = get_vision_home_assistant_bridge()
-        
+
         if bridge:
             metrics = await bridge.get_bridge_metrics()
             return {
@@ -243,7 +243,7 @@ class Plugin(UnifiedPluginBase):
                 'ha_url': self.ha_url,
                 'timestamp': datetime.now().isoformat()
             }
-        
+
         return {
             'status': 'success',
             'plugin_status': 'running',

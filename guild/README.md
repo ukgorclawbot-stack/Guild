@@ -172,21 +172,21 @@ config = GuildConfig(
     # Task management
     task_board_path="guild/ACTIVE_TASKS.md",
     max_concurrent_tasks=10,
-    
+
     # Batch processing
     batch_size=20,
     enable_auto_batching=True,
-    
+
     # Model management
     enable_model_management=True,
     lm_studio_host="localhost",
     lm_studio_base_port=1234,
     max_parallel_models=5,
-    
+
     # Monitoring
     heartbeat_interval=30,  # seconds
     enable_workspace_monitoring=True,
-    
+
     # Storage
     artifact_dir="artifacts/guild"
 )
@@ -317,7 +317,7 @@ if hasattr(guild.model_manager, 'get_cost_analysis'):
 # Add custom remote endpoint
 await guild.model_manager.add_remote_endpoint({
     "id": "custom_llm",
-    "name": "Custom LLM Service", 
+    "name": "Custom LLM Service",
     "endpoint_url": "https://api.custom-llm.com/v1/chat/completions",
     "cost_per_token": 0.00001,
     "capabilities": ["text_generation", "reasoning"]
@@ -436,7 +436,7 @@ The Guild system uses a comprehensive event system for communication:
 async def handle_task_event(message):
     event_type = message.event_type
     data = message.payload
-    
+
     if event_type == "task.completed":
         print(f"Task {data['task_id']} completed by {data['agent_id']}")
     elif event_type == "task.failed":

@@ -55,7 +55,6 @@ class PluginBase(ABC):
         Returns:
             True if setup was successful, False otherwise.
         """
-        pass
 
     @abstractmethod
     async def shutdown(self) -> bool:
@@ -65,7 +64,6 @@ class PluginBase(ABC):
         Returns:
             True if shutdown was successful.
         """
-        pass
 
     def get_info(self) -> Dict[str, Any]:
         """Return metadata about the plugin."""

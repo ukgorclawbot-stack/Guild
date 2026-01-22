@@ -33,7 +33,7 @@ jumped from 55.1% up to 64.0%.
 This moved Sonnet into second place, ahead of GPT-4o and
 behind only Opus.
 
-Users who tested Sonnet with a preview of 
+Users who tested Sonnet with a preview of
 [aider's latest release](https://aider.chat/HISTORY.html#aider-v0410)
 were thrilled:
 
@@ -56,7 +56,7 @@ limit for a few reasons:
 
 1. Sonnet is capable of outputting a very large amount of correct,
 complete new code in one response.
-2. Similarly, Sonnet can specify long sequences of edits in one go, 
+2. Similarly, Sonnet can specify long sequences of edits in one go,
 like changing a majority of lines while refactoring a large file.
 3. Sonnet tends to quote large chunks of a
 file when performing a SEARCH & REPLACE edits.
@@ -84,11 +84,11 @@ Problem (3) is more complicated, as Sonnet isn't just
 being stopped early -- it's actually wasting a lot
 of tokens, time and money.
 
-Faced with a few small changes spread far apart in 
+Faced with a few small changes spread far apart in
 a source file,
 Sonnet would often prefer to do one giant SEARCH/REPLACE
 operation of almost the entire file.
-It would be far faster and less expensive to instead 
+It would be far faster and less expensive to instead
 do a few surgical edits.
 
 Aider now prompts Sonnet to discourage these long-winded
@@ -110,7 +110,7 @@ This reduces Sonnet's tendency to waste time, tokens and money
 returning large chunks of unchanging code.
 - Aider now uses Claude 3.5 Sonnet by default if the `ANTHROPIC_API_KEY` is set in the environment.
 
-See 
+See
 [aider's install instructions](https://aider.chat/docs/install.html)
 for more details, but
 you can get started quickly with aider and Sonnet like this:
@@ -123,4 +123,3 @@ $ setx   ANTHROPIC_API_KEY <key> # Windows, restart shell after setx
 
 $ aider
 ```
-

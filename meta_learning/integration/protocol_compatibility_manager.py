@@ -42,7 +42,9 @@ class ProtocolCompatibilityManager(BaseComponent):
             return False
         return True
 
-    async def validate_component_protocol(self, component_info: Dict[str, Any]) -> CompatibilityReport:
+    async def validate_component_protocol(
+        self, component_info: Dict[str, Any]
+    ) -> CompatibilityReport:
         """Validate compatibility for a component."""
         version = component_info.get("protocol_version", "1.0")
         compatible = version in self.supported_versions

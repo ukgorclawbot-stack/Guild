@@ -180,9 +180,7 @@ def extract_table_header(cells: list[str]) -> dict[str, int] | None:
     return None
 
 
-def parse_table_row(
-    cells: list[str], header: dict[str, int] | None
-) -> tuple[
+def parse_table_row(cells: list[str], header: dict[str, int] | None) -> tuple[
     str | None,
     str | None,
     str | None,
@@ -594,26 +592,18 @@ def build_registry(tasks: dict[str, TaskEntry], registry_path: Path) -> dict:
             "updated": normalize_date(entry.updated),
         }
 
-    completed = sum(
-        1 for entry in tasks.values() if entry.status.lower() == "done"
-    )
+    completed = sum(1 for entry in tasks.values() if entry.status.lower() == "done")
     in_progress = sum(
         1
         for entry in tasks.values()
         if entry.status.lower() in {"in progress", "in-progress"}
     )
-    queued = sum(
-        1 for entry in tasks.values() if entry.status.lower() == "queued"
-    )
+    queued = sum(1 for entry in tasks.values() if entry.status.lower() == "queued")
 
     return {
-        "$schema": existing.get(
-            "$schema", "https://json-schema.org/draft-07/schema"
-        ),
+        "$schema": existing.get("$schema", "https://json-schema.org/draft-07/schema"),
         "version": existing.get("version", "1.0.0"),
-        "last_updated": dt.datetime.now(dt.timezone.utc).strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
-        ),
+        "last_updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "metadata": metadata,
         "tasks": task_entries,
         "statistics": {

@@ -6,6 +6,8 @@ from fastapi import APIRouter, Body
 
 from core.presets import coordination_bundle, monitoring_bundle
 
+_REQUEST_BODY = Body(...)
+
 
 def build_coordination_router(hub: Any) -> APIRouter:
     """Create the coordination API router."""
@@ -29,7 +31,7 @@ def build_coordination_router(hub: Any) -> APIRouter:
         return {"agents": coordination_bundle.list_active_agents(context)}
 
     @router.post("/check-in")
-    async def check_in(payload: dict = Body(...)) -> dict[str, Any]:
+    async def check_in(payload: dict = _REQUEST_BODY) -> dict[str, Any]:
         """Register an agent session."""
         session_id = coordination_bundle.check_in(
             context,
@@ -40,13 +42,13 @@ def build_coordination_router(hub: Any) -> APIRouter:
         return {"session_id": session_id}
 
     @router.post("/check-out")
-    async def check_out(payload: dict = Body(...)) -> dict[str, Any]:
+    async def check_out(payload: dict = _REQUEST_BODY) -> dict[str, Any]:
         """Check out an agent session."""
         coordination_bundle.check_out(context, payload.get("session_id", ""))
         return {"ok": True}
 
     @router.post("/help/request")
-    async def request_help(payload: dict = Body(...)) -> dict[str, Any]:
+    async def request_help(payload: dict = _REQUEST_BODY) -> dict[str, Any]:
         """Request help for a task."""
         request_id = coordination_bundle.request_help(
             context,
@@ -65,7 +67,7 @@ def build_coordination_router(hub: Any) -> APIRouter:
         return {"requests": coordination_bundle.list_open_help_requests(context)}
 
     @router.post("/events/emit")
-    async def emit_event(payload: dict = Body(...)) -> dict[str, Any]:
+    async def emit_event(payload: dict = _REQUEST_BODY) -> dict[str, Any]:
         """Emit a coordination event to the event bus."""
         event_ctx = monitoring_bundle.create_context(service="aas-hub")
         monitoring_bundle.emit_event(

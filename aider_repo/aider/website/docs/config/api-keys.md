@@ -31,7 +31,7 @@ You can set OpenAI and Anthropic API keys via
 
 #### Environment variables or .env file
 
-You can also store them in environment variables or a 
+You can also store them in environment variables or a
 [.env file](/docs/config/dotenv.html), which also works
 for every API provider:
 
@@ -77,7 +77,7 @@ DEEPSEEK_API_KEY=baz
 #### YAML config file
 
 
-You can also set API keys in the 
+You can also set API keys in the
 [`.aider.conf.yml` file](/docs/config/aider_conf.html)
 via the `api-key` entry:
 
@@ -87,4 +87,3 @@ api-key:
 - openrouter=bar  # Sets env var OPENROUTER_API_KEY=bar
 - deepseek=baz    # Sets env var DEEPSEEK_API_KEY=baz
 ```
-

@@ -72,7 +72,4 @@ entries like this:
 See [OpenRouter's provider routing docs](https://openrouter.ai/docs/provider-routing) for full details on these settings.
 
 See [Advanced model settings](https://aider.chat/docs/config/adv-model-settings.html#model-settings)
-for more details about model settings files. 
-
-
-
+for more details about model settings files.

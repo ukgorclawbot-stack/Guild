@@ -48,7 +48,7 @@ There are some things you can do to improve performance.
 Be sure to check the
 [general usage tips](/docs/usage/tips.html)
 before considering this large-repo specific advice.
-To get the best results from aider you want to 
+To get the best results from aider you want to
 be thoughtful about how you add files to the chat,
 regardless of your repo size.
 
@@ -95,7 +95,7 @@ and use `/read` to add some files read-only from another repo-B.
 This can let aider see key functions or docs from the other repo.
 - You can run `aider --show-repo-map > map.md` within each
 repo to create repo maps.
-You could then run aider in repo-A and 
+You could then run aider in repo-A and
 use `/read ../path/to/repo-B/map.md` to share
 a high level map of the other repo.
 - You can use aider to write documentation about a repo.
@@ -106,7 +106,7 @@ you can `/read ../path/to/repo-B/docs.md` to
 read in those docs from the other repo.
 - In repo A, ask aider to write a small script that demonstrates
 the functionality you want to use in repo B.
-Then when you're using aider in repo B, you can 
+Then when you're using aider in repo B, you can
 `/read` in that script.
 
 ## How do I turn on the repository map?
@@ -169,7 +169,7 @@ v1-v2-changes.diff
 
 
 {: .tip }
-The `/git` command will not work for this purpose, as its output is not included in the chat. 
+The `/git` command will not work for this purpose, as its output is not included in the chat.
 
 ## How can I run aider locally from source code?
 
@@ -184,7 +184,7 @@ cd aider
 
 # It's recommended to make a virtual environment
 
-# Install aider in editable/development mode, 
+# Install aider in editable/development mode,
 # so it runs from the latest copy of these source files
 python -m pip install -e .
 
@@ -242,7 +242,7 @@ Aider writes a lot of its own code, usually about 70% of the new code in each
 release.
 People often ask which LLMs I use with aider, when writing aider.
 Below is a table showing the models I have used recently,
-extracted from the 
+extracted from the
 [public log](https://github.com/aider-ai/aider/blob/main/aider/website/assets/sample-analytics.jsonl)
 of my
 [aider analytics](https://aider.chat/docs/more/analytics.html).
@@ -279,7 +279,7 @@ tr:hover { background-color: #f5f5f5; }
 
 [Aider is tightly integrated with git](/docs/git.html) so all
 of aider's code changes are committed to the repo with proper attribution.
-The 
+The
 [stats are computed](https://github.com/Aider-AI/aider/blob/main/scripts/blame.py)
 by doing something like `git blame` on the repo,
 and counting up who wrote all the new lines of code in each release.
@@ -288,9 +288,9 @@ Only lines in source code files are counted, not documentation or prompt files.
 ## Why did aider ignore/discard its proposed edits after it asked to add a new file to the chat?
 
 If aider prompts you to add a new file to the chat and you say yes,
-it will re-submit the original request. 
+it will re-submit the original request.
 The fact that the LLM's reply indicated that it needed to see another file (and you said yes)
-is often a sign that the LLM should have been able to see/edit that file in the first place. 
+is often a sign that the LLM should have been able to see/edit that file in the first place.
 Without access to it, there is increased chance that it's done a bad implementation of the requested change.
 Often LLMs will hallucinate content for the files they needed but didn't have.
 So aider re-submits the original request in this situation.
@@ -366,9 +366,9 @@ Your edits and aider's edits might conflict.
 ## What is Aider AI LLC?
 
 Aider AI LLC is the company behind the aider AI coding tool.
-Aider is 
+Aider is
 [open source and available on GitHub](https://github.com/Aider-AI/aider)
-under an 
+under an
 [Apache 2.0 license](https://github.com/Aider-AI/aider/blob/main/LICENSE.txt).
 
 ## Can I Script Aider?
@@ -377,4 +377,3 @@ Yes. You can script aider via the command line or python. See more from here: [S
 
 
 <div style="height:80vh"></div>
-

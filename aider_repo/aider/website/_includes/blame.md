@@ -20,9 +20,9 @@
 document.addEventListener('DOMContentLoaded', function () {
     var blameCtx = document.getElementById('blameChart').getContext('2d');
     var linesCtx = document.getElementById('linesChart').getContext('2d');
-    
+
     var labels = [{% for row in site.data.blame %}'{{ row.end_tag }}',{% endfor %}];
-    
+
     var blameData = {
         labels: labels,
         datasets: [{

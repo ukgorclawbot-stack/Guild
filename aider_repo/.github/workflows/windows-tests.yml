@@ -49,4 +49,3 @@ jobs:
         AIDER_ANALYTICS: false
       run: |
         pytest
-        

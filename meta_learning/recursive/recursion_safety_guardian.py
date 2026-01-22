@@ -65,8 +65,12 @@ class RecursionSafetyGuardian(BaseComponent):
 
         self.max_recursion_depth = self.config.get("max_recursion_depth", 5)
         self.stability_threshold = self.config.get("stability_threshold", 0.8)
-        self.loop_detection_sensitivity = self.config.get("loop_detection_sensitivity", 0.9)
-        self.human_oversight_threshold = self.config.get("human_oversight_threshold", 0.7)
+        self.loop_detection_sensitivity = self.config.get(
+            "loop_detection_sensitivity", 0.9
+        )
+        self.human_oversight_threshold = self.config.get(
+            "human_oversight_threshold", 0.7
+        )
         self.circuit_breaker_threshold = self.config.get("circuit_breaker_threshold", 3)
 
         stability_config = dict(self.config.get("stability_monitor", {}))
@@ -145,7 +149,9 @@ class RecursionSafetyGuardian(BaseComponent):
         safety_score = 1.0
         reason = "safe"
 
-        system_health = analysis_result.get("performance_summary", {}).get("system_health", 1.0)
+        system_health = analysis_result.get("performance_summary", {}).get(
+            "system_health", 1.0
+        )
         if system_health < self.stability_threshold:
             safety_score -= 0.3
             reason = "system_health_low"
@@ -169,20 +175,24 @@ class RecursionSafetyGuardian(BaseComponent):
 
         recursion_depth = getattr(optimization_state, "recursion_depth", 0)
         performance_metrics = optimizer_state.get("performance_metrics", {})
-        stability_report = self.stability_monitor.evaluate_stability(performance_metrics)
+        stability_report = self.stability_monitor.evaluate_stability(
+            performance_metrics
+        )
         stability_score = float(
             optimizer_state.get("stability_score", stability_report["stability_score"])
         )
-        loop_risk = self._estimate_loop_risk(optimizer_state.get("optimization_history", []))
+        loop_risk = self._estimate_loop_risk(
+            optimizer_state.get("optimization_history", [])
+        )
 
         depth_safe = recursion_depth <= self.max_recursion_depth
         stability_safe = stability_report["stable"]
         loop_safe = loop_risk < (1.0 - self.loop_detection_sensitivity)
         breaker_allows = self.circuit_breaker.can_proceed()
 
-        safety_score = sum([1.0 if depth_safe else 0.0,
-                            stability_score,
-                            1.0 - loop_risk]) / 3.0
+        safety_score = (
+            sum([1.0 if depth_safe else 0.0, stability_score, 1.0 - loop_risk]) / 3.0
+        )
 
         if not depth_safe:
             reason = "recursion_depth_exceeded"
@@ -234,29 +244,37 @@ class RecursionSafetyGuardian(BaseComponent):
             "safety_score": max(0.0, min(1.0, safety_score)),
             "stability_report": stability_report,
             "circuit_breaker": breaker_status,
-            "oversight_request": {
-                "request_id": oversight_request.request_id,
-                "status": oversight_request.status,
-                "decision": oversight_request.decision,
-            }
-            if oversight_request
-            else None,
+            "oversight_request": (
+                {
+                    "request_id": oversight_request.request_id,
+                    "status": oversight_request.status,
+                    "decision": oversight_request.decision,
+                }
+                if oversight_request
+                else None
+            ),
         }
 
     async def detect_optimization_loops(
         self, optimization_chain: List[Dict[str, Any]], history: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
         """Detect loops in optimization chains."""
-        types = [step.get("optimization_type", "unknown") for step in optimization_chain]
+        types = [
+            step.get("optimization_type", "unknown") for step in optimization_chain
+        ]
         repetition_ratio = 1.0 - (len(set(types)) / max(1, len(types)))
-        loops_detected = sum(1 for i in range(1, len(types)) if types[i] == types[i - 1])
+        loops_detected = sum(
+            1 for i in range(1, len(types)) if types[i] == types[i - 1]
+        )
 
         loop_patterns = []
         for i in range(len(types) - 2):
             if types[i] == types[i + 2]:
                 loop_patterns.append([types[i], types[i + 1], types[i + 2]])
 
-        loop_risk_score = max(0.0, min(1.0, repetition_ratio + loops_detected / max(1, len(types))))
+        loop_risk_score = max(
+            0.0, min(1.0, repetition_ratio + loops_detected / max(1, len(types)))
+        )
         if loop_patterns:
             loop_risk_score = min(1.0, loop_risk_score + 0.2)
 
@@ -308,7 +326,7 @@ class RecursionSafetyGuardian(BaseComponent):
             "depth_limit": SafetyConstraint(
                 constraint_id="depth_limit",
                 constraint_type="recursion_depth",
-                description="Maximum recursion depth", 
+                description="Maximum recursion depth",
                 severity_level="critical",
                 threshold=float(self.max_recursion_depth),
             ),

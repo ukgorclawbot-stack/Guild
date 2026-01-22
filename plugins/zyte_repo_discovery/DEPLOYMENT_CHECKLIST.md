@@ -57,10 +57,10 @@ from plugins.zyte_repo_discovery import register
 
 async def main():
     # ... existing setup ...
-    
+
     # Register Zyte plugin
     await register(hub)
-    
+
     # ... rest of hub initialization ...
 ```
 
@@ -209,6 +209,6 @@ For issues:
 
 ---
 
-**Deployment Status**: Ready for integration  
-**Last Updated**: 2025  
+**Deployment Status**: Ready for integration
+**Last Updated**: 2025
 **Tested By**: [Awaiting first deployment]

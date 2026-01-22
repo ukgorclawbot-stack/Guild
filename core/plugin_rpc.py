@@ -42,11 +42,20 @@ class JsonRpcStream:
         loop = asyncio.get_running_loop()
         future: asyncio.Future = loop.create_future()
         self._pending[msg_id] = future
-        await self._write({"jsonrpc": JSONRPC_VERSION, "id": msg_id, "method": method, "params": params})
+        await self._write(
+            {
+                "jsonrpc": JSONRPC_VERSION,
+                "id": msg_id,
+                "method": method,
+                "params": params,
+            }
+        )
         return await future
 
     async def send_notification(self, method: str, params: Any = None) -> None:
-        await self._write({"jsonrpc": JSONRPC_VERSION, "method": method, "params": params})
+        await self._write(
+            {"jsonrpc": JSONRPC_VERSION, "method": method, "params": params}
+        )
 
     async def handle_incoming(self) -> None:
         while True:

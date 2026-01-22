@@ -39,4 +39,4 @@ function greetings = create_greeting_list(people)
     for i = 1:numel(people)
         greetings(i) = people(i).greet();
     end
-end  
+end

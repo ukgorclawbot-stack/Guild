@@ -5,7 +5,7 @@ import base64
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, Optional, List
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,6 +36,12 @@ def create_app(hub: ManagerHub) -> FastAPI:
     schema_path = (
         Path(__file__).resolve().parents[1] / "docs" / "maelstrom_snapshot.schema.json"
     )
+
+    def _get_agent_gateway():
+        gateway = hub.agent_gateway
+        if gateway is None:
+            raise HTTPException(status_code=503, detail="Agent gateway disabled")
+        return gateway
 
     # CORS
     app.add_middleware(
@@ -108,6 +114,78 @@ def create_app(hub: ManagerHub) -> FastAPI:
     setup_websocket_routes(app)
     hub.ws = ws_manager
     app.include_router(build_coordination_router(hub))
+
+    @app.websocket("/ws/agents")
+    async def agent_gateway_ws(websocket: WebSocket) -> None:
+        if not hub.config.agent_gateway_enabled or not hub.config.agent_ws_enabled:
+            await websocket.close(code=4404)
+            return
+        try:
+            ctx = auth_gate.authenticate_websocket(websocket)
+        except HTTPException:
+            await websocket.close(code=4401)
+            return
+        if "*" not in ctx.scopes and "agents:write" not in ctx.scopes:
+            await websocket.close(code=4403)
+            return
+
+        agent_id = websocket.query_params.get("agent_id")
+        await websocket.accept()
+        gateway = _get_agent_gateway()
+        handshake_payload = None
+        if not agent_id:
+            try:
+                raw = await websocket.receive_text()
+                handshake_payload = json.loads(raw)
+            except Exception:
+                await websocket.close(code=4400)
+                return
+            agent_id = (
+                handshake_payload.get("agent_id")
+                or handshake_payload.get("agent_name")
+                or handshake_payload.get("source")
+            )
+        if not agent_id:
+            await websocket.close(code=4400)
+            return
+
+        await gateway.register_ws(agent_id, websocket)
+        if handshake_payload:
+            await gateway.receive_from_agent(
+                {
+                    "message_type": handshake_payload.get("message_type")
+                    or "handshake",
+                    "payload": handshake_payload.get("payload") or {},
+                    "metadata": handshake_payload.get("metadata") or {},
+                    "session_id": handshake_payload.get("session_id"),
+                    "capabilities": handshake_payload.get("capabilities"),
+                    "agent_version": handshake_payload.get("agent_version"),
+                    "source": agent_id,
+                },
+                transport="ws",
+                agent_id=agent_id,
+            )
+        await websocket.send_text(
+            json.dumps({"ok": True, "agent_id": agent_id, "transport": "ws"})
+        )
+        try:
+            while True:
+                raw = await websocket.receive_text()
+                try:
+                    data = json.loads(raw)
+                except json.JSONDecodeError:
+                    await websocket.send_text(
+                        json.dumps({"ok": False, "error": "invalid_json"})
+                    )
+                    continue
+                await gateway.receive_from_agent(
+                    data, transport="ws", agent_id=agent_id
+                )
+        except WebSocketDisconnect:
+            gateway.unregister_ws(agent_id)
+        except Exception as e:
+            logger.error(f"Agent WS error: {e}")
+            gateway.unregister_ws(agent_id)
 
     if configure_otel(service_name="aas-hub"):
         try:
@@ -207,16 +285,22 @@ def create_app(hub: ManagerHub) -> FastAPI:
         try:
             with hub.db.get_session() as session:
                 from core.db_models import Quest
+
                 quests = session.query(Quest).all()
                 return [
                     {
                         "id": q.id,
                         "goal": q.goal,
                         "status": q.status,
-                        "priority": q.priority.value if hasattr(q.priority, "value") else str(q.priority),
+                        "priority": (
+                            q.priority.value
+                            if hasattr(q.priority, "value")
+                            else str(q.priority)
+                        ),
                         "created_at": q.created_at.isoformat(),
-                        "task_count": len(q.tasks)
-                    } for q in quests
+                        "task_count": len(q.tasks),
+                    }
+                    for q in quests
                 ]
         except Exception as e:
             logger.error(f"Web: Failed to list quests: {e}")
@@ -244,11 +328,95 @@ def create_app(hub: ManagerHub) -> FastAPI:
             agents = hub.collaboration.get_active_agents()
             # Add reputation data
             for a in agents:
-                a["reputation"] = hub.collaboration.get_agent_reputation(a["agent_name"])
+                a["reputation"] = hub.collaboration.get_agent_reputation(
+                    a["agent_name"]
+                )
             return agents
         except Exception as e:
             logger.error(f"Web: Failed to list agents: {e}")
             raise HTTPException(status_code=500, detail="Failed to retrieve agents")
+
+    @app.get("/agents/gateway")
+    async def agent_gateway_status(request: Request):
+        auth_gate.require_scope(request, "agents:read")
+        gateway = _get_agent_gateway()
+        return gateway.get_status()
+
+    @app.post("/agents/checkin")
+    async def agent_checkin(request: Request):
+        auth_gate.require_scope(request, "agents:write")
+        if not hub.config.agent_http_enabled:
+            raise HTTPException(status_code=503, detail="HTTP transport disabled")
+        gateway = _get_agent_gateway()
+        body = await request.json()
+        agent_name = body.get("agent_name") or body.get("agent_id")
+        if not agent_name:
+            raise HTTPException(status_code=400, detail="agent_name is required")
+        session_id = gateway.check_in(
+            agent_name,
+            capabilities=body.get("capabilities"),
+            agent_version=body.get("agent_version"),
+        )
+        return {"ok": True, "session_id": session_id}
+
+    @app.post("/agents/heartbeat")
+    async def agent_heartbeat(request: Request):
+        auth_gate.require_scope(request, "agents:write")
+        if not hub.config.agent_http_enabled:
+            raise HTTPException(status_code=503, detail="HTTP transport disabled")
+        gateway = _get_agent_gateway()
+        body = await request.json()
+        session_id = body.get("session_id")
+        if not session_id:
+            raise HTTPException(status_code=400, detail="session_id is required")
+        gateway.heartbeat(session_id)
+        return {"ok": True}
+
+    @app.post("/agents/{agent_id}/messages")
+    async def agent_message(agent_id: str, request: Request):
+        auth_gate.require_scope(request, "agents:write")
+        if not hub.config.agent_http_enabled:
+            raise HTTPException(status_code=503, detail="HTTP transport disabled")
+        gateway = _get_agent_gateway()
+        body = await request.json()
+        envelope = await gateway.receive_from_agent(
+            body, transport="http", agent_id=agent_id
+        )
+        return {"ok": True, "message": envelope.to_dict()}
+
+    @app.get("/agents/{agent_id}/messages")
+    async def agent_poll_messages(agent_id: str, request: Request, limit: int = 20):
+        auth_gate.require_scope(request, "agents:read")
+        if not hub.config.agent_http_enabled:
+            raise HTTPException(status_code=503, detail="HTTP transport disabled")
+        gateway = _get_agent_gateway()
+        messages = await gateway.poll_outbound(agent_id, limit=limit)
+        return {"messages": messages}
+
+    @app.post("/agents/{agent_id}/deliver")
+    async def agent_deliver(agent_id: str, request: Request):
+        auth_gate.require_scope(request, "agents:write")
+        gateway = _get_agent_gateway()
+        body = await request.json()
+        payload = body.get("payload") or {}
+        message_type = body.get("message_type") or body.get("type") or "message"
+        transports = body.get("transports")
+        metadata = body.get("metadata")
+        envelope = await gateway.send_to_agent(
+            agent_id,
+            payload,
+            message_type=message_type,
+            transports=transports,
+            metadata=metadata,
+        )
+        return {"ok": True, "message": envelope.to_dict()}
+
+    @app.get("/agents/inbound")
+    async def agent_inbound_messages(request: Request, limit: int = 50):
+        auth_gate.require_scope(request, "agents:read")
+        gateway = _get_agent_gateway()
+        messages = await gateway.drain_inbound(limit=limit)
+        return {"messages": messages}
 
     @app.get("/collaboration/help/open")
     async def list_open_help():
@@ -280,7 +448,9 @@ def create_app(hub: ManagerHub) -> FastAPI:
             return json.loads(status_file.read_text(encoding="utf-8"))
         except Exception as e:
             logger.error(f"Web: Failed to read Merlin seed status: {e}")
-            raise HTTPException(status_code=500, detail="Failed to read Merlin seed status")
+            raise HTTPException(
+                status_code=500, detail="Failed to read Merlin seed status"
+            )
 
     @app.get("/plugins/list")
     async def list_plugins():
@@ -289,11 +459,9 @@ def create_app(hub: ManagerHub) -> FastAPI:
             running = hub.plugin_runtime.list_running()
             plugins = []
             for pid, spec in installed.items():
-                plugins.append({
-                    "id": pid,
-                    "version": spec.version,
-                    "running": pid in running
-                })
+                plugins.append(
+                    {"id": pid, "version": spec.version, "running": pid in running}
+                )
             return {"plugins": plugins}
         except Exception as e:
             logger.error(f"Web: Failed to list plugins: {e}")
@@ -323,7 +491,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
             body = await request.json()
             plugin_id = body.get("id")
             url = body.get("url")
-            ref = body.get("ref", "main")
+            ref = body.get("re", "main")
             if not plugin_id or not url:
                 raise HTTPException(status_code=400, detail="id and url are required")
             hub.plugin_runtime.install_git(plugin_id, url, ref)
@@ -346,7 +514,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
         try:
             body = await request.json()
             plugin_id = body.get("id")
-            ref = body.get("ref")
+            ref = body.get("re")
             if not plugin_id:
                 raise HTTPException(status_code=400, detail="id is required")
             record = await asyncio.to_thread(
@@ -384,6 +552,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def get_shared_memory():
         try:
             from core.knowledge_manager import KnowledgeManager
+
             km = KnowledgeManager(hub.config, hub.db)
             return {"memory": km.get_shared_memory()}
         except Exception as e:
@@ -396,18 +565,16 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Analyze the entire codebase for code-aware completions."""
         try:
             from core.code_intelligence import CodeIntelligence
+
             body = await request.json()
-            
+
             root_path = body.get("root_path", ".")
             force_refresh = body.get("force_refresh", False)
-            
+
             code_intel = CodeIntelligence(hub.config, hub.db)
             results = code_intel.analyze_codebase(root_path, force_refresh)
-            
-            return {
-                "success": True,
-                "analysis_results": results
-            }
+
+            return {"success": True, "analysis_results": results}
         except Exception as e:
             logger.error(f"Web: Failed to analyze codebase: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -417,15 +584,16 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Get intelligent code completions based on query and context."""
         try:
             from core.code_intelligence import CodeIntelligence, WorkspaceContext
+
             body = await request.json()
-            
+
             query = body.get("query")
             limit = body.get("limit", 5)
             context_data = body.get("context", {})
-            
+
             if not query:
                 raise HTTPException(status_code=400, detail="query is required")
-            
+
             # Build workspace context
             context = WorkspaceContext(
                 current_file=context_data.get("current_file"),
@@ -434,20 +602,20 @@ def create_app(hub: ManagerHub) -> FastAPI:
                 git_branch=context_data.get("git_branch"),
                 git_status=context_data.get("git_status", {}),
                 cursor_position=context_data.get("cursor_position"),
-                selected_text=context_data.get("selected_text")
+                selected_text=context_data.get("selected_text"),
             )
-            
+
             code_intel = CodeIntelligence(hub.config, hub.db)
             completions = code_intel.get_code_completions(query, context, limit)
-            
+
             return {
                 "query": query,
                 "completions": completions,
                 "context": {
                     "current_file": context.current_file,
                     "git_branch": context.git_branch,
-                    "recent_changes": len(context.recent_changes)
-                }
+                    "recent_changes": len(context.recent_changes),
+                },
             }
         except Exception as e:
             logger.error(f"Web: Failed to get code completions: {e}")
@@ -458,10 +626,10 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Get comprehensive summary of the analyzed codebase."""
         try:
             from core.code_intelligence import CodeIntelligence
-            
+
             code_intel = CodeIntelligence(hub.config, hub.db)
             summary = code_intel.get_codebase_summary()
-            
+
             return summary
         except Exception as e:
             logger.error(f"Web: Failed to get codebase summary: {e}")
@@ -472,27 +640,25 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Search code with various filters."""
         try:
             from core.code_intelligence import CodeIntelligence
+
             body = await request.json()
-            
+
             query = body.get("query")
             file_type = body.get("file_type")
             symbol_type = body.get("symbol_type")
             limit = body.get("limit", 10)
-            
+
             if not query:
                 raise HTTPException(status_code=400, detail="query is required")
-            
+
             code_intel = CodeIntelligence(hub.config, hub.db)
             results = code_intel.search_code(query, file_type, symbol_type, limit)
-            
+
             return {
                 "query": query,
                 "results": results,
-                "filters": {
-                    "file_type": file_type,
-                    "symbol_type": symbol_type
-                },
-                "count": len(results)
+                "filters": {"file_type": file_type, "symbol_type": symbol_type},
+                "count": len(results),
             }
         except Exception as e:
             logger.error(f"Web: Failed to search code: {e}")
@@ -503,16 +669,16 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Get current workspace context for code-aware completions."""
         try:
             from core.code_intelligence import CodeIntelligence
-            
+
             code_intel = CodeIntelligence(hub.config, hub.db)
             context = code_intel.get_workspace_context()
-            
+
             return {
                 "git_branch": context.git_branch,
                 "git_status": context.git_status,
                 "recent_changes": context.recent_changes,
                 "open_files": context.open_files,
-                "current_file": context.current_file
+                "current_file": context.current_file,
             }
         except Exception as e:
             logger.error(f"Web: Failed to get workspace context: {e}")
@@ -525,14 +691,16 @@ def create_app(hub: ManagerHub) -> FastAPI:
             message = body.get("message")
             if not message:
                 raise HTTPException(status_code=400, detail="Message is required")
-            
+
             # Simple echo/stub for now, or integrate with MerlinManager if it has chat
             # For a full evolution, this would call an LLM with Merlin's context
-            response = f"Merlin received: '{message}'. I am analyzing the neural patterns."
-            
+            response = (
+                f"Merlin received: '{message}'. I am analyzing the neural patterns."
+            )
+
             # If MerlinManager has a chat method, use it:
             # response = await hub.merlin.chat(message)
-            
+
             return {"response": response}
         except Exception as e:
             logger.error(f"Web: Merlin chat failed: {e}")
@@ -571,47 +739,42 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def claim_task_intelligent(actor: str = "Dashboard", task_id: str = None):
         """
         Claim a task using intelligent coordination for optimal routing.
-        
+
         This endpoint uses the Intelligence Coordinator to make smart decisions
         about task assignment based on agent capabilities, historical performance,
         and task complexity analysis.
         """
         try:
-            if hasattr(hub.tasks, 'claim_task_intelligently'):
+            if hasattr(hub.tasks, "claim_task_intelligently"):
                 claimed_task, intelligence_report = hub.tasks.claim_task_intelligently(
-                    task_id=task_id,
-                    actor_name=actor
+                    task_id=task_id, actor_name=actor
                 )
-                
+
                 if claimed_task:
                     return {
-                        "ok": True, 
+                        "ok": True,
                         "task": claimed_task,
                         "intelligence": intelligence_report,
-                        "enhanced": True
+                        "enhanced": True,
                     }
                 else:
                     return {
-                        "ok": False, 
+                        "ok": False,
                         "message": "No tasks available",
                         "intelligence": intelligence_report,
-                        "enhanced": True
+                        "enhanced": True,
                     }
             else:
                 # Fallback to regular claiming
                 task = hub.tasks.claim_task(actor_name=actor, task_id=task_id)
                 if task:
                     return {
-                        "ok": True, 
+                        "ok": True,
                         "task": task,
                         "enhanced": False,
-                        "message": "Used fallback claiming (intelligence not available)"
+                        "message": "Used fallback claiming (intelligence not available)",
                     }
-                return {
-                    "ok": False, 
-                    "message": "No tasks available",
-                    "enhanced": False
-                }
+                return {"ok": False, "message": "No tasks available", "enhanced": False}
         except Exception as e:
             logger.error(f"Web: Failed to claim task intelligently: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -620,7 +783,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def get_plugin_mesh_status():
         """Get the current status of the Plugin Intelligence Mesh."""
         try:
-            if hasattr(hub, 'plugin_mesh'):
+            if hasattr(hub, "plugin_mesh"):
                 report = hub.plugin_mesh.get_mesh_intelligence_report()
                 return {"ok": True, "mesh_report": report}
             else:
@@ -633,10 +796,9 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def get_plugin_recommendations(capability: str):
         """Get plugin recommendations for a specific capability."""
         try:
-            if hasattr(hub, 'plugin_mesh'):
+            if hasattr(hub, "plugin_mesh"):
                 recommendations = hub.plugin_mesh.get_plugin_recommendations(
-                    capability=capability,
-                    context={"source": "web_api"}
+                    capability=capability, context={"source": "web_api"}
                 )
                 return {"ok": True, "recommendations": recommendations}
             else:
@@ -649,21 +811,23 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def request_plugin_collaboration(
         requesting_plugin: str,
         capability_needed: str,
-        context: dict = {},
+        context: Optional[dict] = None,
         target_plugin: str = None,
-        priority: float = 0.5
+        priority: float = 0.5,
     ):
         """Request collaboration between plugins via the mesh."""
         try:
-            if hasattr(hub, 'plugin_mesh'):
+            if hasattr(hub, "plugin_mesh"):
+                if context is None:
+                    context = {}
                 collaboration_id = hub.plugin_mesh.request_collaboration(
                     requesting_plugin=requesting_plugin,
                     capability_needed=capability_needed,
                     context=context,
                     target_plugin=target_plugin,
-                    priority=priority
+                    priority=priority,
                 )
-                
+
                 if collaboration_id:
                     return {"ok": True, "collaboration_id": collaboration_id}
                 else:
@@ -680,21 +844,26 @@ def create_app(hub: ManagerHub) -> FastAPI:
         description: str,
         strategy: str = "adaptive",
         priority: str = "medium",
-        deadline: str = None
+        deadline: str = None,
     ):
         """Submit a batch with intelligent optimization."""
         try:
-            if hasattr(hub, 'batch_manager') and hasattr(hub.batch_manager, 'submit_batch_intelligently'):
+            if hasattr(hub, "batch_manager") and hasattr(
+                hub.batch_manager, "submit_batch_intelligently"
+            ):
                 result = await hub.batch_manager.submit_batch_intelligently(
                     tasks=tasks,
                     description=description,
                     strategy=strategy,
                     priority=priority,
-                    deadline=deadline
+                    deadline=deadline,
                 )
                 return {"ok": True, **result}
             else:
-                return {"ok": False, "message": "Intelligent batch processing not available"}
+                return {
+                    "ok": False,
+                    "message": "Intelligent batch processing not available",
+                }
         except Exception as e:
             logger.error(f"Web: Failed to submit intelligent batch: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -703,7 +872,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def get_batch_optimization_insights():
         """Get batch optimization insights and performance metrics."""
         try:
-            if hasattr(hub, 'batch_optimizer'):
+            if hasattr(hub, "batch_optimizer"):
                 insights = hub.batch_optimizer.get_optimization_insights()
                 return {"ok": True, "insights": insights}
             else:
@@ -717,31 +886,35 @@ def create_app(hub: ManagerHub) -> FastAPI:
         tasks: List[dict],
         strategy: str = "adaptive",
         priority: str = "medium",
-        deadline: str = None
+        deadline: str = None,
     ):
         """Get batch configuration prediction without submitting."""
         try:
-            if hasattr(hub, 'batch_optimizer'):
+            if hasattr(hub, "batch_optimizer"):
                 from core.predictive_batch_optimizer import BatchStrategy
                 from datetime import datetime
-                
+
                 # Parse inputs
-                strategy_enum = BatchStrategy(strategy.lower()) if strategy.lower() in [s.value for s in BatchStrategy] else BatchStrategy.ADAPTIVE
+                strategy_enum = (
+                    BatchStrategy(strategy.lower())
+                    if strategy.lower() in [s.value for s in BatchStrategy]
+                    else BatchStrategy.ADAPTIVE
+                )
                 deadline_dt = None
                 if deadline:
                     try:
                         deadline_dt = datetime.fromisoformat(deadline)
                     except ValueError:
                         pass
-                
+
                 # Get prediction
                 prediction = hub.batch_optimizer.predict_optimal_batch_configuration(
                     tasks=tasks,
                     strategy=strategy_enum,
                     priority=priority,
-                    deadline=deadline_dt
+                    deadline=deadline_dt,
                 )
-                
+
                 return {
                     "ok": True,
                     "prediction": {
@@ -752,8 +925,8 @@ def create_app(hub: ManagerHub) -> FastAPI:
                         "strategy_used": prediction.strategy_used.value,
                         "reasoning": prediction.reasoning,
                         "recommended_timing": prediction.recommended_timing.isoformat(),
-                        "resource_requirements": prediction.resource_requirements
-                    }
+                        "resource_requirements": prediction.resource_requirements,
+                    },
                 }
             else:
                 return {"ok": False, "message": "Batch optimizer not available"}
@@ -765,7 +938,9 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def workspace_maintenance():
         try:
             # Run maintenance in a separate thread to avoid blocking
-            asyncio.create_task(asyncio.to_thread(hub.workspace.auto_maintain_workspace))
+            asyncio.create_task(
+                asyncio.to_thread(hub.workspace.auto_maintain_workspace)
+            )
             return {"ok": True, "message": "Maintenance triggered"}
         except Exception as e:
             logger.error(f"Web: Maintenance trigger failed: {e}")
@@ -798,8 +973,12 @@ def create_app(hub: ManagerHub) -> FastAPI:
         source_exe = body.get("source_exe")
         target_project = body.get("target_project")
         if not source_exe or not target_project:
-            raise HTTPException(status_code=400, detail="source_exe and target_project are required")
-        result = await hub.mimic.siphon_ui(source_exe=source_exe, target_project=target_project)
+            raise HTTPException(
+                status_code=400, detail="source_exe and target_project are required"
+            )
+        result = await hub.mimic.siphon_ui(
+            source_exe=source_exe, target_project=target_project
+        )
         return {"ok": True, "result": result}
 
     @app.get("/chimera/proposals")
@@ -819,7 +998,9 @@ def create_app(hub: ManagerHub) -> FastAPI:
             parents = body.get("parents")
             mode = body.get("mode", "sequential")
             if not name or not parents:
-                raise HTTPException(status_code=400, detail="name and parents are required")
+                raise HTTPException(
+                    status_code=400, detail="name and parents are required"
+                )
             result = await hub.chimera.synthesize_chimera(name, parents, mode)
             return {"ok": True, "result": result}
         except Exception as e:
@@ -1708,7 +1889,6 @@ def create_app(hub: ManagerHub) -> FastAPI:
     @app.get("/config/all")
     async def get_all_config():
         """Get all public configuration."""
-        import os
 
         ngrok_configured = bool(
             hub.config.ngrok_auth_token or hub.config.ngrok_authtoken
@@ -1719,9 +1899,15 @@ def create_app(hub: ManagerHub) -> FastAPI:
             from core.integrations.docker_registry import docker_configured
             from core.presets import mcp_bundle
         except Exception:
-            datadog_configured = lambda: False
-            honeybadger_configured = lambda: False
-            docker_configured = lambda: False
+            def datadog_configured() -> bool:
+                return False
+
+            def honeybadger_configured() -> bool:
+                return False
+
+            def docker_configured() -> bool:
+                return False
+
             mcp_bundle = None
         return {
             "openai_model": hub.config.openai_model,
@@ -2154,11 +2340,15 @@ def create_app(hub: ManagerHub) -> FastAPI:
             events = []
             if diag_dir.exists():
                 for p in sorted(diag_dir.glob("*.json"), reverse=True)[:10]:
-                    events.append({
-                        "id": p.stem,
-                        "timestamp": datetime.fromtimestamp(p.stat().st_mtime).isoformat(),
-                        "path": str(p)
-                    })
+                    events.append(
+                        {
+                            "id": p.stem,
+                            "timestamp": datetime.fromtimestamp(
+                                p.stat().st_mtime
+                            ).isoformat(),
+                            "path": str(p),
+                        }
+                    )
             return {"events": events}
         except Exception as e:
             logger.error(f"Web: Failed to list healing events: {e}")
@@ -2174,15 +2364,15 @@ def create_app(hub: ManagerHub) -> FastAPI:
                     "title": "Optimize IPC Latency",
                     "description": "Merlin detected 15ms overhead in gRPC calls. Proposing buffer optimization.",
                     "votes": {"yes": 2, "no": 0},
-                    "status": "voting"
+                    "status": "voting",
                 },
                 {
                     "id": "PROP-002",
                     "title": "Auto-Scale Plugin Workers",
                     "description": "High task volume detected. Proposing 2 additional worker threads.",
                     "votes": {"yes": 1, "no": 0},
-                    "status": "voting"
-                }
+                    "status": "voting",
+                },
             ]
         }
 
@@ -2190,7 +2380,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def swarm_vote(request: Request):
         body = await request.json()
         proposal_id = body.get("id")
-        vote = body.get("vote") # "yes" or "no"
+        vote = body.get("vote")  # "yes" or "no"
         logger.info(f"Swarm: Human operator voted {vote} on {proposal_id}")
         return {"ok": True, "message": "Vote recorded in swarm consensus"}
 
@@ -2198,19 +2388,18 @@ def create_app(hub: ManagerHub) -> FastAPI:
 
     @app.get("/intelligence/contextual")
     async def get_contextual_intelligence_api(
-        component: str = "web_client",
-        include_opportunities: bool = True
+        component: str = "web_client", include_opportunities: bool = True
     ):
         """Get contextual intelligence through the shared intelligence service."""
         try:
             from core.intelligence_client import IntelligenceClient
-            
+
             async with IntelligenceClient(component) as client:
                 data = await client.get_contextual_intelligence(include_opportunities)
                 return {
                     "success": True,
                     "data": data,
-                    "timestamp": datetime.now().isoformat()
+                    "timestamp": datetime.now().isoformat(),
                 }
         except Exception as e:
             logger.error(f"Failed to get contextual intelligence: {e}")
@@ -2218,13 +2407,12 @@ def create_app(hub: ManagerHub) -> FastAPI:
 
     @app.get("/intelligence/recommendations")
     async def get_smart_recommendations_api(
-        component: str = "web_client",
-        context: str = None
+        component: str = "web_client", context: str = None
     ):
         """Get smart recommendations through the shared intelligence service."""
         try:
             from core.intelligence_client import IntelligenceClient
-            
+
             async with IntelligenceClient(component) as client:
                 recommendations = await client.get_smart_recommendations(context)
                 return {
@@ -2232,7 +2420,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
                     "recommendations": recommendations,
                     "context": context,
                     "count": len(recommendations),
-                    "timestamp": datetime.now().isoformat()
+                    "timestamp": datetime.now().isoformat(),
                 }
         except Exception as e:
             logger.error(f"Failed to get recommendations: {e}")
@@ -2243,14 +2431,14 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Get optimization opportunities through the shared intelligence service."""
         try:
             from core.intelligence_client import IntelligenceClient
-            
+
             async with IntelligenceClient(component) as client:
                 opportunities = await client.get_optimization_opportunities()
                 return {
                     "success": True,
                     "opportunities": opportunities,
                     "count": len(opportunities),
-                    "timestamp": datetime.now().isoformat()
+                    "timestamp": datetime.now().isoformat(),
                 }
         except Exception as e:
             logger.error(f"Failed to get optimization opportunities: {e}")
@@ -2260,18 +2448,20 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def request_intelligent_task_routing_api(
         component: str = "web_client",
         requesting_agent: str = "Web User",
-        task_id: str = None
+        task_id: str = None,
     ):
         """Request intelligent task routing through the shared intelligence service."""
         try:
             from core.intelligence_client import IntelligenceClient
-            
+
             async with IntelligenceClient(component) as client:
-                result = await client.request_intelligent_task_routing(requesting_agent, task_id)
+                result = await client.request_intelligent_task_routing(
+                    requesting_agent, task_id
+                )
                 return {
                     "success": True,
                     "data": result,
-                    "timestamp": datetime.now().isoformat()
+                    "timestamp": datetime.now().isoformat(),
                 }
         except Exception as e:
             logger.error(f"Failed to request task routing: {e}")
@@ -2282,13 +2472,13 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Check the health of the shared intelligence service."""
         try:
             from core.intelligence_client import IntelligenceClient
-            
+
             async with IntelligenceClient(component) as client:
                 health = await client.health_check()
                 return {
                     "success": True,
                     "health": health,
-                    "timestamp": datetime.now().isoformat()
+                    "timestamp": datetime.now().isoformat(),
                 }
         except Exception as e:
             logger.error(f"Intelligence health check failed: {e}")
@@ -2299,13 +2489,13 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Get intelligence service statistics."""
         try:
             from core.shared_intelligence_service import get_shared_intelligence_service
-            
+
             service = get_shared_intelligence_service(hub)
             stats = service.get_service_statistics()
             return {
                 "success": True,
                 "statistics": stats,
-                "timestamp": datetime.now().isoformat()
+                "timestamp": datetime.now().isoformat(),
             }
         except Exception as e:
             logger.error(f"Failed to get intelligence stats: {e}")

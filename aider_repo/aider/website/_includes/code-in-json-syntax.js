@@ -16,12 +16,12 @@
 document.addEventListener('DOMContentLoaded', function () {
     var ctx = document.getElementById('syntaxErrorsChart').getContext('2d');
     var chartContainer = document.querySelector('.chart-container');
-    
+
     var yamlData = {{ site.data.code-in-json | jsonify }};
-    
+
     var models = [...new Set(yamlData.map(item => item.model))].sort();
     var editFormats = [...new Set(yamlData.map(item => item.edit_format))];
-    
+
     var datasets = editFormats.map(format => ({
         label: format,
         data: models.map(model => {

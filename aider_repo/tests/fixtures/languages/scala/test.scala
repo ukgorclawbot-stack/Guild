@@ -11,10 +11,10 @@ class FormalGreeter(prefix: String) extends Greeter {
   override def greet(name: String): String = {
     s"$prefix, $name!"
   }
-  
+
   // A val definition
   val defaultPrefix: String = "Hello"
-  
+
   // A var definition
   var counter: Int = 0
 }
@@ -29,7 +29,7 @@ object GreeterFactory {
       new CasualGreeter
     }
   }
-  
+
   // A type definition
   type GreeterType = Greeter
 }
@@ -38,7 +38,7 @@ object GreeterFactory {
 enum Greeting {
   // Simple enum cases
   case Hello, Hi, Hey
-  
+
   // Full enum case with parameters
   case Custom(text: String)
 }

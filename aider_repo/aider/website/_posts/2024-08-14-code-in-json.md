@@ -13,7 +13,7 @@ nav_exclude: true
 
 LLMs produce lower quality code if they’re asked to return it as part of a structured JSON response. This seems to be true for many top models, including those with specialized support for JSON. Benchmarks show that models struggle with syntax errors in the code
 they write, related to quoting and escaping it into JSON.
-The benchmark results also imply a decreased capacity for solving coding problems due to the burden of JSON formatting. 
+The benchmark results also imply a decreased capacity for solving coding problems due to the burden of JSON formatting.
 
 {% include code-in-json-benchmark.js %}
 
@@ -52,22 +52,22 @@ which would involve a structured JSON response more like this:
 
 This question becomes increasingly relevant as LLM providers
 continue to improve their tooling for reliably generating JSON.
-For example, 
+For example,
 [OpenAI recently announced](https://openai.com/index/introducing-structured-outputs-in-the-api/)
 the ability to
-strictly enforce that JSON responses will be syntactically correct 
+strictly enforce that JSON responses will be syntactically correct
 and conform to a specified schema.
 
 But just producing valid JSON is not sufficient for AI code generation --
 the code inside the JSON matters too.
 It has to be high quality code that solves the assigned coding task without errors or bugs.
-Unfortunately, 
-LLMs write worse code when they're asked to 
+Unfortunately,
+LLMs write worse code when they're asked to
 wrap it in JSON.
 
 In some sense this shouldn't be surprising.
 Just look at the very simple
-JSON example above, with the escaped 
+JSON example above, with the escaped
 quotes `\"` and
 newlines `\n`
 mixed into the code.
@@ -79,7 +79,7 @@ own escape sequences.
 
 Would *you* write better code by
 typing it out normally
-or typing it as a properly escaped 
+or typing it as a properly escaped
 JSON string?
 
 
@@ -96,12 +96,12 @@ suggests the possibility that modern models might be able
 to return quality code inside a structured JSON response.
 
 The results presented here are based on
-the 
+the
 [aider "code editing" benchmark](/2023/07/02/benchmarks.html#the-benchmark)
 of 133 practice exercises from the Exercism python repository.
 The benchmark was simplified somewhat to focus on the differences between
 plain text and JSON responses.
-In particular, models were 
+In particular, models were
 restricted to a single attempt to solve each task
 without a second try to fix errors.
 
@@ -156,7 +156,7 @@ on all 133 problems.
 
 ### Overall coding skill
 
-As shown in Figure 1, 
+As shown in Figure 1,
 all of the models did worse on the benchmark when asked to
 return code in a structured JSON response.
 Most did significantly worse, performing well below
@@ -176,7 +176,7 @@ Both JSON results were well below the markdown result.
 
 Models tend to make more syntax errors *in the code they write*
 when asked to wrap it in JSON.
-The models can reliably 
+The models can reliably
 produce valid JSON, but code inside is more prone to syntax errors.
 
 Figure 2 shows the number of syntax errors found in the code produced by each
@@ -191,7 +191,7 @@ to format the JSON response.
 
 ```python
 Traceback (most recent call last):
-  ...   
+  ...
   File "bottle-song/bottle_song.py", line 9
     lyrics.append(f'There'll be {i - 1} green bottles hanging on the wall.')
                                                                           ^
@@ -203,7 +203,7 @@ contains a single-quote character.
 It should have been output as the following chunk of JSON, with
 a double slash in `There\\'ll`.
 That is needed to JSON-escape the `\` so that it survives
-JSON-decoding to 
+JSON-decoding to
 produce `There\'ll` in the resulting code.
 That would correctly escape the single-quote inside the single-quoted string.
 
@@ -221,7 +221,7 @@ That would correctly escape the single-quote inside the single-quoted string.
 
 ### Beyond syntax errors
 
-Sonnet's results seems to indicate that the negative effects of JSON-wrapping 
+Sonnet's results seems to indicate that the negative effects of JSON-wrapping
 go beyond just syntactic difficulties.
 Sonnet avoided syntax errors regardless of the code wrapping strategy,
 but its benchmark scores in Figure 1 were nonetheless lower with JSON.

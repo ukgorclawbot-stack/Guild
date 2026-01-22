@@ -15,8 +15,8 @@ from .plugin_communication_hub import PluginCommunicationHub
 from .evolution_controller import EvolutionController
 
 __all__ = [
-    'PluginDiscoveryEngine',
-    'CapabilitySynthesisEngine', 
-    'PluginCommunicationHub',
-    'EvolutionController'
+    "PluginDiscoveryEngine",
+    "CapabilitySynthesisEngine",
+    "PluginCommunicationHub",
+    "EvolutionController",
 ]

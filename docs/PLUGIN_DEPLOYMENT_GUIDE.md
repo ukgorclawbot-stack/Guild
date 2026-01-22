@@ -1,7 +1,7 @@
 # Plugin Deployment Guide - Scenario A (Existing Services)
 
-**Date**: January 21, 2026  
-**Status**: Ready for Production Deployment  
+**Date**: January 21, 2026
+**Status**: Ready for Production Deployment
 **Plugins**: Home Assistant Integration, Skyvern Automation, Airflow Orchestration
 
 ---
@@ -256,7 +256,7 @@ from plugins.skyvern_automation import SkyvernService
 async def on_light_on(entity_id):
     skyvern = SkyvernService(config)
     await skyvern.connect()
-    
+
     # Take screenshot when light turns on
     result = await skyvern.execute_action(
         action_type="screenshot",
@@ -277,7 +277,7 @@ from plugins.home_assistant_integration import HomeAssistantService
 async def deploy_on_button_press():
     airflow = AirflowService(config)
     await airflow.connect()
-    
+
     # Create a DAG when Home Assistant button is pressed
     dag_spec = {
         "tasks": [
@@ -285,7 +285,7 @@ async def deploy_on_button_press():
             {"task_id": "task_2", "operator": "BashOperator", "command": "echo end"}
         ]
     }
-    
+
     result = await airflow.create_dag("new_dag", dag_spec["tasks"])
     print(f"DAG created: {result}")
 ```
@@ -299,20 +299,20 @@ async def smart_automation_workflow():
     # 1. Check Home Assistant for temperature
     ha = HomeAssistantService(config)
     await ha.connect()
-    
+
     temp = await ha.get_state("sensor.temperature")
-    
+
     # 2. If hot, analyze screen with Skyvern
     if temp > 25:
         skyvern = SkyvernService(config)
         await skyvern.connect()
-        
+
         analysis = await skyvern.analyze_screenshot("current_screen.png")
-        
+
         # 3. Trigger Airflow DAG to manage cooling
         airflow = AirflowService(config)
         await airflow.connect()
-        
+
         await airflow.trigger_dag("cooling_management", {"target_temp": 20})
 ```
 
@@ -413,8 +413,8 @@ DEBUG_MODE=true
 ## 📞 Support & Next Steps
 
 ### If plugins connect successfully:
-✅ Proceed to production deployment or integration testing  
-✅ Set up monitoring and alerting  
+✅ Proceed to production deployment or integration testing
+✅ Set up monitoring and alerting
 ✅ Create custom workflows combining all 3 plugins
 
 ### If issues persist:
@@ -441,4 +441,3 @@ python core/main.py
 ```
 
 **Estimated Time to Production**: 10-15 minutes (once credentials are configured)
-

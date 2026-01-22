@@ -464,7 +464,6 @@ class TestPipelineIntegration:
         """Test WebSocket integration for real-time monitoring."""
         # This would test WebSocket integration
         # Implementation depends on WebSocket setup
-        pass
 
 
 class TestPipelinePerformance:

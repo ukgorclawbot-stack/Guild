@@ -39,21 +39,21 @@ Examples:
 - No credentials stored. Redaction is best-effort—review HANDOFF.md before sharing.
 
 ## Example
-Input: `examples/codex_output.txt`  
-Command: `handoff examples/codex_output.txt --clipboard`  
+Input: `examples/codex_output.txt`
+Command: `handoff examples/codex_output.txt --clipboard`
 Output: `HANDOFF.md` (and copied to clipboard) with a single ready-to-paste code block.
 
 ## Workflow helpers
-- `./scripts/handoff_from_codex.ps1 path\to\codex_output.txt`  
+- `./scripts/handoff_from_codex.ps1 path\to\codex_output.txt`
   Runs HandoffUtility with `--clipboard --zip` and prints locations.
-- `./scripts/handoff_to_codex.ps1`  
+- `./scripts/handoff_to_codex.ps1`
   Prints the standard footer: `IMPORTANT: Put your entire final response in a single code block.`
 
 ## Fast Loop (recommended)
 1) Codex -> save output to a file.
 2) `./scripts/handoff_from_codex.ps1 <file>` -> clipboard has the handoff (and zip if needed).
 3) Paste into ChatGPT.
-4) When prompting Codex, append the footer from `handoff_to_codex.ps1`:  
+4) When prompting Codex, append the footer from `handoff_to_codex.ps1`:
    `IMPORTANT: Put your entire final response in a single code block.`
 
 Prompt-only example:

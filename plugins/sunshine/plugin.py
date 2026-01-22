@@ -16,7 +16,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 from loguru import logger
@@ -27,7 +26,7 @@ from core.unified_plugin_system import UnifiedPluginBase, PluginManifest
 class Plugin(UnifiedPluginBase):
     """
     sunshine plugin implementation.
-    
+
     Capabilities: List Apps, Save App, Close App, Delete App, List Clients, Unpair Client,
     Unpair All Clients, Get Config, Get Locale, Update Config, Upload Cover, Get Logs,
     Set Password, Set Pin, Reset Display Device Persistence, Restart Host
@@ -35,41 +34,41 @@ class Plugin(UnifiedPluginBase):
 
     def __init__(self, manifest: PluginManifest, hub=None):
         super().__init__(manifest, hub)
-        
+
         # Plugin-specific initialization
         self.config = {}
         self.state = {}
-        
-        logger.info(f"🔌 sunshine plugin created")
+
+        logger.info("🔌 sunshine plugin created")
 
     async def _plugin_initialize(self) -> None:
         """Initialize plugin-specific resources."""
         logger.info(f"🚀 Initializing {self.name} plugin")
-        
+
         # TODO: Add initialization logic here
         # Example: Connect to external services, load configuration, etc.
-        
+
         # Load configuration if available
         await self._load_configuration()
-        
+
         logger.success(f"✅ {self.name} plugin initialized")
 
     async def _plugin_start(self) -> None:
         """Start plugin-specific services."""
         logger.info(f"▶️ Starting {self.name} plugin")
-        
+
         # TODO: Add startup logic here
         # Example: Start background tasks, open connections, etc.
-        
+
         logger.success(f"🚀 {self.name} plugin started")
 
     async def _plugin_stop(self) -> None:
         """Stop plugin-specific services."""
         logger.info(f"⏹️ Stopping {self.name} plugin")
-        
+
         # TODO: Add cleanup logic here
         # Example: Close connections, stop background tasks, etc.
-        
+
         logger.success(f"✅ {self.name} plugin stopped")
 
     async def _execute_capability_impl(
@@ -77,10 +76,10 @@ class Plugin(UnifiedPluginBase):
         capability_name: str,
         data: Any,
         context: Dict[str, Any],
-        workflow_id: Optional[str] = None
+        workflow_id: Optional[str] = None,
     ) -> Any:
         """Execute a specific capability."""
-        
+
         # Map capability names to methods
         capability_handlers = {
             "Host Status": self.host_status,
@@ -88,7 +87,7 @@ class Plugin(UnifiedPluginBase):
             "Stop Session": self.stop_session,
             "Session Status": self.session_status,
         }
-        
+
         handler = capability_handlers.get(capability_name)
         if handler:
             return await handler(data, context)
@@ -103,22 +102,22 @@ class Plugin(UnifiedPluginBase):
 
     async def host_status(self, data: Any, context: Dict[str, Any]) -> Any:
         """Handle Host Status capability."""
-        logger.info(f"🔧 Executing Host Status capability")
+        logger.info("🔧 Executing Host Status capability")
         return await self._call_endpoint("Host Status", data, context)
 
     async def start_session(self, data: Any, context: Dict[str, Any]) -> Any:
         """Handle Start Session capability."""
-        logger.info(f"🔧 Executing Start Session capability")
+        logger.info("🔧 Executing Start Session capability")
         return await self._call_endpoint("Start Session", data, context)
 
     async def stop_session(self, data: Any, context: Dict[str, Any]) -> Any:
         """Handle Stop Session capability."""
-        logger.info(f"🔧 Executing Stop Session capability")
+        logger.info("🔧 Executing Stop Session capability")
         return await self._call_endpoint("Stop Session", data, context)
 
     async def session_status(self, data: Any, context: Dict[str, Any]) -> Any:
         """Handle Session Status capability."""
-        logger.info(f"🔧 Executing Session Status capability")
+        logger.info("🔧 Executing Session Status capability")
         return await self._call_endpoint("Session Status", data, context)
 
     # Helper methods
@@ -147,7 +146,9 @@ class Plugin(UnifiedPluginBase):
             if not password and password_env:
                 password = os.getenv(password_env)
             if username and password:
-                token = base64.b64encode(f"{username}:{password}".encode("utf-8")).decode("utf-8")
+                token = base64.b64encode(
+                    f"{username}:{password}".encode("utf-8")
+                ).decode("utf-8")
                 return {"Authorization": f"Basic {token}"}
             return {}
         if auth_type == "bearer":
@@ -170,7 +171,9 @@ class Plugin(UnifiedPluginBase):
             if not filename:
                 filename = Path(file_path).name
             if not content_type:
-                content_type = mimetypes.guess_type(str(filename))[0] or "application/octet-stream"
+                content_type = (
+                    mimetypes.guess_type(str(filename))[0] or "application/octet-stream"
+                )
         elif isinstance(file_bytes, (bytes, bytearray)):
             file_data = bytes(file_bytes)
         elif isinstance(file_bytes, str):
@@ -189,14 +192,14 @@ class Plugin(UnifiedPluginBase):
             parts.append(
                 (
                     f"--{boundary}\r\n"
-                    f"Content-Disposition: form-data; name=\"{name}\"\r\n\r\n"
+                    f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
                     f"{value}\r\n"
                 ).encode("utf-8")
             )
         parts.append(
             (
                 f"--{boundary}\r\n"
-                f"Content-Disposition: form-data; name=\"{file_key}\"; filename=\"{filename}\"\r\n"
+                f'Content-Disposition: form-data; name="{file_key}"; filename="{filename}"\r\n'
                 f"Content-Type: {content_type}\r\n\r\n"
             ).encode("utf-8")
         )
@@ -232,7 +235,9 @@ class Plugin(UnifiedPluginBase):
         context: Optional[ssl.SSLContext] = None,
     ) -> Dict[str, Any]:
         try:
-            with urllib.request.urlopen(request, timeout=timeout_s, context=context) as response:
+            with urllib.request.urlopen(
+                request, timeout=timeout_s, context=context
+            ) as response:
                 payload = response.read().decode("utf-8")
                 status = response.status
                 headers = dict(response.headers.items())
@@ -250,7 +255,12 @@ class Plugin(UnifiedPluginBase):
                 data = json.loads(payload or "{}")
             except json.JSONDecodeError:
                 data = payload
-        return {"ok": 200 <= status < 300, "status": status, "data": data, "raw": payload}
+        return {
+            "ok": 200 <= status < 300,
+            "status": status,
+            "data": data,
+            "raw": payload,
+        }
 
     async def _request(
         self,
@@ -281,8 +291,12 @@ class Plugin(UnifiedPluginBase):
             data = json.dumps(json_body).encode("utf-8")
         verify_tls = bool(self._get_setting("verify_tls", True))
         context = None if verify_tls else ssl._create_unverified_context()
-        request = urllib.request.Request(url, data=data, headers=request_headers, method=method.upper())
-        return await asyncio.to_thread(self._execute_request, request, timeout_s, context)
+        request = urllib.request.Request(
+            url, data=data, headers=request_headers, method=method.upper()
+        )
+        return await asyncio.to_thread(
+            self._execute_request, request, timeout_s, context
+        )
 
     async def _call_endpoint(
         self,
@@ -325,12 +339,11 @@ class Plugin(UnifiedPluginBase):
             multipart=multipart_payload,
         )
 
-    
     async def _load_configuration(self):
         """Load plugin configuration."""
         config_path = Path(__file__).parent / "config.json"
         if config_path.exists():
-            with open(config_path, 'r') as f:
+            with open(config_path, "r") as f:
                 self.config = json.load(f)
             logger.info(f"📋 Loaded configuration for {self.name}")
 
@@ -343,7 +356,7 @@ class Plugin(UnifiedPluginBase):
             "capabilities": self.manifest.capabilities,
             "status": self.status.value,
             "config": self.config,
-            "state": self.state
+            "state": self.state,
         }
 
 
@@ -352,7 +365,7 @@ def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     # This would normally load the manifest, but for templates we create it inline
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="sunshine",
         version="1.0.0",
@@ -378,8 +391,8 @@ def create_plugin(hub=None) -> Plugin:
         ],
         dependencies=[],
         git_repository="https://github.com/LizardByte/Sunshine",
-        intelligence_enabled=true,
-        mesh_integration=true
+        intelligence_enabled=True,
+        mesh_integration=True,
     )
-    
+
     return Plugin(manifest, hub)

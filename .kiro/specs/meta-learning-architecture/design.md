@@ -20,31 +20,31 @@ graph TB
         PA[Performance Analyzer]
         RO[Recursive Optimizer]
     end
-    
+
     subgraph "Strategy Repository"
         SR[Strategy Repository]
         SM[Strategy Metadata]
         SV[Strategy Versioning]
     end
-    
+
     subgraph "Capability Discovery"
         CDE[Capability Discovery Engine]
         EC[Emergent Capabilities]
         CT[Cross-domain Transfer]
     end
-    
+
     subgraph "AAS Integration"
         AIL[AAS Integration Layer]
         PC[Plugin Connector]
         EI[Event Interface]
     end
-    
+
     subgraph "Safety & Monitoring"
         SG[Safety Guardian]
         PM[Performance Monitor]
         RB[Rollback System]
     end
-    
+
     MLE --> SS
     SS --> CDE
     PA --> MLE
@@ -52,17 +52,17 @@ graph TB
     RO --> SS
     RO --> PA
     RO --> RO
-    
+
     MLE <--> SR
     SS <--> SR
     PA <--> SR
-    
+
     CDE --> EC
     CDE --> CT
-    
+
     AIL --> PC
     AIL --> EI
-    
+
     SG --> MLE
     SG --> SS
     SG --> RO

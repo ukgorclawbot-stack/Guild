@@ -1,6 +1,6 @@
 @echo off
 REM AAS Startup Script for Windows
-REM Place a shortcut to this file in: 
+REM Place a shortcut to this file in:
 REM %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup
 
 echo 🚀 Starting Aaroneous Automation Suite Hub...

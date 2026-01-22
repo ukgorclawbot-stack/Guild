@@ -11,8 +11,4 @@ __author__ = "AAS Development Team"
 from .core import MetaLearningEngine
 from .strategy import LearningStrategy, StrategyRepository
 
-__all__ = [
-    "MetaLearningEngine",
-    "LearningStrategy",
-    "StrategyRepository"
-]
+__all__ = ["MetaLearningEngine", "LearningStrategy", "StrategyRepository"]

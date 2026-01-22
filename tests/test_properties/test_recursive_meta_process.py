@@ -27,7 +27,13 @@ def meta_learning_state_generator(draw):
         st.lists(st.floats(min_value=0.0, max_value=1.0), min_size=5, max_size=50)
     )
     return {
-        "current_strategies": draw(st.lists(st.dictionaries(st.text(min_size=1, max_size=10), st.integers(1, 10)), min_size=1, max_size=5)),
+        "current_strategies": draw(
+            st.lists(
+                st.dictionaries(st.text(min_size=1, max_size=10), st.integers(1, 10)),
+                min_size=1,
+                max_size=5,
+            )
+        ),
         "performance_history": performance_history,
         "learning_trajectory": learning_trajectory,
         "system_health": draw(st.floats(min_value=0.5, max_value=1.0)),
@@ -104,10 +110,12 @@ class TestRecursiveMetaProcess:
         optimizer = RevolutionaryRecursiveOptimizer()
         optimizer.initialize()
 
-        meta_state["performance_history"].append({
-            "strategy_selection_time": 0.95,
-            "validation_time": 0.1,
-        })
+        meta_state["performance_history"].append(
+            {
+                "strategy_selection_time": 0.95,
+                "validation_time": 0.1,
+            }
+        )
 
         analysis_result = asyncio.run(optimizer.analyze_meta_process(meta_state))
         opportunities = analysis_result["optimization_opportunities"]

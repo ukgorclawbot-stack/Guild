@@ -2,7 +2,7 @@
 
 This task file has been migrated to the Guild coordination system.
 
-**Original file**: `artifacts\handoff\NEXT_100_TASKS.md`  
+**Original file**: `artifacts\handoff\NEXT_100_TASKS.md`
 **Archived to**: `backups/legacy_tasks/NEXT_100_TASKS.md`
 
 ## 🏰 Use Guild System Instead
@@ -13,7 +13,7 @@ All task coordination now happens through the Guild system:
 # Check Guild status
 python guild_checkin.py status
 
-# View available tasks  
+# View available tasks
 python guild_checkin.py tasks
 
 # Check in as an agent
@@ -38,7 +38,7 @@ python guild_checkin.py complete <agent-id> <task-id>
 The Guild system now manages **456 tasks** across all projects:
 
 - ✅ **Completed**: 109 tasks (23.9%)
-- 🟡 **Assigned**: 3 tasks  
+- 🟡 **Assigned**: 3 tasks
 - 🟢 **Available**: 341 tasks
 - 🔴 **Blocked**: 3 tasks
 

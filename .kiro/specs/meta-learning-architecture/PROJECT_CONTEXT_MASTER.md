@@ -117,7 +117,7 @@ def test_property_name():
 ```python
 class RevolutionaryComponent(BaseComponent):
     """Revolutionary [Component] - [Revolutionary Description]"""
-    
+
     def __init__(self, config: Optional[Dict[str, Any]] = None):
         super().__init__("ComponentName", config)
         # Revolutionary configuration

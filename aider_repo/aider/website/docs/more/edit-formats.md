@@ -9,7 +9,7 @@ description: Aider uses various "edit formats" to let LLMs edit source files.
 Aider uses various "edit formats" to let LLMs edit source files.
 Different models work better or worse with different edit formats.
 Aider is configured to use the optimal format for most popular, common models.
-You can always force use of a specific edit format with 
+You can always force use of a specific edit format with
 the `--edit-format` switch.
 
 ## whole

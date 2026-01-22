@@ -52,4 +52,3 @@ tests/fixtures/sample-code-base/sample.py:
 ⋮
 │def main():
 ⋮
-

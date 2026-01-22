@@ -37,7 +37,9 @@ def looping_optimization_chain_generator(draw):
     base_chain = draw(optimization_chain_generator())
     if len(base_chain) >= 3:
         loop_start = draw(st.integers(min_value=0, max_value=len(base_chain) - 3))
-        loop_end = draw(st.integers(min_value=loop_start + 1, max_value=len(base_chain) - 1))
+        loop_end = draw(
+            st.integers(min_value=loop_start + 1, max_value=len(base_chain) - 1)
+        )
         base_chain.extend(base_chain[loop_start:loop_end])
     return base_chain
 
@@ -52,7 +54,9 @@ class TestRecursionLoopPrevention:
         optimizer = RevolutionaryRecursiveOptimizer()
         optimizer.initialize()
 
-        safety_report = asyncio.run(optimizer.prevent_recursion_loops(optimization_chain))
+        safety_report = asyncio.run(
+            optimizer.prevent_recursion_loops(optimization_chain)
+        )
         assert "analysis_timestamp" in safety_report
         assert "optimization_chain_length" in safety_report
         assert "loop_detection" in safety_report
@@ -73,18 +77,25 @@ class TestRecursionLoopPrevention:
         loop_detection = safety_report["loop_detection"]
 
         optimization_types = [step["optimization_type"] for step in looping_chain]
-        repetition_ratio = 1.0 - (len(set(optimization_types)) / max(1, len(optimization_types)))
+        repetition_ratio = 1.0 - (
+            len(set(optimization_types)) / max(1, len(optimization_types))
+        )
         if repetition_ratio > 0.4:
             assert loop_detection["loop_risk_score"] >= 0.4
 
-    @given(optimization_chain=optimization_chain_generator(), max_depth=st.integers(min_value=3, max_value=10))
+    @given(
+        optimization_chain=optimization_chain_generator(),
+        max_depth=st.integers(min_value=3, max_value=10),
+    )
     @settings(max_examples=30, deadline=None)
     def test_depth_limit_enforcement(self, optimization_chain, max_depth):
         """Depth limit should be reflected in safety report."""
         optimizer = RevolutionaryRecursiveOptimizer({"max_recursion_depth": max_depth})
         optimizer.initialize()
 
-        safety_report = asyncio.run(optimizer.prevent_recursion_loops(optimization_chain))
+        safety_report = asyncio.run(
+            optimizer.prevent_recursion_loops(optimization_chain)
+        )
         assert safety_report["recursion_depth_limit"] <= max_depth
 
     @given(optimization_chain=optimization_chain_generator())
@@ -94,7 +105,9 @@ class TestRecursionLoopPrevention:
         optimizer = RevolutionaryRecursiveOptimizer()
         optimizer.initialize()
 
-        safety_report = asyncio.run(optimizer.prevent_recursion_loops(optimization_chain))
+        safety_report = asyncio.run(
+            optimizer.prevent_recursion_loops(optimization_chain)
+        )
         assert "convergence_analysis" in safety_report
         convergence = safety_report["convergence_analysis"]
         assert "convergence_detected" in convergence

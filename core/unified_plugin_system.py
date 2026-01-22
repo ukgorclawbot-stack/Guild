@@ -17,19 +17,16 @@ Key Features:
 - Intelligent plugin scaffolding and code generation
 """
 
-import asyncio
 import importlib.util
 import json
-import os
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Dict, List, Optional, Any, Callable, Union
+from typing import Dict, List, Optional, Any
 from loguru import logger
 
-from core.config import AASConfig
 from core.intelligent_plugin_base import IntelligentPluginBase, PluginCapability
 from core.plugin_intelligence_mesh import CollaborationType
 
@@ -209,10 +206,10 @@ class UnifiedPluginBase(IntelligentPluginBase):
 
     async def execute_capability(
         self,
-        capability_name: str,
         data: Any,
         context: Dict[str, Any],
         workflow_id: Optional[str] = None,
+        step: Optional[int] = None,
     ) -> Any:
         """Execute a specific capability."""
         start_time = datetime.now()
@@ -222,6 +219,13 @@ class UnifiedPluginBase(IntelligentPluginBase):
             self._metrics["operations_count"] += 1
 
             # Execute capability-specific logic
+            capability_name = context.get("capability") or context.get("capability_name")
+            if capability_name is None and isinstance(data, dict):
+                capability_name = data.get("capability") or data.get("capability_name")
+            if capability_name is None and self.manifest.capabilities:
+                capability_name = self.manifest.capabilities[0]
+            if capability_name is None:
+                raise ValueError("Capability name is required to execute this plugin.")
             result = await self._execute_capability_impl(
                 capability_name, data, context, workflow_id
             )
@@ -265,17 +269,14 @@ class UnifiedPluginBase(IntelligentPluginBase):
     @abstractmethod
     async def _plugin_initialize(self) -> None:
         """Plugin-specific initialization logic."""
-        pass
 
     @abstractmethod
     async def _plugin_start(self) -> None:
         """Plugin-specific start logic."""
-        pass
 
     @abstractmethod
     async def _plugin_stop(self) -> None:
         """Plugin-specific stop logic."""
-        pass
 
     @abstractmethod
     async def _execute_capability_impl(
@@ -286,7 +287,6 @@ class UnifiedPluginBase(IntelligentPluginBase):
         workflow_id: Optional[str] = None,
     ) -> Any:
         """Plugin-specific capability execution."""
-        pass
 
     # Private methods
 
@@ -376,7 +376,7 @@ class GitPluginManager:
         self.local_path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
-            result = subprocess.run(
+            subprocess.run(
                 [
                     "git",
                     "clone",
@@ -401,7 +401,7 @@ class GitPluginManager:
         import subprocess
 
         try:
-            result = subprocess.run(
+            subprocess.run(
                 ["git", "pull"],
                 cwd=self.local_path,
                 capture_output=True,
@@ -725,5 +725,3 @@ class UnifiedPluginManager:
 
         with open(manifest_path, "w") as f:
             json.dump(data, f, indent=2)
-
-

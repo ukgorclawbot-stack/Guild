@@ -47,9 +47,9 @@ function Resolve-PythonExe {
 
 function Test-Prerequisites {
     param([switch]$Verbose)
-    
+
     $issues = @()
-    
+
     # Check if python runtime is available
     $resolvedPython = Resolve-PythonExe
     if (-not $resolvedPython) {
@@ -64,7 +64,7 @@ function Test-Prerequisites {
             Write-Host "[OK] Python runtime resolved: $($script:pythonExe)" -ForegroundColor Green
         }
     }
-    
+
     # Check if .env file exists
     if (-not (Test-Path $envFile)) {
         $issues += ".env file not found"
@@ -73,7 +73,7 @@ function Test-Prerequisites {
     } elseif ($Verbose) {
         Write-Host "[OK] Configuration file found" -ForegroundColor Green
     }
-    
+
     # Check artifacts directory and permissions
     $artifactsDir = Join-Path $projectRoot "artifacts"
     if (-not (Test-Path $artifactsDir)) {
@@ -82,7 +82,7 @@ function Test-Prerequisites {
     } elseif ($Verbose) {
         Write-Host "[OK] Artifacts directory exists" -ForegroundColor Green
     }
-    
+
     # Test write permissions
     $testFile = Join-Path $artifactsDir ".write_test"
     try {
@@ -93,7 +93,7 @@ function Test-Prerequisites {
         $issues += "Cannot write to artifacts directory"
         Write-Host "[!] Artifacts directory not writable" -ForegroundColor Red
     }
-    
+
     # Check log file size and rotate if needed (> 100MB)
     if (Test-Path $logFile) {
         $logSize = (Get-Item $logFile).Length / 1MB
@@ -107,7 +107,7 @@ function Test-Prerequisites {
             Write-Host "[OK] Log file size OK ($([math]::Round($logSize, 2))MB)" -ForegroundColor Green
         }
     }
-    
+
     # Check database file integrity (basic check)
     if (Test-Path $dbFile) {
         try {
@@ -127,7 +127,7 @@ function Test-Prerequisites {
     } elseif ($Verbose) {
         Write-Host "[*] Database will be created on first run" -ForegroundColor Gray
     }
-    
+
     # Check available disk space (warn if < 1GB)
     $drive = (Get-Item $projectRoot).PSDrive
     $freeSpace = (Get-PSDrive $drive.Name).Free / 1GB
@@ -137,7 +137,7 @@ function Test-Prerequisites {
         $roundedFree = [math]::Round($freeSpace, 2)
         Write-Host "[OK] Disk space OK ($roundedFree GB free)" -ForegroundColor Green
     }
-    
+
     return ($issues.Count -eq 0)
 }
 
@@ -174,7 +174,7 @@ function Stop-Hub {
     } else {
         Write-Host "Hub not running (no PID file)" -ForegroundColor Gray
     }
-    
+
     # Stop tray application if running
     $trayProcesses = Get-Process -Name python -ErrorAction SilentlyContinue | Where-Object {
         $_.CommandLine -like "*aas_tray.py*"
@@ -188,7 +188,7 @@ function Stop-Hub {
 
 function Clear-ZombieProcesses {
     Write-Host "Checking for zombie processes..." -ForegroundColor Gray
-    
+
     # Check if port 50051 is in use
     $portInUse = netstat -ano | Select-String ":50051.*LISTENING"
     if ($portInUse) {
@@ -204,7 +204,7 @@ function Clear-ZombieProcesses {
             }
         }
     }
-    
+
     # Check if port 8000 is in use
     $portInUse = netstat -ano | Select-String ":8000.*LISTENING"
     if ($portInUse) {
@@ -220,7 +220,7 @@ function Clear-ZombieProcesses {
             }
         }
     }
-    
+
     # Clean up stale PID file if process isn't running
     if (Test-Path $pidFile) {
         $processId = Get-Content $pidFile -ErrorAction SilentlyContinue
@@ -287,7 +287,7 @@ function Start-Hub {
             return
         }
     }
-    
+
     # Verify prerequisites
     Write-Host "`nValidating environment..." -ForegroundColor Cyan
     if (-not (Test-Prerequisites)) {
@@ -326,16 +326,16 @@ Set-Location '$projectRoot'
 
     # Save PID
     $process.Id | Out-File $pidFile
-    
+
     # Wait a bit to check if it started
     Start-Sleep -Seconds 3
-    
+
     if (Get-Process -Id $process.Id -ErrorAction SilentlyContinue) {
         Write-Host "[OK] AAS Hub started (PID: $($process.Id))" -ForegroundColor Green
         Write-Host "  Web: http://localhost:8000" -ForegroundColor Gray
         Write-Host "  IPC: localhost:50051" -ForegroundColor Gray
         Write-Host "  Logs: $logFile" -ForegroundColor Gray
-        
+
         # Launch system tray application
         Write-Host "Launching system tray..." -ForegroundColor Cyan
         $trayScript = Join-Path $scriptDir "aas_tray.py"

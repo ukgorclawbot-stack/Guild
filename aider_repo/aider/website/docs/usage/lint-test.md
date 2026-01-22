@@ -13,14 +13,14 @@ by the AI edits.
 
 ## Linting
 
-Aider comes with built in linters for 
+Aider comes with built in linters for
 [most popular languages](/docs/languages.html)
 and will automatically lint code in these languages.
 
 Or you can specify your favorite linter
 with the `--lint-cmd <cmd>` switch.
 The lint command should accept the filenames
-of the files to lint. 
+of the files to lint.
 If there are linting errors, aider expects the
 command to print them on stdout/stderr
 and return a non-zero exit code.
@@ -100,19 +100,17 @@ This can be useful to share error messages or to show aider
 the code's output before asking for changes or corrections.
 
 <div class="chat-transcript" markdown="1">
-> Aider v0.43.5-dev  
+> Aider v0.43.5-dev
 
 #### /run python myscript.py
 
 ```
-Traceback (most recent call last):  
- File "myscript.py", line 22, in \<module\ 
-   raise ValueError("something bad happened")  
-ValueError: something bad happened  
+Traceback (most recent call last):
+ File "myscript.py", line 22, in \<module\
+   raise ValueError("something bad happened")
+ValueError: something bad happened
 ```
 
-> Add the output to the chat? y  
+> Add the output to the chat? y
 
 </div>
-
-

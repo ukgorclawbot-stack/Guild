@@ -88,7 +88,9 @@ class TestCapabilityCatalogingProperties:
                 engine.catalog_capability(capability, {"source": "property_test"})
 
             all_entries = engine.search_capabilities({})
-            assert len(all_entries) == len(capabilities), "All capabilities should be cataloged"
+            assert len(all_entries) == len(
+                capabilities
+            ), "All capabilities should be cataloged"
 
             sample_domain = capabilities[0].domain_applicability[0]
             domain_results = engine.search_capabilities({"domain": sample_domain})

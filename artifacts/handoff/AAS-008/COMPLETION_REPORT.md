@@ -4,7 +4,7 @@
 Implemented local LLM support via Ollama integration. This provides the AAS ecosystem with a privacy-first alternative to cloud-based LLMs and enables offline operation for supported tasks.
 
 ## Changes
-- **`core/handoff/ollama_client.py`**: 
+- **`core/handoff/ollama_client.py`**:
     - Created a dedicated client for interacting with local Ollama instances.
     - Integrated with `langchain-ollama` for standardized chat model interactions.
     - Added support for configurable base URLs and model names (defaulting to `llama3`).

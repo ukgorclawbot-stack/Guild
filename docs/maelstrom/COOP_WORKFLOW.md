@@ -10,7 +10,7 @@
   - Document any known limits in PACKAGING.md / release notes.
 
 ## Fast Loop (one command)
-- `./scripts/coop_loop.ps1 -Watch` (or without -Watch to prompt)  
+- `./scripts/coop_loop.ps1 -Watch` (or without -Watch to prompt)
   Steps: paste Codex output -> generates handoff (clipboard) -> paste into ChatGPT -> use `./scripts/handoff_to_codex.ps1` footer when prompting Codex.
 
 ## Evaluation + handoff

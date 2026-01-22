@@ -10,11 +10,11 @@ Aider has many options which can be set with
 command line switches.
 Most options can also be set in an `.aider.conf.yml` file
 which can be placed in your home directory or at the root of
-your git repo. 
+your git repo.
 Or by setting environment variables like `AIDER_xxx`
 either in your shell or a `.env` file.
 
-Here are 4 equivalent ways of setting an option. 
+Here are 4 equivalent ways of setting an option.
 
 With a command line switch:
 
@@ -41,4 +41,3 @@ AIDER_DARK_MODE=true
 ```
 
 {% include keys.md %}
-

@@ -24,7 +24,7 @@ Aider organizes the chat history to try and cache:
 
 ## Usage
 
-Run aider with `--cache-prompts` or add that setting to your 
+Run aider with `--cache-prompts` or add that setting to your
 [configuration files](/docs/config.html).
 
 Due to limitations in the provider APIs, caching statistics and costs
@@ -46,4 +46,3 @@ Use `--cache-keepalive-pings N` to tell aider to ping
 every 5 minutes to keep the cache warm.
 Aider will ping up to `N` times over a period of `N*5` minutes
 after each message you send.
-

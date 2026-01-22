@@ -22,7 +22,7 @@ graph TB
     C --> H[Strategic Alignment Analyzer]
     C --> I[Synergy Analyzer]
     C --> J[Workflow Analyzer]
-    
+
     D --> K[Recommendation Engine]
     E --> K
     F --> K
@@ -30,11 +30,11 @@ graph TB
     H --> K
     I --> K
     J --> K
-    
+
     K --> L[Report Generator]
     L --> M[AAS Artifact Manager]
     L --> N[AAS Task Manager]
-    
+
     B --> O[AAS CLI Integration]
     B --> P[AAS Config Manager]
     B --> Q[AAS Logging System]
@@ -72,7 +72,7 @@ class DevLibraryEvaluatorPlugin(BasePlugin):
         self.logger = manager_hub.logger
         self.task_manager = manager_hub.tasks
         self.artifact_manager = manager_hub.artifacts
-    
+
     async def evaluate_workspace(self, workspace_path: Path) -> EvaluationReport
     def get_plugin_info(self) -> PluginInfo
     def get_capabilities(self) -> List[str]
@@ -94,7 +94,7 @@ class AnalysisEngine:
         self.config = manager_hub.config
         self.logger = manager_hub.logger
         self.health_manager = manager_hub.health
-    
+
     def discover_projects(self) -> List[Project]
     def initialize_analyzers(self) -> Dict[str, Analyzer]
     async def run_analysis(self) -> AnalysisResults
@@ -152,7 +152,7 @@ class RecommendationEngine:
     def __init__(self, manager_hub: ManagerHub):
         self.task_manager = manager_hub.tasks
         self.config = manager_hub.config
-    
+
     def generate_recommendations(self, analysis_results: AnalysisResults) -> List[Recommendation]
     def create_aas_tasks(self, recommendations: List[Recommendation]) -> List[str]
     def prioritize_by_roadmap(self, recommendations: List[Recommendation]) -> List[PrioritizedRecommendation]

@@ -44,7 +44,11 @@ class ComprehensiveValidator(BaseComponent):
         issues: List[str] = []
         components = system_state.get("components", {})
         for component_id, status in components.items():
-            healthy = bool(status.get("operational", True)) if isinstance(status, dict) else True
+            healthy = (
+                bool(status.get("operational", True))
+                if isinstance(status, dict)
+                else True
+            )
             component_checks[component_id] = healthy
             if not healthy:
                 issues.append(f"component_unhealthy:{component_id}")

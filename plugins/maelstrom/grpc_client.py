@@ -24,15 +24,17 @@ from dataclasses import dataclass
 from loguru import logger
 
 
-grpc: Optional[Any] = None
-bridge_pb2: Optional[Any] = None
-bridge_pb2_grpc: Optional[Any] = None
-
 try:
-    import grpc
-    from .protos import bridge_pb2, bridge_pb2_grpc
+    import grpc as _grpc
+    from .protos import bridge_pb2 as _bridge_pb2, bridge_pb2_grpc as _bridge_pb2_grpc
 except ImportError:
-    pass
+    _grpc = None
+    _bridge_pb2 = None
+    _bridge_pb2_grpc = None
+
+grpc: Optional[Any] = _grpc
+bridge_pb2: Optional[Any] = _bridge_pb2
+bridge_pb2_grpc: Optional[Any] = _bridge_pb2_grpc
 
 
 GRPC_AVAILABLE = bool(grpc and bridge_pb2 and bridge_pb2_grpc)
@@ -119,8 +121,11 @@ class MaelstromClient:
                 return False
 
             # Test connection with a config request
+            if not hasattr(self._stub, "GetConfig"):
+                logger.error("gRPC stub missing GetConfig.")
+                return False
             await asyncio.wait_for(
-                getattr(self._stub, "GetConfig")(config_request(key="version")),
+                self._stub.GetConfig(config_request(key="version")),
                 timeout=5.0,
             )
 
@@ -172,15 +177,15 @@ class MaelstromClient:
             return CommandResult(False, "CommandRequest proto unavailable")
 
         try:
-            payload_json = json.dumps(payload) if payload else "{}"
-
             params = {
                 k: json.dumps(v) if isinstance(v, (dict, list)) else str(v)
                 for k, v in (payload or {}).items()
             }
             request = command_request(command=command_type, parameters=params)
 
-            response = await getattr(self._stub, "ExecuteCommand")(request)
+            if not hasattr(self._stub, "ExecuteCommand"):
+                return CommandResult(False, "ExecuteCommand not supported by stub")
+            response = await self._stub.ExecuteCommand(request)
 
             data = None
             output = getattr(response, "output", "")
@@ -221,7 +226,9 @@ class MaelstromClient:
             config_request = getattr(bridge_module, "ConfigRequest", None)
             if config_request is None:
                 return None
-            response = await getattr(self._stub, "GetConfig")(config_request(key=key))
+            if not hasattr(self._stub, "GetConfig"):
+                return None
+            response = await self._stub.GetConfig(config_request(key=key))
             return response.configs.get(key)
 
         except Exception as e:
@@ -254,7 +261,9 @@ class MaelstromClient:
             set_config_request = getattr(bridge_module, "SetConfigRequest", None)
             if set_config_request is None:
                 return False
-            response = await getattr(self._stub, "SetConfig")(
+            if not hasattr(self._stub, "SetConfig"):
+                return False
+            response = await self._stub.SetConfig(
                 set_config_request(
                     key=key, value=value, value_type=value_type, is_secret=is_secret
                 )
@@ -290,7 +299,10 @@ class MaelstromClient:
                 return
             request = snapshot_request(interval_ms=interval_ms)
 
-            async for snapshot in getattr(self._stub, "StreamSnapshots")(request):
+            if not hasattr(self._stub, "StreamSnapshots"):
+                logger.error("StreamSnapshots not supported by stub.")
+                return
+            async for snapshot in self._stub.StreamSnapshots(request):
                 try:
                     data = json.loads(snapshot.data)
                     data["_timestamp"] = snapshot.timestamp

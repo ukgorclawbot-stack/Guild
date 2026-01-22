@@ -58,14 +58,24 @@ class ImprovementValidator(BaseComponent):
     ) -> ImprovementVerdict:
         """Validate an improvement based on delta and significance."""
         significance = significance or {}
-        deltas = [value for value in performance_delta.values() if isinstance(value, (int, float))]
+        deltas = [
+            value
+            for value in performance_delta.values()
+            if isinstance(value, (int, float))
+        ]
         avg_delta = mean(deltas) if deltas else 0.0
 
         stability_delta = performance_delta.get("stability", 0.0)
         weighted_delta = avg_delta + (stability_delta * self.stability_weight)
 
-        p_values = [value for value in significance.values() if isinstance(value, (int, float))]
-        significant = any(p <= self.significance_threshold for p in p_values) if p_values else True
+        p_values = [
+            value for value in significance.values() if isinstance(value, (int, float))
+        ]
+        significant = (
+            any(p <= self.significance_threshold for p in p_values)
+            if p_values
+            else True
+        )
 
         passed = weighted_delta >= self.improvement_threshold and significant
         verdict = "accept" if passed else "reject"

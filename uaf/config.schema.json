@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unified Agent Framework Configuration",
+  "type": "object",
+  "properties": {
+    "uaf": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "string" },
+        "merlin": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "proactive_mode": { "type": "boolean" }
+          },
+          "required": ["enabled"],
+          "additionalProperties": true
+        },
+        "orchestrator": {
+          "type": "object",
+          "properties": {
+            "default_strategy": { "type": "string" },
+            "max_retries": { "type": "integer", "minimum": 0 },
+            "timeout_seconds": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": true
+        }
+      },
+      "required": ["version"],
+      "additionalProperties": true
+    }
+  },
+  "required": ["uaf"],
+  "additionalProperties": true
+}

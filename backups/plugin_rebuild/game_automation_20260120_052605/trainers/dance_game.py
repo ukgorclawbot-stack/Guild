@@ -40,8 +40,6 @@ class DanceGameConfig(MinigameConfig):
     round_timeout_sec: int = 120  # Max time for a round
 
 
-
-
 class DanceGameTrainer(MinigameTrainer):
     """
     Trainer for the Wizard101 Pet Dance minigame.

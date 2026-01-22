@@ -191,5 +191,5 @@ python guild_checkin.py assign <agent-id> <task-id>
 python guild_checkin.py complete <agent-id> <task-id>
 ```
 
-**Guild State File**: `.kiro/specs/meta-learning-architecture/guild_state.json`  
+**Guild State File**: `.kiro/specs/meta-learning-architecture/guild_state.json`
 **Backup Available**: `.kiro/specs/meta-learning-architecture/guild_state.json.backup`

@@ -20,6 +20,7 @@ def get_trainer(name: str):
         raise ValueError(f"Unknown trainer '{name}'. Available: {available}")
     return trainer
 
+
 __all__ = [
     "MinigameTrainer",
     "MinigameConfig",

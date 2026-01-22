@@ -95,10 +95,14 @@ class AASIntegrationOrchestrator(BaseComponent):
         self.optimization_interval = self.config.get("optimization_interval", 1800)
         self.insight_sharing_enabled = self.config.get("insight_sharing_enabled", True)
         self.compatibility_mode = self.config.get("compatibility_mode", "full")
-        self.performance_monitoring_enabled = self.config.get("performance_monitoring", True)
+        self.performance_monitoring_enabled = self.config.get(
+            "performance_monitoring", True
+        )
 
         self.plugin_connector = PluginConnector(self.config.get("plugin_connector", {}))
-        self.insight_translator = InsightTranslator(self.config.get("insight_translator", {}))
+        self.insight_translator = InsightTranslator(
+            self.config.get("insight_translator", {})
+        )
         self.compatibility_manager = ProtocolCompatibilityManager(
             self.config.get("compatibility_manager", {})
         )
@@ -176,13 +180,17 @@ class AASIntegrationOrchestrator(BaseComponent):
         await self._perform_initial_ecosystem_optimization(connection_results)
         await self._update_ecosystem_state(connection_results)
 
-        successful_connections = len([r for r in connection_results if r.get("connected")])
+        successful_connections = len(
+            [r for r in connection_results if r.get("connected")]
+        )
         report = {
             "connection_timestamp": datetime.now().isoformat(),
             "discovery_result": discovery_result,
             "connection_results": connection_results,
             "successful_connections": successful_connections,
-            "total_components_discovered": len(discovery_result["discovered_components"]),
+            "total_components_discovered": len(
+                discovery_result["discovered_components"]
+            ),
             "integration_success_rate": (
                 successful_connections / len(discovery_result["discovered_components"])
                 if discovery_result["discovered_components"]
@@ -206,9 +214,13 @@ class AASIntegrationOrchestrator(BaseComponent):
 
         component = self.connected_components[component_id]
         component_analysis = await self._analyze_component_performance(component)
-        meta_insights = await self._generate_component_insights(component, component_analysis)
-        translated_insights = await self.insight_translator.translate_insights_for_component(
-            meta_insights, component
+        meta_insights = await self._generate_component_insights(
+            component, component_analysis
+        )
+        translated_insights = (
+            await self.insight_translator.translate_insights_for_component(
+                meta_insights, component
+            )
         )
         optimization_validation = await self._validate_component_optimization(
             component, translated_insights
@@ -239,8 +251,12 @@ class AASIntegrationOrchestrator(BaseComponent):
             "optimization_validation": optimization_validation,
             "optimization_application": optimization_application,
             "effectiveness_measurement": effectiveness_measurement,
-            "performance_improvement": effectiveness_measurement.get("performance_improvement", 0.0),
-            "optimization_success": effectiveness_measurement.get("optimization_successful", False),
+            "performance_improvement": effectiveness_measurement.get(
+                "performance_improvement", 0.0
+            ),
+            "optimization_success": effectiveness_measurement.get(
+                "optimization_successful", False
+            ),
         }
         self.optimization_results[component_id].append(report)
         return report
@@ -250,10 +266,7 @@ class AASIntegrationOrchestrator(BaseComponent):
         if not self.insight_sharing_enabled:
             return {"status": "disabled"}
 
-        insights = [
-            insight
-            for insight in self.integration_insights
-        ]
+        insights = [insight for insight in self.integration_insights]
         payload = {
             "insights": [self._serialize_insight(insight) for insight in insights],
             "timestamp": datetime.now().isoformat(),
@@ -285,10 +298,14 @@ class AASIntegrationOrchestrator(BaseComponent):
         """Discover AAS ecosystem components."""
         return await self._comprehensive_ecosystem_discovery()
 
-    async def _connect_to_component(self, component_info: Dict[str, Any]) -> Dict[str, Any]:
+    async def _connect_to_component(
+        self, component_info: Dict[str, Any]
+    ) -> Dict[str, Any]:
         connection = await self.plugin_connector.connect_plugin(component_info)
         component_id = connection["plugin_id"]
-        component_type = component_info.get("component_type", ComponentType.PLUGIN.value)
+        component_type = component_info.get(
+            "component_type", ComponentType.PLUGIN.value
+        )
         try:
             component_type_enum = ComponentType(component_type)
         except ValueError:
@@ -316,7 +333,9 @@ class AASIntegrationOrchestrator(BaseComponent):
             source_component=component.component_id,
             target_components=[component.component_id],
             insight_type="performance",
-            insight_data={"suggested_improvement": analysis.get("weak_spot", "general")},
+            insight_data={
+                "suggested_improvement": analysis.get("weak_spot", "general")
+            },
             confidence_score=0.7,
             implementation_priority="medium",
             expected_benefit=0.1,
@@ -325,7 +344,9 @@ class AASIntegrationOrchestrator(BaseComponent):
         self.integration_insights.append(insight)
         return [self._serialize_insight(insight)]
 
-    async def _analyze_component_performance(self, component: AASComponent) -> Dict[str, Any]:
+    async def _analyze_component_performance(
+        self, component: AASComponent
+    ) -> Dict[str, Any]:
         metrics = component.performance_metrics or {"throughput": 0.5}
         numeric_metrics = {
             key: float(value)
@@ -434,7 +455,9 @@ class AASIntegrationOrchestrator(BaseComponent):
             if connection.get("connected"):
                 await self.optimize_aas_component(connection["component_id"])
 
-    async def _update_ecosystem_state(self, connection_results: List[Dict[str, Any]]) -> None:
+    async def _update_ecosystem_state(
+        self, connection_results: List[Dict[str, Any]]
+    ) -> None:
         total = len(connection_results)
         connected = len([r for r in connection_results if r.get("connected")])
         self.ecosystem_state.total_components = total

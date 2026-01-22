@@ -41,5 +41,3 @@ for additional information:
 - [GPT code editing benchmarks](https://aider.chat/docs/benchmarks.html) evaluates the March and June versions of GPT-3.5 and GPT-4.
 - [Code editing benchmarks for OpenAI's "1106" models](https://aider.chat/docs/benchmarks-1106.html).
 - [Aider's lazy coding benchmark](https://aider.chat/docs/unified-diffs.html).
-
-

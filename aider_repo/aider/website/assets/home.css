@@ -12,13 +12,13 @@
     --gray: #ADB5BD;
     --code-bg: #282a36;
     --terminal-green: #14b014;
-    
+
     /* Typography variables */
     --heading-line-height: 1.2;
     --body-line-height: 1.7;
     --paragraph-spacing: 1.6rem;
     --heading-spacing: 1.8rem;
-    
+
     /* Typographic scale */
     --text-xs: 0.75rem;    /* 12px */
     --text-sm: 0.875rem;   /* 14px */
@@ -29,7 +29,7 @@
     --text-2xl: 1.875rem;  /* 30px */
     --text-3xl: 2.25rem;   /* 36px */
     --text-4xl: 3rem;      /* 48px */
-    
+
     /* Spacing rhythm values */
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -690,23 +690,23 @@ footer {
         --paragraph-spacing: 1.4rem;
         --heading-spacing: 1.6rem;
     }
-    
+
     body {
         font-size: 15px;
     }
-    
+
     nav {
         padding: 12px 0;
     }
-    
+
     .hero {
         padding: 50px 0;
     }
-    
+
     .hero-grid {
         grid-template-columns: 1fr;
     }
-    
+
     .hero-content {
         text-align: center;
         order: 1;
@@ -715,23 +715,23 @@ footer {
         margin-left: auto;
         margin-right: auto;
     }
-    
+
     .hero-video {
         order: 2;
         margin: 0;
     }
-    
+
     .stats-container {
         margin-top: 40px;
     }
-    
+
     .hero h1 {
         font-size: 2.4rem;
         text-align: center;
         margin-bottom: var(--heading-spacing);
         width: 100%;
     }
-    
+
     .hero p {
         font-size: 1.15rem;
         margin-left: auto;
@@ -740,7 +740,7 @@ footer {
         text-align: center;
         margin-bottom: var(--paragraph-spacing);
     }
-    
+
     .buttons {
         flex-direction: row;
         flex-wrap: wrap;
@@ -751,75 +751,75 @@ footer {
         margin-right: auto;
         width: 100%;
     }
-    
+
     .btn {
         min-width: 120px;
         text-align: center;
     }
-    
+
     .stats-container {
         justify-content: center;
     }
-    
+
     .section-title {
         font-size: 1.8rem;
     }
-    
+
     .feature-title {
         font-size: 1.1rem;
     }
-    
+
     .feature-card {
         padding: 20px;
     }
-    
+
     .feature-card-header {
         padding: 10px 12px;
         margin-bottom: 15px;
     }
-    
+
     .feature-card p {
         font-size: 0.9rem;
     }
-    
+
     .feature-icon {
         font-size: 1.5rem;
     }
-    
+
     .testimonial-text {
         font-size: 0.9rem;
     }
-    
+
     .testimonial-author {
         font-size: 0.8rem;
     }
-    
+
     .code-block {
         font-size: 0.8rem;
     }
-    
+
     .info-columns {
         flex-direction: column;
     }
-    
+
     .info-column {
         margin-bottom: 20px;
     }
-    
+
     .nav-links {
         display: none;
     }
-    
+
     .btn {
         padding: 10px 20px;
         font-size: 0.95rem;
     }
-    
+
     .btn-primary {
         padding: 12px 24px;
         font-size: 1rem;
     }
-    
+
     .github-badge {
         font-size: 0.75rem;
     }
@@ -832,15 +832,15 @@ footer {
         --text-2xl: 1.75rem;
         --text-xl: 1.25rem;
     }
-    
+
     body {
         line-height: 1.5;
     }
-    
+
     .feature-card p {
         font-size: 0.9375rem;
     }
-    
+
     /* Optimize testimonial display on mobile */
     .testimonial-text {
         font-size: 1rem;
@@ -856,81 +856,81 @@ footer {
         --paragraph-spacing: 1.2rem;
         --heading-spacing: 1.4rem;
     }
-    
+
     body {
         font-size: 14px;
     }
-    
+
     .hero {
         padding: 30px 0;
     }
-    
+
     .stats-container {
         margin-top: 25px;
     }
-    
+
     .buttons {
         gap: 8px;
     }
-    
+
     .btn {
         min-width: 100px;
         padding: 8px 12px;
     }
-    
+
     nav {
         padding: 8px 0;
     }
-    
+
     .logo {
         font-size: 1.4rem;
     }
-    
+
     .hero h1 {
         font-size: 1.8rem;
     }
-    
+
     .section-title {
         font-size: 1.6rem;
         margin-bottom: 40px;
     }
-    
+
     .feature-title {
         font-size: 1rem;
     }
-    
+
     .feature-card {
         padding: 15px;
     }
-    
+
     .feature-card-header {
         padding: 8px 10px;
         margin-bottom: 12px;
     }
-    
+
     .code-block {
         font-size: 0.8rem;
         padding: 15px;
     }
-    
+
     .info-column-title {
         font-size: 1.3rem;
     }
-    
+
     .info-column {
         padding: 20px;
     }
-    
+
     .btn {
         padding: 8px 16px;
         font-size: 0.9rem;
     }
-    
+
     .btn-primary {
         padding: 10px 20px;
         font-size: 0.95rem;
     }
-    
+
     .logo {
         font-size: 1.5rem;
     }

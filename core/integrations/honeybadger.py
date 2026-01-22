@@ -25,7 +25,9 @@ def honeybadger_configured() -> bool:
     return bool(_get_api_key())
 
 
-def _format_backtrace(tb: Optional[Iterable[traceback.FrameSummary]]) -> list[dict[str, Any]]:
+def _format_backtrace(
+    tb: Optional[Iterable[traceback.FrameSummary]],
+) -> list[dict[str, Any]]:
     if not tb:
         return []
     frames = []

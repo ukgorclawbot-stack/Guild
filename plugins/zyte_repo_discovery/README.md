@@ -58,7 +58,7 @@ zyte_repo_discovery:
     use_headless_browser: false        # Set true for JS-heavy sites
     timeout: 30
     retries: 3
-  
+
   github:
     search_queries:
       - "language:python stars:>100 topic:automation"
@@ -66,13 +66,13 @@ zyte_repo_discovery:
       - "language:python stars:>50 topic:web-scraping"
     per_page: 50
     max_pages: 5
-  
+
   analysis:
     extract_dependencies: true
     extract_structure: true
     extract_patterns: true
     ai_classification: true
-  
+
   caching:
     db_path: "artifacts/zyte_discovery.db"
     cache_ttl_days: 30

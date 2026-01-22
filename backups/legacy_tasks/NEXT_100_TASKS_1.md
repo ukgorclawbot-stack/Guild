@@ -1,6 +1,6 @@
 # AAS Next 100 Tasks - Strategic Roadmap (AAS-234 to AAS-333)
 
-**Generated**: 2026-01-03  
+**Generated**: 2026-01-03
 **Purpose**: Comprehensive task list to drive AAS toward full autonomous development capability
 
 ---
@@ -851,8 +851,8 @@ Parallel Work Streams:
 
 ---
 
-**Total Tasks**: 100 (AAS-234 to AAS-333)  
-**Estimated Effort**: 12-15 weeks with 1 full-time developer  
+**Total Tasks**: 100 (AAS-234 to AAS-333)
+**Estimated Effort**: 12-15 weeks with 1 full-time developer
 **Estimated Effort**: 3-4 weeks with automation pipeline (AAS-227/228)
 
 **ROI**: Once automation pipeline is complete, remaining 70 tasks can be auto-implemented in ~2 weeks instead of ~10 weeks manual work.

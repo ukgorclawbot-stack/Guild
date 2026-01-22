@@ -294,9 +294,11 @@ class ConfigRepository:
                 key_path = os.getenv("ENCRYPTION_KEY_FILE")
                 if key_path:
                     try:
-                        key = Path(key_path).read_text(
-                            encoding="utf-8", errors="ignore"
-                        ).strip()
+                        key = (
+                            Path(key_path)
+                            .read_text(encoding="utf-8", errors="ignore")
+                            .strip()
+                        )
                         if not key:
                             logger.warning(
                                 "ENCRYPTION_KEY_FILE is empty; falling back to temp key."

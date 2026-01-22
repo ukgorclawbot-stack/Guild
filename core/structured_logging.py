@@ -38,10 +38,11 @@ def _is_stub_loguru(module: Any) -> bool:
 
 try:
     import loguru as _loguru_module
-    from loguru import logger as loguru_logger
+    from loguru import logger as _loguru_logger
 
     if not _is_stub_loguru(_loguru_module):
         LOGURU_AVAILABLE = True
+        loguru_logger = _loguru_logger
     else:
         loguru_logger = None
 except Exception:

@@ -188,7 +188,7 @@ config = PipelineConfig(
 ```python
 # Merlin automatically loads available models:
 # - Mistral via Ollama
-# - Nomic via Ollama  
+# - Nomic via Ollama
 # - GLM via external API
 # - Nemotron via external API
 # - Llama 3.2 via Ollama

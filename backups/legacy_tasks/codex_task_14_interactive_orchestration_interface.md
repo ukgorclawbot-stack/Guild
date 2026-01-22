@@ -104,12 +104,12 @@ console = Console()
 
 class OrchestrationCLI:
     """Revolutionary CLI for plugin orchestration operations"""
-    
+
     def __init__(self):
         self.orchestration_engine: Optional[OrchestrationEngine] = None
         self.analytics_engine: Optional[PerformanceAnalyticsEngine] = None
         self.console = Console()
-    
+
     async def initialize(self):
         """Initialize CLI components"""
         self.orchestration_engine = OrchestrationEngine.get_instance()
@@ -132,7 +132,7 @@ def discover():
 
 
 @discover.command()
-@click.option('--topics', multiple=True, default=['automation', 'integration'], 
+@click.option('--topics', multiple=True, default=['automation', 'integration'],
               help='Topics to search for (can specify multiple)')
 @click.option('--language', default='python', help='Programming language filter')
 @click.option('--min-stars', default=50, help='Minimum GitHub stars')
@@ -142,13 +142,13 @@ def discover():
 @click.pass_context
 def repositories(ctx, topics, language, min_stars, max_results, detailed, export):
     """Discover GitHub repositories suitable for plugin development"""
-    
+
     async def _discover():
         cli_instance = ctx.obj['cli']
         await cli_instance.initialize()
-        
+
         console.print("🔍 [bold blue]Discovering plugin repositories...[/bold blue]")
-        
+
         # Create search criteria
         search_criteria = DiscoverySearchCriteria(
             topics=list(topics),
@@ -156,55 +156,55 @@ def repositories(ctx, topics, language, min_stars, max_results, detailed, export
             min_stars=min_stars,
             min_fit_score=0.7
         )
-        
+
         with Progress(
             SpinnerColumn(),
             TextColumn("[progress.description]{task.description}"),
             console=console
         ) as progress:
             task = progress.add_task("Discovering repositories...", total=None)
-            
+
             # Discover candidates
             candidates = await cli_instance.orchestration_engine.discover_plugin_candidates(
                 search_criteria=search_criteria,
                 max_candidates=max_results
             )
-            
+
             progress.update(task, description=f"Found {len(candidates)} candidates")
-        
+
         # Display results
         if candidates:
             _display_discovery_results(candidates, detailed)
-            
+
             # Export if requested
             if export:
                 _export_candidates(candidates, export)
                 console.print(f"📁 Results exported to: {export}")
         else:
             console.print("❌ [red]No suitable repositories found[/red]")
-    
+
     asyncio.run(_discover())
 
 
 def _display_discovery_results(candidates: List[Any], detailed: bool):
     """Display discovery results in a formatted table"""
-    
+
     table = Table(title="🎯 Plugin Repository Candidates")
     table.add_column("Rank", style="cyan", no_wrap=True)
     table.add_column("Repository", style="magenta")
     table.add_column("Fit Score", style="green")
     table.add_column("Stars", style="yellow")
     table.add_column("Capabilities", style="blue")
-    
+
     if detailed:
         table.add_column("Integration Complexity", style="red")
         table.add_column("Last Updated", style="dim")
-    
+
     for i, candidate in enumerate(candidates, 1):
         capabilities = ", ".join(candidate.capabilities.get("primary", [])[:3])
         if len(candidate.capabilities.get("primary", [])) > 3:
             capabilities += "..."
-        
+
         row = [
             str(i),
             f"{candidate.repository.full_name}",
@@ -212,15 +212,15 @@ def _display_discovery_results(candidates: List[Any], detailed: bool):
             str(candidate.repository.stargazers_count),
             capabilities
         ]
-        
+
         if detailed:
             row.extend([
                 f"{candidate.integration_complexity:.2f}",
                 candidate.repository.updated_at.strftime("%Y-%m-%d")
             ])
-        
+
         table.add_row(*row)
-    
+
     console.print(table)
 
 
@@ -232,7 +232,7 @@ def synthesize():
 
 @synthesize.command()
 @click.argument('candidate_id')
-@click.option('--strategy', default='evolutionary', 
+@click.option('--strategy', default='evolutionary',
               type=click.Choice(['evolutionary', 'combinatorial', 'template_based']),
               help='Synthesis strategy to use')
 @click.option('--validate', is_flag=True, help='Validate synthesized strategy')
@@ -240,58 +240,58 @@ def synthesize():
 @click.pass_context
 def strategy(ctx, candidate_id, strategy, validate, deploy):
     """Synthesize integration strategy for a plugin candidate"""
-    
+
     async def _synthesize():
         cli_instance = ctx.obj['cli']
         await cli_instance.initialize()
-        
+
         console.print(f"🧬 [bold blue]Synthesizing strategy for candidate: {candidate_id}[/bold blue]")
-        
+
         with Progress(
             SpinnerColumn(),
             TextColumn("[progress.description]{task.description}"),
             console=console
         ) as progress:
             task = progress.add_task("Synthesizing strategy...", total=None)
-            
+
             # Get candidate
             candidate = await cli_instance.orchestration_engine.get_candidate(candidate_id)
             if not candidate:
                 console.print(f"❌ [red]Candidate {candidate_id} not found[/red]")
                 return
-            
+
             # Get ecosystem context
             ecosystem_context = await cli_instance.orchestration_engine.get_ecosystem_context()
-            
+
             # Synthesize strategy
             plugin_strategy = await cli_instance.orchestration_engine.synthesize_plugin_strategy(
                 candidate=candidate,
                 ecosystem_context=ecosystem_context
             )
-            
+
             progress.update(task, description="Strategy synthesized successfully")
-        
+
         # Display strategy
         _display_plugin_strategy(plugin_strategy)
-        
+
         # Validate if requested
         if validate:
             console.print("🔍 [bold yellow]Validating strategy...[/bold yellow]")
             validation_result = plugin_strategy.validation_result
             _display_validation_result(validation_result)
-        
+
         # Deploy if requested
         if deploy and validate and plugin_strategy.validation_result["is_valid"]:
             console.print("🚀 [bold green]Deploying strategy...[/bold green]")
             # Deployment logic would go here
             console.print("✅ Strategy deployed successfully")
-    
+
     asyncio.run(_synthesize())
 
 
 def _display_plugin_strategy(strategy: Any):
     """Display plugin strategy in a formatted panel"""
-    
+
     strategy_info = f"""
 [bold]Repository:[/bold] {strategy.candidate.repository.full_name}
 [bold]Integration Approach:[/bold] {strategy.integration_approach.name}
@@ -299,7 +299,7 @@ def _display_plugin_strategy(strategy: Any):
 [bold]Expected Benefits:[/bold] {', '.join(strategy.expected_benefits[:3])}
 [bold]Risk Level:[/bold] {strategy.risk_assessment.get('overall_risk', 'Unknown')}
 """
-    
+
     console.print(Panel(strategy_info, title="🧬 Synthesized Strategy", border_style="blue"))
 
 
@@ -316,45 +316,45 @@ def monitor():
 @click.pass_context
 def ecosystem(ctx, real_time, include_mystical, refresh_interval):
     """Monitor plugin ecosystem health and performance"""
-    
+
     async def _monitor():
         cli_instance = ctx.obj['cli']
         await cli_instance.initialize()
-        
+
         if real_time:
             console.print("📊 [bold blue]Real-time ecosystem monitoring (Press Ctrl+C to stop)[/bold blue]")
-            
+
             try:
                 while True:
                     # Get ecosystem status
                     status = await cli_instance.orchestration_engine.get_ecosystem_status()
-                    
+
                     # Clear screen and display status
                     console.clear()
                     _display_ecosystem_status(status, include_mystical)
-                    
+
                     await asyncio.sleep(refresh_interval)
-                    
+
             except KeyboardInterrupt:
                 console.print("\n👋 [yellow]Monitoring stopped[/yellow]")
         else:
             # Single status check
             status = await cli_instance.orchestration_engine.get_ecosystem_status()
             _display_ecosystem_status(status, include_mystical)
-    
+
     asyncio.run(_monitor())
 
 
 def _display_ecosystem_status(status: Dict[str, Any], include_mystical: bool):
     """Display ecosystem status in formatted tables"""
-    
+
     # Plugin status table
     plugin_table = Table(title="🔌 Plugin Status")
     plugin_table.add_column("Plugin", style="cyan")
     plugin_table.add_column("Status", style="green")
     plugin_table.add_column("Performance", style="yellow")
     plugin_table.add_column("Last Activity", style="dim")
-    
+
     for plugin_name, plugin_status in status.get("plugins", {}).items():
         plugin_table.add_row(
             plugin_name,
@@ -362,9 +362,9 @@ def _display_ecosystem_status(status: Dict[str, Any], include_mystical: bool):
             f"{plugin_status['metrics']['success_rate']:.1%}",
             plugin_status['metrics'].get('last_execution', 'Never')
         )
-    
+
     console.print(plugin_table)
-    
+
     # System metrics
     metrics_info = f"""
 [bold]Total Plugins:[/bold] {status.get('total_plugins', 0)}
@@ -372,13 +372,13 @@ def _display_ecosystem_status(status: Dict[str, Any], include_mystical: bool):
 [bold]Synthesis Queue:[/bold] {status.get('synthesis_queue_size', 0)}
 [bold]Evolution Sessions:[/bold] {status.get('active_evolutions', 0)}
 """
-    
+
     if include_mystical:
         metrics_info += f"""
 [bold]Total Mystical Energy:[/bold] {status.get('total_mystical_energy', 0):.1f}
 [bold]Energy Distribution:[/bold] {status.get('energy_distribution', 'Balanced')}
 """
-    
+
     console.print(Panel(metrics_info, title="📈 System Metrics", border_style="green"))
 
 
@@ -396,56 +396,56 @@ def evolve():
 @click.pass_context
 def plugin(ctx, plugin_name, targets, validate, dry_run):
     """Evolve strategies for a specific plugin"""
-    
+
     async def _evolve():
         cli_instance = ctx.obj['cli']
         await cli_instance.initialize()
-        
+
         console.print(f"🧬 [bold blue]Evolving plugin: {plugin_name}[/bold blue]")
-        
+
         if dry_run:
             console.print("🔍 [yellow]Dry run mode - no changes will be applied[/yellow]")
-        
+
         with Progress(
             SpinnerColumn(),
             TextColumn("[progress.description]{task.description}"),
             console=console
         ) as progress:
             task = progress.add_task("Analyzing plugin performance...", total=None)
-            
+
             # Get plugin and performance history
             plugin = await cli_instance.orchestration_engine.get_plugin(plugin_name)
             if not plugin:
                 console.print(f"❌ [red]Plugin {plugin_name} not found[/red]")
                 return
-            
+
             performance_history = await cli_instance.analytics_engine.get_plugin_performance_history(plugin_name)
-            
+
             progress.update(task, description="Evolving strategies...")
-            
+
             # Evolve plugin strategies
             evolution_result = await cli_instance.orchestration_engine.evolve_plugin_strategies(
                 plugin=plugin,
                 performance_history=performance_history,
                 evolution_targets=list(targets) if targets else None
             )
-            
+
             progress.update(task, description="Evolution completed")
-        
+
         # Display evolution result
         _display_evolution_result(evolution_result, dry_run)
-        
+
         if not dry_run and not validate:
             console.print("✅ [green]Evolution applied successfully[/green]")
         elif validate:
             console.print("🔍 [yellow]Evolution ready for validation[/yellow]")
-    
+
     asyncio.run(_evolve())
 
 
 def _display_evolution_result(result: Any, dry_run: bool):
     """Display evolution result in a formatted panel"""
-    
+
     result_info = f"""
 [bold]Plugin:[/bold] {result.plugin_name}
 [bold]Evolution Type:[/bold] {result.evolution_type}
@@ -453,10 +453,10 @@ def _display_evolution_result(result: Any, dry_run: bool):
 [bold]Risk Assessment:[/bold] {result.risk_level}
 [bold]Migration Complexity:[/bold] {result.migration_complexity}
 """
-    
+
     if dry_run:
         result_info += "\n[yellow]This is a dry run - no changes were applied[/yellow]"
-    
+
     console.print(Panel(result_info, title="🧬 Evolution Result", border_style="blue"))
 
 
@@ -486,7 +486,7 @@ from ...core.orchestration_engine import OrchestrationEngine
 
 class DashboardServer:
     """Revolutionary web dashboard for plugin orchestration"""
-    
+
     def __init__(self, host: str = "localhost", port: int = 8080):
         self.host = host
         self.port = port
@@ -494,18 +494,18 @@ class DashboardServer:
         self.websocket_manager = WebSocketManager()
         self.orchestration_engine: Optional[OrchestrationEngine] = None
         self.analytics_engine: Optional[PerformanceAnalyticsEngine] = None
-        
+
         # Setup routes and static files
         self._setup_routes()
         self._setup_static_files()
-    
+
     def _setup_routes(self):
         """Setup API routes and WebSocket endpoints"""
-        
+
         # Include API router
         api_router = create_api_router()
         self.app.include_router(api_router, prefix="/api/v1")
-        
+
         # WebSocket endpoint for real-time updates
         @self.app.websocket("/ws")
         async def websocket_endpoint(websocket: WebSocket):
@@ -514,7 +514,7 @@ class DashboardServer:
                 while True:
                     # Keep connection alive and send periodic updates
                     await asyncio.sleep(1)
-                    
+
                     # Send real-time ecosystem status
                     if self.orchestration_engine:
                         status = await self.orchestration_engine.get_ecosystem_status()
@@ -522,35 +522,35 @@ class DashboardServer:
                             "type": "ecosystem_status",
                             "data": status
                         })
-                    
+
             except WebSocketDisconnect:
                 self.websocket_manager.disconnect(websocket)
-        
+
         # Main dashboard route
         @self.app.get("/", response_class=HTMLResponse)
         async def dashboard():
             return await self._get_dashboard_html()
-    
+
     def _setup_static_files(self):
         """Setup static file serving"""
         self.app.mount("/static", StaticFiles(directory="static"), name="static")
-    
+
     async def initialize(self):
         """Initialize dashboard components"""
         logger.info("🌐 Initializing Dashboard Server...")
-        
+
         # Initialize orchestration engine
         self.orchestration_engine = OrchestrationEngine.get_instance()
-        
+
         # Initialize analytics engine
         self.analytics_engine = PerformanceAnalyticsEngine()
         await self.analytics_engine.initialize()
-        
+
         # Start background tasks
         asyncio.create_task(self._background_update_loop())
-        
+
         logger.info("✅ Dashboard Server initialized successfully")
-    
+
     async def _background_update_loop(self):
         """Background loop for sending real-time updates"""
         while True:
@@ -559,7 +559,7 @@ class DashboardServer:
                     # Get latest ecosystem data
                     ecosystem_status = await self.orchestration_engine.get_ecosystem_status()
                     performance_metrics = await self.analytics_engine.get_real_time_metrics()
-                    
+
                     # Send updates to all connected clients
                     await self.websocket_manager.send_to_all({
                         "type": "real_time_update",
@@ -569,16 +569,16 @@ class DashboardServer:
                             "timestamp": time.time()
                         }
                     })
-                
+
                 await asyncio.sleep(5)  # Update every 5 seconds
-                
+
             except Exception as e:
                 logger.error(f"❌ Background update error: {e}")
                 await asyncio.sleep(30)
-    
+
     async def _get_dashboard_html(self) -> str:
         """Get the main dashboard HTML"""
-        
+
         # This would load the dashboard HTML template
         # For now, return a basic HTML structure
         return """
@@ -596,34 +596,34 @@ class DashboardServer:
                     <h1>🚀 Plugin Orchestration Dashboard</h1>
                     <div id="status-indicator"></div>
                 </header>
-                
+
                 <main>
                     <div class="dashboard-grid">
                         <div class="card" id="ecosystem-overview">
                             <h2>🌐 Ecosystem Overview</h2>
                             <div id="ecosystem-stats"></div>
                         </div>
-                        
+
                         <div class="card" id="plugin-status">
                             <h2>🔌 Plugin Status</h2>
                             <div id="plugin-list"></div>
                         </div>
-                        
+
                         <div class="card" id="performance-metrics">
                             <h2>📊 Performance Metrics</h2>
                             <canvas id="performance-chart"></canvas>
                         </div>
-                        
+
                         <div class="card" id="discovery-pipeline">
                             <h2>🔍 Discovery Pipeline</h2>
                             <div id="discovery-status"></div>
                         </div>
-                        
+
                         <div class="card" id="synthesis-queue">
                             <h2>🧬 Synthesis Queue</h2>
                             <div id="synthesis-list"></div>
                         </div>
-                        
+
                         <div class="card" id="mystical-energy">
                             <h2>✨ Mystical Energy</h2>
                             <div id="energy-distribution"></div>
@@ -631,25 +631,25 @@ class DashboardServer:
                     </div>
                 </main>
             </div>
-            
+
             <script src="/static/dashboard.js"></script>
         </body>
         </html>
         """
-    
+
     async def start(self):
         """Start the dashboard server"""
         await self.initialize()
-        
+
         logger.info(f"🌐 Starting Dashboard Server on http://{self.host}:{self.port}")
-        
+
         config = uvicorn.Config(
             app=self.app,
             host=self.host,
             port=self.port,
             log_level="info"
         )
-        
+
         server = uvicorn.Server(config)
         await server.serve()
 
@@ -662,38 +662,38 @@ class PluginOrchestrationDashboard {
         this.charts = {};
         this.initialize();
     }
-    
+
     initialize() {
         this.connectWebSocket();
         this.setupCharts();
         this.setupEventListeners();
     }
-    
+
     connectWebSocket() {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const wsUrl = `${protocol}//${window.location.host}/ws`;
-        
+
         this.websocket = new WebSocket(wsUrl);
-        
+
         this.websocket.onopen = () => {
             console.log('🔗 WebSocket connected');
             this.updateStatusIndicator('connected');
         };
-        
+
         this.websocket.onmessage = (event) => {
             const message = JSON.parse(event.data);
             this.handleWebSocketMessage(message);
         };
-        
+
         this.websocket.onclose = () => {
             console.log('❌ WebSocket disconnected');
             this.updateStatusIndicator('disconnected');
-            
+
             // Reconnect after 5 seconds
             setTimeout(() => this.connectWebSocket(), 5000);
         };
     }
-    
+
     handleWebSocketMessage(message) {
         switch (message.type) {
             case 'ecosystem_status':
@@ -707,7 +707,7 @@ class PluginOrchestrationDashboard {
                 break;
         }
     }
-    
+
     updateEcosystemOverview(data) {
         const statsDiv = document.getElementById('ecosystem-stats');
         statsDiv.innerHTML = `
@@ -729,11 +729,11 @@ class PluginOrchestrationDashboard {
             </div>
         `;
     }
-    
+
     updatePluginStatus(plugins) {
         const pluginList = document.getElementById('plugin-list');
         pluginList.innerHTML = '';
-        
+
         Object.entries(plugins).forEach(([name, status]) => {
             const pluginDiv = document.createElement('div');
             pluginDiv.className = 'plugin-item';
@@ -749,7 +749,7 @@ class PluginOrchestrationDashboard {
             pluginList.appendChild(pluginDiv);
         });
     }
-    
+
     setupCharts() {
         // Performance metrics chart
         const ctx = document.getElementById('performance-chart').getContext('2d');
@@ -779,7 +779,7 @@ class PluginOrchestrationDashboard {
             }
         });
     }
-    
+
     updateStatusIndicator(status) {
         const indicator = document.getElementById('status-indicator');
         indicator.className = `status-indicator ${status}`;

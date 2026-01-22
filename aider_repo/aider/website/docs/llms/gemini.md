@@ -35,7 +35,7 @@ aider --model gemini-exp
 aider --list-models gemini/
 ```
 
-You may need to install the `google-generativeai` package. 
+You may need to install the `google-generativeai` package.
 
 ```bash
 # If you installed with aider-install or `uv tool`

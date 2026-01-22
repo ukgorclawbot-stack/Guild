@@ -10,8 +10,14 @@ from .aas_integration_orchestrator import (
 )
 from .plugin_connector import PluginConnector, PluginConnection
 from .insight_translator import InsightTranslator, TranslationResult
-from .protocol_compatibility_manager import ProtocolCompatibilityManager, CompatibilityReport
-from .bidirectional_communication_hub import BidirectionalCommunicationHub, CommunicationMessage
+from .protocol_compatibility_manager import (
+    ProtocolCompatibilityManager,
+    CompatibilityReport,
+)
+from .bidirectional_communication_hub import (
+    BidirectionalCommunicationHub,
+    CommunicationMessage,
+)
 
 __all__ = [
     "AASIntegrationOrchestrator",

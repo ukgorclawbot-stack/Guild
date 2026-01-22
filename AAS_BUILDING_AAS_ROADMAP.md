@@ -24,7 +24,7 @@
    - **Dependency**: AAS-228
 
 ### **Parallel Foundation Tasks**
-4. **AAS-004: Connect Linear API** 
+4. **AAS-004: Connect Linear API**
    - Bi-directional sync for project management
    - **Dependency**: AAS-003 (completed)
 

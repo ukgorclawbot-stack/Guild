@@ -68,9 +68,7 @@ class Quest(Base):
 
     # Timestamps
     created_at = Column(DateTime, nullable=False, default=utc_now)
-    updated_at = Column(
-        DateTime, nullable=False, default=utc_now, onupdate=utc_now
-    )
+    updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
     completed_at = Column(DateTime, nullable=True)
 
     # Relationships
@@ -102,9 +100,7 @@ class Task(Base):
 
     # Timestamps
     created_at = Column(DateTime, nullable=False, default=utc_now)
-    updated_at = Column(
-        DateTime, nullable=False, default=utc_now, onupdate=utc_now
-    )
+    updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
     started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
 
@@ -236,9 +232,7 @@ class Plugin(Base):
 
     # Timestamps
     installed_at = Column(DateTime, nullable=False, default=utc_now)
-    updated_at = Column(
-        DateTime, nullable=False, default=utc_now, onupdate=utc_now
-    )
+    updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
     def __repr__(self):
         return f"<Plugin {self.name} v{self.version} ({self.status.value})>"
@@ -264,9 +258,7 @@ class ConfigEntry(Base):
 
     # Timestamps
     created_at = Column(DateTime, nullable=False, default=utc_now)
-    updated_at = Column(
-        DateTime, nullable=False, default=utc_now, onupdate=utc_now
-    )
+    updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
     def __repr__(self):
         return f"<ConfigEntry {self.key}>"
@@ -295,9 +287,7 @@ class Client(Base):
 
     # Timestamps
     created_at = Column(DateTime, nullable=False, default=utc_now)
-    updated_at = Column(
-        DateTime, nullable=False, default=utc_now, onupdate=utc_now
-    )
+    updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
     def __repr__(self):
         return f"<Client {self.id} ({self.status})>"

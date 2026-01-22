@@ -1,0 +1,43 @@
+INFO:     Started server process [128130]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:35977 (Press CTRL+C to quit)
+INFO:     127.0.0.1:48978 - "GET /status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:48986 - "GET /agents/gateway HTTP/1.1" 200 OK
+
+🤝 Active Agent Roster:
+  • smoke-http: testing
+
+INFO:     127.0.0.1:48990 - "POST /agents/checkin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49002 - "POST /agents/smoke-http/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49018 - "GET /agents/inbound HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49024 - "POST /agents/smoke-http/deliver HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49026 - "GET /agents/smoke-http/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49028 - "WebSocket /ws/agents?agent_id=smoke-ws" [accepted]
+INFO:     connection open
+
+🤝 Active Agent Roster:
+  • smoke-http: testing
+  • smoke-ws: general
+
+INFO:     127.0.0.1:49044 - "POST /agents/smoke-ws/deliver HTTP/1.1" 200 OK
+INFO:     connection closed
+INFO:     127.0.0.1:49058 - "GET /agents/inbound HTTP/1.1" 200 OK
+
+🤝 Active Agent Roster:
+  • smoke-http: testing
+  • smoke-ws: general
+  • smoke-file: general
+
+
+🤝 Active Agent Roster:
+  • smoke-http: testing
+  • smoke-ws: general
+  • smoke-file: general
+  • smoke-git: general
+
+INFO:     127.0.0.1:49072 - "GET /agents/inbound HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [128130]

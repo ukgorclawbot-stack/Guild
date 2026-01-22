@@ -40,7 +40,7 @@ class Document:
 
     id: str
     name: str
-    type: str  # "pdf", "markdown", "txt", etc.
+    type: str  # "pd", "markdown", "txt", etc.
     location: str
     workspace_id: str
     cached: bool
@@ -346,7 +346,7 @@ WORKSPACE_TEMPLATES = {
         "documents": [
             "docs/COMBAT_MECHANICS.md",
             "core/deimos/src/combat_new.py",
-            "artifacts/research/spell_analysis.pdf",
+            "artifacts/research/spell_analysis.pd",
         ],
         "description": "Knowledge base for Wizard101 combat mechanics and spell optimization",
     },

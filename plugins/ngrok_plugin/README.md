@@ -76,7 +76,7 @@ if ngrok_config.enabled:
 async def initialize_dev_tools():
     """Initialize development tools including ngrok"""
     config = load_config()
-    
+
     if config.ngrok_enabled:
         ngrok_config = NgrokConfig(
             enabled=True,
@@ -84,13 +84,13 @@ async def initialize_dev_tools():
             region=config.ngrok_region,
             port=config.ipc_port  # Expose IPC server
         )
-        
+
         ngrok_plugin = NgrokPlugin(ngrok_config)
         tunnel_url = await ngrok_plugin.start_tunnel()
-        
+
         if tunnel_url:
             logger.success(f"gRPC server accessible at: {tunnel_url}")
-        
+
         return ngrok_plugin
 ```
 
@@ -118,12 +118,12 @@ url = await plugin.start_tunnel()
 
 ## Features
 
-✅ **Automatic URL retrieval** - Gets public URL from ngrok API  
-✅ **Async/await support** - Non-blocking tunnel management  
-✅ **Graceful shutdown** - Proper process cleanup  
-✅ **Error handling** - Handles missing ngrok installation  
-✅ **Multi-region support** - Choose closest ngrok server  
-✅ **Status checking** - Query tunnel state and URL  
+✅ **Automatic URL retrieval** - Gets public URL from ngrok API
+✅ **Async/await support** - Non-blocking tunnel management
+✅ **Graceful shutdown** - Proper process cleanup
+✅ **Error handling** - Handles missing ngrok installation
+✅ **Multi-region support** - Choose closest ngrok server
+✅ **Status checking** - Query tunnel state and URL
 
 ## Testing
 
@@ -134,10 +134,10 @@ pytest tests/test_ngrok_plugin.py -v
 
 ## Security Notes
 
-⚠️ **Public exposure**: ngrok tunnels expose your local service to the internet  
-🔒 **Use authentication**: Add auth to your services when using ngrok  
-🔑 **Token management**: Store `NGROK_AUTH_TOKEN` in `.env`, never commit  
-⏰ **Temporary use**: Free ngrok tunnels expire after 2 hours  
+⚠️ **Public exposure**: ngrok tunnels expose your local service to the internet
+🔒 **Use authentication**: Add auth to your services when using ngrok
+🔑 **Token management**: Store `NGROK_AUTH_TOKEN` in `.env`, never commit
+⏰ **Temporary use**: Free ngrok tunnels expire after 2 hours
 
 ## Troubleshooting
 

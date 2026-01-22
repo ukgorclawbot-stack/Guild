@@ -5,7 +5,7 @@ Supports multiple database backends with async support.
 
 from enum import Enum
 from typing import Optional, Dict, Any, List, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import asyncio
 from datetime import datetime
 import logging
@@ -50,14 +50,14 @@ class PoolStatistics:
 
 class PooledConnection:
     """Wrapper for pooled database connection."""
-    
+
     def __init__(self, connection: Any, pool: 'ConnectionPool'):
         self.connection = connection
         self.pool = pool
         self.created_at = datetime.now()
         self.last_used = datetime.now()
         self.in_use = False
-    
+
     async def close(self):
         """Close underlying connection."""
         if hasattr(self.connection, 'close'):
@@ -65,12 +65,12 @@ class PooledConnection:
                 await self.connection.close()
             else:
                 self.connection.close()
-    
+
     def is_expired(self, max_age: int) -> bool:
         """Check if connection is expired."""
         age = (datetime.now() - self.created_at).total_seconds()
         return age > max_age
-    
+
     def is_idle_too_long(self, idle_timeout: int) -> bool:
         """Check if connection has been idle too long."""
         idle_time = (datetime.now() - self.last_used).total_seconds()
@@ -79,7 +79,7 @@ class PooledConnection:
 
 class ConnectionPool:
     """Manages database connection pooling."""
-    
+
     def __init__(self, config: PoolConfig, create_connection: Callable):
         self.config = config
         self.create_connection = create_connection
@@ -87,7 +87,7 @@ class ConnectionPool:
         self.waiting_queue: asyncio.Queue = asyncio.Queue()
         self.statistics = PoolStatistics()
         self._closed = False
-    
+
     async def initialize(self):
         """Initialize pool with minimum connections."""
         for _ in range(self.config.min_size):
@@ -98,12 +98,12 @@ class ConnectionPool:
                 self.statistics.total_connections += 1
             except Exception as e:
                 logger.error(f"Failed to initialize pool connection: {e}")
-    
+
     async def acquire(self) -> Any:
         """Acquire connection from pool."""
         if self._closed:
             raise RuntimeError("Pool is closed")
-        
+
         # Try to get idle connection
         for conn in self.connections:
             if not conn.in_use:
@@ -112,7 +112,7 @@ class ConnectionPool:
                 self.statistics.active_connections += 1
                 self.statistics.total_acquired += 1
                 return conn.connection
-        
+
         # Create new connection if under max size
         if len(self.connections) < self.config.max_size:
             try:
@@ -126,7 +126,7 @@ class ConnectionPool:
                 return conn
             except Exception as e:
                 logger.error(f"Failed to create pool connection: {e}")
-        
+
         # Wait for connection to become available
         self.statistics.waiting_requests += 1
         try:
@@ -139,12 +139,12 @@ class ConnectionPool:
         except asyncio.TimeoutError:
             self.statistics.waiting_requests -= 1
             raise TimeoutError(f"Connection pool exhausted after {self.config.timeout}s")
-    
+
     async def release(self, connection: Any):
         """Release connection back to pool."""
         if self._closed:
             return
-        
+
         # Find pooled connection
         for pooled in self.connections:
             if pooled.connection is connection:
@@ -152,28 +152,28 @@ class ConnectionPool:
                 pooled.last_used = datetime.now()
                 self.statistics.active_connections -= 1
                 self.statistics.total_released += 1
-                
+
                 # Notify waiting request
                 if not self.waiting_queue.empty():
                     await self.waiting_queue.put(connection)
                 break
-    
+
     async def cleanup_idle(self):
         """Remove idle and expired connections."""
         to_remove = []
-        
+
         for pooled in self.connections:
             if not pooled.in_use:
                 if pooled.is_expired(self.config.pool_recycle):
                     to_remove.append(pooled)
                 elif pooled.is_idle_too_long(int(self.config.idle_timeout)):
                     to_remove.append(pooled)
-        
+
         for pooled in to_remove:
             await pooled.close()
             self.connections.remove(pooled)
             self.statistics.total_connections -= 1
-    
+
     async def close(self):
         """Close all connections in pool."""
         self._closed = True
@@ -181,7 +181,7 @@ class ConnectionPool:
             await pooled.close()
         self.connections.clear()
         self.statistics = PoolStatistics()
-    
+
     def get_statistics(self) -> PoolStatistics:
         """Get pool statistics."""
         self.statistics.pool_size = len([c for c in self.connections if not c.in_use])
@@ -191,30 +191,30 @@ class ConnectionPool:
 
 class DatabaseConnectionManager:
     """Manages multiple database connection pools."""
-    
+
     def __init__(self):
         self.pools: Dict[str, ConnectionPool] = {}
-    
+
     def register_pool(self, name: str, pool: ConnectionPool):
         """Register a connection pool."""
         self.pools[name] = pool
-    
+
     async def get_connection(self, pool_name: str = "default") -> Any:
         """Get connection from named pool."""
         if pool_name not in self.pools:
             raise ValueError(f"Pool '{pool_name}' not registered")
         return await self.pools[pool_name].acquire()
-    
+
     async def release_connection(self, connection: Any, pool_name: str = "default"):
         """Release connection back to pool."""
         if pool_name in self.pools:
             await self.pools[pool_name].release(connection)
-    
+
     async def close_all(self):
         """Close all pools."""
         for pool in self.pools.values():
             await pool.close()
-    
+
     def get_pool_stats(self, pool_name: str) -> Optional[PoolStatistics]:
         """Get statistics for a pool."""
         if pool_name in self.pools:

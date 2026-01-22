@@ -244,13 +244,13 @@ from scripts.batch_workflow import BatchWorkflowOrchestrator
 async def batch_workflow_loop():
     """Background task for batch processing"""
     orchestrator = BatchWorkflowOrchestrator()
-    
+
     while True:
         try:
             orchestrator.run_full_workflow(dry_run=False)
         except Exception as e:
             logger.error(f"Batch workflow failed: {e}")
-        
+
         # Run every 6 hours
         await asyncio.sleep(6 * 60 * 60)
 

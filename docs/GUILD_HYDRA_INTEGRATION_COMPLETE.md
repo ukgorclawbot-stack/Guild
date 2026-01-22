@@ -19,7 +19,7 @@ The Guild system has been successfully integrated as the official **"Delegator" 
 ```
 🐉 HYDRA AUTONOMOUS PROBLEM SOLVER
 ├── 🧠 Merlin (Thinker) - Analysis & Solution Generation
-├── 🎭 Hub (Orchestrator) - Coordination & Resource Management  
+├── 🎭 Hub (Orchestrator) - Coordination & Resource Management
 ├── 👥 Guild (Delegator) - Task Distribution & Agent Coordination ⭐ NEW
 ├── 🔌 Plugins (Executors) - Specialized Implementation
 └── 📊 Maelstrom (Monitor) - Health Monitoring & Issue Detection

@@ -17,7 +17,7 @@ installed the first time you access them. Since containers are
 ephemeral, the extras will need to be reinstalled the next time you
 launch the aider core container.
 
-### Aider core 
+### Aider core
 
 ```
 docker pull paulgauthier/aider

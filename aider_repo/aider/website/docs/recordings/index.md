@@ -18,4 +18,3 @@ and might provide some inspiration for your own use of aider.
 {% for page in sorted_pages %}
 - [{{ page.title }}]({{ page.url | relative_url }}) - {{ page.description }}
 {% endfor %}
-

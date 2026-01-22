@@ -18,10 +18,10 @@ from .core.plugin_communication_hub import PluginCommunicationHub
 from .core.evolution_controller import EvolutionController
 
 __all__ = [
-    'PluginDiscoveryEngine', 
-    'CapabilitySynthesisEngine',
-    'PluginCommunicationHub',
-    'EvolutionController'
+    "PluginDiscoveryEngine",
+    "CapabilitySynthesisEngine",
+    "PluginCommunicationHub",
+    "EvolutionController",
 ]
 
 __version__ = "1.0.0"

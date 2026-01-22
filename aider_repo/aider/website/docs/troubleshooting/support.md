@@ -8,7 +8,7 @@ nav_order: 30
 
 Type `/help <question>` and
 aider will respond with helpful information.
-You can ask questions about using aider, 
+You can ask questions about using aider,
 customizing settings, troubleshooting, using LLMs, etc.
 
 Behind the scenes, aider has indexed all of its
@@ -23,10 +23,10 @@ so it can help with the exact issue you might be facing.
 
 <div class="chat-transcript" markdown="1">
 
-> Aider v0.42.1-dev  
-> Models: claude-3-5-sonnet with diff edit format  
-> Repo-map: using 1024 tokens  
-> Use /help \<question\> to ask for help, run with --help to see cmd line args  
+> Aider v0.42.1-dev
+> Models: claude-3-5-sonnet with diff edit format
+> Repo-map: using 1024 tokens
+> Use /help \<question\> to ask for help, run with --help to see cmd line args
 
 #### /help is the .env file global or for a git repo?
 

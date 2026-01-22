@@ -181,9 +181,9 @@ class EmergentBehaviorMonitor(BaseComponent):
                     "average_delta": avg_delta,
                     "average_confidence": avg_confidence,
                 },
-                domain_applicability=sorted(filter(None, domains))
-                if domains
-                else ["general"],
+                domain_applicability=(
+                    sorted(filter(None, domains)) if domains else ["general"]
+                ),
                 transferability_score=min(1.0, max(0.0, avg_confidence)),
                 validation_results=[],
                 discovered_at=datetime.now(),

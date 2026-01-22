@@ -1,0 +1,129 @@
+{
+  "run_id": "8c00473ae58f4aae85510c13ccb83778",
+  "goal": "Pipeline integration smoke test",
+  "status": "completed",
+  "current_stage": "completed",
+  "progress": 1.0,
+  "quest_id": "Q-013",
+  "task_ids": [
+    "AAS-041",
+    "AAS-042",
+    "AAS-043"
+  ],
+  "batch_ids": [
+    "batch_697286e830108190be3e5546a8826f59"
+  ],
+  "error": null,
+  "errors": [],
+  "metadata": {
+    "priority": "medium",
+    "task_type": "feature",
+    "batch": true,
+    "wait_for_batch": true,
+    "poll_interval_s": 15.0,
+    "timeout_s": 900.0,
+    "implement": true,
+    "validate": false,
+    "deploy": false,
+    "notify": false
+  },
+  "stage_results": [
+    {
+      "stage": "decompose",
+      "status": "success",
+      "output": {
+        "quest_id": "Q-013",
+        "task_ids": [
+          "AAS-041",
+          "AAS-042",
+          "AAS-043"
+        ]
+      },
+      "errors": [],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": "batch"
+    },
+    {
+      "stage": "batch",
+      "status": "success",
+      "output": {
+        "batch_id": "batch_697286e830108190be3e5546a8826f59"
+      },
+      "errors": [],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": null
+    },
+    {
+      "stage": "wait",
+      "status": "success",
+      "output": {
+        "batches": [
+          {
+            "batch_id": "batch_697286e830108190be3e5546a8826f59",
+            "status": {
+              "id": "batch_697286e830108190be3e5546a8826f59",
+              "status": "completed",
+              "created_at": 1769113320,
+              "request_counts": {
+                "total": 3,
+                "completed": 3,
+                "failed": 0
+              },
+              "metadata": {
+                "task_count": "3"
+              }
+            },
+            "state": "completed"
+          }
+        ],
+        "retrievals": [
+          {
+            "batch_id": "batch_697286e830108190be3e5546a8826f59",
+            "retrieved": true,
+            "status": "completed",
+            "path": "artifacts/batch/results/batch_697286e830108190be3e5546a8826f59_processed.json",
+            "response_count": 3
+          }
+        ]
+      },
+      "errors": [],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": null
+    },
+    {
+      "stage": "implement",
+      "status": "success",
+      "output": {
+        "summaries": [
+          {
+            "batch_id": "batch_697286e830108190be3e5546a8826f59",
+            "create_count": 0,
+            "update_count": 0,
+            "manual_review_count": 3
+          }
+        ],
+        "missing_results": [],
+        "retrievals": [
+          {
+            "batch_id": "batch_697286e830108190be3e5546a8826f59",
+            "retrieved": false,
+            "path": "artifacts/batch/results/batch_697286e830108190be3e5546a8826f59_processed.json",
+            "status": "cached"
+          }
+        ],
+        "report_paths": [
+          "artifacts/batch/implementation_reports/batch_697286e830108190be3e5546a8826f59_pipeline_8c00473ae58f4aae85510c13ccb83778.md"
+        ]
+      },
+      "errors": [],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": null
+    }
+  ],
+  "started_at": 1769113307.6069272,
+  "completed_at": 1769120361.3735366
+}

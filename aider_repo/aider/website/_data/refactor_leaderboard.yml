@@ -79,7 +79,7 @@
   versions: 0.33.1-dev
   seconds_per_case: 56.6
   total_cost: 20.3270
-  
+
 - dirname: 2024-05-08-21-24-16--may-refac-gpt-4-1106-preview
   test_cases: 89
   model: gpt-4-1106-preview

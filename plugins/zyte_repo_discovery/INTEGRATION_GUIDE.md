@@ -47,14 +47,14 @@ from core.ipc.bridge import BridgeService  # Or use directly from service
 
 async def discover_repos():
     service = RepositoryDiscoveryService(config)
-    
+
     # Discover automation repos
     repos = await service.discover(
         language="python",
         topics=["automation"],
         min_stars=50
     )
-    
+
     print(f"Found {len(repos)} repos")
 ```
 
@@ -275,11 +275,11 @@ Edit `core/repo_analyzer.py` → `_classify_repo()`:
 ```python
 def _classify_repo(self, repo: Repository) -> RepoCategory:
     text = f"{repo.description} {' '.join(repo.topics)}".lower()
-    
+
     # Add custom keyword mapping
     if any(kw in text for kw in ["my_custom_domain", "specific_pattern"]):
         return RepoCategory.CUSTOM_CATEGORY
-    
+
     # ... rest of logic
 ```
 
@@ -289,10 +289,10 @@ Edit `core/repo_analyzer.py` → `analyze()`:
 ```python
 def analyze(self, repo: Repository) -> AnalysisResult:
     # ... existing factors ...
-    
+
     # New factor: Community engagement
     engagement_score = self._score_community_engagement(repo)
-    
+
     # Reweight to include new factor
     weights = {
         "code_quality": 0.20,
@@ -302,7 +302,7 @@ def analyze(self, repo: Repository) -> AnalysisResult:
         "dependencies": 0.10,
         "engagement": 0.15,  # New
     }
-    
+
     fit_score = sum(
         score * weight
         for score, weight in zip(scores, weights.values())
@@ -319,7 +319,7 @@ from core.zyte_client import ZyteClient
 class CustomPlatformScraper:
     def __init__(self, zyte_client: ZyteClient):
         self.zyte = zyte_client
-    
+
     async def scrape_repos(self, platform: str) -> List[Repository]:
         # Zyte scrapes, you parse
         html = await self.zyte.get_html(f"https://{platform}/repos")

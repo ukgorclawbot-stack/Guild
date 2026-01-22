@@ -32,7 +32,9 @@ class FishingTrainer(MinigameTrainer):
     TRAINER_NAME = "fishing"
     TRAINER_VERSION = "0.1.0"
 
-    def __init__(self, config: Optional[FishingConfig] = None, wizard_adapter: Any = None):
+    def __init__(
+        self, config: Optional[FishingConfig] = None, wizard_adapter: Any = None
+    ):
         resolved = config or FishingConfig()
         super().__init__(resolved, wizard_adapter)
 

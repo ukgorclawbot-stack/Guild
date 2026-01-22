@@ -9,7 +9,7 @@ description: Use aider to edit configuration files, documentation, and other tex
 
 Aider isn't just for code, it can be very helpful when editing
 almost any text file.
-You can use aider to make changes to your shell & ssh settings, 
+You can use aider to make changes to your shell & ssh settings,
 Dockerfiles
 or pretty much any configuration or documentation file.
 
@@ -152,7 +152,7 @@ Added README.md to the chat.
 + ```
 + # Homebrew
 + brew install cool-app-10k
-+ 
++
 + # PyPI
 + pipx install cool-app-10k
 + ```
@@ -175,5 +175,3 @@ Added pom.xml to the chat.
 + </dependency>
 ```
 </div>
-
-

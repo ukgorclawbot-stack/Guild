@@ -33,7 +33,7 @@ plugins:
   auto_discover: true
   auto_start: true
   timeout_seconds: 30
-  
+
   # Plugin-specific configuration
   zyte_repo_discovery:
     enabled: true
@@ -47,36 +47,36 @@ plugins:
         language: "python"
         topics: ["automation", "orchestration"]
         min_stars: 50
-  
+
   ai_assistant:
     enabled: true
     model: "gpt-4"
     max_tokens: 4096
-  
+
   imitation_learning:
     enabled: true
     recording_interval_ms: 100
     auto_train: false
-  
+
   home_server:
     enabled: false
     host: "localhost"
     port: 8123
-  
+
   home_assistant_integration:
     enabled: false
     ha_url: "http://localhost:8123"
     ha_token: ""
     sync_interval: 30
     entity_filter: ""
-  
+
   skyvern_automation:
     enabled: false
     skyvern_url: "http://localhost:8000"
     skyvern_api_key: ""
     model: "gpt-4v"
     timeout: 60
-  
+
   airflow_orchestration:
     enabled: false
     airflow_url: "http://localhost:8080"

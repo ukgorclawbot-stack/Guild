@@ -8,10 +8,10 @@ The user needs to make some tedious edits to the escape sequences in an `asciine
 
 <div class="chat-transcript" markdown="1">
 
-> $ aider hello.cast  
-> Added hello.cast to the chat  
+> $ aider hello.cast
+> Added hello.cast to the chat
 
-#### when the "hello.py> " prompt is displayed, it's including some escape codes to add a few blank lines below the prompt and then bringing the cursor back up. remove all that. just show the prompt followed by a space and leave the cursor showing right after that.  
+#### when the "hello.py> " prompt is displayed, it's including some escape codes to add a few blank lines below the prompt and then bringing the cursor back up. remove all that. just show the prompt followed by a space and leave the cursor showing right after that.
 
 ```python
 hello.cast
@@ -22,8 +22,8 @@ hello.cast
 >>>>>>> UPDATED
 ```
 
-> Applied edit to hello.cast  
-> Commit a3fa4d2 aider: Removed escape codes to display prompt and cursor correctly.  
+> Applied edit to hello.cast
+> Commit a3fa4d2 aider: Removed escape codes to display prompt and cursor correctly.
 
 
 </div>

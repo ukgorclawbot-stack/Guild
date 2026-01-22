@@ -21,11 +21,11 @@ from .workspace_director import WorkspaceDirector
 
 __all__ = [
     "GuildCore",
-    "TaskDirector", 
+    "TaskDirector",
     "AgentCoordinator",
     "BatchOrchestrator",
     "CommunicationHub",
-    "WorkspaceDirector"
+    "WorkspaceDirector",
 ]
 
 __version__ = "2.0.0"

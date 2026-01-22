@@ -14,7 +14,7 @@
 
 (method_signature
 (setter_signature
-  name: (identifier) @name.definition.method)) @definition.method 
+  name: (identifier) @name.definition.method)) @definition.method
 
 (method_signature
   (function_signature
@@ -48,26 +48,26 @@
   name: (identifier) @name.definition.enum) @definition.enum
 
 (function_signature
-  name: (identifier) @name.definition.function) @definition.function 
+  name: (identifier) @name.definition.function) @definition.function
 
 (initialized_variable_definition
   name: (identifier)
-  value: (identifier) @name.reference.class 
+  value: (identifier) @name.reference.class
   value: (selector
 	"!"?
-	(argument_part 
+	(argument_part
 	  (arguments
 	    (argument)*))?)?) @reference.class
 
 (assignment_expression
-  left: (assignable_expression 
+  left: (assignable_expression
 		  (identifier)
 		  (unconditional_assignable_selector
 			"."
 			(identifier) @name.reference.send))) @reference.call
 
 (assignment_expression
-  left: (assignable_expression 
+  left: (assignable_expression
 		  (identifier)
 		  (conditional_assignable_selector
 			"?."
@@ -85,8 +85,7 @@
         (argument)*))?)*
 	(cascade_section
 	  (cascade_selector
-		(identifier)) @name.reference.send 
-	  (argument_part 
+		(identifier)) @name.reference.send
+	  (argument_part
 		(arguments
 		  (argument)*))?)?) @reference.call
-

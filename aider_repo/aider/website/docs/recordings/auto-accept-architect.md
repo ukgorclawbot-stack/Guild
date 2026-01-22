@@ -26,6 +26,3 @@ const recording_url = "https://gist.githubusercontent.com/paul-gauthier/e7383fbc
 - 1:42 That worked too. Let's have aider update the HISTORY file to document the new feature.
 - 2:00 Let's quickly tidy up the changes to HISTORY.
 - 2:05 All done!
-
-
-

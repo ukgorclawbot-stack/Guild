@@ -78,13 +78,19 @@ class CrossDomainTransferEngine(BaseComponent):
             pattern = DomainPattern(
                 id=f"pattern_{strategy.id}_{uuid.uuid4().hex[:6]}",
                 domain=domain_key,
-                pattern_type=getattr(strategy.algorithm_type, "value", str(strategy.algorithm_type)),
+                pattern_type=getattr(
+                    strategy.algorithm_type, "value", str(strategy.algorithm_type)
+                ),
                 abstract_representation={
                     "parameter_keys": parameter_keys,
                     "tags": list(strategy.tags),
-                    "algorithm_type": getattr(strategy.algorithm_type, "value", str(strategy.algorithm_type)),
+                    "algorithm_type": getattr(
+                        strategy.algorithm_type, "value", str(strategy.algorithm_type)
+                    ),
                 },
-                transferability_indicators=self._derive_transferability_indicators(strategy),
+                transferability_indicators=self._derive_transferability_indicators(
+                    strategy
+                ),
                 success_contexts=[
                     {
                         "strategy_id": strategy.id,
@@ -166,9 +172,15 @@ class CrossDomainTransferEngine(BaseComponent):
         if isinstance(max_parameters, int) and max_parameters > 0:
             if len(adapted_parameters) > max_parameters:
                 keep_keys = list(required_params)
-                remaining = [k for k in sorted(adapted_parameters.keys()) if k not in keep_keys]
+                remaining = [
+                    k for k in sorted(adapted_parameters.keys()) if k not in keep_keys
+                ]
                 keep_keys.extend(remaining[: max_parameters - len(keep_keys)])
-                adapted_parameters = {k: adapted_parameters[k] for k in keep_keys if k in adapted_parameters}
+                adapted_parameters = {
+                    k: adapted_parameters[k]
+                    for k in keep_keys
+                    if k in adapted_parameters
+                }
                 notes.append("Trimmed parameters to meet max_parameters constraint")
             compatibility["max_parameters"] = len(adapted_parameters) <= max_parameters
 
@@ -211,7 +223,9 @@ class CrossDomainTransferEngine(BaseComponent):
         )
 
     def measure_transfer_effectiveness(
-        self, adapted_strategy: AdaptedStrategy, target_metrics: Optional[Dict[str, Any]] = None
+        self,
+        adapted_strategy: AdaptedStrategy,
+        target_metrics: Optional[Dict[str, Any]] = None,
     ) -> TransferResult:
         """Measure transfer effectiveness and return result."""
         target_metrics = target_metrics or {}
@@ -278,7 +292,9 @@ class CrossDomainTransferEngine(BaseComponent):
 
         return patterns
 
-    def _calculate_similarity(self, source: DomainPattern, target: DomainPattern) -> float:
+    def _calculate_similarity(
+        self, source: DomainPattern, target: DomainPattern
+    ) -> float:
         source_keys = set(source.abstract_representation.get("parameter_keys", []))
         target_keys = set(target.abstract_representation.get("parameter_keys", []))
         if not source_keys or not target_keys:
@@ -302,7 +318,9 @@ class CrossDomainTransferEngine(BaseComponent):
             return []
         return [f"Add parameter: {key}" for key in sorted(missing)]
 
-    def _derive_transferability_indicators(self, strategy: LearningStrategy) -> List[str]:
+    def _derive_transferability_indicators(
+        self, strategy: LearningStrategy
+    ) -> List[str]:
         indicators = []
         if Domain.GENERAL in strategy.domain_applicability:
             indicators.append("general_domain")

@@ -101,7 +101,6 @@ class GameAdapter(ABC):
     @abstractmethod
     def _get_capabilities(self) -> AdapterCapabilities:
         """Return adapter capabilities"""
-        pass
 
     @abstractmethod
     async def connect(self) -> bool:
@@ -111,7 +110,6 @@ class GameAdapter(ABC):
         Returns:
             True if connection successful, False otherwise
         """
-        pass
 
     @abstractmethod
     async def disconnect(self) -> bool:
@@ -121,12 +119,10 @@ class GameAdapter(ABC):
         Returns:
             True if disconnection successful, False otherwise
         """
-        pass
 
     @abstractmethod
     async def is_connected(self) -> bool:
         """Check if adapter is currently connected"""
-        pass
 
     @abstractmethod
     async def find_window(self) -> bool:
@@ -136,7 +132,6 @@ class GameAdapter(ABC):
         Returns:
             True if window found, False otherwise
         """
-        pass
 
     @abstractmethod
     async def click(
@@ -154,7 +149,6 @@ class GameAdapter(ABC):
         Returns:
             True if click successful, False otherwise
         """
-        pass
 
     @abstractmethod
     async def move_mouse(self, x: int, y: int, duration: float = 0.5) -> bool:
@@ -169,7 +163,6 @@ class GameAdapter(ABC):
         Returns:
             True if movement successful, False otherwise
         """
-        pass
 
     @abstractmethod
     async def send_key(self, key: str, modifiers: Optional[List[str]] = None) -> bool:
@@ -183,7 +176,6 @@ class GameAdapter(ABC):
         Returns:
             True if keypress successful, False otherwise
         """
-        pass
 
     @abstractmethod
     async def send_text(self, text: str, delay: float = 0.05) -> bool:
@@ -197,7 +189,6 @@ class GameAdapter(ABC):
         Returns:
             True if text input successful, False otherwise
         """
-        pass
 
     @abstractmethod
     async def get_state(self, force_refresh: bool = False) -> GameState:
@@ -210,7 +201,6 @@ class GameAdapter(ABC):
         Returns:
             GameState object with current game information
         """
-        pass
 
     # Lifecycle hooks (can be overridden)
 

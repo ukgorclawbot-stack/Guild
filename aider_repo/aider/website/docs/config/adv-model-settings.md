@@ -27,7 +27,7 @@ to aider. Create a `.aider.model.metadata.json` file in one of these locations:
 - Or specify a specific file with the `--model-metadata-file <filename>` switch.
 
 
-If the files above exist, they will be loaded in that order. 
+If the files above exist, they will be loaded in that order.
 Files loaded last will take priority.
 
 The json file should be a dictionary with an entry for each model, as follows:
@@ -55,7 +55,7 @@ That prefix should match the `litellm_provider` field.
 ### Contribute model metadata
 
 Aider relies on
-[litellm's model_prices_and_context_window.json file](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) 
+[litellm's model_prices_and_context_window.json file](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json)
 for model metadata.
 
 Consider submitting a PR to that file to add missing models.
@@ -78,7 +78,7 @@ You can override or add settings for any model by creating a `.aider.model.setti
 - The current directory where you launch aider.
 - Or specify a specific file with the `--model-settings-file <filename>` switch.
 
-If the files above exist, they will be loaded in that order. 
+If the files above exist, they will be loaded in that order.
 Files loaded last will take priority.
 
 The YAML file should be a list of dictionary objects for each model.
@@ -100,7 +100,7 @@ For example:
     max_tokens: 8192
 ```
 
-You can use the special model name `aider/extra_params` to define 
+You can use the special model name `aider/extra_params` to define
 `extra_params` that will be passed to `litellm.completion()` for all models.
 Only the `extra_params` dict is used from this special model name.
 
@@ -114,7 +114,7 @@ For example:
     max_tokens: 8192
 ```
 
-These settings will be merged with any model-specific settings, with the 
+These settings will be merged with any model-specific settings, with the
 `aider/extra_params` settings taking precedence for any direct conflicts.
 
 ### Default model settings
@@ -2652,5 +2652,3 @@ cog.out("```\n")
   - reasoning_effort
 ```
 <!--[[[end]]]-->
-
-

@@ -16,7 +16,7 @@ new, much more challenging
 [polyglot leaderboard](/docs/leaderboards/).
 
 [Aider's code editing benchmark](/docs/benchmarks.html#the-benchmark) asks the LLM to edit python source files to complete 133 small coding exercises
-from Exercism. 
+from Exercism.
 This measures the LLM's coding ability, and whether it can
 write new code that integrates into existing code.
 The model also has to successfully apply all its changes to the source file without human intervention.
@@ -87,7 +87,7 @@ The "whole" format is the easiest for an LLM to use, but it uses a lot of tokens
 and may limit how large a file can be edited.
 Models which can use one of the diff formats are much more efficient,
 using far fewer tokens.
-Models that use a diff-like format are able to 
+Models that use a diff-like format are able to
 edit larger files with less cost and without hitting token limits.
 
 Aider is configured to use the best edit format for the popular OpenAI and Anthropic models

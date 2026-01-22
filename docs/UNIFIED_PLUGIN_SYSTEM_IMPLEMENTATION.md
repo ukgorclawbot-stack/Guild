@@ -63,7 +63,7 @@ Created 6 enhanced Chimera plugins:
 class UnifiedPluginBase(IntelligentPluginBase):
     """
     Unified base class for all AAS plugins.
-    
+
     Features:
     - Intelligence mesh integration
     - Performance optimization
@@ -134,7 +134,7 @@ Central manager for the unified system:
 class GitPluginManager:
     """
     Manages Git integration for plugins through Mimic/Chimera.
-    
+
     Features:
     - Repository cloning and updates
     - Feature extraction through Mimic

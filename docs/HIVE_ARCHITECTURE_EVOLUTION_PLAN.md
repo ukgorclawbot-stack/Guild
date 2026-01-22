@@ -38,14 +38,14 @@ Transform AAS from a centralized Hub model to a distributed Hive architecture wh
 class HiveCore:
     """
     Central intelligence coordination with swarm capabilities.
-    
+
     Features:
     - Collective intelligence aggregation
     - Swarm decision-making algorithms
     - Global optimization coordination
     - Cross-component pattern learning
     """
-    
+
     def __init__(self):
         self.swarm_intelligence = SwarmIntelligenceEngine()
         self.mesh_coordinator = MeshCoordinator()
@@ -65,14 +65,14 @@ class HiveCore:
 class MeshNetwork:
     """
     Self-organizing plugin network with peer-to-peer communication.
-    
+
     Features:
     - Direct plugin-to-plugin RPC
     - Capability-based routing
     - Self-healing topology
     - Load-aware distribution
     """
-    
+
     def __init__(self):
         self.topology = NetworkTopology()
         self.routing_table = CapabilityRoutingTable()
@@ -92,14 +92,14 @@ class MeshNetwork:
 class MerlinSwarm:
     """
     Distributed agent collective with shared consciousness.
-    
+
     Features:
     - Multi-agent coordination
     - Collective problem-solving
     - Distributed task decomposition
     - Swarm consensus mechanisms
     """
-    
+
     def __init__(self):
         self.agent_collective = AgentCollective()
         self.swarm_consensus = SwarmConsensus()
@@ -121,13 +121,13 @@ class MerlinSwarm:
 ```python
 class SwarmIntelligenceEngine:
     """Aggregates and processes intelligence from all system components."""
-    
+
     async def aggregate_insights(self, insights: List[ComponentInsight]) -> SwarmInsight:
         """Combine insights from plugins, Merlin agents, and core systems."""
-        
+
     async def make_collective_decision(self, decision_context: DecisionContext) -> Decision:
         """Use swarm intelligence for optimal decision-making."""
-        
+
     async def predict_system_behavior(self, context: SystemContext) -> Prediction:
         """Predict system behavior based on collective experience."""
 ```
@@ -136,13 +136,13 @@ class SwarmIntelligenceEngine:
 ```python
 class MeshCoordinator:
     """Manages mesh topology and intelligent routing."""
-    
+
     async def optimize_mesh_topology(self) -> TopologyUpdate:
         """Continuously optimize mesh connections for performance."""
-        
+
     async def route_capability_request(self, request: CapabilityRequest) -> RoutingDecision:
         """Intelligently route requests based on current mesh state."""
-        
+
     async def balance_mesh_load(self) -> LoadBalancingUpdate:
         """Dynamically balance load across mesh nodes."""
 ```
@@ -151,13 +151,13 @@ class MeshCoordinator:
 ```python
 class CollectiveMemory:
     """Shared knowledge system across all components."""
-    
+
     async def store_pattern(self, pattern: Pattern, source: ComponentSource):
         """Store learned patterns from any system component."""
-        
+
     async def retrieve_similar_patterns(self, query: PatternQuery) -> List[Pattern]:
         """Find similar patterns across all component experiences."""
-        
+
     async def evolve_knowledge(self) -> KnowledgeEvolution:
         """Continuously evolve knowledge through pattern synthesis."""
 ```
@@ -168,13 +168,13 @@ class CollectiveMemory:
 ```python
 class PluginMeshProtocol:
     """Direct plugin-to-plugin communication protocol."""
-    
+
     async def establish_peer_connection(self, target_plugin: str) -> PeerConnection:
         """Establish direct RPC connection between plugins."""
-        
+
     async def broadcast_capability_update(self, capability: Capability):
         """Broadcast capability changes to mesh peers."""
-        
+
     async def negotiate_collaboration(self, collaboration: CollaborationRequest) -> Agreement:
         """Negotiate collaboration terms between plugins."""
 ```
@@ -183,13 +183,13 @@ class PluginMeshProtocol:
 ```python
 class SelfHealingMesh:
     """Automatic mesh recovery and optimization."""
-    
+
     async def detect_node_failure(self) -> List[FailedNode]:
         """Detect failed or degraded mesh nodes."""
-        
+
     async def redistribute_capabilities(self, failed_nodes: List[FailedNode]):
         """Redistribute capabilities from failed nodes."""
-        
+
     async def spawn_replacement_nodes(self, requirements: List[Requirement]):
         """Automatically spawn replacement nodes as needed."""
 ```
@@ -198,13 +198,13 @@ class SelfHealingMesh:
 ```python
 class CapabilityNegotiator:
     """Runtime capability adaptation and negotiation."""
-    
+
     async def negotiate_capability_upgrade(self, plugin: str, requirement: Requirement) -> Upgrade:
         """Negotiate capability upgrades at runtime."""
-        
+
     async def adapt_to_workload(self, workload: WorkloadPattern) -> Adaptation:
         """Adapt plugin capabilities based on workload patterns."""
-        
+
     async def optimize_capability_distribution(self) -> Distribution:
         """Optimize capability distribution across mesh."""
 ```
@@ -215,13 +215,13 @@ class CapabilityNegotiator:
 ```python
 class AgentCollective:
     """Manages the collective of Merlin agents."""
-    
+
     async def form_task_swarm(self, task: ComplexTask) -> TaskSwarm:
         """Form optimal agent swarm for complex tasks."""
-        
+
     async def coordinate_swarm_execution(self, swarm: TaskSwarm) -> SwarmResult:
         """Coordinate parallel execution across agent swarm."""
-        
+
     async def aggregate_swarm_insights(self, results: List[AgentResult]) -> CollectiveInsight:
         """Aggregate insights from swarm execution."""
 ```
@@ -230,13 +230,13 @@ class AgentCollective:
 ```python
 class SwarmConsensus:
     """Democratic decision-making across agent swarm."""
-    
+
     async def propose_solution(self, problem: Problem) -> List[Proposal]:
         """Generate solution proposals from multiple agents."""
-        
+
     async def vote_on_proposals(self, proposals: List[Proposal]) -> ConsensusResult:
         """Democratic voting on solution proposals."""
-        
+
     async def execute_consensus_decision(self, decision: ConsensusDecision) -> ExecutionResult:
         """Execute the collectively agreed solution."""
 ```
@@ -245,13 +245,13 @@ class SwarmConsensus:
 ```python
 class DistributedMemory:
     """Shared memory across all Merlin agents."""
-    
+
     async def share_experience(self, agent: str, experience: Experience):
         """Share agent experience with collective memory."""
-        
+
     async def retrieve_collective_knowledge(self, query: KnowledgeQuery) -> Knowledge:
         """Retrieve knowledge from collective agent experience."""
-        
+
     async def evolve_collective_intelligence(self) -> IntelligenceEvolution:
         """Evolve collective intelligence through shared learning."""
 ```
@@ -262,13 +262,13 @@ class DistributedMemory:
 ```python
 class PredictiveRouter:
     """ML-driven optimal task routing."""
-    
+
     async def predict_optimal_assignment(self, task: Task) -> Assignment:
         """Predict optimal agent/plugin assignment using ML."""
-        
+
     async def learn_from_execution(self, execution: ExecutionResult):
         """Learn from execution results to improve predictions."""
-        
+
     async def optimize_routing_model(self) -> ModelUpdate:
         """Continuously optimize routing ML model."""
 ```
@@ -277,13 +277,13 @@ class PredictiveRouter:
 ```python
 class WorkflowGenerator:
     """Auto-generate workflows from capabilities and requirements."""
-    
+
     async def generate_workflow(self, goal: Goal) -> Workflow:
         """Generate optimal workflow for achieving goal."""
-        
+
     async def optimize_workflow(self, workflow: Workflow, metrics: Metrics) -> OptimizedWorkflow:
         """Optimize workflow based on execution metrics."""
-        
+
     async def adapt_workflow_runtime(self, workflow: Workflow, context: RuntimeContext) -> Adaptation:
         """Adapt workflow during execution based on context."""
 ```
@@ -292,13 +292,13 @@ class WorkflowGenerator:
 ```python
 class EmergentIntelligence:
     """System-wide emergent intelligence capabilities."""
-    
+
     async def detect_emergent_patterns(self) -> List[EmergentPattern]:
         """Detect new patterns emerging from system interactions."""
-        
+
     async def synthesize_new_capabilities(self, patterns: List[Pattern]) -> List[Capability]:
         """Synthesize new capabilities from observed patterns."""
-        
+
     async def evolve_system_architecture(self) -> ArchitectureEvolution:
         """Evolve system architecture based on emergent intelligence."""
 ```
@@ -327,15 +327,15 @@ class EmergentIntelligence:
 ```python
 class HiveCompatibilityLayer:
     """Ensures backward compatibility during hive evolution."""
-    
+
     def __init__(self, legacy_hub: ManagerHub):
         self.legacy_hub = legacy_hub
         self.hive_core = HiveCore()
         self.compatibility_bridge = CompatibilityBridge()
-    
+
     async def route_legacy_request(self, request: LegacyRequest) -> Response:
         """Route legacy requests through compatibility layer."""
-        
+
     async def translate_hive_response(self, response: HiveResponse) -> LegacyResponse:
         """Translate hive responses to legacy format."""
 ```

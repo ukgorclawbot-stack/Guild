@@ -21,8 +21,6 @@ class CircuitBreakerState(Enum):
 class CircuitBreakerOpen(RuntimeError):
     """Raised when a circuit breaker is open."""
 
-    pass
-
 
 @dataclass
 class RetryPolicy:

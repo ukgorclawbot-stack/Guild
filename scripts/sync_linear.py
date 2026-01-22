@@ -30,7 +30,7 @@ from meta_learning.orchestration.utils.guild_checkin_system import GuildCheckInS
 async def sync_once(config):
     """Perform one-time bidirectional sync"""
     logger.info("🔄 Starting Linear Bi-directional Sync...")
-    
+
     try:
         # Initialize Linear client
         linear_client = LinearAPIClient(
@@ -38,39 +38,39 @@ async def sync_once(config):
             team_id=config.linear_team_id,
             rate_limit_per_minute=50
         )
-        
+
         # Initialize Guild system
         guild_system = GuildCheckInSystem()
-        
+
         # Initialize sync manager
         sync_manager = LinearSyncManager(
             linear_client=linear_client,
             guild_system=guild_system,
             conflict_strategy=ConflictResolution.NEWEST_WINS
         )
-        
+
         # Perform sync
         results = await sync_manager.sync_bidirectional()
-        
+
         # Display results
         logger.success("✅ Sync completed successfully!")
         logger.info(f"Linear → AAS: {results['linear_to_aas']}")
         logger.info(f"AAS → Linear: {results['aas_to_linear']}")
-        
+
         if results['conflicts'] > 0:
             logger.warning(f"⚠️  {results['conflicts']} conflicts detected")
-        
+
         if results['errors']:
             logger.error(f"❌ {len(results['errors'])} errors occurred")
             for error in results['errors'][:5]:  # Show first 5 errors
                 logger.error(f"  - {error}")
-        
+
         # Display metrics
         metrics = sync_manager.get_sync_metrics()
         logger.info(f"📊 Sync metrics: {metrics}")
-        
+
         return results
-        
+
     except Exception as e:
         logger.exception(f"❌ Sync failed: {e}")
         return None
@@ -79,13 +79,13 @@ async def sync_once(config):
 async def sync_watch(config, interval: int = 300):
     """Continuous sync mode (default: every 5 minutes)"""
     logger.info(f"👀 Starting watch mode (sync every {interval}s)...")
-    
+
     while True:
         try:
             await sync_once(config)
         except Exception as e:
             logger.error(f"Sync iteration failed: {e}")
-        
+
         logger.info(f"⏰ Next sync in {interval}s...")
         await asyncio.sleep(interval)
 
@@ -93,34 +93,34 @@ async def sync_watch(config, interval: int = 300):
 async def webhook_mode(config, host: str = "0.0.0.0", port: int = 8080):
     """Start webhook server for real-time sync"""
     logger.info("🌐 Starting webhook mode...")
-    
+
     try:
         # Initialize Linear client
         linear_client = LinearAPIClient(
             api_key=config.linear_api_key,
             team_id=config.linear_team_id
         )
-        
+
         # Initialize Guild system
         guild_system = GuildCheckInSystem()
-        
+
         # Initialize sync manager
         sync_manager = LinearSyncManager(
             linear_client=linear_client,
             guild_system=guild_system,
             conflict_strategy=ConflictResolution.NEWEST_WINS
         )
-        
+
         # Initialize webhook handler
         webhook_secret = getattr(config, 'linear_webhook_secret', None)
         webhook_handler = LinearWebhookHandler(
             sync_manager=sync_manager,
             webhook_secret=webhook_secret
         )
-        
+
         # Start webhook server
         await setup_webhook_server(webhook_handler, host=host, port=port)
-        
+
     except Exception as e:
         logger.exception(f"Webhook server failed: {e}")
 
@@ -156,23 +156,23 @@ def main():
         default=8080,
         help="Webhook server port (default: 8080)"
     )
-    
+
     args = parser.parse_args()
-    
+
     # Load config
     try:
         config = load_config(use_db=False)
-        
+
         if not config.linear_api_key or not config.linear_team_id:
             logger.error(
                 "❌ Linear configuration missing. Please set LINEAR_API_KEY and LINEAR_TEAM_ID in .env"
             )
             sys.exit(1)
-        
+
     except Exception as e:
         logger.error(f"❌ Failed to load config: {e}")
         sys.exit(1)
-    
+
     # Run appropriate mode
     if args.webhook:
         asyncio.run(webhook_mode(config, host=args.host, port=args.port))

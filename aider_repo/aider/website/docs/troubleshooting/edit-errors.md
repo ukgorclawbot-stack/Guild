@@ -22,7 +22,7 @@ In these cases, here are some things you might try.
 ## Don't add too many files
 
 Many LLMs now have very large context windows,
-but filling them with irrelevant code or conversation 
+but filling them with irrelevant code or conversation
 can confuse the model.
 Above about 25k tokens of context, most models start to become distracted and become less likely
 to conform to their system prompt.

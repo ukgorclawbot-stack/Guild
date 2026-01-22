@@ -5,9 +5,11 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 try:
-    import tomllib
+    import tomllib as _tomllib
 except ImportError:  # pragma: no cover
-    import tomli as tomllib
+    import tomli as _tomllib
+
+tomllib = _tomllib
 
 
 def load_manifest(path: Path) -> Optional[Dict[str, Any]]:

@@ -5,7 +5,7 @@ from .repository import StrategyRepository
 
 __all__ = [
     "LearningStrategy",
-    "StrategyElement", 
+    "StrategyElement",
     "StrategyVersion",
-    "StrategyRepository"
+    "StrategyRepository",
 ]

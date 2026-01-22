@@ -14,7 +14,7 @@ Aider is AI pair programming in your terminal. This documentation will help you 
   {% if page.title and page.url != "/" and page.parent == nil and page.nav_exclude != true %}
     <li>
       <a href="{{ page.url | absolute_url }}">{{ page.title }}</a>{% if page.description %} <span style="font-size: 0.9em; font-style: italic;">— {{ page.description }}</span>{% endif %}
-      
+
       {% assign children = site.html_pages | where: "parent", page.title | sort: "nav_order" %}
       {% if children.size > 0 %}
         <ul>
@@ -22,7 +22,7 @@ Aider is AI pair programming in your terminal. This documentation will help you 
           {% if child.title %}
             <li>
               <a href="{{ child.url | absolute_url }}">{{ child.title }}</a>{% if child.description %} <span style="font-size: 0.9em; font-style: italic;">— {{ child.description }}</span>{% endif %}
-              
+
               {% assign grandchildren = site.html_pages | where: "parent", child.title | sort: "nav_order" %}
               {% if grandchildren.size > 0 %}
                 <ul>

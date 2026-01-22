@@ -51,7 +51,9 @@ def extract_section(master_text: str, repo_name: str) -> Optional[str]:
     return master_text[start:end_index].strip("\n")
 
 
-def replace_section(master_text: str, repo_name: str, repo_content: str) -> Optional[str]:
+def replace_section(
+    master_text: str, repo_name: str, repo_content: str
+) -> Optional[str]:
     begin = f"<!-- BEGIN:REPO:{repo_name} -->"
     end = f"<!-- END:REPO:{repo_name} -->"
     pattern = re.compile(re.escape(begin) + r"(.*?)" + re.escape(end), re.DOTALL)
@@ -60,7 +62,7 @@ def replace_section(master_text: str, repo_name: str, repo_content: str) -> Opti
         return None
     normalized = repo_content.strip("\n")
     block = begin + "\n" + normalized + "\n" + end
-    return master_text[:match.start()] + block + master_text[match.end() :]
+    return master_text[: match.start()] + block + master_text[match.end() :]
 
 
 def parse_args() -> argparse.Namespace:

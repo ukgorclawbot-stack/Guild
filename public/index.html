@@ -973,7 +973,7 @@
       function connectWS() {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const wsUrl = `${protocol}//${window.location.host}/ws/events`;
-        
+
         ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
@@ -1016,13 +1016,13 @@
         document.getElementById('kernel-pill').className = 'status-pill status--online';
         document.getElementById('kernel-pill').textContent = 'Online';
         document.getElementById('uptime-val').textContent = health.uptime || 'N/A';
-        
+
         const stats = health.managers?.tasks || {};
         document.getElementById('task-count').textContent = stats.in_progress || 0;
 
         const workspace = health.managers?.workspace || {};
         document.getElementById('large-files-val').textContent = workspace.large_files_count || 0;
-        
+
         const plugins = health.managers?.plugins || {};
         document.getElementById('plugin-count-val').textContent = plugins.count || 0;
 
@@ -1045,7 +1045,7 @@
         pill.textContent = data.sync_status || 'Active';
         document.getElementById('zone-val').textContent = data.zone || 'Unknown';
         document.getElementById('sync-val').textContent = data.sync_status || 'OK';
-        
+
         if (data.event_type === 'MAELSTROM_SYNC_UPDATE' && data.payload) {
           const p = data.payload;
           if (p.Health !== undefined) {
@@ -1174,7 +1174,7 @@
           const data = await resp.json();
           const list = document.getElementById('plugin-list');
           list.innerHTML = '';
-          
+
           const plugins = data.plugins || [];
           if (plugins.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No plugins installed</div>';
@@ -1211,7 +1211,7 @@
           const data = await resp.json();
           const list = document.getElementById('remote-list');
           list.innerHTML = '';
-          
+
           const tools = data.tools || {};
           Object.keys(tools).forEach(tid => {
             const t = tools[tid];
@@ -1446,7 +1446,7 @@
           const data = await resp.json();
           const list = document.getElementById('memory-list');
           list.innerHTML = '';
-          
+
           const thoughts = data.memory || [];
           if (thoughts.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No thoughts recorded</div>';
@@ -1472,7 +1472,7 @@
           const data = await resp.json();
           const list = document.getElementById('batch-list');
           list.innerHTML = '';
-          
+
           const batches = data.active_batches || [];
           if (batches.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No active batches</div>';
@@ -1527,7 +1527,7 @@
           const data = await resp.json();
           const list = document.getElementById('script-list');
           list.innerHTML = '';
-          
+
           const scripts = data.scripts || [];
           scripts.forEach(s => {
             const item = document.createElement('div');
@@ -1546,10 +1546,10 @@
         const input = document.getElementById('chat-input');
         const text = input.value;
         if (!text) return;
-        
+
         addChatMessage('User', text);
         input.value = '';
-        
+
         try {
           const resp = await fetch('/merlin/chat', {
             method: 'POST',
@@ -1581,7 +1581,7 @@
           const data = await resp.json();
           const list = document.getElementById('automation-list');
           list.innerHTML = '';
-          
+
           if (!data || data.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No automations found</div>';
           } else {
@@ -1620,7 +1620,7 @@
           const data = await resp.json();
           const list = document.getElementById('job-list');
           list.innerHTML = '';
-          
+
           if (!data || data.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No recent jobs</div>';
           } else {
@@ -1656,7 +1656,7 @@
           const data = await resp.json();
           const list = document.getElementById('healing-list');
           list.innerHTML = '';
-          
+
           const events = data.events || [];
           if (events.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No recent healing events</div>';
@@ -1696,7 +1696,7 @@
           const data = await resp.json();
           const list = document.getElementById('help-requests');
           list.innerHTML = '';
-          
+
           if (!data || data.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No active help requests</div>';
           } else {
@@ -1732,9 +1732,9 @@
           const data = await resp.json();
           const list = document.getElementById('quest-list');
           list.innerHTML = '';
-          
+
           let mermaidGraph = 'graph TD\nStart((AAS Hub))';
-          
+
           data.forEach(q => {
             const item = document.createElement('div');
             item.className = 'list-item';
@@ -1743,15 +1743,15 @@
               <span class="status-pill ${q.status === 'completed' ? 'status--online' : 'status--active'}">${q.status}</span>
             `;
             list.appendChild(item);
-            
+
             mermaidGraph += `\nStart --> ${q.id.replace('-', '_')}[${q.id}: ${q.status}]`;
           });
-          
+
           const diag = document.getElementById('quest-diagram');
           diag.innerHTML = mermaidGraph;
           diag.removeAttribute('data-processed');
           mermaid.init(undefined, diag);
-          
+
         } catch (e) { addLog('Failed to refresh quests', 'error'); }
       }
 
@@ -1777,7 +1777,7 @@
           const data = await resp.json();
           const list = document.getElementById('swarm-proposals');
           list.innerHTML = '';
-          
+
           const proposals = data.proposals || [];
           if (proposals.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No active evolution proposals</div>';

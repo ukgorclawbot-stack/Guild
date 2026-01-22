@@ -89,7 +89,7 @@ class DomainPattern:
     transferability_indicators: List[str]
     success_contexts: List[Dict[str, Any]]
     extraction_confidence: float
-    
+
 @dataclass
 class TransferableElement:
     id: str
@@ -206,12 +206,12 @@ capability_discovery:
     statistical_threshold: 2.0  # Z-score threshold for anomaly detection
     confidence_threshold: 0.7   # Minimum confidence for behavior classification
     monitoring_window_size: 10  # Number of synthesis sessions to analyze
-    
+
   transfer_engine:
     similarity_threshold: 0.6   # Minimum similarity for pattern matching
     adaptation_confidence: 0.8  # Minimum confidence for successful adaptation
     max_adaptation_attempts: 3  # Maximum attempts to adapt a strategy
-    
+
   discovery_engine:
     validation_threshold: 0.75  # Minimum score for capability validation
     catalog_search_limit: 50    # Maximum results for capability search

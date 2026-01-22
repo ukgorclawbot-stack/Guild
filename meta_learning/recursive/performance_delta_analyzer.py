@@ -52,7 +52,9 @@ class PerformanceDeltaAnalyzer(BaseComponent):
         deltas: Dict[str, float] = {}
         metrics = set(baseline.keys()) | set(improved.keys())
         for metric in metrics:
-            deltas[metric] = float(improved.get(metric, 0.0)) - float(baseline.get(metric, 0.0))
+            deltas[metric] = float(improved.get(metric, 0.0)) - float(
+                baseline.get(metric, 0.0)
+            )
         return deltas
 
     def calculate_significance(
@@ -85,7 +87,9 @@ class PerformanceDeltaAnalyzer(BaseComponent):
     def summarize_deltas(self, deltas: Dict[str, float]) -> DeltaSummary:
         """Return summary statistics for deltas."""
         if not deltas:
-            return DeltaSummary(average_delta=0.0, max_delta=0.0, min_delta=0.0, metrics_count=0)
+            return DeltaSummary(
+                average_delta=0.0, max_delta=0.0, min_delta=0.0, metrics_count=0
+            )
         values = list(deltas.values())
         return DeltaSummary(
             average_delta=mean(values),

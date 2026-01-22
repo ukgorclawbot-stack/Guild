@@ -9,8 +9,8 @@ from .documentation import StrategyDocumentationGenerator
 __all__ = [
     "StrategySynthesizer",
     "ElementAnalyzer",
-    "StrategyElement", 
+    "StrategyElement",
     "SynthesisEngine",
     "SynthesisValidator",
-    "StrategyDocumentationGenerator"
+    "StrategyDocumentationGenerator",
 ]

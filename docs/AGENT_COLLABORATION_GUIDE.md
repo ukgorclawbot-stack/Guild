@@ -311,19 +311,19 @@ python scripts/demo_agent_collaboration.py
 ## Troubleshooting
 
 ### "Foreign Key Constraint Failed"
-**Problem:** Trying to lock a task that doesn't exist in database  
+**Problem:** Trying to lock a task that doesn't exist in database
 **Solution:** Only lock tasks that exist in the Task table, or use None for conceptual demos
 
 ### "Task Already Locked"
-**Problem:** Another agent has an active/soft lock  
+**Problem:** Another agent has an active/soft lock
 **Solution:** Wait for lock to expire or request help instead (helper locks are non-exclusive)
 
 ### "Session Not Found"
-**Problem:** Invalid or expired session_id  
+**Problem:** Invalid or expired session_id
 **Solution:** Check in again to get a new session_id
 
 ### Duplicate Agents in Roster
-**Problem:** Multiple check-ins without check-out  
+**Problem:** Multiple check-ins without check-out
 **Solution:** Always check out when done, or query `WHERE status='active'` to see current state
 
 ## Integration with Existing Workflows

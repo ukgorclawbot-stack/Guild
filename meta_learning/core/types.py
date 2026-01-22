@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 class AlgorithmType(Enum):
     """Types of learning algorithms."""
+
     SUPERVISED = "supervised"
     UNSUPERVISED = "unsupervised"
     REINFORCEMENT = "reinforcement"
@@ -19,6 +20,7 @@ class AlgorithmType(Enum):
 
 class Domain(Enum):
     """Problem domains for learning tasks."""
+
     CLASSIFICATION = "classification"
     REGRESSION = "regression"
     OPTIMIZATION = "optimization"
@@ -34,6 +36,7 @@ class Domain(Enum):
 @dataclass
 class ComputationalRequirements:
     """Computational resource requirements for a strategy."""
+
     cpu_cores: int
     memory_mb: int
     gpu_required: bool = False
@@ -44,6 +47,7 @@ class ComputationalRequirements:
 @dataclass
 class MathematicalModel:
     """Mathematical foundation of a learning strategy."""
+
     model_type: str
     parameters: Dict[str, Any]
     constraints: List[str]
@@ -54,6 +58,7 @@ class MathematicalModel:
 @dataclass
 class TaskContext:
     """Context information for a learning task."""
+
     domain: Domain
     complexity_level: int  # 1-10 scale
     data_size: int

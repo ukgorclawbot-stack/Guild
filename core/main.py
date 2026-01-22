@@ -227,27 +227,29 @@ async def _register_plugins(hub: ManagerHub) -> None:
     """Register all available plugins with the Hub using PluginManager."""
     try:
         from core.plugin_manager import PluginManager
-        
+
         plugin_mgr = PluginManager(hub)
         discovered = plugin_mgr.discover()
         logger.info(f"Discovered {len(discovered)} plugin(s)")
-        
+
         await plugin_mgr.start_all()
-        
+
         # Log enabled plugins
-        enabled = [p for p in plugin_mgr.list_plugins() if p.get('enabled')]
+        enabled = [p for p in plugin_mgr.list_plugins() if p.get("enabled")]
         for plugin in enabled:
-            state = plugin.get('state', 'unknown')
-            if state == 'running':
+            state = plugin.get("state", "unknown")
+            if state == "running":
                 logger.info(f"✓ {plugin['name']} plugin registered")
-            elif state == 'failed':
-                logger.warning(f"✗ {plugin['name']} failed: {plugin.get('error', 'Unknown error')}")
+            elif state == "failed":
+                logger.warning(
+                    f"✗ {plugin['name']} failed: {plugin.get('error', 'Unknown error')}"
+                )
             else:
                 logger.debug(f"  {plugin['name']} state: {state}")
-        
+
         # Store plugin manager in hub for runtime access
         hub._plugin_manager = plugin_mgr
-        
+
     except Exception as e:
         logger.error(f"Failed to initialize plugin system: {e}")
 

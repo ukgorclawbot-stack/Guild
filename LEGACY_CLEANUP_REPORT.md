@@ -13,7 +13,7 @@ The Guild coordination system is now the **single source of truth** for all task
 
 ### **Current Statistics**
 - ✅ **Completed**: 109 tasks (23.9%)
-- 🟡 **Assigned**: 3 tasks  
+- 🟡 **Assigned**: 3 tasks
 - 🟢 **Available**: 341 tasks
 - 🔴 **Blocked**: 3 tasks
 - 📊 **Total**: 456 tasks
@@ -49,7 +49,7 @@ The chaotic landscape of scattered task files has been transformed into a unifie
 - No coordination between agents
 - Duplicate work and conflicts
 
-### **After Migration**  
+### **After Migration**
 - Single Guild coordination system
 - 456 organized tasks
 - Zero conflicts (automatic prevention)

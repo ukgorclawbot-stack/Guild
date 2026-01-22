@@ -11,4 +11,3 @@ See the
 for information on running aider's code editing benchmarks.
 Submit results by opening a PR with edits to the
 [benchmark results data files](https://github.com/Aider-AI/aider/blob/main/aider/website/_data/).
-

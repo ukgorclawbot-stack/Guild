@@ -82,23 +82,23 @@ class WebIntelligenceConfig:
 
 class MimicEnhancedDiscovery(EnhancedPluginBase):
     """Enhance any plugin with Mimic's intelligent web scraping"""
-    
+
     def __init__(self, config: EnhancedPluginConfig):
         super().__init__("mimic_enhanced_discovery", config)
         self.mimic_scraper: Optional[MimicRepositoryAnalyzer] = None
         self.enhancement_cache: Dict[str, Any] = {}
         self.intelligence_wrappers: Dict[str, WebIntelligenceWrapper] = {}
         self.pattern_library: Dict[str, List[Any]] = {}
-        
+
         # Enhancement configuration
         self.max_concurrent_enhancements = config.get("max_concurrent_enhancements", 5)
         self.default_intelligence_level = config.get("default_intelligence_level", "advanced")
         self.enable_pattern_sharing = config.get("enable_pattern_sharing", True)
-    
+
     async def _plugin_initialize(self):
         """Initialize Mimic enhancement system"""
         logger.info("🕸️ Initializing Mimic Enhanced Discovery...")
-        
+
         # Initialize Mimic scraper with advanced configuration
         self.mimic_scraper = MimicRepositoryAnalyzer(
             merlin_integration=True,
@@ -108,18 +108,18 @@ class MimicEnhancedDiscovery(EnhancedPluginBase):
             enable_caching=True,
             cache_ttl=self.config.get("cache_ttl_hours", 24) * 3600
         )
-        
+
         # Initialize pattern library
         await self._initialize_pattern_library()
-        
+
         logger.info("✅ Mimic Enhanced Discovery initialized successfully")
-    
-    async def enhance_plugin_with_web_intelligence(self, 
+
+    async def enhance_plugin_with_web_intelligence(self,
                                                  target_plugin: EnhancedPluginBase,
                                                  web_sources: List[WebSource],
                                                  intelligence_config: Optional[WebIntelligenceConfig] = None) -> WebIntelligenceWrapper:
         """Add web intelligence to existing plugin"""
-        
+
         return await self.execute_with_enhancement(
             "enhance_plugin_with_web_intelligence",
             self._create_web_intelligence_wrapper,
@@ -127,15 +127,15 @@ class MimicEnhancedDiscovery(EnhancedPluginBase):
             web_sources,
             intelligence_config
         )
-    
-    async def _create_web_intelligence_wrapper(self, 
+
+    async def _create_web_intelligence_wrapper(self,
                                              target_plugin: EnhancedPluginBase,
                                              web_sources: List[WebSource],
                                              intelligence_config: Optional[WebIntelligenceConfig]) -> WebIntelligenceWrapper:
         """Create web intelligence wrapper for plugin"""
-        
+
         logger.info(f"🕸️ Enhancing {target_plugin.plugin_name} with web intelligence")
-        
+
         # Use default config if none provided
         if intelligence_config is None:
             intelligence_config = WebIntelligenceConfig(
@@ -146,7 +146,7 @@ class MimicEnhancedDiscovery(EnhancedPluginBase):
                 pattern_learning_enabled=True,
                 cache_ttl_hours=24
             )
-        
+
         # Create web intelligence wrapper
         wrapper = WebIntelligenceWrapper(
             base_plugin=target_plugin,
@@ -154,33 +154,33 @@ class MimicEnhancedDiscovery(EnhancedPluginBase):
             intelligence_config=intelligence_config,
             enhancement_id=f"{target_plugin.plugin_id}_web_enhanced"
         )
-        
+
         # Configure intelligent data sources
         await self._configure_intelligent_sources(wrapper, web_sources, intelligence_config)
-        
+
         # Apply Merlin multi-model enhancements
         await self._apply_merlin_enhancements(wrapper, intelligence_config.merlin_models)
-        
+
         # Enable pattern sharing if configured
         if self.enable_pattern_sharing:
             await self._enable_pattern_sharing(wrapper, target_plugin.plugin_name)
-        
+
         # Register wrapper for management
         self.intelligence_wrappers[target_plugin.plugin_id] = wrapper
-        
+
         logger.info(f"✅ Web intelligence enhancement completed for {target_plugin.plugin_name}")
         logger.info(f"📊 Enhanced with {len(web_sources)} intelligent sources")
-        
+
         return wrapper
-    
-    async def _configure_intelligent_sources(self, 
+
+    async def _configure_intelligent_sources(self,
                                            wrapper: WebIntelligenceWrapper,
                                            web_sources: List[WebSource],
                                            config: WebIntelligenceConfig):
         """Configure intelligent data sources for wrapper"""
-        
+
         logger.info(f"📡 Configuring {len(web_sources)} intelligent sources")
-        
+
         for source in web_sources:
             try:
                 # Learn patterns from source
@@ -191,7 +191,7 @@ class MimicEnhancedDiscovery(EnhancedPluginBase):
                     learning_depth="comprehensive",
                     quality_threshold=config.quality_threshold
                 )
-                
+
                 # Add intelligent source to wrapper
                 await wrapper.add_intelligent_source(
                     url=source.url,
@@ -201,29 +201,29 @@ class MimicEnhancedDiscovery(EnhancedPluginBase):
                     priority=source.priority,
                     merlin_models=config.merlin_models
                 )
-                
+
                 # Store patterns in library for sharing
                 if self.enable_pattern_sharing:
                     domain = self._extract_domain(source.url)
                     if domain not in self.pattern_library:
                         self.pattern_library[domain] = []
                     self.pattern_library[domain].extend(patterns)
-                
+
                 logger.debug(f"✅ Configured intelligent source: {source.url}")
-                
+
             except Exception as e:
                 logger.warning(f"⚠️ Failed to configure source {source.url}: {e}")
                 continue
-    
-    async def _apply_merlin_enhancements(self, 
+
+    async def _apply_merlin_enhancements(self,
                                        wrapper: WebIntelligenceWrapper,
                                        merlin_models: List[str]):
         """Apply Merlin multi-model enhancements"""
-        
+
         logger.info(f"🧠 Applying Merlin enhancements: {merlin_models}")
-        
+
         await wrapper.enable_merlin_integration(merlin_models)
-        
+
         # Configure model-specific optimizations
         model_configs = {
             "content_classifier": {
@@ -243,28 +243,28 @@ class MimicEnhancedDiscovery(EnhancedPluginBase):
                 "extract_relationships": True
             }
         }
-        
+
         for model in merlin_models:
             if model in model_configs:
                 await wrapper.configure_merlin_model(model, model_configs[model])
-    
-    async def enhance_multiple_plugins(self, 
+
+    async def enhance_multiple_plugins(self,
                                      plugin_configs: List[Dict[str, Any]]) -> List[WebIntelligenceWrapper]:
         """Enhance multiple plugins concurrently"""
-        
+
         logger.info(f"🚀 Enhancing {len(plugin_configs)} plugins concurrently")
-        
+
         # Create enhancement tasks
         enhancement_tasks = []
         semaphore = asyncio.Semaphore(self.max_concurrent_enhancements)
-        
+
         for config in plugin_configs:
             task = self._enhance_single_plugin_with_semaphore(config, semaphore)
             enhancement_tasks.append(task)
-        
+
         # Execute enhancements concurrently
         results = await asyncio.gather(*enhancement_tasks, return_exceptions=True)
-        
+
         # Filter successful enhancements
         successful_wrappers = []
         for result in results:
@@ -272,25 +272,25 @@ class MimicEnhancedDiscovery(EnhancedPluginBase):
                 successful_wrappers.append(result)
             elif isinstance(result, Exception):
                 logger.warning(f"⚠️ Plugin enhancement failed: {result}")
-        
+
         logger.info(f"✅ Successfully enhanced {len(successful_wrappers)} plugins")
         return successful_wrappers
-    
-    async def _enhance_single_plugin_with_semaphore(self, 
+
+    async def _enhance_single_plugin_with_semaphore(self,
                                                   config: Dict[str, Any],
                                                   semaphore: asyncio.Semaphore) -> WebIntelligenceWrapper:
         """Enhance a single plugin with semaphore control"""
-        
+
         async with semaphore:
             return await self.enhance_plugin_with_web_intelligence(
                 target_plugin=config["plugin"],
                 web_sources=config["web_sources"],
                 intelligence_config=config.get("intelligence_config")
             )
-    
+
     def get_enhancement_stats(self) -> Dict[str, Any]:
         """Get comprehensive enhancement statistics"""
-        
+
         return {
             "total_enhanced_plugins": len(self.intelligence_wrappers),
             "pattern_library_size": sum(len(patterns) for patterns in self.pattern_library.values()),
@@ -336,7 +336,7 @@ class EvolutionSession:
 
 class ChimeraPoweredEvolution(EnhancedPluginBase):
     """Evolve plugin strategies using Chimera synthesis"""
-    
+
     def __init__(self, config: EnhancedPluginConfig):
         super().__init__("chimera_powered_evolution", config)
         self.chimera_synthesizer: Optional[ChimeraStrategySynthesizer] = None
@@ -344,17 +344,17 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
         self.evolution_tracker: Optional[StrategyEvolutionTracker] = None
         self.evolution_history: List[EvolutionSession] = []
         self.active_evolutions: Dict[str, asyncio.Task] = {}
-        
+
         # Evolution configuration
         self.evolution_interval_hours = config.get("evolution_interval_hours", 24)
         self.min_performance_threshold = config.get("min_performance_threshold", 0.1)
         self.max_concurrent_evolutions = config.get("max_concurrent_evolutions", 3)
         self.enable_continuous_evolution = config.get("enable_continuous_evolution", True)
-    
+
     async def _plugin_initialize(self):
         """Initialize strategy evolution system"""
         logger.info("🧬 Initializing Chimera Powered Evolution...")
-        
+
         # Initialize Chimera Strategy Synthesizer
         self.chimera_synthesizer = ChimeraStrategySynthesizer({
             "auto_validate": True,
@@ -362,10 +362,10 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
             "min_validation_confidence": 0.8,
             "evolution_mode": True
         })
-        
+
         # Connect to Meta-Learning Engine
         self.meta_learning_engine = MetaLearningEngine.get_instance()
-        
+
         # Initialize evolution tracker
         self.evolution_tracker = StrategyEvolutionTracker({
             "track_performance_metrics": True,
@@ -373,19 +373,19 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
             "track_resource_usage": True,
             "evolution_history_limit": 1000
         })
-        
+
         # Start continuous evolution if enabled
         if self.enable_continuous_evolution:
             asyncio.create_task(self._continuous_evolution_loop())
-        
+
         logger.info("✅ Chimera Powered Evolution initialized successfully")
-    
-    async def evolve_plugin_strategies(self, 
+
+    async def evolve_plugin_strategies(self,
                                      plugin: EnhancedPluginBase,
                                      performance_history: List[Any],
                                      evolution_targets: Optional[List[str]] = None) -> EvolutionResult:
         """Evolve plugin strategies based on performance feedback"""
-        
+
         return await self.execute_with_enhancement(
             "evolve_plugin_strategies",
             self._execute_evolution_pipeline,
@@ -393,64 +393,64 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
             performance_history,
             evolution_targets
         )
-    
-    async def _execute_evolution_pipeline(self, 
+
+    async def _execute_evolution_pipeline(self,
                                         plugin: EnhancedPluginBase,
                                         performance_history: List[Any],
                                         evolution_targets: Optional[List[str]]) -> EvolutionResult:
         """Execute the complete evolution pipeline"""
-        
+
         evolution_start_time = time.time()
         logger.info(f"🧬 Starting evolution pipeline for: {plugin.plugin_name}")
-        
+
         try:
             # Phase 1: Extract Current Strategy Elements
             current_elements = await self._extract_current_strategy_elements(plugin, performance_history)
-            
+
             # Phase 2: Analyze Performance Patterns
             performance_analysis = await self._analyze_performance_patterns(performance_history, evolution_targets)
-            
+
             # Phase 3: Synthesize Improved Strategies
             evolved_strategies = await self._synthesize_improved_strategies(
                 current_elements, performance_analysis, evolution_targets
             )
-            
+
             # Phase 4: Validate and Select Best Strategy
             best_strategy = await self._validate_and_select_strategy(
                 evolved_strategies, plugin, performance_history
             )
-            
+
             # Phase 5: Create Evolution Result
             evolution_result = await self._create_evolution_result(
                 plugin, current_elements, best_strategy, performance_analysis
             )
-            
+
             # Record evolution session
             evolution_time = time.time() - evolution_start_time
             await self._record_evolution_session(plugin, evolution_result, evolution_time)
-            
+
             logger.info(f"🎉 Evolution pipeline completed for {plugin.plugin_name} in {evolution_time:.2f}s")
             logger.info(f"📈 Expected improvement: {evolution_result.expected_improvement:.2%}")
-            
+
             return evolution_result
-            
+
         except Exception as e:
             logger.error(f"❌ Evolution pipeline failed for {plugin.plugin_name}: {e}")
             raise
-    
-    async def _extract_current_strategy_elements(self, 
+
+    async def _extract_current_strategy_elements(self,
                                                plugin: EnhancedPluginBase,
                                                performance_history: List[Any]) -> List[Any]:
         """Phase 1: Extract current strategy elements"""
-        
+
         logger.info("🔬 Phase 1: Extracting current strategy elements")
-        
+
         # Get plugin implementation details
         implementation_details = await plugin.get_implementation_details()
-        
+
         # Get user feedback
         user_feedback = await plugin.get_user_feedback()
-        
+
         # Extract strategy elements using Chimera
         current_elements = await self.chimera_synthesizer.extract_strategy_elements(
             plugin_implementation=implementation_details,
@@ -458,17 +458,17 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
             user_feedback=user_feedback,
             extraction_depth="comprehensive"
         )
-        
+
         logger.info(f"📊 Extracted {len(current_elements)} strategy elements")
         return current_elements
-    
-    async def _analyze_performance_patterns(self, 
+
+    async def _analyze_performance_patterns(self,
                                           performance_history: List[Any],
                                           evolution_targets: Optional[List[str]]) -> Dict[str, Any]:
         """Phase 2: Analyze performance patterns"""
-        
+
         logger.info("📈 Phase 2: Analyzing performance patterns")
-        
+
         # Use Meta-Learning to analyze patterns
         performance_analysis = await self.meta_learning_engine.analyze_performance_patterns(
             performance_data=performance_history,
@@ -477,30 +477,30 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
             ],
             pattern_detection_depth="advanced"
         )
-        
+
         # Identify improvement opportunities
         improvement_opportunities = await self._identify_improvement_opportunities(
             performance_analysis, evolution_targets
         )
-        
+
         analysis_result = {
             "performance_trends": performance_analysis["trends"],
             "bottlenecks": performance_analysis["bottlenecks"],
             "improvement_opportunities": improvement_opportunities,
             "optimization_targets": evolution_targets or performance_analysis["suggested_targets"]
         }
-        
+
         logger.info(f"🎯 Identified {len(improvement_opportunities)} improvement opportunities")
         return analysis_result
-    
-    async def _synthesize_improved_strategies(self, 
+
+    async def _synthesize_improved_strategies(self,
                                             current_elements: List[Any],
                                             performance_analysis: Dict[str, Any],
                                             evolution_targets: Optional[List[str]]) -> List[Any]:
         """Phase 3: Synthesize improved strategies"""
-        
+
         logger.info("⚗️ Phase 3: Synthesizing improved strategies")
-        
+
         # Synthesize improved strategies using Chimera
         evolved_strategies = await self.chimera_synthesizer.synthesize_improved_strategies(
             base_elements=current_elements,
@@ -510,21 +510,21 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
             num_candidates=5,
             improvement_threshold=self.min_performance_threshold
         )
-        
+
         logger.info(f"✨ Synthesized {len(evolved_strategies)} improved strategies")
         return evolved_strategies
-    
-    async def _validate_and_select_strategy(self, 
+
+    async def _validate_and_select_strategy(self,
                                           evolved_strategies: List[Any],
                                           plugin: EnhancedPluginBase,
                                           performance_history: List[Any]) -> Any:
         """Phase 4: Validate and select best strategy"""
-        
+
         logger.info("🔍 Phase 4: Validating and selecting best strategy")
-        
+
         if not evolved_strategies:
             raise ValueError("No evolved strategies to validate")
-        
+
         # Validate each strategy
         validated_strategies = []
         for strategy in evolved_strategies:
@@ -532,54 +532,54 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
                 validation_result = await self._validate_evolved_strategy(
                     strategy, plugin, performance_history
                 )
-                
+
                 if validation_result["is_valid"]:
                     strategy.validation_result = validation_result
                     validated_strategies.append(strategy)
-                    
+
             except Exception as e:
                 logger.warning(f"⚠️ Strategy validation failed: {e}")
                 continue
-        
+
         if not validated_strategies:
             raise ValueError("No strategies passed validation")
-        
+
         # Select best strategy based on predicted improvement
-        best_strategy = max(validated_strategies, 
+        best_strategy = max(validated_strategies,
                           key=lambda s: s.validation_result["predicted_improvement"])
-        
+
         logger.info(f"🏆 Selected best strategy with {best_strategy.validation_result['predicted_improvement']:.2%} improvement")
         return best_strategy
-    
+
     async def _continuous_evolution_loop(self):
         """Continuous evolution loop for automatic strategy improvement"""
-        
+
         logger.info("🔄 Starting continuous evolution loop")
-        
+
         while self._running:
             try:
                 # Get plugins that need evolution
                 plugins_for_evolution = await self._identify_plugins_for_evolution()
-                
+
                 # Evolve plugins concurrently
                 if plugins_for_evolution:
                     await self._evolve_plugins_concurrently(plugins_for_evolution)
-                
+
                 # Wait for next evolution cycle
                 await asyncio.sleep(self.evolution_interval_hours * 3600)
-                
+
             except Exception as e:
                 logger.error(f"❌ Continuous evolution loop error: {e}")
                 await asyncio.sleep(300)  # Wait 5 minutes before retrying
-    
+
     def get_evolution_stats(self) -> Dict[str, Any]:
         """Get comprehensive evolution statistics"""
-        
+
         if not self.evolution_history:
             return {"total_evolutions": 0}
-        
+
         successful_evolutions = [e for e in self.evolution_history if e.success]
-        
+
         return {
             "total_evolutions": len(self.evolution_history),
             "successful_evolutions": len(successful_evolutions),

@@ -40,7 +40,7 @@ class StreamEvent:
     timestamp: datetime = field(default_factory=datetime.now)
     data: Dict[str, Any] = field(default_factory=dict)
     workflow_id: Optional[str] = None
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
         return {
@@ -50,11 +50,11 @@ class StreamEvent:
             "timestamp": self.timestamp.isoformat(),
             "data": self.data
         }
-    
+
     def to_json(self) -> str:
         """Convert to JSON."""
         return json.dumps(self.to_dict())
-    
+
     def to_sse(self) -> str:
         """Convert to Server-Sent Event format."""
         return f"data: {self.to_json()}\n\n"
@@ -73,14 +73,14 @@ class StreamConfig:
 
 class StreamBuffer:
     """Buffer for stream events with auto-flush."""
-    
+
     def __init__(self, config: StreamConfig = StreamConfig()):
         self.config = config
         self.events: Queue = Queue(maxsize=config.buffer_size)
         self.listeners: List[Callable[[StreamEvent], None]] = []
         self.is_running = False
         self._flush_thread: Optional[Thread] = None
-    
+
     def add_event(self, event: StreamEvent) -> bool:
         """Add event to buffer."""
         try:
@@ -88,29 +88,29 @@ class StreamBuffer:
             return True
         except:
             return False
-    
+
     def subscribe(self, listener: Callable[[StreamEvent], None]) -> None:
         """Subscribe to stream events."""
         self.listeners.append(listener)
-    
+
     def unsubscribe(self, listener: Callable[[StreamEvent], None]) -> None:
         """Unsubscribe from stream events."""
         if listener in self.listeners:
             self.listeners.remove(listener)
-    
+
     def start(self) -> None:
         """Start background flushing."""
         if not self.is_running:
             self.is_running = True
             self._flush_thread = Thread(target=self._flush_loop, daemon=True)
             self._flush_thread.start()
-    
+
     def stop(self) -> None:
         """Stop background flushing."""
         self.is_running = False
         if self._flush_thread:
             self._flush_thread.join(timeout=5)
-    
+
     def _flush_loop(self) -> None:
         """Background flushing loop."""
         while self.is_running:
@@ -123,7 +123,7 @@ class StreamBuffer:
                         print(f"Listener error: {e}")
             except:
                 pass
-    
+
     def flush(self) -> List[StreamEvent]:
         """Flush all pending events."""
         events = []
@@ -137,7 +137,7 @@ class StreamBuffer:
 
 class TaskStream:
     """Real-time stream for a single task."""
-    
+
     def __init__(self, task_id: str, workflow_id: Optional[str] = None):
         self.task_id = task_id
         self.workflow_id = workflow_id
@@ -146,7 +146,7 @@ class TaskStream:
         self.output_lines: List[str] = []
         self.progress: float = 0.0
         self.status = "pending"
-    
+
     def emit_started(self) -> None:
         """Emit task started event."""
         event = StreamEvent(
@@ -156,12 +156,12 @@ class TaskStream:
             data={"status": "started"}
         )
         self._notify(event)
-    
+
     def emit_output(self, output: str, append: bool = True) -> None:
         """Emit task output event."""
         if append:
             self.output_lines.append(output)
-        
+
         event = StreamEvent(
             event_type=StreamEventType.TASK_OUTPUT,
             task_id=self.task_id,
@@ -172,11 +172,11 @@ class TaskStream:
             }
         )
         self._notify(event)
-    
+
     def emit_progress(self, percent: float, message: str = "") -> None:
         """Emit progress update."""
         self.progress = min(100.0, max(0.0, percent))
-        
+
         event = StreamEvent(
             event_type=StreamEventType.TASK_PROGRESS,
             task_id=self.task_id,
@@ -187,12 +187,12 @@ class TaskStream:
             }
         )
         self._notify(event)
-    
+
     def emit_completed(self, result: Any) -> None:
         """Emit task completed event."""
         self.status = "completed"
         self.progress = 100.0
-        
+
         event = StreamEvent(
             event_type=StreamEventType.TASK_COMPLETED,
             task_id=self.task_id,
@@ -204,11 +204,11 @@ class TaskStream:
             }
         )
         self._notify(event)
-    
+
     def emit_failed(self, error: str) -> None:
         """Emit task failed event."""
         self.status = "failed"
-        
+
         event = StreamEvent(
             event_type=StreamEventType.TASK_FAILED,
             task_id=self.task_id,
@@ -219,12 +219,12 @@ class TaskStream:
             }
         )
         self._notify(event)
-    
+
     def subscribe(self, listener: Callable[[StreamEvent], None]) -> None:
         """Subscribe to stream events."""
         self.listeners.append(listener)
         self.buffer.subscribe(listener)
-    
+
     def _notify(self, event: StreamEvent) -> None:
         """Notify all listeners."""
         for listener in self.listeners:
@@ -236,7 +236,7 @@ class TaskStream:
 
 class WorkflowStream:
     """Stream aggregator for entire workflows."""
-    
+
     def __init__(self, workflow_id: str, config: StreamConfig = StreamConfig()):
         self.workflow_id = workflow_id
         self.config = config
@@ -245,7 +245,7 @@ class WorkflowStream:
         self.listeners: List[Callable[[StreamEvent], None]] = []
         self.buffer = StreamBuffer(config)
         self.start_time = datetime.now()
-    
+
     def get_task_stream(self, task_id: str) -> TaskStream:
         """Get or create stream for task."""
         if task_id not in self.task_streams:
@@ -253,7 +253,7 @@ class WorkflowStream:
             stream.subscribe(self._on_event)
             self.task_streams[task_id] = stream
         return self.task_streams[task_id]
-    
+
     def emit_started(self) -> None:
         """Emit workflow started event."""
         event = StreamEvent(
@@ -263,11 +263,11 @@ class WorkflowStream:
             data={"task_count": len(self.task_streams)}
         )
         self._notify(event)
-    
+
     def emit_completed(self) -> None:
         """Emit workflow completed event."""
         elapsed_ms = (datetime.now() - self.start_time).total_seconds() * 1000
-        
+
         event = StreamEvent(
             event_type=StreamEventType.WORKFLOW_COMPLETED,
             task_id=self.workflow_id,
@@ -279,23 +279,23 @@ class WorkflowStream:
             }
         )
         self._notify(event)
-    
+
     def subscribe(self, listener: Callable[[StreamEvent], None]) -> None:
         """Subscribe to workflow events."""
         self.listeners.append(listener)
         self.buffer.subscribe(listener)
-    
+
     def get_history(self, task_id: Optional[str] = None) -> List[StreamEvent]:
         """Get event history."""
         if task_id:
             return [e for e in self.event_history if e.task_id == task_id]
         return self.event_history
-    
+
     def _on_event(self, event: StreamEvent) -> None:
         """Handle event from task stream."""
         self.event_history.append(event)
         self._notify(event)
-    
+
     def _notify(self, event: StreamEvent) -> None:
         """Notify all listeners."""
         for listener in self.listeners:
@@ -307,36 +307,36 @@ class WorkflowStream:
 
 class WebhookNotifier:
     """Send events to webhook endpoints."""
-    
+
     def __init__(self, webhook_url: str, timeout_ms: float = 5000.0):
         self.webhook_url = webhook_url
         self.timeout_ms = timeout_ms
         self.queue: Queue = Queue()
         self._thread = Thread(target=self._send_loop, daemon=True)
         self._running = False
-    
+
     def start(self) -> None:
         """Start webhook sender."""
         if not self._running:
             self._running = True
             self._thread.start()
-    
+
     def stop(self) -> None:
         """Stop webhook sender."""
         self._running = False
         self._thread.join(timeout=5)
-    
+
     def send_event(self, event: StreamEvent) -> None:
         """Queue event for webhook delivery."""
         try:
             self.queue.put(event, block=False)
         except:
             pass
-    
+
     def _send_loop(self) -> None:
         """Background webhook sending loop."""
         import requests
-        
+
         while self._running:
             try:
                 event = self.queue.get(timeout=1.0)
@@ -354,13 +354,13 @@ class WebhookNotifier:
 
 class StreamingOrchestrator:
     """Orchestrator with streaming support."""
-    
+
     def __init__(self, enable_streaming: bool = True, config: StreamConfig = StreamConfig()):
         self.enable_streaming = enable_streaming
         self.config = config
         self.workflow_streams: Dict[str, WorkflowStream] = {}
         self.webhooks: List[WebhookNotifier] = []
-    
+
     def get_workflow_stream(self, workflow_id: str) -> WorkflowStream:
         """Get or create stream for workflow."""
         if workflow_id not in self.workflow_streams:
@@ -375,12 +375,12 @@ class StreamingOrchestrator:
                 self.webhooks.append(notifier)
             self.workflow_streams[workflow_id] = stream
         return self.workflow_streams[workflow_id]
-    
+
     def get_task_stream(self, workflow_id: str, task_id: str) -> TaskStream:
         """Get stream for specific task."""
         workflow_stream = self.get_workflow_stream(workflow_id)
         return workflow_stream.get_task_stream(task_id)
-    
+
     def close(self) -> None:
         """Clean up resources."""
         for notifier in self.webhooks:
@@ -391,12 +391,12 @@ class StreamingOrchestrator:
 def enable_workflow_streaming(workflow_engine, orchestrator: StreamingOrchestrator):
     """Enable streaming on workflow engine."""
     original_execute = workflow_engine.execute_sequential
-    
+
     def execute_with_streaming(*args, **kwargs):
         workflow_id = kwargs.get('workflow_id', 'default')
         stream = orchestrator.get_workflow_stream(workflow_id)
         stream.emit_started()
-        
+
         try:
             result = original_execute(*args, **kwargs)
             stream.emit_completed()
@@ -404,6 +404,6 @@ def enable_workflow_streaming(workflow_engine, orchestrator: StreamingOrchestrat
         except Exception as e:
             stream.emit_failed(str(e))
             raise
-    
+
     workflow_engine.execute_sequential = execute_with_streaming
     return workflow_engine

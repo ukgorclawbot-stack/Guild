@@ -13,17 +13,17 @@ This can be done using the AWS CLI or by setting environment variables.
 
 Before you can use a model through Amazon Bedrock, you must "enable" the model under the **Model
 Access** screen in the AWS Management Console.
-To find the `Model ID`, open the **Model Catalog** area in the Bedrock console, select the model 
+To find the `Model ID`, open the **Model Catalog** area in the Bedrock console, select the model
 you want to use, and the find the `modelId` property under the "Usage" heading.
 
 ### Bedrock Inference Profiles
 
 Amazon Bedrock has added support for a new feature called [cross-region "inference profiles."](https://aws.amazon.com/about-aws/whats-new/2024/09/amazon-bedrock-knowledge-bases-cross-region-inference/)
 Some models hosted in Bedrock _only_ support these inference profiles.
-If you're using one of these models, then you will need to use the `Inference Profile ID` 
+If you're using one of these models, then you will need to use the `Inference Profile ID`
 instead of the `Model ID` from the **Model Catalog** screen, in the AWS Management Console.
 For example, the Claude Sonnet 3.7 model, release in February 2025, exclusively supports
-inference through inference profiles. To use this model, you would use the 
+inference through inference profiles. To use this model, you would use the
 `us.anthropic.claude-3-7-sonnet-20250219-v1:0` Inference Profile ID.
 In the Amazon Bedrock console, go to Inference and Assessment ➡️ Cross-region Inference
 to find the `Inference Profile ID` value.
@@ -68,7 +68,7 @@ export AWS_SECRET_ACCESS_KEY=your_secret_key
 export AWS_PROFILE=your-profile
 ```
 
-You can add these to your 
+You can add these to your
 [.env file](/docs/config/dotenv.html).
 
 ### Set Environment Variables with PowerShell
@@ -128,5 +128,5 @@ pip install -U boto3
 
 For more information on Amazon Bedrock and its models, refer to the [official AWS documentation](https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html).
 
-Also, see the 
+Also, see the
 [litellm docs on Bedrock](https://litellm.vercel.app/docs/providers/bedrock).

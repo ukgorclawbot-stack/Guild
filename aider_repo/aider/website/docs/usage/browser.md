@@ -41,7 +41,7 @@ Aider will directly edit the code in your local source files,
 and [git commit the changes](https://aider.chat/docs/git.html)
 with sensible commit messages.
 You can start a new project or work with an existing git repo.
-Aider works well with 
+Aider works well with
 GPT-4o, Sonnet 3.7, and DeepSeek Chat V3 & R1.
 It also supports [connecting to almost any LLM](https://aider.chat/docs/llms.html).
 

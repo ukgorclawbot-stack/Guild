@@ -17,7 +17,7 @@ The true cost was higher, possibly significantly so.
 The incorrect cost has been removed from the leaderboard.
 
 An investigation determined the primary cause was that the litellm
-package (used by aider for LLM API connections) was not properly including reasoning tokens in 
+package (used by aider for LLM API connections) was not properly including reasoning tokens in
 the token counts it reported.
 While an incorrect price-per-token entry for the model also existed in litellm's cost
 database at that time, this was found not to be a contributing factor.
@@ -26,10 +26,10 @@ Aider's own internal, correct pricing data was utilized during the benchmark.
 ## Resolution
 
 Litellm began correctly including reasoning tokens in the reported counts
-on April 21, 2025 in 
+on April 21, 2025 in
 commit [a7db0df](https://github.com/BerriAI/litellm/commit/a7db0df0434bfbac2b68ebe1c343b77955becb4b).
 This change was released in litellm v1.67.1.
-Aider picked up this change April 28, 2025 when it upgraded its litellm dependency 
+Aider picked up this change April 28, 2025 when it upgraded its litellm dependency
 from v1.65.7 to v1.67.4.post1
 in commit [9351f37](https://github.com/Aider-AI/aider/commit/9351f37).
 That dependency change shipped on May 5, 2025 in aider v0.82.3.
@@ -55,9 +55,9 @@ loaded the correct cost data from its database and made use of it during the ben
 
 Every aider benchmark report contains the git commit hash of the aider repository state used to
 run the benchmark.
-The 
+The
 [benchmark run in question](https://github.com/Aider-AI/aider/blob/edbfec0ce4e1fe86735c915cb425b0d8636edc32/aider/website/_data/polyglot_leaderboard.yml#L814)
-was built from 
+was built from
 commit [0282574](https://github.com/Aider-AI/aider/commit/0282574).
 
 Additional runs of the benchmark from that build verified that the error in litellm's

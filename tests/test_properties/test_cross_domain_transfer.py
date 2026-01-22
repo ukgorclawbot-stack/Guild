@@ -64,7 +64,9 @@ class TestCrossDomainTransferProperties:
 
         engine.extract_domain_patterns([source_strategy], source_domain)
         engine.extract_domain_patterns([target_strategy], target_domain)
-        transferable = engine.identify_transferable_elements(source_domain, target_domain)
+        transferable = engine.identify_transferable_elements(
+            source_domain, target_domain
+        )
 
         assert transferable, "Transferable elements should be identified"
         assert all(
@@ -83,8 +85,12 @@ class TestCrossDomainTransferProperties:
         )
 
         assert adapted.strategy is not None, "Adapted strategy should be created"
-        assert adapted.target_domain == target_domain.value, "Target domain should match"
-        assert all(adapted.constraint_compatibility.values()), "Constraints should be satisfied"
+        assert (
+            adapted.target_domain == target_domain.value
+        ), "Target domain should match"
+        assert all(
+            adapted.constraint_compatibility.values()
+        ), "Constraints should be satisfied"
 
         effectiveness = engine.measure_transfer_effectiveness(
             adapted,

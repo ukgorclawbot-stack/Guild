@@ -84,7 +84,16 @@ def cli(ctx, debug, config_file):
     ctx.obj["hub"] = None
 
     # Skip heavy init for lightweight commands
-    lazy_commands = {"start", "stop", "status", "doctor", "launch", "docker", "datadog", "mcp"}
+    lazy_commands = {
+        "start",
+        "stop",
+        "status",
+        "doctor",
+        "launch",
+        "docker",
+        "datadog",
+        "mcp",
+    }
     if ctx.invoked_subcommand in lazy_commands:
         return
 
@@ -652,9 +661,7 @@ def automate_pipeline(
         click.echo(f"Goal:    {run.goal}")
         click.echo(f"Quest:   {run.quest_id or '-'}")
         click.echo(f"Tasks:   {', '.join(run.task_ids) if run.task_ids else '-'}")
-        click.echo(
-            f"Batches: {', '.join(run.batch_ids) if run.batch_ids else '-'}"
-        )
+        click.echo(f"Batches: {', '.join(run.batch_ids) if run.batch_ids else '-'}")
         if run.stage_results:
             click.echo("Stages:")
             for stage in run.stage_results:

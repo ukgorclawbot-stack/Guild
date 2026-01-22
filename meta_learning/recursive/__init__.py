@@ -1,6 +1,10 @@
 """Recursive optimization components for meta-learning."""
 
-from .recursive_optimizer import OptimizationState, RecursiveImprovement, RevolutionaryRecursiveOptimizer
+from .recursive_optimizer import (
+    OptimizationState,
+    RecursiveImprovement,
+    RevolutionaryRecursiveOptimizer,
+)
 from .meta_process_analyzer import MetaProcessAnalyzer
 from .recursion_safety_guardian import (
     RecursionSafetyGuardian,
@@ -11,7 +15,11 @@ from .recursion_safety_guardian import (
 from .stability_monitor import StabilityMonitor, StabilitySnapshot
 from .safety_circuit_breaker import SafetyCircuitBreaker, CircuitBreakerState
 from .human_oversight_interface import HumanOversightInterface, OversightRequest
-from .optimization_depth_manager import DepthAnalysis, DepthConfiguration, OptimizationDepthManager
+from .optimization_depth_manager import (
+    DepthAnalysis,
+    DepthConfiguration,
+    OptimizationDepthManager,
+)
 from .recursive_validation_engine import (
     RecursiveValidationEngine,
     ImprovementValidationResult,
@@ -20,8 +28,14 @@ from .recursive_validation_engine import (
 )
 from .improvement_validator import ImprovementValidator, ImprovementVerdict
 from .performance_delta_analyzer import PerformanceDeltaAnalyzer, DeltaSummary
-from .validation_environment_manager import ValidationEnvironmentManager, ValidationEnvironment
-from .recursive_improvement_tracker import RecursiveImprovementTracker, ImprovementRecord
+from .validation_environment_manager import (
+    ValidationEnvironmentManager,
+    ValidationEnvironment,
+)
+from .recursive_improvement_tracker import (
+    RecursiveImprovementTracker,
+    ImprovementRecord,
+)
 from .recursive_integration_orchestrator import RecursiveIntegrationOrchestrator
 from .autonomous_optimization_manager import AutonomousOptimizationManager
 from .emergent_behavior_coordinator import EmergentBehaviorCoordinator

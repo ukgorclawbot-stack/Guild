@@ -6,7 +6,7 @@ from .comparison import StrategyComparator
 
 __all__ = [
     "PerformanceAnalyzer",
-    "MetricCollector", 
+    "MetricCollector",
     "PerformanceMetrics",
-    "StrategyComparator"
+    "StrategyComparator",
 ]

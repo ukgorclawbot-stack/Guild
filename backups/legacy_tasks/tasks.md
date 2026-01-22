@@ -34,7 +34,7 @@ Claim a task (either specific task or next available) using DB locking.
 Args:
     task_id: Specific task ID to claim, or None for next available
     actor_name: Name of the actor claiming the task
-    
+
 Returns:
     Claimed task dict or None
 
@@ -48,7 +48,7 @@ Find the next task that can be claimed according to FCFS rules.
 
 Args:
     exclude_batched: If True, exclude tasks that have been batched
-    
+
 Returns:
     Task dict or None
 
@@ -64,7 +64,7 @@ Criteria:
 
 Args:
     max_count: Maximum number of tasks to return
-    
+
 Returns:
     List of task dicts
 

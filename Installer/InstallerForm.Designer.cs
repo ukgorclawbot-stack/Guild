@@ -63,9 +63,9 @@ namespace Installer
             smartPlayInitCheck = new CheckBox();
             manualSourceButton = new Button();
             SuspendLayout();
-            // 
+            //
             // titleLabel
-            // 
+            //
             titleLabel.AutoSize = true;
             titleLabel.Font = new Font("Segoe UI", 12F, FontStyle.Bold, GraphicsUnit.Point);
             titleLabel.Location = new Point(12, 9);
@@ -73,25 +73,25 @@ namespace Installer
             titleLabel.Size = new Size(295, 28);
             titleLabel.TabIndex = 0;
             titleLabel.Text = "Project Maelstrom Project Manager";
-            // 
+            //
             // feedLabel
-            // 
+            //
             feedLabel.AutoSize = true;
             feedLabel.Location = new Point(12, 50);
             feedLabel.Name = "feedLabel";
             feedLabel.Size = new Size(187, 20);
             feedLabel.TabIndex = 1;
             feedLabel.Text = "Update feed (optional):";
-            // 
+            //
             // feedText
-            // 
+            //
             feedText.Location = new Point(12, 74);
             feedText.Name = "feedText";
             feedText.Size = new Size(500, 27);
             feedText.TabIndex = 2;
-            // 
+            //
             // checkButton
-            // 
+            //
             checkButton.Location = new Point(518, 74);
             checkButton.Name = "checkButton";
             checkButton.Size = new Size(94, 29);
@@ -99,25 +99,25 @@ namespace Installer
             checkButton.Text = "Check";
             checkButton.UseVisualStyleBackColor = true;
             checkButton.Click += checkButton_Click;
-            // 
+            //
             // installPathLabel
-            // 
+            //
             installPathLabel.AutoSize = true;
             installPathLabel.Location = new Point(12, 110);
             installPathLabel.Name = "installPathLabel";
             installPathLabel.Size = new Size(144, 20);
             installPathLabel.TabIndex = 13;
             installPathLabel.Text = "Install location:";
-            // 
+            //
             // installPathText
-            // 
+            //
             installPathText.Location = new Point(12, 134);
             installPathText.Name = "installPathText";
             installPathText.Size = new Size(500, 27);
             installPathText.TabIndex = 14;
-            // 
+            //
             // browseInstallButton
-            // 
+            //
             browseInstallButton.Location = new Point(518, 134);
             browseInstallButton.Name = "browseInstallButton";
             browseInstallButton.Size = new Size(94, 29);
@@ -125,9 +125,9 @@ namespace Installer
             browseInstallButton.Text = "Browse";
             browseInstallButton.UseVisualStyleBackColor = true;
             browseInstallButton.Click += browseInstallButton_Click;
-            // 
+            //
             // desktopShortcutCheck
-            // 
+            //
             desktopShortcutCheck.AutoSize = true;
             desktopShortcutCheck.Checked = true;
             desktopShortcutCheck.CheckState = CheckState.Checked;
@@ -137,9 +137,9 @@ namespace Installer
             desktopShortcutCheck.TabIndex = 16;
             desktopShortcutCheck.Text = "Desktop shortcut";
             desktopShortcutCheck.UseVisualStyleBackColor = true;
-            // 
+            //
             // startMenuShortcutCheck
-            // 
+            //
             startMenuShortcutCheck.AutoSize = true;
             startMenuShortcutCheck.Checked = true;
             startMenuShortcutCheck.CheckState = CheckState.Checked;
@@ -149,9 +149,9 @@ namespace Installer
             startMenuShortcutCheck.TabIndex = 17;
             startMenuShortcutCheck.Text = "Start menu shortcut";
             startMenuShortcutCheck.UseVisualStyleBackColor = true;
-            // 
+            //
             // uninstallShortcutCheck
-            // 
+            //
             uninstallShortcutCheck.AutoSize = true;
             uninstallShortcutCheck.Checked = true;
             uninstallShortcutCheck.CheckState = CheckState.Checked;
@@ -161,9 +161,9 @@ namespace Installer
             uninstallShortcutCheck.TabIndex = 18;
             uninstallShortcutCheck.Text = "Uninstall shortcut";
             uninstallShortcutCheck.UseVisualStyleBackColor = true;
-            // 
+            //
             // autoCheckUpdatesCheck
-            // 
+            //
             autoCheckUpdatesCheck.AutoSize = true;
             autoCheckUpdatesCheck.Checked = true;
             autoCheckUpdatesCheck.CheckState = CheckState.Checked;
@@ -174,9 +174,9 @@ namespace Installer
             autoCheckUpdatesCheck.Text = "Auto-check updates on start";
             autoCheckUpdatesCheck.UseVisualStyleBackColor = true;
             autoCheckUpdatesCheck.CheckedChanged += autoCheckUpdatesCheck_CheckedChanged;
-            // 
+            //
             // cleanInstallCheck
-            // 
+            //
             cleanInstallCheck.AutoSize = true;
             cleanInstallCheck.Checked = true;
             cleanInstallCheck.CheckState = CheckState.Checked;
@@ -186,9 +186,9 @@ namespace Installer
             cleanInstallCheck.TabIndex = 20;
             cleanInstallCheck.Text = "Clean install";
             cleanInstallCheck.UseVisualStyleBackColor = true;
-            // 
+            //
             // launchAfterInstallCheck
-            // 
+            //
             launchAfterInstallCheck.AutoSize = true;
             launchAfterInstallCheck.Location = new Point(323, 202);
             launchAfterInstallCheck.Name = "launchAfterInstallCheck";
@@ -196,9 +196,9 @@ namespace Installer
             launchAfterInstallCheck.TabIndex = 21;
             launchAfterInstallCheck.Text = "Launch after install";
             launchAfterInstallCheck.UseVisualStyleBackColor = true;
-            // 
+            //
             // openReleaseNotesCheck
-            // 
+            //
             openReleaseNotesCheck.AutoSize = true;
             openReleaseNotesCheck.Location = new Point(476, 202);
             openReleaseNotesCheck.Name = "openReleaseNotesCheck";
@@ -207,7 +207,7 @@ namespace Installer
             openReleaseNotesCheck.Text = "Open release notes";
             openReleaseNotesCheck.UseVisualStyleBackColor = true;
             // installButton
-            // 
+            //
             installButton.Location = new Point(12, 232);
             installButton.Name = "installButton";
             installButton.Size = new Size(150, 34);
@@ -215,9 +215,9 @@ namespace Installer
             installButton.Text = "Fresh Install";
             installButton.UseVisualStyleBackColor = true;
             installButton.Click += installButton_Click;
-            // 
+            //
             // uninstallButton
-            // 
+            //
             uninstallButton.Location = new Point(168, 232);
             uninstallButton.Name = "uninstallButton";
             uninstallButton.Size = new Size(150, 34);
@@ -225,9 +225,9 @@ namespace Installer
             uninstallButton.Text = "Uninstall";
             uninstallButton.UseVisualStyleBackColor = true;
             uninstallButton.Click += uninstallButton_Click;
-            // 
+            //
             // createPortableButton
-            // 
+            //
             createPortableButton.Location = new Point(324, 232);
             createPortableButton.Name = "createPortableButton";
             createPortableButton.Size = new Size(150, 34);
@@ -235,9 +235,9 @@ namespace Installer
             createPortableButton.Text = "Create Portable";
             createPortableButton.UseVisualStyleBackColor = true;
             createPortableButton.Click += createPortableButton_Click;
-            // 
+            //
             // updateButton
-            // 
+            //
             updateButton.Location = new Point(480, 232);
             updateButton.Name = "updateButton";
             updateButton.Size = new Size(132, 34);
@@ -245,9 +245,9 @@ namespace Installer
             updateButton.Text = "Update";
             updateButton.UseVisualStyleBackColor = true;
             updateButton.Click += updateButton_Click;
-            // 
+            //
             // launchAppButton
-            // 
+            //
             launchAppButton.Location = new Point(480, 270);
             launchAppButton.Name = "launchAppButton";
             launchAppButton.Size = new Size(318, 34);
@@ -255,53 +255,53 @@ namespace Installer
             launchAppButton.Text = "Launch Project Maelstrom";
             launchAppButton.UseVisualStyleBackColor = true;
             launchAppButton.Click += launchAppButton_Click;
-            // 
+            //
             // statusLabel
-            // 
+            //
             statusLabel.AutoSize = true;
             statusLabel.Location = new Point(12, 260);
             statusLabel.Name = "statusLabel";
             statusLabel.Size = new Size(114, 20);
             statusLabel.TabIndex = 6;
             statusLabel.Text = "Status: Waiting";
-            // 
+            //
             // installedVersionLabel
-            // 
+            //
             installedVersionLabel.AutoSize = true;
             installedVersionLabel.Location = new Point(12, 214);
             installedVersionLabel.Name = "installedVersionLabel";
             installedVersionLabel.Size = new Size(138, 20);
             installedVersionLabel.TabIndex = 7;
             installedVersionLabel.Text = "Installed: Unknown";
-            // 
+            //
             // latestVersionLabel
-            // 
+            //
             latestVersionLabel.AutoSize = true;
             latestVersionLabel.Location = new Point(250, 214);
             latestVersionLabel.Name = "latestVersionLabel";
             latestVersionLabel.Size = new Size(121, 20);
             latestVersionLabel.TabIndex = 8;
             latestVersionLabel.Text = "Latest: Unknown";
-            // 
+            //
             // progressBar
-            // 
+            //
             progressBar.Location = new Point(12, 570);
             progressBar.Name = "progressBar";
             progressBar.Size = new Size(600, 20);
             progressBar.Style = ProgressBarStyle.Continuous;
             progressBar.TabIndex = 9;
-            // 
+            //
             // stepLabel
-            // 
+            //
             stepLabel.AutoSize = true;
             stepLabel.Location = new Point(12, 600);
             stepLabel.Name = "stepLabel";
             stepLabel.Size = new Size(145, 20);
             stepLabel.TabIndex = 10;
             stepLabel.Text = "Step: Ready to start";
-            // 
+            //
             // activityList
-            // 
+            //
             activityList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             activityList.FormattingEnabled = true;
             activityList.ItemHeight = 20;
@@ -309,9 +309,9 @@ namespace Installer
             activityList.Name = "activityList";
             activityList.Size = new Size(300, 224);
             activityList.TabIndex = 11;
-            // 
+            //
             // devButton
-            // 
+            //
             devButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             devButton.Location = new Point(518, 12);
             devButton.Name = "devButton";
@@ -321,27 +321,27 @@ namespace Installer
             devButton.UseVisualStyleBackColor = true;
             devButton.Visible = false;
             devButton.Click += devButton_Click;
-            // 
+            //
             // scriptsLabel
-            // 
+            //
             scriptsLabel.AutoSize = true;
             scriptsLabel.Location = new Point(330, 330);
             scriptsLabel.Name = "scriptsLabel";
             scriptsLabel.Size = new Size(142, 20);
             scriptsLabel.TabIndex = 23;
             scriptsLabel.Text = "Scripts / Add-ons:";
-            // 
+            //
             // scriptsList
-            // 
+            //
             scriptsList.CheckOnClick = true;
             scriptsList.FormattingEnabled = true;
             scriptsList.Location = new Point(330, 353);
             scriptsList.Name = "scriptsList";
             scriptsList.Size = new Size(282, 180);
             scriptsList.TabIndex = 24;
-            // 
+            //
             // openLogButton
-            // 
+            //
             openLogButton.Location = new Point(12, 300);
             openLogButton.Name = "openLogButton";
             openLogButton.Size = new Size(140, 27);
@@ -349,17 +349,17 @@ namespace Installer
             openLogButton.Text = "Open Log Folder";
             openLogButton.UseVisualStyleBackColor = true;
             openLogButton.Click += openLogButton_Click;
-            // 
+            //
             // logPathLabel
-            // 
+            //
             logPathLabel.AutoSize = true;
             logPathLabel.Location = new Point(160, 304);
             logPathLabel.Name = "logPathLabel";
             logPathLabel.Size = new Size(0, 20);
             logPathLabel.TabIndex = 26;
-            // 
+            //
             // openInstallFolderButton
-            // 
+            //
             openInstallFolderButton.Location = new Point(12, 626);
             openInstallFolderButton.Name = "openInstallFolderButton";
             openInstallFolderButton.Size = new Size(140, 27);
@@ -367,9 +367,9 @@ namespace Installer
             openInstallFolderButton.Text = "Open Install Folder";
             openInstallFolderButton.UseVisualStyleBackColor = true;
             openInstallFolderButton.Click += openInstallFolderButton_Click;
-            // 
+            //
             // openLibraryButton
-            // 
+            //
             openLibraryButton.Location = new Point(158, 626);
             openLibraryButton.Name = "openLibraryButton";
             openLibraryButton.Size = new Size(140, 27);
@@ -377,9 +377,9 @@ namespace Installer
             openLibraryButton.Text = "Open Script Library";
             openLibraryButton.UseVisualStyleBackColor = true;
             openLibraryButton.Click += openLibraryButton_Click;
-            // 
+            //
             // launchAppButton
-            // 
+            //
             launchAppButton.Location = new Point(304, 626);
             launchAppButton.Name = "launchAppButton";
             launchAppButton.Size = new Size(140, 27);
@@ -387,9 +387,9 @@ namespace Installer
             launchAppButton.Text = "Launch App";
             launchAppButton.UseVisualStyleBackColor = true;
             launchAppButton.Click += launchAppButton_Click;
-            // 
+            //
             // smartPlayInitCheck
-            // 
+            //
             smartPlayInitCheck.AutoSize = true;
             smartPlayInitCheck.Checked = true;
             smartPlayInitCheck.CheckState = CheckState.Checked;
@@ -399,9 +399,9 @@ namespace Installer
             smartPlayInitCheck.TabIndex = 30;
             smartPlayInitCheck.Text = "Init SmartPlay cache";
             smartPlayInitCheck.UseVisualStyleBackColor = true;
-            // 
+            //
             // manualSourceButton
-            // 
+            //
             manualSourceButton.Location = new Point(12, 270);
             manualSourceButton.Name = "manualSourceButton";
             manualSourceButton.Size = new Size(188, 27);
@@ -410,9 +410,9 @@ namespace Installer
             manualSourceButton.UseVisualStyleBackColor = true;
             manualSourceButton.Visible = false;
             manualSourceButton.Click += manualSourceButton_Click;
-            // 
+            //
             // InstallerForm
-            // 
+            //
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(640, 640);

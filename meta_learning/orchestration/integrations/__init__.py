@@ -15,7 +15,7 @@ from .guild_integration import GuildCoordinationClient
 
 __all__ = [
     "ZyteRepositoryClient",
-    "MimicRepositoryAnalyzer", 
+    "MimicRepositoryAnalyzer",
     "ChimeraStrategySynthesizer",
-    "GuildCoordinationClient"
+    "GuildCoordinationClient",
 ]

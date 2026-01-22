@@ -125,7 +125,7 @@ class PipelineManager(ManagerProtocol):
 
             # Load default templates
             await self._load_default_templates()
-            
+
             # Load vision templates (if vision integration available)
             await self._load_vision_templates()
 
@@ -600,7 +600,7 @@ class PipelineManager(ManagerProtocol):
                     }
                 }
             )
-            
+
             # Vision Ensemble Analysis Template
             await self.create_template(
                 name="Vision Analysis Ensemble",
@@ -620,7 +620,7 @@ class PipelineManager(ManagerProtocol):
                     }
                 }
             )
-            
+
             # Vision Streaming Pipeline Template
             await self.create_template(
                 name="Vision Stream Analysis",
@@ -639,7 +639,7 @@ class PipelineManager(ManagerProtocol):
                     }
                 }
             )
-            
+
             # Document Processing Template
             await self.create_template(
                 name="Document Processing",
@@ -658,7 +658,7 @@ class PipelineManager(ManagerProtocol):
                     }
                 }
             )
-            
+
             logger.info("✅ Vision pipeline templates loaded")
         except Exception as e:
             logger.warning(f"Failed to load vision templates: {e}")

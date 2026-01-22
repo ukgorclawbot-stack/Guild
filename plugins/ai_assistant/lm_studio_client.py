@@ -17,9 +17,13 @@ from core.config import AASConfig, load_config
 class LMStudioClient:
     def __init__(self, config: Optional[AASConfig] = None):
         self.config = config or load_config(use_db=False)
-        self.base_url = getattr(self.config, "lm_studio_url", "http://localhost:1234").rstrip("/")
+        self.base_url = getattr(
+            self.config, "lm_studio_url", "http://localhost:1234"
+        ).rstrip("/")
         self.default_model = os.getenv("LM_STUDIO_DEFAULT_MODEL")
-        self.model_priority = _parse_priority_env(os.getenv("LM_STUDIO_MODEL_PRIORITY", ""))
+        self.model_priority = _parse_priority_env(
+            os.getenv("LM_STUDIO_MODEL_PRIORITY", "")
+        )
 
     def is_available(self) -> bool:
         try:
@@ -56,7 +60,9 @@ class LMStudioClient:
 
         task = _infer_task(messages)
         if task == "code":
-            matched = _match_any(models, ["code", "coder", "program", "starcoder", "qwen2.5-coder"])
+            matched = _match_any(
+                models, ["code", "coder", "program", "starcoder", "qwen2.5-coder"]
+            )
             if matched:
                 return matched
         if task == "vision":
@@ -94,11 +100,7 @@ class LMStudioClient:
             )
             response.raise_for_status()
             data = response.json()
-            content = (
-                data.get("choices", [{}])[0]
-                .get("message", {})
-                .get("content", "")
-            )
+            content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
             return {"content": content, "model": selected_model}
         except Exception as exc:
             logger.warning(f"LM Studio chat failed: {exc}")
@@ -151,7 +153,18 @@ def _match_any(models: List[str], keywords: List[str]) -> Optional[str]:
 
 def _infer_task(messages: List[Dict[str, Any]]) -> str:
     text = " ".join(_flatten_messages(messages)).lower()
-    if any(k in text for k in ["code", "stacktrace", "compile", "function", "class", "bug", "exception"]):
+    if any(
+        k in text
+        for k in [
+            "code",
+            "stacktrace",
+            "compile",
+            "function",
+            "class",
+            "bug",
+            "exception",
+        ]
+    ):
         return "code"
     if any(k in text for k in ["image", "vision", "screenshot", "diagram", "photo"]):
         return "vision"

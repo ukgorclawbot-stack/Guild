@@ -11,13 +11,13 @@
       "description": "Analyze text for sentiment, keywords, and complexity"
     },
     {
-      "name": "data_transformation", 
+      "name": "data_transformation",
       "version": "1.0.0",
       "description": "Transform data between different formats"
     },
     {
       "name": "simple_math",
-      "version": "1.0.0", 
+      "version": "1.0.0",
       "description": "Perform basic mathematical operations"
     }
   ],

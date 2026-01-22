@@ -45,11 +45,15 @@ class BidirectionalCommunicationHub(BaseComponent):
             return False
         return True
 
-    async def register_component(self, component_id: str, metadata: Dict[str, Any]) -> None:
+    async def register_component(
+        self, component_id: str, metadata: Dict[str, Any]
+    ) -> None:
         """Register a component for communication."""
         self._registered_components[component_id] = metadata
 
-    async def send_to_component(self, component_id: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    async def send_to_component(
+        self, component_id: str, payload: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """Send a payload to a component."""
         message = CommunicationMessage(
             message_id=f"msg_{len(self._messages) + 1}",
@@ -61,7 +65,9 @@ class BidirectionalCommunicationHub(BaseComponent):
         self._messages.append(message)
         return {"sent": True, "message_id": message.message_id}
 
-    async def receive_from_component(self, component_id: str, payload: Dict[str, Any]) -> None:
+    async def receive_from_component(
+        self, component_id: str, payload: Dict[str, Any]
+    ) -> None:
         """Record a message from a component."""
         message = CommunicationMessage(
             message_id=f"msg_{len(self._messages) + 1}",

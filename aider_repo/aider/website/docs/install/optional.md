@@ -29,7 +29,7 @@ You need an key from an API provider to work with most models:
 You can [store your api keys in configuration or env files](/docs/config/api-keys.html)
 and they will be loaded automatically whenever you run aider.
 
-## Enable Playwright 
+## Enable Playwright
 
 Aider supports adding web pages to the chat with the `/web <url>` command.
 When you add a url to the chat, aider fetches the page and scrapes its
@@ -53,9 +53,9 @@ See the
 for additional information.
 
 
-## Enable voice coding 
+## Enable voice coding
 
-Aider supports 
+Aider supports
 [coding with your voice](https://aider.chat/docs/usage/voice.html)
 using the in-chat `/voice` command.
 Aider uses the [PortAudio](http://www.portaudio.com) library to
@@ -69,7 +69,7 @@ Installing PortAudio is completely optional, but can usually be accomplished lik
 
 ## Add aider to your IDE/editor
 
-You can use 
+You can use
 [aider's `--watch-files` mode](https://aider.chat/docs/usage/watch.html)
 to integrate with any IDE or editor.
 
@@ -88,7 +88,7 @@ aider in a terminal alongside your editor and use `--watch-files`.
 ### VS Code
 
 You can run aider inside a VS Code terminal window.
-There are a number of 3rd party 
+There are a number of 3rd party
 [aider plugins for VSCode](https://marketplace.visualstudio.com/search?term=aider%20-kodu&target=VSCode&category=All%20categories&sortBy=Relevance).
 
 ### Other editors
@@ -96,5 +96,3 @@ There are a number of 3rd party
 If you are interested in creating an aider plugin for your favorite editor,
 please let us know by opening a
 [GitHub issue](https://github.com/Aider-AI/aider/issues).
-
-

@@ -83,7 +83,9 @@ class TestCapabilityDiscoveryProperties:
             detected_ids.update(behavior.source_strategies)
 
         expected_ids = set(scenario["expected_emergent_ids"])
-        true_positive_rate = len(expected_ids & detected_ids) / max(1, len(expected_ids))
+        true_positive_rate = len(expected_ids & detected_ids) / max(
+            1, len(expected_ids)
+        )
 
         non_emergent_count = max(
             1, len(scenario["strategy_results"]) - len(expected_ids)
@@ -94,4 +96,6 @@ class TestCapabilityDiscoveryProperties:
         assert false_positive_rate < 0.1, "False positive rate must be below 10%"
 
         for behavior in behaviors:
-            assert 0.0 <= behavior.confidence_score <= 1.0, "Confidence score out of bounds"
+            assert (
+                0.0 <= behavior.confidence_score <= 1.0
+            ), "Confidence score out of bounds"

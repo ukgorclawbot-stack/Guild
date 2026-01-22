@@ -25,7 +25,9 @@ def test_aas_integration_basic_status():
 
 
 def test_system_orchestrator_cycle():
-    engine = MetaLearningEngine({"recursive_optimizer": {"enable_autonomous_evolution": False}})
+    engine = MetaLearningEngine(
+        {"recursive_optimizer": {"enable_autonomous_evolution": False}}
+    )
     engine.initialize()
     orchestrator = engine.system_orchestrator
     status = asyncio.run(orchestrator.execute_complete_system_cycle())

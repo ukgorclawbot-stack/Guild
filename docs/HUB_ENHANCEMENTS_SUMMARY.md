@@ -1,6 +1,6 @@
 # Hub Enhancement Summary
 
-**Date:** January 20, 2026  
+**Date:** January 20, 2026
 **Status:** ✅ Complete
 
 ## Enhancements Delivered
@@ -57,7 +57,7 @@ plugins:
   auto_discover: true
   auto_start: true
   timeout_seconds: 30
-  
+
   zyte_repo_discovery:
     enabled: true
     timeout: 30

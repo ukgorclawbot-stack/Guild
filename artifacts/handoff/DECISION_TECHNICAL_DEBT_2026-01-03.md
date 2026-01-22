@@ -1,7 +1,7 @@
 # Technical Debt Resolution - Decision Document
-**Date:** January 3, 2026  
-**Requestor:** GitHub Copilot  
-**Reviewer:** Sixth  
+**Date:** January 3, 2026
+**Requestor:** GitHub Copilot
+**Reviewer:** Sixth
 **Context:** Post-AAS-114 codebase health assessment
 
 ---
@@ -42,8 +42,8 @@ After completing AAS-114 (gRPC Task Broadcasting) and file size optimization, a 
 
 ## Option A: Foundation Fix (Quick Stabilization)
 
-**Goal:** Make the codebase stable and type-safe  
-**Effort:** 2-3 hours  
+**Goal:** Make the codebase stable and type-safe
+**Effort:** 2-3 hours
 **Impact:** High - unblocks development
 
 ### Tasks
@@ -52,12 +52,12 @@ After completing AAS-114 (gRPC Task Broadcasting) and file size optimization, a 
    - **Option A1:** Create `core/handoff/manager.py` with stub/facade to `TaskManager`
    - **Option A2:** Update all imports to use `TaskManager` directly
    - **Recommendation:** A2 (cleaner, matches actual architecture)
-   
+
 2. **Fix SQLAlchemy Type Errors** (5 locations)
    ```python
    # ❌ Current (broken)
    if task.status != TaskStatus.QUEUED:
-   
+
    # ✅ Fixed
    if task.status != TaskStatus.QUEUED.value:  # Compare to enum value
    # OR
@@ -93,8 +93,8 @@ After completing AAS-114 (gRPC Task Broadcasting) and file size optimization, a 
 
 ## Option B: Push Forward with Features (Momentum Focus)
 
-**Goal:** Continue roadmap (AAS-213: WebSockets) while documenting debt  
-**Effort:** 1-2 hours  
+**Goal:** Continue roadmap (AAS-213: WebSockets) while documenting debt
+**Effort:** 1-2 hours
 **Impact:** Medium - delivers value but accrues debt
 
 ### Tasks
@@ -138,8 +138,8 @@ After completing AAS-114 (gRPC Task Broadcasting) and file size optimization, a 
 
 ## Option C: Infrastructure Hardening (Long-term Quality)
 
-**Goal:** Build a robust, production-ready system  
-**Effort:** 4-6 hours  
+**Goal:** Build a robust, production-ready system
+**Effort:** 4-6 hours
 **Impact:** Very High - pays long-term dividends
 
 ### Tasks
@@ -203,7 +203,7 @@ After completing AAS-114 (gRPC Task Broadcasting) and file size optimization, a 
 | **Alignment with Roadmap** | ⚠️ Neutral | ✅ Aligned | ❌ Off-track | 🔥 High |
 | **Technical Debt Reduction** | ⚠️ -30% | ❌ +10% | ✅ -80% | 🟡 Medium |
 
-**Legend:** ✅ Strong | ⚠️ Partial | ❌ Weak  
+**Legend:** ✅ Strong | ⚠️ Partial | ❌ Weak
 **Weights:** 🔥 High | 🟡 Medium | 🟢 Low
 
 ---

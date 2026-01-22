@@ -1,9 +1,9 @@
 # AAS-005: Add Task Dependencies to Handoff - Completion Report
 
-**Task ID**: AAS-005  
-**Priority**: Urgent  
-**Status**: ✅ Done  
-**Assignee**: Copilot  
+**Task ID**: AAS-005
+**Priority**: Urgent
+**Status**: ✅ Done
+**Assignee**: Copilot
 **Completed**: 2026-01-02
 
 ---
@@ -21,7 +21,7 @@ Enhanced the Autonomous Handoff Protocol with comprehensive task dependency trac
 def get_blocked_tasks(self) -> list[dict[str, Any]]:
     """
     Returns a list of tasks that are blocked by incomplete dependencies.
-    
+
     Returns:
         List of task dicts with 'id', 'title', 'blocking_tasks' fields
     """

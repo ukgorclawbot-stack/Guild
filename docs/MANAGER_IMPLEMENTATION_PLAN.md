@@ -1,7 +1,7 @@
 # Manager Ease-of-Use Improvements - Implementation Plan
 
-**Project:** AAS Manager Streamlining  
-**Date Created:** 2026-01-02  
+**Project:** AAS Manager Streamlining
+**Date Created:** 2026-01-02
 **Status:** 🟡 Proposed → 🟢 Ready to Implement
 
 ---
@@ -264,7 +264,7 @@ aas batch submit AAS-123
 aas health
 ```
 
-**Benefits:** 
+**Benefits:**
 - Shorter commands
 - Logical grouping
 - Tab completion
@@ -344,7 +344,7 @@ aas health
 
 **Status Legend:**
 - 🔴 Not Started
-- 🟡 In Progress  
+- 🟡 In Progress
 - 🟢 Complete
 - ⏸️ On Hold
 - ❌ Cancelled

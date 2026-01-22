@@ -148,9 +148,9 @@ class ArtifactManager(ManagerProtocol):  # type: ignore[misc]
         # Git-friendly size check
         content_bytes = content.encode("utf-8")
         size_mb = len(content_bytes) / (1024 * 1024)
-        if size_mb > 50:
+        if size_mb > 100:
             logger.warning(
-                f"Report {name} exceeds 50MB ({size_mb:.2f}MB). Consider splitting or external storage."
+                f"Report {name} exceeds 100MB ({size_mb:.2f}MB). Consider splitting or external storage."
             )
 
         with open(report_path, "w", encoding="utf-8") as f:

@@ -16,7 +16,7 @@ when you ask aider to edit your code.
 
 Use the in-chat `/voice` command to start recording,
 and press `ENTER` when you're done speaking.
-Your voice coding instructions will be transcribed, 
+Your voice coding instructions will be transcribed,
 as if you had  typed them into
 the aider chat session.
 
@@ -26,8 +26,8 @@ information on how to enable the `/voice` command.
 <br/>
 <div class="chat-transcript" markdown="1">
 
-> Aider v0.11.2-dev  
-> Added app.py to the chat.  
+> Aider v0.11.2-dev
+> Added app.py to the chat.
 
 #### /voice
 
@@ -112,8 +112,8 @@ if __name__ == '__main__':
 >>>>>>> updated
 ```
 
-> Applied edit to app.py  
-> Commit ef9e3e7 aider: Add a factorial endpoint that uses math.factorial.  
+> Applied edit to app.py
+> Commit ef9e3e7 aider: Add a factorial endpoint that uses math.factorial.
 
 </div>
 <br/>

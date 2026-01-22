@@ -16,7 +16,9 @@ from typing import List
 def _count_records(path: Path) -> int:
     if not path.exists():
         return 0
-    return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+    return sum(
+        1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    )
 
 
 def _prompt_count(prompt_set: Path, category: str, max_prompts: int) -> int:
@@ -42,7 +44,10 @@ def _estimate_eta(start_time: float, current_total: int, target: int) -> dict:
     remaining = max(target - current_total, 0)
     eta_seconds = int(remaining / rate_per_sec) if rate_per_sec > 0 else None
     throughput_per_min = rate_per_sec * 60
-    return {"eta_seconds": eta_seconds, "throughput_per_min": round(throughput_per_min, 2)}
+    return {
+        "eta_seconds": eta_seconds,
+        "throughput_per_min": round(throughput_per_min, 2),
+    }
 
 
 def _estimate_eta_rolling(history: List[dict], target: int) -> dict:
@@ -65,7 +70,9 @@ def _estimate_eta_rolling(history: List[dict], target: int) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run Merlin seed batches to a target size.")
+    parser = argparse.ArgumentParser(
+        description="Run Merlin seed batches to a target size."
+    )
     parser.add_argument(
         "--endpoint",
         default="http://127.0.0.1:1234",
@@ -237,16 +244,18 @@ def main() -> int:
         merge_cmd = [
             str(Path(__file__).parent / "merge_distill_dataset.py"),
             "--inputs",
-            ",".join([
-                "guild/data/merlin_distill_seed.jsonl",
-                "guild/data/merlin_distill_seed_guild.jsonl",
-                "guild/data/merlin_distill_seed_single_vl4b.jsonl",
-                "guild/data/merlin_distill_seed_qwen_qwen3-next-80b.jsonl",
-                "guild/data/merlin_distill_seed_google_gemma-3-27b.jsonl",
-                "guild/data/merlin_distill_seed_nousresearch_hermes-4-70b.jsonl",
-                "guild/data/merlin_distill_seed_qwen_qwen3-coder-30b.jsonl",
-                "guild/data/merlin_distill_seed_qwen_qwen3-vl-30b.jsonl",
-            ]),
+            ",".join(
+                [
+                    "guild/data/merlin_distill_seed.jsonl",
+                    "guild/data/merlin_distill_seed_guild.jsonl",
+                    "guild/data/merlin_distill_seed_single_vl4b.jsonl",
+                    "guild/data/merlin_distill_seed_qwen_qwen3-next-80b.jsonl",
+                    "guild/data/merlin_distill_seed_google_gemma-3-27b.jsonl",
+                    "guild/data/merlin_distill_seed_nousresearch_hermes-4-70b.jsonl",
+                    "guild/data/merlin_distill_seed_qwen_qwen3-coder-30b.jsonl",
+                    "guild/data/merlin_distill_seed_qwen_qwen3-vl-30b.jsonl",
+                ]
+            ),
             "--output-jsonl",
             str(merged_jsonl),
             "--output-parquet",

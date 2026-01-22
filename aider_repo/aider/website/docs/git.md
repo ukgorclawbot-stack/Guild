@@ -16,13 +16,13 @@ Aider is tightly integrated with git, which makes it easy to:
 Aider uses git in these ways:
 
 - It asks to create a git repo if you launch it in a directory without one.
-- Whenever aider edits a file, it commits those changes with a descriptive commit message. This makes it easy to undo or review aider's changes. 
-- Aider takes special care before editing files that already have uncommitted changes (dirty files). Aider will first commit any preexisting changes with a descriptive commit message. 
+- Whenever aider edits a file, it commits those changes with a descriptive commit message. This makes it easy to undo or review aider's changes.
+- Aider takes special care before editing files that already have uncommitted changes (dirty files). Aider will first commit any preexisting changes with a descriptive commit message.
 This keeps your edits separate from aider's edits, and makes sure you never lose your work if aider makes an inappropriate change.
 
 ## In-chat commands
 
-Aider also allows you to use 
+Aider also allows you to use
 [in-chat commands](/docs/usage/commands.html)
 to perform git operations:
 
@@ -52,7 +52,7 @@ By default, aider creates commit messages which follow
 You can customize the
 [commit prompt](https://github.com/Aider-AI/aider/blob/main/aider/prompts.py#L5)
 with the `--commit-prompt` option.
-You can place that on the command line, or 
+You can place that on the command line, or
 [configure it via a config file or environment variables](https://aider.chat/docs/config.html).
 
 
@@ -71,6 +71,5 @@ Additionally, you can use the following options to prefix commit messages:
 - `--attribute-commit-message-author`: Prefix commit messages with 'aider: ' if aider authored the changes.
 - `--attribute-commit-message-committer`: Prefix all commit messages with 'aider: ', regardless of whether aider authored the changes or not.
 
-Finally, you can use `--attribute-co-authored-by` to have aider append a Co-authored-by trailer to the end of the commit string. 
+Finally, you can use `--attribute-co-authored-by` to have aider append a Co-authored-by trailer to the end of the commit string.
 This will disable appending `(aider)` to the git author and git committer unless you have explicitly enabled those settings.
-

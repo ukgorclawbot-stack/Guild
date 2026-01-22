@@ -20,5 +20,5 @@ Below is the most fail safe way to run aider in these situations:
 python -m aider
 ```
 
-You should also consider 
+You should also consider
 [installing aider using aider-install, uv or pipx](/docs/install.html).

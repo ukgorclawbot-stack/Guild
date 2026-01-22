@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Mapping
 
 import jwt
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, WebSocket
 from jwt import PyJWKClient
 from loguru import logger
 import requests
@@ -65,6 +65,24 @@ class AuthGate:
                 return ctx
 
         logger.warning(f"Unauthorized access attempt to {request.url.path}")
+        raise HTTPException(status_code=401, detail="Invalid or missing credentials")
+
+    def authenticate_websocket(self, websocket: WebSocket) -> AuthContext:
+        if self.auth_mode == "disabled":
+            return AuthContext(subject=None, scopes=["*"], auth_type="disabled")
+        if not self._has_auth:
+            return AuthContext(subject=None, scopes=["*"], auth_type="open")
+
+        token = self._extract_token_values(websocket.headers, websocket.query_params)
+        if token:
+            ctx = self._authenticate_token(token)
+            if ctx:
+                return ctx
+            ctx = self._authenticate_oidc(token)
+            if ctx:
+                return ctx
+
+        logger.warning("Unauthorized websocket access attempt")
         raise HTTPException(status_code=401, detail="Invalid or missing credentials")
 
     def require_scope(self, request: Request, scope: str) -> None:
@@ -133,6 +151,26 @@ class AuthGate:
             return cf_header.strip()
         return None
 
+    def _extract_token_values(
+        self, headers: Mapping[str, str], query_params: Mapping[str, str]
+    ) -> Optional[str]:
+        header_token = headers.get("X-AAS-Token") or headers.get("x-aas-token")
+        if header_token:
+            return header_token
+        auth_header = headers.get("Authorization") or headers.get("authorization") or ""
+        if auth_header.lower().startswith("bearer "):
+            return auth_header.split(" ", 1)[1].strip()
+        cf_header = (
+            headers.get("CF-Access-Jwt-Assertion")
+            or headers.get("cf-access-jwt-assertion")
+        )
+        if cf_header:
+            return cf_header.strip()
+        token = query_params.get("token") if query_params else None
+        if token:
+            return token
+        return None
+
     def _build_oidc_validator(self) -> Optional["OIDCValidator"]:
         if self.auth_mode not in {"oidc", "oidc_or_token"}:
             return None
@@ -146,7 +184,9 @@ class AuthGate:
         if not jwks_url:
             logger.warning("OIDC auth enabled but no JWKS URL configured")
             return None
-        return OIDCValidator(jwks_url=jwks_url, issuer=issuer, audience=audience, algs=algs)
+        return OIDCValidator(
+            jwks_url=jwks_url, issuer=issuer, audience=audience, algs=algs
+        )
 
 
 class OIDCValidator:

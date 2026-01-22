@@ -389,7 +389,7 @@ plan = analyzer.suggest_refactoring(
 
 **Purpose:** AI pair programming tools for terminal-based development.
 
-**Cline Repository:** [Cline GitHub](https://github.com/cline/cline)  
+**Cline Repository:** [Cline GitHub](https://github.com/cline/cline)
 **Aider Repository:** [Aider GitHub](https://github.com/paul-gauthier/aider)
 
 **Features:**
@@ -497,34 +497,34 @@ OBSERVER_PROJECT_ROOT=core/deimos
 
 class LocalAgentsConfig(BaseSettings):
     """Configuration for local agent frameworks."""
-    
+
     # ARGO
     argo_enabled: bool = Field(default=False, alias="ARGO_ENABLED")
     argo_memory_path: str = Field(default="artifacts/argo/memory")
     argo_max_iterations: int = Field(default=10)
-    
+
     # Clara
     clara_enabled: bool = Field(default=False, alias="CLARA_ENABLED")
     clara_workspace: str = Field(default="artifacts/clara/workspace")
-    
+
     # n8n
     n8n_enabled: bool = Field(default=False, alias="N8N_ENABLED")
     n8n_base_url: str = Field(default="http://localhost:5678")
     n8n_api_key: SecretStr = Field(default=SecretStr(""))
-    
+
     # AnythingLLM
     anythingllm_enabled: bool = Field(default=False, alias="ANYTHINGLLM_ENABLED")
     anythingllm_base_url: str = Field(default="http://localhost:3001")
     anythingllm_workspace: str = Field(default="aas-research")
-    
+
     # Flowise
     flowise_enabled: bool = Field(default=False, alias="FLOWISE_ENABLED")
     flowise_base_url: str = Field(default="http://localhost:3000")
-    
+
     # LocalAI (optional alternative to Ollama)
     localai_enabled: bool = Field(default=False, alias="LOCALAI_ENABLED")
     localai_base_url: str = Field(default="http://localhost:8080")
-    
+
     # Observer AI
     observer_enabled: bool = Field(default=False, alias="OBSERVER_ENABLED")
     observer_project_root: str = Field(default="core/deimos")
@@ -546,26 +546,26 @@ from loguru import logger
 
 async def decompose_and_execute_task(task_id: str, task_description: str):
     """Use ARGO to decompose a complex task into subtasks."""
-    
+
     argo = ARGOClient(
         model_endpoint=config.ollama_endpoint,
         memory_path=config.local_agents.argo_memory_path
     )
-    
+
     # Decompose task
     logger.info(f"Decomposing task {task_id}: {task_description}")
     subtasks = await argo.decompose_task(
         task=task_description,
         constraints={"max_subtasks": 5, "time_limit": "2 hours"}
     )
-    
+
     # Execute each subtask
     results = []
     for subtask in subtasks:
         result = await argo.execute_subtask(subtask)
         results.append(result)
         logger.info(f"Completed subtask: {subtask.title}")
-    
+
     # Synthesize results
     final_result = await argo.synthesize_results(results)
     return final_result
@@ -578,11 +578,11 @@ from core.handoff.knowledge.anything_llm import AnythingLLMClient
 
 async def query_with_context(question: str, workspace: str = "wizard101-research"):
     """Query AnythingLLM with project documentation as context."""
-    
+
     knowledge = AnythingLLMClient(
         base_url=config.local_agents.anythingllm_base_url
     )
-    
+
     # Query with retrieval
     response = await knowledge.query(
         workspace_id=workspace,
@@ -590,7 +590,7 @@ async def query_with_context(question: str, workspace: str = "wizard101-research
         mode="query",  # "chat" for conversational, "query" for direct answer
         include_sources=True
     )
-    
+
     return {
         "answer": response.text,
         "sources": response.sources,
@@ -605,12 +605,12 @@ from core.handoff.workflows.n8n_client import N8NClient
 
 async def trigger_combat_analysis(log_path: str):
     """Trigger n8n workflow for combat log analysis."""
-    
+
     n8n = N8NClient(
         base_url=config.local_agents.n8n_base_url,
         api_key=config.local_agents.n8n_api_key.get_secret_value()
     )
-    
+
     # Trigger workflow
     result = await n8n.trigger_workflow(
         webhook_id="combat-analysis-v2",
@@ -620,7 +620,7 @@ async def trigger_combat_analysis(log_path: str):
             "notify_linear": True
         }
     )
-    
+
     logger.info(f"Triggered workflow: {result.execution_id}")
     return result
 ```
@@ -645,12 +645,12 @@ async def test_argo_task_decomposition():
         model_endpoint="http://localhost:11434",
         memory_path="artifacts/test/argo"
     )
-    
+
     subtasks = await argo.decompose_task(
         task="Refactor combat system for modularity",
         constraints={"max_subtasks": 3}
     )
-    
+
     assert len(subtasks) <= 3
     assert all(subtask.has_clear_goal for subtask in subtasks)
 
@@ -658,12 +658,12 @@ async def test_argo_task_decomposition():
 async def test_anythingllm_query():
     """Test AnythingLLM knowledge retrieval."""
     knowledge = AnythingLLMClient(base_url="http://localhost:3001")
-    
+
     response = await knowledge.query(
         workspace_id="test-workspace",
         question="What is the project architecture?"
     )
-    
+
     assert response.text is not None
     assert len(response.sources) > 0
 ```
@@ -676,22 +676,22 @@ async def test_anythingllm_query():
 @pytest.mark.integration
 async def test_full_agent_pipeline():
     """Test end-to-end agent pipeline: Task → ARGO → n8n → Linear."""
-    
+
     # 1. ARGO decomposes task
     argo = ARGOClient(...)
     subtasks = await argo.decompose_task("Implement new spell system")
-    
+
     # 2. Execute each subtask
     for subtask in subtasks:
         result = await argo.execute_subtask(subtask)
-        
+
         # 3. Trigger n8n workflow for analysis
         n8n = N8NClient(...)
         analysis = await n8n.trigger_workflow(
             webhook_id="code-quality-check",
             payload={"code": result.code}
         )
-        
+
         # 4. Create Linear issue if issues found
         if analysis.issues_found:
             linear = LinearSync(...)
@@ -861,5 +861,5 @@ os.makedirs("artifacts/argo/memory")
 
 ---
 
-**Last Updated:** 2026-01-02  
+**Last Updated:** 2026-01-02
 **Maintainer:** Copilot (AAS-103)

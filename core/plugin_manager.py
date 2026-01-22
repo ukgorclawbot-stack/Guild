@@ -171,6 +171,12 @@ class PluginManager:
             logger.warning(f"Plugin {name} failed to stop: {exc}")
             return False
 
+    async def stop_all(self) -> None:
+        if not self._registry:
+            return
+        for name in list(self._registry.keys()):
+            await self.stop_plugin(name)
+
     def load_plugin(self, name: str) -> Optional[Any]:
         record = self._registry.get(name)
         if not record:
@@ -192,17 +198,16 @@ class PluginManager:
             record.state = PluginState.LOADED
             if self._hooks is not None:
                 self._hooks.register(PluginHookAdapter(instance))
-            
+
             # Auto-register in plugin mesh if available
-            if hasattr(self.hub, 'plugin_mesh'):
+            if hasattr(self.hub, "plugin_mesh"):
                 try:
                     self.hub.plugin_mesh.register_plugin(
-                        plugin_name=name,
-                        plugin_instance=instance
+                        plugin_name=name, plugin_instance=instance
                     )
                 except Exception as e:
                     logger.debug(f"Failed to register {name} in plugin mesh: {e}")
-            
+
             return instance
         except Exception as exc:
             record.state = PluginState.FAILED

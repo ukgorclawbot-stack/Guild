@@ -10,7 +10,7 @@ description: How to configure reasoning model settings from secondary providers.
 
 ## Basic usage
 
-Aider is configured to work with most popular reasoning models out of the box. 
+Aider is configured to work with most popular reasoning models out of the box.
 You can use them like this:
 
 ```bash
@@ -51,7 +51,7 @@ Use "0" to disable thinking tokens.
 
 ### Model compatibility and settings
 
-Not all models support these two settings. Aider uses the 
+Not all models support these two settings. Aider uses the
 [model's metadata](/docs/config/adv-model-settings.html)
 to determine which settings each model accepts:
 
@@ -123,7 +123,7 @@ The user wants me to greet them!
 Hello!
 ```
 
-Aider will display the thinking/reasoning output, 
+Aider will display the thinking/reasoning output,
 but it won't be used for file editing instructions, added to the chat history, etc.
 Aider will rely on the non-thinking output for instructions on how to make code changes, etc.
 
@@ -169,7 +169,7 @@ Reasoning models often have specific requirements for these settings:
 | `streaming` | Whether to stream responses | Some reasoning models don't support streaming |
 | `use_system_prompt` | Whether to use system prompt | Some reasoning models don't support system prompts |
 
-It may be helpful to find one of the 
+It may be helpful to find one of the
 [existing model setting configuration entries](https://github.com/Aider-AI/aider/blob/main/aider/resources/model-settings.yml)
 for the model you are interested in, say o3-mini:
 
@@ -188,7 +188,7 @@ Pay attention to these settings, which must be set to `false`
 for certain reasoning models:
 
 - `use_temperature`
-- `streaming` 
+- `streaming`
 - `use_system_prompt`
 
 ### Custom provider example

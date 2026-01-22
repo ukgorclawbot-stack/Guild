@@ -60,7 +60,7 @@ and strongest code editing model, coming in 2nd on the leaderboard.
 It can
 efficiently edit code with SEARCH/REPLACE, unlike
 the prior DeepSeek Coder version.
-This unlocks the ability to edit large files. 
+This unlocks the ability to edit large files.
 
 This new Coder version got 73% on the benchmark,
 very
@@ -72,14 +72,14 @@ Meta released the
 Llama 3.1 family of models,
 which have performed well on many evals.
 
-The flagship Llama 3.1 405B instruct only 
-secured #7 on aider's leaderboard, 
+The flagship Llama 3.1 405B instruct only
+secured #7 on aider's leaderboard,
 well behind frontier models like
-Claude 3.5 Sonnet & GPT-4o. 
+Claude 3.5 Sonnet & GPT-4o.
 
 The 405B model can use SEARCH/REPLACE to efficiently
 edit code, but with a decrease in the benchmark score.
-When using this "diff" editing format, its score dropped 
+When using this "diff" editing format, its score dropped
 from 66% to 64%.
 
 The smaller 70B model was competitive with GPT-3.5, while
@@ -91,13 +91,9 @@ fit into their output token limit.
 ## Mistral Large 2 (2407)
 
 Mistral Large 2 (2407) scored only 60% on aider's code editing
-benchmark. 
-This puts it just ahead of the best GPT-3.5 model. 
+benchmark.
+This puts it just ahead of the best GPT-3.5 model.
 It
 doesn't seem able to reliably use SEARCH/REPLACE to efficiently edit
 code,
 which limits its use to small source files.
-
-
-
-

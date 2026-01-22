@@ -1,9 +1,9 @@
 # Handoff Document: AAS-227 - Automated Implementation Engine
 
-**Task ID**: AAS-227  
-**Priority**: High  
-**Status**: Queued  
-**Created**: 2026-01-03  
+**Task ID**: AAS-227
+**Priority**: High
+**Status**: Queued
+**Created**: 2026-01-03
 **Dependencies**: AAS-211 (Task Decomposition - In Progress)
 
 ---
@@ -103,11 +103,11 @@ class ExamplePlugin(PluginBase):
     def __init__(self, config: ExampleConfig):
         super().__init__(name="example", version="1.0.0")
         self.config = config
-    
+
     async def initialize(self):
         logger.info(f"Initializing {self.name}")
         # Setup logic
-    
+
     async def cleanup(self):
         logger.info(f"Cleaning up {self.name}")
         # Teardown logic
@@ -159,12 +159,12 @@ class ImplementationEngine:
         # 3. Validate implementation
         # 4. Update task status
         # 5. Return summary report
-    
+
     def parse_analysis(self, task_id: str, ai_response: str) -> ImplementationPlan:
         """Convert AI text into structured plan"""
         # Extract: complexity, phases, file specs, dependencies
         # Map to plugin/service/core structure
-    
+
     async def apply_implementation(self, plan: ImplementationPlan) -> bool:
         """Execute implementation plan safely"""
         # 1. Create git branch
@@ -189,10 +189,10 @@ class CodeGenerator:
     def generate_plugin(self, spec: PluginSpec) -> Dict[str, str]:
         """Generate all files for a plugin"""
         # Returns: {filepath: content}
-    
+
     def generate_config_class(self, spec: ConfigSpec) -> str:
         """Generate Pydantic config class"""
-    
+
     def add_to_config_manager(self, fields: List[ConfigField]) -> str:
         """Generate config additions for manager.py"""
 ```
@@ -211,15 +211,15 @@ class CodeGenerator:
 class FileApplier:
     async def create_file(self, path: Path, content: str) -> bool:
         """Create new file with backup"""
-    
+
     async def update_file(self, path: Path, changes: Dict) -> bool:
         """Safely modify existing file"""
         # Use AST for Python files
         # Use regex/string replacement for others
-    
+
     async def create_branch(self, name: str) -> bool:
         """Create git branch for implementation"""
-    
+
     async def commit_changes(self, message: str) -> bool:
         """Commit with structured message"""
 ```
@@ -239,13 +239,13 @@ class FileApplier:
 class Validator:
     def validate_syntax(self, filepath: Path) -> ValidationResult:
         """Check Python syntax via ast.parse()"""
-    
+
     def validate_imports(self, filepath: Path) -> ValidationResult:
         """Verify all imports are resolvable"""
-    
+
     def validate_types(self, filepath: Path) -> ValidationResult:
         """Run mypy on file"""
-    
+
     async def smoke_test(self, plugin_name: str) -> ValidationResult:
         """Try loading plugin in test environment"""
 ```
@@ -356,15 +356,15 @@ class ConfigField:
 async def _process_batch_results(self, batch_id: str, metadata: Dict):
     """Process completed batch results"""
     # Existing retrieval logic...
-    
+
     # NEW: Auto-implement
     from core.automation.implementation_engine import ImplementationEngine
     engine = ImplementationEngine(self.config)
-    
+
     try:
         report = await engine.process_batch(batch_id)
         logger.success(f"Auto-implemented {report['success_count']} tasks")
-        
+
         # Update Linear if configured
         if self.linear_client:
             await self._sync_to_linear(report)
@@ -381,11 +381,11 @@ async def _process_batch_results(self, batch_id: str, metadata: Dict):
 def mark_implemented(self, task_id: str, implementation_summary: str):
     """Mark task as Done after successful implementation"""
     lines, tasks, status_map = self.parse_board()
-    
+
     # Update status to Done
     # Add implementation notes
     # Update timestamp
-    
+
     self._write_board(updated_lines)
     logger.success(f"Marked {task_id} as Done")
 ```
@@ -395,28 +395,28 @@ def mark_implemented(self, task_id: str, implementation_summary: str):
 ## Test Cases
 
 ### Test 1: Parse Analysis
-**Input**: Batch result JSON for AAS-224  
-**Expected**: ImplementationPlan with 4 phases, 8 files  
+**Input**: Batch result JSON for AAS-224
+**Expected**: ImplementationPlan with 4 phases, 8 files
 **Validates**: Analysis parsing logic
 
 ### Test 2: Generate Plugin
-**Input**: PluginSpec for "community_forge"  
-**Expected**: Valid Python files matching template  
+**Input**: PluginSpec for "community_forge"
+**Expected**: Valid Python files matching template
 **Validates**: Code generation
 
 ### Test 3: Apply Files
-**Input**: Generated files for test plugin  
-**Expected**: Files created, git committed  
+**Input**: Generated files for test plugin
+**Expected**: Files created, git committed
 **Validates**: File application safety
 
 ### Test 4: Validate Code
-**Input**: Generated plugin code  
-**Expected**: Pass syntax, import, type checks  
+**Input**: Generated plugin code
+**Expected**: Pass syntax, import, type checks
 **Validates**: Quality assurance
 
 ### Test 5: End-to-End
-**Input**: Batch ID for AAS-014 (DanceBot)  
-**Expected**: Working plugin in `plugins/dance_bot/`  
+**Input**: Batch ID for AAS-014 (DanceBot)
+**Expected**: Working plugin in `plugins/dance_bot/`
 **Validates**: Full automation pipeline
 
 ---
@@ -506,7 +506,7 @@ def mark_implemented(self, task_id: str, implementation_summary: str):
 
 ---
 
-**Status**: Ready for implementation  
-**Assignee**: TBD (queued)  
-**Estimated Effort**: 3-4 days for full implementation, 1-2 days for MVP  
+**Status**: Ready for implementation
+**Assignee**: TBD (queued)
+**Estimated Effort**: 3-4 days for full implementation, 1-2 days for MVP
 **Blockers**: None (AAS-211 in progress but not required to start)

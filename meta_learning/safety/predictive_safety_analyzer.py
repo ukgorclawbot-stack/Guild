@@ -33,7 +33,9 @@ class PredictiveSafetyAnalyzer(BaseComponent):
         self.confidence_threshold = self.config.get("confidence_threshold", 0.8)
         self.model_update_frequency = self.config.get("model_update_frequency", 100)
         self.health_warning_threshold = self.config.get("health_warning_threshold", 0.7)
-        self.health_critical_threshold = self.config.get("health_critical_threshold", 0.5)
+        self.health_critical_threshold = self.config.get(
+            "health_critical_threshold", 0.5
+        )
 
         self.feature_history: List[Dict[str, float]] = []
         self.threat_history: List[PredictedThreat] = []

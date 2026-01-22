@@ -4,13 +4,13 @@ from pathlib import Path
 from typing import List
 
 
-def split_file(file_path: str, chunk_size_mb: int = 45) -> List[str]:
+def split_file(file_path: str, chunk_size_mb: int = 90) -> List[str]:
     """
     Splits a large file into smaller chunks.
 
     Args:
         file_path: Path to the file to split
-        chunk_size_mb: Size of each chunk in MB (default 45MB to stay under 50MB limit)
+        chunk_size_mb: Size of each chunk in MB (default 90MB to stay under 100MB limit)
 
     Returns:
         List of created chunk paths
@@ -83,7 +83,7 @@ if __name__ == "__main__":
     action = sys.argv[1].lower()
     if action == "split":
         path = sys.argv[2]
-        size = int(sys.argv[3]) if len(sys.argv) > 3 else 45
+        size = int(sys.argv[3]) if len(sys.argv) > 3 else 90
         split_file(path, size)
     elif action == "join":
         filename = sys.argv[2]

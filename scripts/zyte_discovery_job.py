@@ -31,47 +31,51 @@ async def run_job() -> int:
     plugin_mgr.discover()
 
     # Default criteria
-    language = 'python'
-    topics = ['automation']
+    language = "python"
+    topics = ["automation"]
     min_stars = 50
     limit = 20
-    export = 'artifacts/repo_candidates.json'
+    export = "artifacts/repo_candidates.json"
 
     # Read config.yaml if available
-    cfg = Path('config.yaml')
+    cfg = Path("config.yaml")
     if yaml and cfg.exists():
         try:
-            data = yaml.safe_load(cfg.read_text(encoding='utf-8')) or {}
-            plugins = data.get('plugins', {}) or {}
-            pcfg = plugins.get('zyte_repo_discovery', {}) or {}
-            sched = pcfg.get('scheduled_discovery', {}) or {}
-            if sched.get('enabled'):
-                criteria = sched.get('criteria', {}) or {}
-                language = criteria.get('language', language)
-                topics = criteria.get('topics', topics)
-                min_stars = criteria.get('min_stars', min_stars)
-                limit = criteria.get('limit', limit)
-                export = pcfg.get('export_path', export)
+            data = yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}
+            plugins = data.get("plugins", {}) or {}
+            pcfg = plugins.get("zyte_repo_discovery", {}) or {}
+            sched = pcfg.get("scheduled_discovery", {}) or {}
+            if sched.get("enabled"):
+                criteria = sched.get("criteria", {}) or {}
+                language = criteria.get("language", language)
+                topics = criteria.get("topics", topics)
+                min_stars = criteria.get("min_stars", min_stars)
+                limit = criteria.get("limit", limit)
+                export = pcfg.get("export_path", export)
         except Exception as e:
             logger.debug(f"yaml parse failed: {e}")
 
-    instance = await plugin_mgr.start_plugin('zyte_repo_discovery')
+    instance = await plugin_mgr.start_plugin("zyte_repo_discovery")
     if not instance:
-        logger.error('zyte_repo_discovery plugin not available')
+        logger.error("zyte_repo_discovery plugin not available")
         return 1
 
-    service = getattr(instance, 'service', None)
+    service = getattr(instance, "service", None)
     if service is None:
-        logger.error('Plugin service not exposed')
+        logger.error("Plugin service not exposed")
         return 1
 
-    logger.info(f"Running Zyte discovery job: lang={language}, topics={topics}, stars>={min_stars}, limit={limit}")
-    repos = await service.discover(language=language, topics=topics, min_stars=min_stars, limit=limit)
+    logger.info(
+        f"Running Zyte discovery job: lang={language}, topics={topics}, stars>={min_stars}, limit={limit}"
+    )
+    repos = await service.discover(
+        language=language, topics=topics, min_stars=min_stars, limit=limit
+    )
     results = await service.analyze_repos(repos, include_recommendations=True)
-    ok = await service.export_analysis(results, format_type='json', destination=export)
+    ok = await service.export_analysis(results, format_type="json", destination=export)
     if ok:
         logger.info(f"Exported analysis to {export}")
-    await plugin_mgr.stop_plugin('zyte_repo_discovery')
+    await plugin_mgr.stop_plugin("zyte_repo_discovery")
     return 0
 
 
@@ -83,5 +87,5 @@ def main() -> int:
         return 1
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     sys.exit(main())

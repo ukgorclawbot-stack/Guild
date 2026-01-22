@@ -7,5 +7,3 @@ set -e
 cd build
 cmake -DEXERCISM_RUN_ALL_TESTS=1 -G "Unix Makefiles" ..
 make
-
-

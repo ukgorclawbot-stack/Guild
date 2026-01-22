@@ -57,8 +57,12 @@ class CodeGenerator:
     ) -> None:
         self.config = config or load_config(use_db=False)
         self.model = model or os.getenv("OPENAI_MODEL", "gpt-4o-mini")
-        self.base_url = (base_url or os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
-        self.api_key = os.getenv("OPENAI_API_KEY") or os.getenv("OPENAI_PROJECT_API_KEY")
+        self.base_url = (
+            base_url or os.getenv("OPENAI_BASE_URL") or "https://api.openai.com/v1"
+        ).rstrip("/")
+        self.api_key = os.getenv("OPENAI_API_KEY") or os.getenv(
+            "OPENAI_PROJECT_API_KEY"
+        )
 
     def generate(self, request: CodeGenerationRequest) -> CodeGenerationResult:
         if requests is None:
@@ -104,7 +108,13 @@ class CodeGenerator:
             content_text = entry.get("content")
             if not path or content_text is None:
                 continue
-            files.append(CodeFile(path=str(path), content=str(content_text), description=entry.get("description")))
+            files.append(
+                CodeFile(
+                    path=str(path),
+                    content=str(content_text),
+                    description=entry.get("description"),
+                )
+            )
 
         return CodeGenerationResult(
             success=True,
@@ -126,7 +136,11 @@ class CodeGenerator:
             "Do not include backticks or markdown."
         )
 
-        constraints = "\n".join(f"- {c}" for c in request.constraints) if request.constraints else "None"
+        constraints = (
+            "\n".join(f"- {c}" for c in request.constraints)
+            if request.constraints
+            else "None"
+        )
         targets = "\n".join(request.target_paths) if request.target_paths else "None"
         context = json.dumps(request.context, indent=2) if request.context else "{}"
 
@@ -165,7 +179,9 @@ class CodeGenerator:
             return None
 
         if response.status_code >= 300:
-            logger.warning(f"Code generation failed: {response.status_code} {response.text}")
+            logger.warning(
+                f"Code generation failed: {response.status_code} {response.text}"
+            )
             return None
 
         try:

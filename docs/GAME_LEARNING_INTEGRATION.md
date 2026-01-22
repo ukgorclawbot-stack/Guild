@@ -156,11 +156,11 @@ class CaptureManager:
         self.episode_name = episode_name
         self.fps = fps
         self.frame_interval = 1.0 / fps
-        
+
         self.episode_dir = Path(f"data/episodes/{episode_name}")
         self.frames_dir = self.episode_dir / "frames"
         self.frames_dir.mkdir(parents=True, exist_ok=True)
-        
+
         self.is_recording = False
         self.frame_count = 0
         self.episode_data = {
@@ -169,18 +169,18 @@ class CaptureManager:
             "end_time": None,
             "frames": []
         }
-    
+
     def start_recording(self):
         """Begin episode recording"""
         self.is_recording = True
         self.episode_data["start_time"] = datetime.now().isoformat()
         logger.info(f"🎬 Recording started: {self.episode_name}")
-    
-    async def capture_frame(self, game_state: Dict[str, Any], action: Dict[str, Any], 
+
+    async def capture_frame(self, game_state: Dict[str, Any], action: Dict[str, Any],
                            screenshot_data: Optional[bytes] = None):
         """
         Capture a single frame with synchronized state and action.
-        
+
         Args:
             game_state: Dict from Maelstrom snapshot (health, mana, position, etc.)
             action: Dict describing player action (type, params, timestamp)
@@ -188,14 +188,14 @@ class CaptureManager:
         """
         if not self.is_recording:
             return
-        
+
         frame_id = f"frame_{self.frame_count:06d}"
         screenshot_path = None
-        
+
         if screenshot_data:
             screenshot_path = self.frames_dir / f"{frame_id}.jpg"
             screenshot_path.write_bytes(screenshot_data)
-        
+
         frame_entry = {
             "frame_id": frame_id,
             "timestamp": time.time(),
@@ -203,22 +203,22 @@ class CaptureManager:
             "game_state": game_state,
             "action": action
         }
-        
+
         self.episode_data["frames"].append(frame_entry)
         self.frame_count += 1
-        
+
         if self.frame_count % 10 == 0:
             logger.debug(f"Captured {self.frame_count} frames")
-    
+
     def stop_recording(self) -> str:
         """Stop recording and save episode data"""
         self.is_recording = False
         self.episode_data["end_time"] = datetime.now().isoformat()
-        
+
         metadata_path = self.episode_dir / "metadata.json"
         with open(metadata_path, "w") as f:
             json.dump(self.episode_data, f, indent=2)
-        
+
         logger.success(f"✅ Episode saved: {self.frame_count} frames → {metadata_path}")
         return str(metadata_path)
 ```
@@ -235,19 +235,19 @@ async def RecordDemonstration(self, request_iterator, context):
     Hub saves to episode dataset.
     """
     from plugins.imitation_learning.capture_manager import CaptureManager
-    
+
     episode_name = f"demo_{int(time.time())}"
     capture = CaptureManager(episode_name, fps=2.0)
     capture.start_recording()
-    
+
     try:
         async for demo_frame in request_iterator:
             game_state = json.loads(demo_frame.game_state_json)
             action = json.loads(demo_frame.action_json)
             screenshot_bytes = demo_frame.screenshot_data
-            
+
             await capture.capture_frame(game_state, action, screenshot_bytes)
-        
+
         metadata_path = capture.stop_recording()
         return bridge_pb2.RecordingResponse(
             success=True,
@@ -274,18 +274,18 @@ def main():
     # 1. Load dataset
     dataset = EpisodeDataset("data/episodes")
     train_loader = DataLoader(dataset, batch_size=32, shuffle=True)
-    
+
     # 2. Initialize model
     policy = PolicyNetwork(
         state_dim=690,  # 512 vision + 50 stats + 128 temporal
         action_dim=20,  # Number of discrete actions
         hidden_dim=256
     )
-    
+
     # 3. Train
     trainer = BCTrainer(policy, train_loader)
     trainer.train(epochs=50, lr=1e-4)
-    
+
     # 4. Save checkpoint
     torch.save(policy.state_dict(), "data/models/policy_v1/checkpoint.pth")
     print("✅ Training complete!")
@@ -308,7 +308,7 @@ class ImitationLearningPlugin:
     def __init__(self, hub):
         self.hub = hub
         self.inference_engine = None
-    
+
     async def start(self):
         """Load trained model on startup"""
         model_path = "data/models/policy_v1/checkpoint.pth"
@@ -318,12 +318,12 @@ class ImitationLearningPlugin:
             logger.success("🤖 ML Policy loaded successfully")
         else:
             logger.warning("No trained model found. Run training first.")
-    
+
     async def predict_action(self, game_state: dict) -> dict:
         """Get AI's suggested action for current game state"""
         if not self.inference_engine:
             return {"type": "no_op"}
-        
+
         return await self.inference_engine.predict(game_state)
 
 def register(hub):
@@ -381,13 +381,13 @@ from plugins.imitation_learning.capture_manager import CaptureManager
 async def test_capture_frame():
     manager = CaptureManager("test_episode", fps=1.0)
     manager.start_recording()
-    
+
     await manager.capture_frame(
         game_state={"health": 100},
         action={"type": "move_forward"},
         screenshot_data=b"fake_image_data"
     )
-    
+
     metadata_path = manager.stop_recording()
     assert Path(metadata_path).exists()
 ```
@@ -456,5 +456,5 @@ print(torch.cuda.get_device_name(0))
 
 ---
 
-*Last Updated: January 4, 2026*  
+*Last Updated: January 4, 2026*
 *Quick questions? Check [AI_AGENT_GUIDELINES.md](AI_AGENT_GUIDELINES.md)*

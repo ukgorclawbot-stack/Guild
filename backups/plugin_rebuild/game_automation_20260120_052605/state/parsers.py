@@ -109,7 +109,9 @@ def _normalize_arrows(raw_arrows: Any) -> List[Dict[str, Any]]:
     return normalized
 
 
-def _collect_arrow_tokens(state: Dict[str, Any], raw_state: Dict[str, Any]) -> List[str]:
+def _collect_arrow_tokens(
+    state: Dict[str, Any], raw_state: Dict[str, Any]
+) -> List[str]:
     tokens: List[str] = []
     for key in ("detected_elements", "detectedElements", "elements", "ui_elements"):
         items = state.get(key) or raw_state.get(key)
@@ -161,9 +163,7 @@ def parse_dance_state(raw_state: Dict[str, Any]) -> Dict[str, Any]:
     if success_value is None:
         success_value = _coalesce(raw_state, "success", "won", "win", "result")
 
-    score_value = _coalesce(
-        dance_state, "score", "current_score", "points", "total"
-    )
+    score_value = _coalesce(dance_state, "score", "current_score", "points", "total")
     if score_value is None:
         score_value = _coalesce(raw_state, "score", "current_score", "points")
 

@@ -6,7 +6,7 @@ Based on the existing task system analysis:
 
 - **Sources scanned**: 41 different files
 - **Tasks with IDs**: 449 tasks
-- **Tasks without IDs**: 814 tasks  
+- **Tasks without IDs**: 814 tasks
 - **ID collisions**: 151 conflicts
 - **Status distribution**: Done 145 | In Progress 3 | Blocked 3 | Queued 601 | Unknown 511
 - **Total chaos**: 1,263 scattered tasks across the entire project
@@ -43,7 +43,7 @@ Based on the existing task system analysis:
 # Add new task categories to Guild system
 TASK_CATEGORIES = {
     "CORE": "Core system functionality",
-    "PLUGIN": "Plugin development and integration", 
+    "PLUGIN": "Plugin development and integration",
     "UI": "User interface and dashboard work",
     "INFRA": "Infrastructure and deployment",
     "AI": "AI/ML and automation features",
@@ -60,7 +60,7 @@ TASK_CATEGORIES = {
 ```python
 PRIORITY_MAPPING = {
     "Urgent": 1,    # P1 - Critical
-    "High": 1,      # P1 - Critical  
+    "High": 1,      # P1 - Critical
     "Medium": 2,    # P2 - Advanced
     "Low": 3,       # P3 - Nice to have
     "Unknown": 2    # P2 - Default to medium
@@ -71,7 +71,7 @@ PRIORITY_MAPPING = {
 ```python
 STATUS_MAPPING = {
     "Done": "completed",
-    "In Progress": "assigned", 
+    "In Progress": "assigned",
     "Blocked": "blocked",
     "Queued": "available",
     "Unknown": "available"
@@ -114,24 +114,24 @@ class TaskMigrator:
         self.legacy_tasks: Dict[str, LegacyTask] = {}
         self.duplicates: List[tuple] = []
         self.conflicts: List[str] = []
-    
+
     def load_legacy_tasks(self):
         """Load all tasks from guild/ACTIVE_TASKS.md"""
         # Parse the massive consolidated task list
         pass
-    
+
     def detect_duplicates(self):
         """Find duplicate tasks by title similarity"""
         pass
-    
+
     def resolve_conflicts(self):
         """Resolve ID collisions and dependency conflicts"""
         pass
-    
+
     def categorize_tasks(self):
         """Assign categories based on title/description analysis"""
         pass
-    
+
     def migrate_to_guild(self):
         """Bulk import into Guild system"""
         pass
@@ -183,14 +183,14 @@ CATEGORIZATION_RULES = {
 #### **Task G-001: Expand Guild Task Capacity**
 - **Priority**: P1 (Critical)
 - **Description**: Modify Guild system to handle 1,500+ tasks efficiently
-- **Implementation**: 
+- **Implementation**:
   - Optimize database queries for large task sets
   - Add pagination to CLI tools
   - Implement task search and filtering
 - **Estimated Time**: 2-3 days
 
 #### **Task G-002: Add Bulk Import API**
-- **Priority**: P1 (Critical)  
+- **Priority**: P1 (Critical)
 - **Description**: Create bulk import functionality for mass migration
 - **Implementation**:
   - Add `bulk_import_tasks()` method to GuildCheckInSystem
@@ -260,7 +260,7 @@ CATEGORIZATION_RULES = {
 
 ### **Week 1: Guild System Enhancement**
 - **Days 1-2**: Expand Guild task capacity (G-001)
-- **Days 3-4**: Add bulk import API (G-002)  
+- **Days 3-4**: Add bulk import API (G-002)
 - **Day 5**: Enhanced task categories (G-003)
 
 ### **Week 2: Migration Tools Development**
@@ -344,7 +344,7 @@ CATEGORIZATION_RULES = {
 This comprehensive migration will transform the chaotic landscape of 1,263 scattered tasks across 41 files into a unified, efficient Guild coordination system. The result will be:
 
 - **Single Source of Truth** for all project tasks
-- **Zero Conflicts** between agents working on tasks  
+- **Zero Conflicts** between agents working on tasks
 - **Complete Visibility** into project progress
 - **Optimized Resource Allocation** based on priorities and dependencies
 - **Scalable Foundation** for future project growth

@@ -10,7 +10,10 @@ from typing import Any, Dict, List, Tuple
 from ..core.base import BaseComponent
 from .improvement_validator import ImprovementValidator
 from .performance_delta_analyzer import PerformanceDeltaAnalyzer
-from .validation_environment_manager import ValidationEnvironment, ValidationEnvironmentManager
+from .validation_environment_manager import (
+    ValidationEnvironment,
+    ValidationEnvironmentManager,
+)
 from .recursive_improvement_tracker import RecursiveImprovementTracker
 
 
@@ -102,7 +105,9 @@ class RecursiveValidationEngine(BaseComponent):
             self.logger.error("validation_iterations must be >= 1")
             return False
         if not (0.0 < self.validation_config.statistical_significance_threshold <= 1.0):
-            self.logger.error("statistical_significance_threshold must be between 0 and 1")
+            self.logger.error(
+                "statistical_significance_threshold must be between 0 and 1"
+            )
             return False
         if not (0.0 <= self.validation_config.improvement_threshold <= 1.0):
             self.logger.error("improvement_threshold must be between 0 and 1")
@@ -119,7 +124,9 @@ class RecursiveValidationEngine(BaseComponent):
         results: List[Dict[str, Any]] = []
         for improvement in improvements:
             improvement_id = improvement.get("improvement_id", "unknown")
-            environment = self.create_validation_environment(improvement, baseline_state)
+            environment = self.create_validation_environment(
+                improvement, baseline_state
+            )
             baseline_performance = self._extract_baseline_performance(
                 improvement, baseline_state, environment
             )
@@ -133,10 +140,12 @@ class RecursiveValidationEngine(BaseComponent):
                 performance_delta,
                 self.validation_config.statistical_significance_threshold,
             )
-            confidence_intervals = self.performance_analyzer.estimate_confidence_intervals(
-                baseline_performance,
-                improved_performance,
-                self.validation_config.confidence_level,
+            confidence_intervals = (
+                self.performance_analyzer.estimate_confidence_intervals(
+                    baseline_performance,
+                    improved_performance,
+                    self.validation_config.confidence_level,
+                )
             )
             verdict = self.improvement_validator.validate_improvement(
                 improvement, performance_delta, significance
@@ -194,9 +203,13 @@ class RecursiveValidationEngine(BaseComponent):
 
         self.validation_metrics_tracking["total_validations"] += len(results)
         avg_confidence = (
-            mean([entry["impact"]["confidence"] for entry in results]) if results else 0.0
+            mean([entry["impact"]["confidence"] for entry in results])
+            if results
+            else 0.0
         )
-        self.validation_metrics_tracking["average_validation_confidence"] = avg_confidence
+        self.validation_metrics_tracking["average_validation_confidence"] = (
+            avg_confidence
+        )
 
         passed_count = sum(1 for result in results if result["passed"])
         average_score = (
@@ -261,7 +274,9 @@ class RecursiveValidationEngine(BaseComponent):
             "total_validations": self.validation_metrics_tracking["total_validations"],
             "accepted": self.validation_metrics_tracking["improvements_accepted"],
             "rejected": self.validation_metrics_tracking["improvements_rejected"],
-            "average_confidence": self.validation_metrics_tracking["average_validation_confidence"],
+            "average_confidence": self.validation_metrics_tracking[
+                "average_validation_confidence"
+            ],
         }
 
     def _extract_baseline_performance(
@@ -277,13 +292,23 @@ class RecursiveValidationEngine(BaseComponent):
                 if isinstance(value, (int, float))
             }
 
-        metrics = baseline_state.get("performance_metrics") if isinstance(baseline_state, dict) else None
+        metrics = (
+            baseline_state.get("performance_metrics")
+            if isinstance(baseline_state, dict)
+            else None
+        )
         if metrics:
-            return {key: float(value) for key, value in metrics.items() if isinstance(value, (int, float))}
+            return {
+                key: float(value)
+                for key, value in metrics.items()
+                if isinstance(value, (int, float))
+            }
 
         current_effectiveness = 0.5
         if isinstance(baseline_state, dict):
-            current_effectiveness = float(baseline_state.get("current_effectiveness", current_effectiveness))
+            current_effectiveness = float(
+                baseline_state.get("current_effectiveness", current_effectiveness)
+            )
         return {"effectiveness": current_effectiveness, "stability": 0.8}
 
     def _estimate_improved_performance(
@@ -304,6 +329,8 @@ class RecursiveValidationEngine(BaseComponent):
             improved[metric] = max(0.0, min(1.0, improved_value))
 
         if "stability" in improved:
-            improved["stability"] = max(0.0, min(1.0, improved["stability"] - abs(stability_impact)))
+            improved["stability"] = max(
+                0.0, min(1.0, improved["stability"] - abs(stability_impact))
+            )
 
         return improved

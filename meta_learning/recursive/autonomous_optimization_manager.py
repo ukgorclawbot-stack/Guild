@@ -15,7 +15,9 @@ class AutonomousOptimizationManager(BaseComponent):
         super().__init__("autonomous_optimization_manager", config)
         self.optimization_interval = self.config.get("optimization_interval", 3600)
         self.continuous_optimization = self.config.get("continuous_optimization", True)
-        self.system_level_optimization = self.config.get("system_level_optimization", True)
+        self.system_level_optimization = self.config.get(
+            "system_level_optimization", True
+        )
 
         self.active = False
         self.last_cycle_timestamp: Optional[str] = None

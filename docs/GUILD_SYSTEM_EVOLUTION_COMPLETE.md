@@ -35,7 +35,7 @@ The Guild system has successfully evolved from a standalone task management syst
 ```
 🐉 HYDRA AUTONOMOUS PROBLEM SOLVER
 ├── 🧠 Merlin (Thinker) - Analysis & Solution Generation
-├── 🎭 Hub (Orchestrator) - Coordination & Resource Management  
+├── 🎭 Hub (Orchestrator) - Coordination & Resource Management
 ├── 👥 Guild (Delegator) - Task Distribution & Agent Coordination ⭐ INTEGRATED
 ├── 🔌 Plugins (Executors) - Specialized Implementation
 └── 📊 Maelstrom (Monitor) - Health Monitoring & Issue Detection
@@ -111,7 +111,7 @@ The Guild system has successfully evolved from a standalone task management syst
 
 #### 1. Guild-Hydra Integration Layer (`core/guild_hydra_integration.py`)
 - **Purpose**: Manages integration between Guild and Hydra systems
-- **Features**: 
+- **Features**:
   - 4 levels of integration (Basic → Enhanced → Unified → Autonomous)
   - 6 types of delegation requests
   - Performance tracking and learning

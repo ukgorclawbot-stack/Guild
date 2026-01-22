@@ -82,11 +82,11 @@ class TestManagerHubIntegration:
         """Test communication hub initialization through ManagerHub."""
         # Access hub first to create it
         hub = manager_hub.plugin_communication_hub
-        
+
         # The hub initializes asynchronously - verify the property is accessible
         assert hub is not None
         assert isinstance(hub, PluginCommunicationHub)
-        
+
         # Note: Full initialization happens asynchronously with background tasks
         # We verify the hub exists and can be used, actual _plugin_initialize
         # starts background tasks which is tested in other scenarios
@@ -96,7 +96,7 @@ class TestManagerHubIntegration:
         """Test that communication hub can be accessed and reused."""
         hub1 = manager_hub.plugin_communication_hub
         hub2 = manager_hub.plugin_communication_hub
-        
+
         assert hub1 is hub2  # Same instance
         assert isinstance(hub1, PluginCommunicationHub)
 
@@ -104,7 +104,7 @@ class TestManagerHubIntegration:
     async def test_shutdown_with_communication_hub(self, manager_hub):
         """Test that shutdown properly closes communication hub."""
         await manager_hub.initialize_communication_hub()
-        
+
         # Mock the shutdown method to verify it's called
         with patch.object(
             manager_hub.plugin_communication_hub,
@@ -123,21 +123,21 @@ class TestUnifiedPluginManagerIntegration:
         """Test that plugins are automatically registered when loaded."""
         plugin_manager = UnifiedPluginManager(hub=manager_hub)
         await manager_hub.initialize_communication_hub()
-        
+
         # Mock the plugin class
         class MockPlugin(UnifiedPluginBase):
             async def _plugin_initialize(self):
                 pass
-            
+
             async def _plugin_start(self):
                 pass
-            
+
             async def _plugin_stop(self):
                 pass
-            
+
             async def _execute_capability_impl(self, capability_name, data, context, workflow_id=None):
                 return {"result": "success"}
-        
+
         # Mock the register_plugin method
         with patch.object(
             manager_hub.plugin_communication_hub,
@@ -148,15 +148,15 @@ class TestUnifiedPluginManagerIntegration:
             with patch('pathlib.Path.exists', return_value=True), \
                  patch('importlib.util.spec_from_file_location'), \
                  patch('importlib.util.module_from_spec') as mock_module:
-                
+
                 mock_module.return_value.Plugin = MockPlugin
-                
+
                 # This would normally fail due to file system, but we're testing the registration logic
                 try:
                     plugin = await plugin_manager.load_plugin(plugin_manifest)
                 except Exception:
                     pass
-                
+
                 # Verify registration was attempted
                 # Note: This test validates the code path exists, actual registration happens in real scenario
                 assert hasattr(plugin_manager, '_register_plugin_with_hub')
@@ -166,11 +166,11 @@ class TestUnifiedPluginManagerIntegration:
         """Test that PluginInfo is correctly created from manifest."""
         plugin_manager = UnifiedPluginManager(hub=manager_hub)
         await manager_hub.initialize_communication_hub()
-        
+
         # Create a mock plugin
         mock_plugin = Mock(spec=UnifiedPluginBase)
         mock_plugin.manifest = plugin_manifest
-        
+
         # Test the registration method directly
         with patch.object(
             manager_hub.plugin_communication_hub,
@@ -178,10 +178,10 @@ class TestUnifiedPluginManagerIntegration:
             new_callable=AsyncMock
         ) as mock_register:
             await plugin_manager._register_plugin_with_hub("test_plugin", mock_plugin)
-            
+
             # Verify register_plugin was called
             assert mock_register.called
-            
+
             # Get the PluginInfo that was passed
             plugin_info = mock_register.call_args[0][0]
             assert isinstance(plugin_info, PluginInfo)
@@ -208,9 +208,9 @@ class TestCommunicationHubFeatures:
             last_updated=time.time(),
             mystical_energy=100.0
         )
-        
+
         await communication_hub.register_plugin(plugin_info)
-        
+
         assert "test_plugin_1" in communication_hub.active_plugins
         assert communication_hub.active_plugins["test_plugin_1"] == plugin_info
 
@@ -227,10 +227,10 @@ class TestCommunicationHubFeatures:
             resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
             last_updated=time.time()
         )
-        
+
         await communication_hub.register_plugin(plugin_info)
         assert "test_plugin_2" in communication_hub.active_plugins
-        
+
         await communication_hub.unregister_plugin("test_plugin_2")
         assert "test_plugin_2" not in communication_hub.active_plugins
 
@@ -246,7 +246,7 @@ class TestCommunicationHubFeatures:
             payload={"data": "test"},
             timestamp=time.time()
         )
-        
+
         message_id = await communication_hub.send_message(message)
         assert message_id == "msg_001"
 
@@ -264,12 +264,12 @@ class TestCommunicationHubFeatures:
             resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
             last_updated=time.time()
         )
-        
+
         await communication_hub.register_plugin(plugin_info)
-        
+
         # Get statistics
         stats = communication_hub.get_communication_stats()
-        
+
         # Check for expected keys (based on actual implementation)
         assert "message_statistics" in stats  # Key actually returned by get_communication_stats()
         assert "messages_processed" in stats["message_statistics"]
@@ -283,7 +283,7 @@ class TestIntegrationScenarios:
     async def test_full_plugin_lifecycle(self, manager_hub):
         """Test complete plugin lifecycle with communication hub."""
         await manager_hub.initialize_communication_hub()
-        
+
         # Register a plugin
         plugin_info = PluginInfo(
             plugin_id="lifecycle_plugin",
@@ -295,17 +295,17 @@ class TestIntegrationScenarios:
             resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
             last_updated=time.time()
         )
-        
+
         hub = manager_hub.plugin_communication_hub
-        
+
         # Register
         await hub.register_plugin(plugin_info)
         assert "lifecycle_plugin" in hub.active_plugins
-        
+
         # Verify registration
         stats = hub.get_communication_stats()
         assert "communication_statistics" in stats or len(hub.active_plugins) == 1
-        
+
         # Unregister
         await hub.unregister_plugin("lifecycle_plugin")
         assert "lifecycle_plugin" not in hub.active_plugins
@@ -315,7 +315,7 @@ class TestIntegrationScenarios:
         """Test coordination between multiple plugins."""
         await manager_hub.initialize_communication_hub()
         hub = manager_hub.plugin_communication_hub
-        
+
         # Register multiple plugins
         for i in range(3):
             plugin_info = PluginInfo(
@@ -329,10 +329,10 @@ class TestIntegrationScenarios:
                 last_updated=time.time()
             )
             await hub.register_plugin(plugin_info)
-        
+
         # Verify all registered
         assert len(hub.active_plugins) == 3
-        
+
         # Create a coordination request
         request = TaskCoordinationRequest(
             task_id="coord_task_001",
@@ -342,7 +342,7 @@ class TestIntegrationScenarios:
             performance_requirements={"max_response_time_ms": 1000},
             fusion_enabled=True
         )
-        
+
         # Coordinate task
         task_id = await hub.coordinate_multi_plugin_task(request)
         assert task_id == "coord_task_001"

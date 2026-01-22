@@ -32,7 +32,9 @@ class GardeningTrainer(MinigameTrainer):
     TRAINER_NAME = "gardening"
     TRAINER_VERSION = "0.1.0"
 
-    def __init__(self, config: Optional[GardeningConfig] = None, wizard_adapter: Any = None):
+    def __init__(
+        self, config: Optional[GardeningConfig] = None, wizard_adapter: Any = None
+    ):
         resolved = config or GardeningConfig()
         super().__init__(resolved, wizard_adapter)
 

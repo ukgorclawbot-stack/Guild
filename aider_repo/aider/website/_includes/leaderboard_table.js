@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (currentMode === 'select') {
         updateSelectAllCheckboxState();
     }
-    
+
     // Update cost bars and ticks since visible rows may have changed
     updateCostBars();
     updateCostTicks();
@@ -202,7 +202,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Update the select-all checkbox state after updating the view
     updateSelectAllCheckboxState();
-    
+
     // Update cost bars and ticks since visible/selected rows may have changed
     updateCostBars();
     updateCostTicks();
@@ -225,8 +225,8 @@ document.addEventListener('DOMContentLoaded', function() {
   // Function to calculate the appropriate max display cost based on visible/selected entries
   function calculateDisplayMaxCost() {
     // Get the appropriate set of rows based on the current mode and selection state
-    let rowsToConsider;    
-    
+    let rowsToConsider;
+
     if (currentMode === 'view' && selectedRows.size > 0) {
       // In view mode with selections, only consider selected rows
       rowsToConsider = Array.from(allMainRows).filter(row => {
@@ -237,7 +237,7 @@ document.addEventListener('DOMContentLoaded', function() {
       // In other modes or without selections, consider all visible rows
       rowsToConsider = getVisibleMainRows();
     }
-    
+
     // Find the maximum cost among the rows to consider
     let maxCost = 0;
     rowsToConsider.forEach(row => {
@@ -247,28 +247,28 @@ document.addEventListener('DOMContentLoaded', function() {
         if (cost > maxCost) maxCost = cost;
       }
     });
-    
+
     // Cap at MAX_DISPLAY_COST_CAP if any entries exceed that amount, otherwise use actual max
     return maxCost > MAX_DISPLAY_COST_CAP ? MAX_DISPLAY_COST_CAP : Math.max(1, maxCost); // Ensure at least 1 to avoid division by zero
   }
-  
+
   // Process cost bars with dynamic scale
   function updateCostBars() {
     const costBars = document.querySelectorAll('.cost-bar');
     const currentMaxDisplayCost = calculateDisplayMaxCost();
-    
+
     // Remove existing special indicators first
     document.querySelectorAll('.dark-section, .tear-line').forEach(el => el.remove());
-    
+
     costBars.forEach(bar => {
       const cost = parseFloat(bar.dataset.cost);
-      
+
       if (cost > 0) {
         // Calculate percentage based on the dynamic display max
         const percent = Math.min(cost, currentMaxDisplayCost) / currentMaxDisplayCost * 100;
         // Clamp percentage between 0 and 100
         bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
-        
+
         // Mark bars that exceed the limit (only if our display max is capped at 50)
         if (currentMaxDisplayCost === MAX_DISPLAY_COST_CAP && cost > MAX_DISPLAY_COST_CAP) {
           // Create a darker section at the end with diagonal stripes
@@ -282,7 +282,7 @@ document.addEventListener('DOMContentLoaded', function() {
           // Add diagonal stripes with CSS background
           darkSection.style.backgroundImage = 'repeating-linear-gradient(45deg, rgba(255,255,255,0.3), rgba(255,255,255,0.3) 5px, transparent 5px, transparent 10px)';
           bar.parentNode.appendChild(darkSection);
-          
+
           // Add a dashed "tear line" at the transition point
           const tearLine = document.createElement('div');
           tearLine.className = 'tear-line';
@@ -304,7 +304,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   }
-  
+
   // Call this initially to set up the bars
   updateCostBars();
 
@@ -312,33 +312,33 @@ document.addEventListener('DOMContentLoaded', function() {
   function updateCostTicks() {
     const costCells = document.querySelectorAll('.cost-bar-cell');
     if (costCells.length === 0) return;
-    
+
     const currentMaxDisplayCost = calculateDisplayMaxCost();
-    
+
     // Remove existing ticks first
     document.querySelectorAll('.cost-tick').forEach(tick => tick.remove());
-    
+
     // Generate appropriate tick values based on current max
     let tickValues = [];
-    
+
     // Always use $10 increments, regardless of the max
     const maxTickValue = Math.ceil(currentMaxDisplayCost / 10) * 10; // Round up to nearest $10
-    
+
     for (let i = 0; i <= maxTickValue; i += 10) {
       tickValues.push(i);
     }
-    
+
     // Calculate percentage positions for each tick
     const tickPercentages = tickValues.map(tickCost => {
       return (tickCost / currentMaxDisplayCost) * 100;
     });
-    
+
     // Add tick divs to each cost cell
     costCells.forEach(cell => {
       const costBar = cell.querySelector('.cost-bar');
       // Use optional chaining and provide '0' as fallback if costBar or dataset.cost is missing
       const cost = parseFloat(costBar?.dataset?.cost || '0');
-      
+
       // Only add ticks if the cost is actually greater than 0
       if (cost > 0) {
         tickPercentages.forEach((percent, index) => {
@@ -353,7 +353,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   }
-  
+
   // Call this initially to set up the ticks
   updateCostTicks();
 
@@ -401,7 +401,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
       // Update select-all checkbox state
       updateSelectAllCheckboxState();
-      
+
       // Update cost bars and ticks if in view mode, as selection affects what's shown
       if (currentMode === 'view') {
         updateCostBars();
@@ -436,7 +436,7 @@ document.addEventListener('DOMContentLoaded', function() {
       });
       // After bulk change, ensure the selectAll checkbox state is correct (not indeterminate)
       updateSelectAllCheckboxState();
-      
+
       // Update cost bars and ticks after selection changes
       updateCostBars();
       updateCostTicks();

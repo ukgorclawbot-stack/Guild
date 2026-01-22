@@ -3,11 +3,21 @@
 import json
 from pathlib import Path
 from datetime import datetime, timedelta
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 from loguru import logger
 
 try:
-    from sqlalchemy import create_engine, Column, String, Float, DateTime, JSON, Boolean, Integer, ForeignKey
+    from sqlalchemy import (
+        create_engine,
+        Column,
+        String,
+        Float,
+        DateTime,
+        JSON,
+        Boolean,
+        Integer,
+        ForeignKey,
+    )
     from sqlalchemy.ext.declarative import declarative_base
     from sqlalchemy.orm import sessionmaker, relationship
 except ImportError:
@@ -23,9 +33,9 @@ Base = declarative_base() if declarative_base else None
 
 class RepositoryRecord(Base if Base else object):
     """Database record for cached repository metadata."""
-    
+
     __tablename__ = "repositories"
-    
+
     if Base:
         id = Column(Integer, primary_key=True)
         full_name = Column(String, unique=True, index=True)
@@ -35,22 +45,26 @@ class RepositoryRecord(Base if Base else object):
         metadata = Column(JSON)
         created_at = Column(DateTime, default=datetime.utcnow)
         updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-        
+
         # Relationships
-        analysis_results = relationship("AnalysisResultRecord", back_populates="repository", cascade="all, delete-orphan")
+        analysis_results = relationship(
+            "AnalysisResultRecord",
+            back_populates="repository",
+            cascade="all, delete-orphan",
+        )
 
 
 class AnalysisResultRecord(Base if Base else object):
     """Database record for cached analysis results."""
-    
+
     __tablename__ = "analysis_results"
-    
+
     if Base:
         id = Column(Integer, primary_key=True)
         repository_id = Column(Integer, ForeignKey("repositories.id"), index=True)
         full_name = Column(String)
         url = Column(String)
-        
+
         category = Column(String)
         fit_score = Column(Float)
         code_quality_score = Column(Float)
@@ -59,28 +73,30 @@ class AnalysisResultRecord(Base if Base else object):
         repurpose_cost_score = Column(Float)
         dependency_score = Column(Float)
         confidence = Column(Float)
-        
+
         suggested_use_case = Column(String)
         integration_recommendation = Column(String)
         risk_factors = Column(JSON)
         opportunities = Column(JSON)
-        
+
         analysis_timestamp = Column(DateTime, default=datetime.utcnow)
         plugin_version = Column(String)
         notes = Column(String)
-        
+
         is_valid = Column(Boolean, default=True)  # Mark as invalid if cache expires
-        
+
         # Relationships
         repository = relationship("RepositoryRecord", back_populates="analysis_results")
 
 
 class RepositoryCache:
     """File and database caching layer for repository discovery."""
-    
-    def __init__(self, db_path: str = "artifacts/zyte_discovery.db", cache_ttl_days: int = 30):
+
+    def __init__(
+        self, db_path: str = "artifacts/zyte_discovery.db", cache_ttl_days: int = 30
+    ):
         """Initialize cache with optional SQLite backend.
-        
+
         Args:
             db_path: Path to SQLite database file
             cache_ttl_days: Cache time-to-live in days
@@ -88,13 +104,13 @@ class RepositoryCache:
         self.db_path = Path(db_path)
         self.cache_ttl_days = cache_ttl_days
         self.cache_ttl = timedelta(days=cache_ttl_days)
-        
+
         self._session = None
         self._engine = None
-        
+
         if create_engine and Base:
             self._init_db()
-    
+
     def _init_db(self):
         """Initialize SQLite database."""
         try:
@@ -108,27 +124,27 @@ class RepositoryCache:
             logger.error(f"Failed to initialize cache database: {e}")
             self._session = None
             self._engine = None
-    
+
     def save_repository(self, repo: Repository) -> bool:
         """Save repository metadata to cache.
-        
+
         Args:
             repo: Repository object to cache
-            
+
         Returns:
             True if saved successfully, False otherwise
         """
         if not self._session:
             logger.warning("Cache database not available; skipping repository save")
             return False
-        
+
         try:
             record = RepositoryRecord(
                 full_name=repo.full_name,
                 owner=repo.owner,
                 name=repo.name,
                 url=repo.url,
-                metadata=repo.dict()
+                metadata=repo.dict(),
             )
             self._session.merge(record)
             self._session.commit()
@@ -138,20 +154,20 @@ class RepositoryCache:
             logger.error(f"Failed to save repository to cache: {e}")
             self._session.rollback()
             return False
-    
+
     def save_analysis_result(self, result: AnalysisResult) -> bool:
         """Save analysis result to cache.
-        
+
         Args:
             result: AnalysisResult object to cache
-            
+
         Returns:
             True if saved successfully, False otherwise
         """
         if not self._session:
             logger.warning("Cache database not available; skipping analysis save")
             return False
-        
+
         try:
             record = AnalysisResultRecord(
                 full_name=result.full_name,
@@ -170,7 +186,7 @@ class RepositoryCache:
                 opportunities=result.opportunities,
                 analysis_timestamp=result.analysis_timestamp,
                 plugin_version=result.plugin_version,
-                notes=result.notes
+                notes=result.notes,
             )
             self._session.merge(record)
             self._session.commit()
@@ -180,28 +196,30 @@ class RepositoryCache:
             logger.error(f"Failed to save analysis result to cache: {e}")
             self._session.rollback()
             return False
-    
-    def get_cached_repositories(self, filter_: Optional[DiscoveryFilter] = None) -> List[Repository]:
+
+    def get_cached_repositories(
+        self, filter_: Optional[DiscoveryFilter] = None
+    ) -> List[Repository]:
         """Retrieve cached repositories with optional filtering.
-        
+
         Args:
             filter_: Optional DiscoveryFilter for querying
-            
+
         Returns:
             List of cached Repository objects
         """
         if not self._session:
             logger.warning("Cache database not available; returning empty list")
             return []
-        
+
         try:
             query = self._session.query(RepositoryRecord)
-            
+
             # Apply filters if provided
             if filter_:
                 # Note: Real filtering logic would go here based on filter_ fields
                 pass
-            
+
             records = query.all()
             repos = [Repository(**json.loads(record.metadata)) for record in records]
             logger.debug(f"Retrieved {len(repos)} cached repositories")
@@ -209,31 +227,33 @@ class RepositoryCache:
         except Exception as e:
             logger.error(f"Failed to retrieve cached repositories: {e}")
             return []
-    
-    def get_cached_analysis_results(self, fit_score_min: float = 0.0) -> List[AnalysisResult]:
+
+    def get_cached_analysis_results(
+        self, fit_score_min: float = 0.0
+    ) -> List[AnalysisResult]:
         """Retrieve cached analysis results, filtering expired entries.
-        
+
         Args:
             fit_score_min: Minimum fit score filter (0-1)
-            
+
         Returns:
             List of valid AnalysisResult objects
         """
         if not self._session:
             logger.warning("Cache database not available; returning empty list")
             return []
-        
+
         try:
             now = datetime.utcnow()
             query = self._session.query(AnalysisResultRecord).filter(
-                AnalysisResultRecord.is_valid == True,
+                AnalysisResultRecord.is_valid.is_(True),
                 AnalysisResultRecord.fit_score >= fit_score_min,
-                AnalysisResultRecord.analysis_timestamp > (now - self.cache_ttl)
+                AnalysisResultRecord.analysis_timestamp > (now - self.cache_ttl),
             )
-            
+
             records = query.all()
             results = []
-            
+
             for record in records:
                 result = AnalysisResult(
                     full_name=record.full_name,
@@ -252,33 +272,35 @@ class RepositoryCache:
                     opportunities=record.opportunities or [],
                     analysis_timestamp=record.analysis_timestamp,
                     plugin_version=record.plugin_version,
-                    notes=record.notes
+                    notes=record.notes,
                 )
                 results.append(result)
-            
+
             logger.debug(f"Retrieved {len(results)} valid analysis results")
             return results
         except Exception as e:
             logger.error(f"Failed to retrieve cached analysis results: {e}")
             return []
-    
+
     def invalidate_old_entries(self) -> int:
         """Mark expired cache entries as invalid and optionally delete them.
-        
+
         Returns:
             Number of entries invalidated
         """
         if not self._session:
             return 0
-        
+
         try:
             cutoff_date = datetime.utcnow() - self.cache_ttl
-            
+
             # Mark analysis results as invalid if older than TTL
-            count = self._session.query(AnalysisResultRecord).filter(
-                AnalysisResultRecord.analysis_timestamp < cutoff_date
-            ).update({"is_valid": False})
-            
+            count = (
+                self._session.query(AnalysisResultRecord)
+                .filter(AnalysisResultRecord.analysis_timestamp < cutoff_date)
+                .update({"is_valid": False})
+            )
+
             self._session.commit()
             logger.info(f"Invalidated {count} expired cache entries")
             return count
@@ -286,16 +308,16 @@ class RepositoryCache:
             logger.error(f"Failed to invalidate old cache entries: {e}")
             self._session.rollback()
             return 0
-    
+
     def clear_cache(self) -> bool:
         """Clear all cache data.
-        
+
         Returns:
             True if cleared successfully, False otherwise
         """
         if not self._session:
             return False
-        
+
         try:
             self._session.query(AnalysisResultRecord).delete()
             self._session.query(RepositoryRecord).delete()
@@ -306,7 +328,7 @@ class RepositoryCache:
             logger.error(f"Failed to clear cache: {e}")
             self._session.rollback()
             return False
-    
+
     def close(self):
         """Close database connection."""
         if self._session:

@@ -43,7 +43,7 @@ class Wizard101Adapter:
         "E": 0x45,
         "Q": 0x51,
         "R": 0x52,
-        "F": 0x46,
+        "": 0x46,
         "C": 0x43,
         "SPACE": 0x20,
         "ENTER": 0x0D,

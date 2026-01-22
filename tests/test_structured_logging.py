@@ -375,9 +375,9 @@ class TestPerformance:
             duration_ms = (end_time - start_time) * 1000
 
             # Performance should be reasonable (less than 1 second for 1000 logs)
-            assert duration_ms < 1000, (
-                f"Logging too slow: {duration_ms}ms for {num_logs} logs"
-            )
+            assert (
+                duration_ms < 1000
+            ), f"Logging too slow: {duration_ms}ms for {num_logs} logs"
 
             # Calculate logs per second
             logs_per_second = num_logs / (duration_ms / 1000)

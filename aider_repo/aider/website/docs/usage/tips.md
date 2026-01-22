@@ -22,7 +22,7 @@ but be selective.
 
 ## Break your goal down into bite sized steps
 
-Do them one at a time. 
+Do them one at a time.
 Adjust the files added to the chat as you go: `/drop` files that don't need any more changes, `/add` files that need changes for the next step.
 
 ## For complex changes, discuss a plan first
@@ -43,14 +43,14 @@ Take turns and pair program with aider.
 ## Creating new files
 
 If you want aider to create a new file, add it to the repository first with `/add <file>`.
-This way aider knows this file exists and will write to it. 
+This way aider knows this file exists and will write to it.
 Otherwise, aider might write the changes to an existing file.
 This can happen even if you ask for a new file, as LLMs tend to focus a lot
 on the existing information in their contexts.
 
 ## Fixing bugs and errors
 
-If your code is throwing an error, 
+If your code is throwing an error,
 use the [`/run` command](commands.html)
 to share the error output with the aider.
 Or just paste the errors into the chat. Let the aider figure out how to fix the bug.
@@ -67,7 +67,7 @@ You can provide up-to-date documentation in a few ways:
 
 - Paste doc snippets into the chat.
 - Include a URL to docs in your chat message
-and aider will scrape and read it. For example: `Add a submit button like this https://ui.shadcn.com/docs/components/button`. 
+and aider will scrape and read it. For example: `Add a submit button like this https://ui.shadcn.com/docs/components/button`.
 - Use the [`/read` command](commands.html) to read doc files into the chat from anywhere on your filesystem.
 - If you have coding conventions or standing instructions you want aider to follow, consider using a [conventions file](conventions.html).
 
@@ -76,4 +76,3 @@ and aider will scrape and read it. For example: `Add a submit button like this h
 Use Control-C to interrupt aider if it isn't providing a useful response. The partial response remains in the conversation, so you can refer to it when you reply with more information or direction.
 
 {% include multi-line.md %}
-

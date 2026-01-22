@@ -105,7 +105,7 @@ plugins:
   auto_discover: true
   auto_start: true
   timeout_seconds: 30
-  
+
   zyte_repo_discovery:
     enabled: true
     scheduled_discovery:
@@ -178,8 +178,8 @@ The Wizard101/Maelstrom game automation stack has been split into its own repo: 
 
 AAS is evolving toward **autonomous game learning** through behavioral cloning and reinforcement learning.
 
-**Current Status**: Foundation built, training pipeline in development  
-**Goal**: AI agent that "watches" gameplay and learns to replicate complex behaviors  
+**Current Status**: Foundation built, training pipeline in development
+**Goal**: AI agent that "watches" gameplay and learns to replicate complex behaviors
 **Timeline**: 9-12 months to working policy
 
 ### Quick Links

@@ -51,4 +51,3 @@ and commit the changes...
 this is usually because the model isn't capable of properly
 returning "code edits".
 Models weaker than GPT 3.5 may have problems working well with aider.
-

@@ -54,11 +54,11 @@ setx   OLLAMA_API_KEY <api-key> # Windows, restart shell after setx
 
 [Ollama uses a 2k context window by default](https://github.com/ollama/ollama/blob/main/docs/faq.md#how-can-i-specify-the-context-window-size),
 which is very small for working with aider.
-It also **silently** discards context that exceeds the window. 
+It also **silently** discards context that exceeds the window.
 This is especially dangerous because many users don't even realize that most of their data
 is being discarded by Ollama.
- 
-By default, aider sets Ollama's context window 
+
+By default, aider sets Ollama's context window
 to be large enough for each request you send plus 8k tokens for the reply.
 This ensures data isn't silently discarded by Ollama.
 
@@ -72,4 +72,3 @@ like this:
   extra_params:
     num_ctx: 65536
 ```
-

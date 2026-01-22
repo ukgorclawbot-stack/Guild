@@ -14,4 +14,3 @@ updates:
     directory: "frontend/" # Location of package manifests for frontend
     schedule:
       interval: "weekly"
-

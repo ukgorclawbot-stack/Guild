@@ -110,55 +110,55 @@
 ## Key Concepts
 
 ### Fit Score
-**What**: 0-1 scale representing how well a repo fits AAS  
-**How**: 5 independent factors (code quality, maturity, synergy, repurpose cost, dependencies)  
-**Interpretation**: ≥0.80 excellent, ≥0.60 good, ≥0.40 potential, <0.40 not recommended  
+**What**: 0-1 scale representing how well a repo fits AAS
+**How**: 5 independent factors (code quality, maturity, synergy, repurpose cost, dependencies)
+**Interpretation**: ≥0.80 excellent, ≥0.60 good, ≥0.40 potential, <0.40 not recommended
 **Read**: [IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md#scoring-breakdown-5-factors)
 
 ### Repository Category
-**What**: Classification of repo type (Automation, Integration, UI, Backend, etc.)  
-**How**: Keyword matching on description, topics, name  
-**Use**: Determines recommendations and filtering  
+**What**: Classification of repo type (Automation, Integration, UI, Backend, etc.)
+**How**: Keyword matching on description, topics, name
+**Use**: Determines recommendations and filtering
 **Read**: [models/repo.py](models/repo.py) for enum
 
 ### Caching Layer
-**What**: SQLite database storing discovered repos + analysis results  
-**Why**: Avoid redundant Zyte API calls; enable historical analysis  
-**TTL**: Configurable (default 30 days); old entries auto-invalidated  
+**What**: SQLite database storing discovered repos + analysis results
+**Why**: Avoid redundant Zyte API calls; enable historical analysis
+**TTL**: Configurable (default 30 days); old entries auto-invalidated
 **Read**: [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md#configuration-reference) - Caching section
 
 ### Health Checks
-**What**: Verification that external services are accessible  
-**Types**: Zyte connectivity, GitHub API access, cache DB  
-**When**: On startup + periodic verification (30-60 min interval)  
+**What**: Verification that external services are accessible
+**Types**: Zyte connectivity, GitHub API access, cache DB
+**When**: On startup + periodic verification (30-60 min interval)
 **Read**: [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md#testing-checklist) - Health checks
 
 ---
 
 ## Common Questions
 
-**Q: How do I get started?**  
+**Q: How do I get started?**
 A: Read [README.md](README.md), get Zyte API key, follow [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) setup section.
 
-**Q: What does it cost?**  
+**Q: What does it cost?**
 A: Zyte charges ~$0.01-0.05 per page scraped (depends on complexity). Discovery of 50 repos typically costs <$1.
 
-**Q: Can I use it without deploying?**  
+**Q: Can I use it without deploying?**
 A: Yes! Run the example: `python examples/discover_automation_repos.py`
 
-**Q: How long does discovery take?**  
+**Q: How long does discovery take?**
 A: ~5 minutes for 10 repos (Zyte network latency). Use caching to avoid re-scanning.
 
-**Q: Can I customize the scoring?**  
+**Q: Can I customize the scoring?**
 A: Yes! Edit `fit_score_weights` in config. See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) - Extending section.
 
-**Q: What if Zyte API goes down?**  
+**Q: What if Zyte API goes down?**
 A: Plugin fails gracefully; use `get_cached_results()` to access cached data from previous runs.
 
-**Q: Can I integrate with Linear?**  
+**Q: Can I integrate with Linear?**
 A: Yes! Optional Linear integration auto-creates issues for high-potential repos. See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) - Usage patterns.
 
-**Q: How do I monitor in production?**  
+**Q: How do I monitor in production?**
 A: Check logs (loguru), set up health checks, monitor metrics in [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) - Performance baselines.
 
 ---
@@ -192,13 +192,13 @@ A: Check logs (loguru), set up health checks, monitor metrics in [DEPLOYMENT_CHE
 
 ## Support Contacts
 
-**For Setup Help**: See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) setup section  
-**For Deployment**: See [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md)  
-**For Troubleshooting**: See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) troubleshooting section  
-**For Technical Details**: See [IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)  
+**For Setup Help**: See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) setup section
+**For Deployment**: See [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md)
+**For Troubleshooting**: See [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) troubleshooting section
+**For Technical Details**: See [IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)
 
 ---
 
-**Last Updated**: 2025  
-**Status**: Complete & Production Ready  
+**Last Updated**: 2025
+**Status**: Complete & Production Ready
 **Documentation Quality**: Comprehensive (1,100+ lines across 5 files)

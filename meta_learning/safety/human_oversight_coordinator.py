@@ -55,7 +55,9 @@ class HumanOversightCoordinator(BaseComponent):
         """Request human intervention for a safety decision."""
         safety_score = float(oversight_assessment.get("safety_score", 0.0))
         severity = oversight_assessment.get("severity", "medium")
-        request_id = f"oversight_{len(self._requests) + 1}_{int(datetime.now().timestamp())}"
+        request_id = (
+            f"oversight_{len(self._requests) + 1}_{int(datetime.now().timestamp())}"
+        )
         request = OversightRequest(
             request_id=request_id,
             created_at=datetime.now(),

@@ -637,13 +637,13 @@ versions.
   - Almost as good as Sonnet at much lower cost.
   - Launch with `--haiku` to use it.
 - Easily apply file edits from ChatGPT, Claude or other web apps
-  - Chat with ChatGPT or Claude via their web app. 
+  - Chat with ChatGPT or Claude via their web app.
   - Give it your source files and ask for the changes you want.
   - Use the web app's "copy response" button to copy the entire reply from the LLM.
   - Run `aider --apply-clipboard-edits file-to-edit.js`.
   - Aider will edit your file with the LLM's changes.
 - Bugfix for creating new files.
-- Aider wrote 84% of the code in this release.  
+- Aider wrote 84% of the code in this release.
 
 ### Aider v0.61.0
 
@@ -699,7 +699,7 @@ versions.
   - Now uses `AIDER_YES_ALWAYS` env var and `yes-always:` YAML key.
   - Existing YAML and .env files will need to be updated.
   - Can still abbreviate to `--yes` on the command line.
-- Config file now uses standard YAML list syntax with `  - list entries`, one per line.  
+- Config file now uses standard YAML list syntax with `  - list entries`, one per line.
 - `/settings` now includes the same announcement lines that would print at launch.
 - Sanity checks the `--editor-model` on launch now, same as main and weak models.
 - Added `--skip-sanity-check-repo` switch to speedup launch in large repos.
@@ -881,7 +881,7 @@ versions.
 - Aider now offers to run shell commands:
   - Launch a browser to view updated html/css/js.
   - Install new dependencies.
-  - Run DB migrations. 
+  - Run DB migrations.
   - Run the program to exercise changes.
   - Run new test cases.
 - `/read` and `/drop` now expand `~` to the home dir.
@@ -1162,7 +1162,7 @@ versions.
   - Configure your testing command with `--test-cmd`.
   - Run tests with `/test` or from the command line with `--test`.
   - Aider will automatically attempt to fix any test failures.
-  
+
 
 ### Aider v0.35.0
 

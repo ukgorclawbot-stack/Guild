@@ -12,12 +12,12 @@ document.addEventListener('DOMContentLoaded', function () {
   allData.sort((a, b) => b.pass_rate_2 - a.pass_rate_2);
 
   var chart;
-  
+
   function updateChart(filterText) {
-    var filteredData = allData.filter(row => 
+    var filteredData = allData.filter(row =>
       row.model.toLowerCase().includes(filterText.toLowerCase())
     );
-    
+
     var chartData = {
       labels: filteredData.map(row => row.model),
       datasets: [{

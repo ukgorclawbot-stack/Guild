@@ -13,7 +13,7 @@ nav_exclude: true
 [![self assembly](/assets/self-assembly.jpg)](https://aider.chat/assets/self-assembly.jpg)
 
 {: .note }
-This article is quite old and outdated. 
+This article is quite old and outdated.
 Aider is currently writing about 70% of the new code
 in each release.
 See
@@ -73,5 +73,3 @@ according to `git blame`.
 |tests/test_udiff.py| 7 of 119 | 5.9% |
 |tests/test_wholefile.py| 37 of 321 | 11.5% |
 | **Total** | **1022 of 14219** | 7.2% |
-
-

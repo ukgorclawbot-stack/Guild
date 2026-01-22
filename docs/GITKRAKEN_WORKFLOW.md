@@ -61,14 +61,14 @@ gk_workflow = get_gitkraken_workflow()
 if gk_workflow:
     # Start a task (creates branch)
     gk_workflow.start_task("AAS-027", "GitKraken CLI Integration")
-    
+
     # Complete a task (creates PR)
     pr_url = gk_workflow.complete_task(
         "AAS-027",
         "GitKraken CLI Integration",
         "Implemented full gk integration with HandoffManager"
     )
-    
+
     # Snapshot progress (creates cloud patch)
     patch_id = gk_workflow.snapshot_progress(
         "AAS-027",
@@ -131,7 +131,7 @@ if gk_workflow:
         task_title=task['title'],
         completion_notes=f"Completed by {task['assignee']}"
     )
-    
+
     # Update task with PR link
     task['pr_url'] = pr_url
 ```
@@ -232,12 +232,12 @@ pull_requests:
   draft_by_default: false
   template: |
     ## Task: {task_id}
-    
+
     **Title:** {task_title}
-    
+
     ### Completion Notes
     {completion_notes}
-    
+
     Closes {task_id}
 
 patches:
@@ -262,25 +262,25 @@ from core.handoff_gitkraken import get_gitkraken_workflow
 class HandoffManager:
     def __init__(self, config, artifact_dir):
         # ... existing init ...
-        
+
         # Initialize GitKraken workflow
         self.gk_workflow = get_gitkraken_workflow()
         if self.gk_workflow:
             logger.info("GitKraken workflow automation enabled")
-    
+
     def claim_task(self, task_id: str, assignee: str) -> bool:
         # ... existing claim logic ...
-        
+
         # Auto-create branch
         if self.gk_workflow:
             task = self.get_task(task_id)
             self.gk_workflow.start_task(task_id, task['title'])
-        
+
         return True
-    
+
     def mark_task_done(self, task_id: str, completion_notes: str) -> bool:
         # ... existing completion logic ...
-        
+
         # Auto-create PR
         if self.gk_workflow:
             task = self.get_task(task_id)
@@ -289,10 +289,10 @@ class HandoffManager:
                 task['title'],
                 completion_notes
             )
-            
+
             if pr_url:
                 logger.info(f"PR created for {task_id}: {pr_url}")
-        
+
         return True
 ```
 
@@ -321,7 +321,7 @@ for issue in issues:
 while task_not_complete:
     # Do work
     make_code_changes()
-    
+
     # Checkpoint every hour
     if time_since_last_checkpoint > 3600:
         gk patch create --name "AAS-016-auto-checkpoint-$(date +%s)"

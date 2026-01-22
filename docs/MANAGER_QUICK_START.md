@@ -178,7 +178,7 @@ lines, tasks, _ = hub.handoff.parse_board()
 print(f"Tasks: {len(tasks)}")
 ```
 
-**Lines:** 5 (2 setup, 3 logic)  
+**Lines:** 5 (2 setup, 3 logic)
 **Reduction:** 58% fewer lines
 
 ---
@@ -359,8 +359,8 @@ You've successfully tested the new patterns if:
 
 ---
 
-**Estimated Time:** 5-10 minutes for basic testing  
-**Difficulty:** Easy - just copy/paste commands  
+**Estimated Time:** 5-10 minutes for basic testing
+**Difficulty:** Easy - just copy/paste commands
 **Impact:** Understand 80% reduction in boilerplate
 
 Ready to improve AAS manager experience! 🚀

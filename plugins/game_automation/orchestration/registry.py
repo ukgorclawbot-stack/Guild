@@ -2,7 +2,7 @@
 
 from typing import Dict, Any
 
-from ..trainers import TRAINERS, get_trainer, MinigameConfig
+from ..trainers import TRAINERS, MinigameConfig
 
 
 def build_trainer_config(difficulty: str, kwargs: Dict[str, Any]) -> MinigameConfig:

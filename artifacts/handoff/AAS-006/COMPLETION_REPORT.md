@@ -1,9 +1,9 @@
 # AAS-006: Enhance Health Monitoring - Completion Report
 
-**Task ID**: AAS-006  
-**Priority**: High  
-**Status**: ✅ Done  
-**Assignee**: Copilot  
+**Task ID**: AAS-006
+**Priority**: High
+**Status**: ✅ Done
+**Assignee**: Copilot
 **Completed**: 2026-01-02
 
 ---
@@ -21,7 +21,7 @@ Enhanced the AAS Health Monitoring system with comprehensive task board analysis
 def get_task_board_health(self) -> dict[str, Any]:
     """
     Analyzes the task board health and returns issues.
-    
+
     Returns:
         Dict with 'stale_tasks', 'unassigned_high_priority', 'missing_artifacts'
     """
@@ -103,7 +103,7 @@ def _calculate_health_score(self, health: dict, total_tasks: int) -> str:
         len(unassigned_high_priority) +
         len(missing_artifacts)
     )
-    
+
     if issue_count == 0: return "Excellent"
     elif issue_count <= 2: return "Good"
     elif issue_count <= 5: return "Fair"
@@ -118,7 +118,7 @@ def _calculate_health_score(self, health: dict, total_tasks: int) -> str:
 
 ## Files Modified
 
-1. **core/handoff/manager.py**: 
+1. **core/handoff/manager.py**:
    - Added `get_task_board_health()` method (~80 lines)
    - Added `_calculate_health_score()` helper
    - Enhanced `generate_health_report()` with task board section

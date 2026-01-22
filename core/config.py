@@ -107,6 +107,86 @@ class AASConfig(BaseSettings):
         alias="PLUGIN_UPDATE_INTERVAL_SEC",
         description="Interval (seconds) for plugin auto-update checks",
     )
+    agent_gateway_enabled: bool = Field(
+        default=True,
+        alias="AGENT_GATEWAY_ENABLED",
+        description="Enable multi-transport agent gateway.",
+    )
+    agent_gateway_auto_checkin: bool = Field(
+        default=True,
+        alias="AGENT_GATEWAY_AUTO_CHECKIN",
+        description="Auto check-in agents when gateway receives their first message.",
+    )
+    agent_gateway_fanout: bool = Field(
+        default=False,
+        alias="AGENT_GATEWAY_FANOUT",
+        description="Fan-out outbound agent messages to all enabled transports.",
+    )
+    agent_http_enabled: bool = Field(
+        default=True,
+        alias="AGENT_HTTP_ENABLED",
+        description="Enable HTTP agent transport endpoints.",
+    )
+    agent_ws_enabled: bool = Field(
+        default=True,
+        alias="AGENT_WS_ENABLED",
+        description="Enable WebSocket agent transport.",
+    )
+    agent_file_enabled: bool = Field(
+        default=True,
+        alias="AGENT_FILE_ENABLED",
+        description="Enable file-based agent mailbox transport.",
+    )
+    agent_git_enabled: bool = Field(
+        default=True,
+        alias="AGENT_GIT_ENABLED",
+        description="Enable git-synced agent mailbox transport.",
+    )
+    agent_bus_enabled: bool = Field(
+        default=False,
+        alias="AGENT_BUS_ENABLED",
+        description="Enable message bus agent transport (NATS).",
+    )
+    agent_plugin_enabled: bool = Field(
+        default=True,
+        alias="AGENT_PLUGIN_ENABLED",
+        description="Enable plugin-runtime agent transport.",
+    )
+    agent_mailbox_root: str = Field(
+        default="artifacts/agents",
+        alias="AGENT_MAILBOX_ROOT",
+        description="Root directory for agent file mailboxes.",
+    )
+    agent_git_mailbox_root: str = Field(
+        default="artifacts/agents_git",
+        alias="AGENT_GIT_MAILBOX_ROOT",
+        description="Root directory for git-synced agent mailboxes.",
+    )
+    agent_bus_url: Optional[str] = Field(
+        default=None,
+        alias="AGENT_BUS_URL",
+        description="Message bus URL for agent transport (e.g., NATS).",
+    )
+    agent_bus_token: Optional[SecretStr] = Field(
+        default=None,
+        alias="NATS_AUTH_TOKEN",
+        description="Token for agent bus (NATS) authentication.",
+    )
+    agent_bus_subject: str = Field(
+        default="aas.agents",
+        alias="AGENT_BUS_SUBJECT",
+        description="Bus subject or stream for agent messages.",
+    )
+    agent_poll_interval: int = Field(
+        default=3,
+        alias="AGENT_POLL_INTERVAL",
+        description="Seconds between mailbox/bus polls.",
+    )
+    agent_queue_limit: int = Field(
+        default=200,
+        alias="AGENT_QUEUE_LIMIT",
+        description="Max queued outbound messages per agent.",
+    )
     artifact_dir: str = Field(
         default="artifacts/guild",
         alias="ARTIFACT_DIR",

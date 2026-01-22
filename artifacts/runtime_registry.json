@@ -1,12 +1,14 @@
 {
-  "updated_at": "2026-01-20T04:17:16",
+  "updated_at": "2026-01-22T18:05:19",
   "instances": [
     {
       "web_host": "127.0.0.1",
       "web_port": 8000,
       "ws_url": "ws://127.0.0.1:8000/ws/events",
       "ipc_ports": [
-        50051
+        50051,
+        50052,
+        50053
       ],
       "ipc_port": 50051,
       "venv": "/mnt/d/Dev library/AaroneousAutomationSuite/.venv/bin/python",
@@ -18,17 +20,46 @@
       "llm_routing": {
         "status": "local",
         "reason": "ok",
-        "cpu": "9.2",
-        "memory": "7.0",
-        "gpu": "28.0",
-        "gpu_memory": "79.9"
+        "cpu": "0.0",
+        "memory": "8.6",
+        "gpu": "10.0",
+        "gpu_memory": "19.3"
       },
       "pid_file": "/mnt/d/Dev library/AaroneousAutomationSuite/artifacts/hub.pid",
       "instance_id": "primary",
-      "updated_at": "2026-01-20T04:17:16",
-      "pid": 173109,
-      "active": false
+      "updated_at": "2026-01-22T18:05:19",
+      "pid": 138880,
+      "active": true
     }
   ],
-  "active_instance": null
+  "active_instance": {
+    "web_host": "127.0.0.1",
+    "web_port": 8000,
+    "ws_url": "ws://127.0.0.1:8000/ws/events",
+    "ipc_ports": [
+      50051,
+      50052,
+      50053
+    ],
+    "ipc_port": 50051,
+    "venv": "/mnt/d/Dev library/AaroneousAutomationSuite/.venv/bin/python",
+    "env": {
+      "AAS_WEB_HOST": "127.0.0.1",
+      "AAS_WEB_PORT": "8000",
+      "AAS_GRPC_PORT": null
+    },
+    "llm_routing": {
+      "status": "local",
+      "reason": "ok",
+      "cpu": "0.0",
+      "memory": "8.6",
+      "gpu": "10.0",
+      "gpu_memory": "19.3"
+    },
+    "pid_file": "/mnt/d/Dev library/AaroneousAutomationSuite/artifacts/hub.pid",
+    "instance_id": "primary",
+    "updated_at": "2026-01-22T18:05:19",
+    "pid": 138880,
+    "active": true
+  }
 }

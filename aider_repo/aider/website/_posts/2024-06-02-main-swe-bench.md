@@ -9,11 +9,11 @@ nav_exclude: true
 {% endif %}
 
 # Aider is SOTA for both SWE Bench and SWE Bench Lite
- 
+
 Aider scored 18.9%
 on the main
 [SWE Bench benchmark](https://www.swebench.com),
-achieving a state-of-the-art result. 
+achieving a state-of-the-art result.
 The current top leaderboard entry is 13.8%
 from Amazon Q Developer Agent.
 The best result reported elsewhere seems to be
@@ -47,7 +47,7 @@ or unilaterally execute code.
 
 Aider is first and foremost an interactive tool for engineers to get real work done in
 real code bases using a chat interface.
-Aider provides a pair programming UX where users can ask for a change 
+Aider provides a pair programming UX where users can ask for a change
 and see code edits performed in real-time.
 Aider can also offer additional help like fixing lint or test errors,
 but the user is always in full interactive control.
@@ -183,7 +183,7 @@ are "more plausible" than some of GPT-4o's non-plausible solutions.
 These more plausible, incorrect solutions can
 eclipse some of
 the earlier non-plausible correct solutions that GPT-4o generated.
-This is why GPT-4o's score in the table 
+This is why GPT-4o's score in the table
 showing the combined GPT-4o & Opus results (15.3%)
 is lower than the result from just one try using aider with GPT-4o (17.0%).
 
@@ -264,4 +264,3 @@ without being clearly labeled.
 Table 2 of their
 [paper](https://arxiv.org/pdf/2404.05427v2)
 reports an `ACR-avg` result of 10.59% which is an average pass@1 result.
-

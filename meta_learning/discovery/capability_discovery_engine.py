@@ -52,8 +52,12 @@ class CapabilityDiscoveryEngine(BaseComponent):
         self.storage_path.mkdir(parents=True, exist_ok=True)
         self.catalog_file = self.storage_path / "catalog.json"
 
-        self.behavior_monitor = EmergentBehaviorMonitor(self.config.get("behavior_monitor", {}))
-        self.transfer_engine = CrossDomainTransferEngine(self.config.get("transfer_engine", {}))
+        self.behavior_monitor = EmergentBehaviorMonitor(
+            self.config.get("behavior_monitor", {})
+        )
+        self.transfer_engine = CrossDomainTransferEngine(
+            self.config.get("transfer_engine", {})
+        )
 
         self._catalog: Dict[str, CatalogEntry] = {}
         self._load_catalog()
@@ -79,7 +83,9 @@ class CapabilityDiscoveryEngine(BaseComponent):
             return False
         return True
 
-    def discover_capabilities(self, synthesis_results: Any) -> List[DiscoveredCapability]:
+    def discover_capabilities(
+        self, synthesis_results: Any
+    ) -> List[DiscoveredCapability]:
         """Discover capabilities from synthesis results."""
         behaviors = self.behavior_monitor.monitor_synthesis_process(synthesis_results)
         capabilities = self.behavior_monitor.detect_capability_emergence(behaviors)
@@ -87,10 +93,13 @@ class CapabilityDiscoveryEngine(BaseComponent):
 
         for capability in capabilities:
             related_behaviors = [
-                behavior for behavior in behaviors if behavior.id in capability.source_behaviors
+                behavior
+                for behavior in behaviors
+                if behavior.id in capability.source_behaviors
             ]
             evidence_score = (
-                sum(b.confidence_score for b in related_behaviors) / len(related_behaviors)
+                sum(b.confidence_score for b in related_behaviors)
+                / len(related_behaviors)
                 if related_behaviors
                 else 0.0
             )
@@ -136,15 +145,15 @@ class CapabilityDiscoveryEngine(BaseComponent):
         for entry in self._catalog.values():
             if domain and domain not in entry.capability.domain_applicability:
                 continue
-            if capability_type and entry.capability.capability_type.value != str(capability_type):
+            if capability_type and entry.capability.capability_type.value != str(
+                capability_type
+            ):
                 continue
             if text_query and not self._matches_text_query(entry, text_query):
                 continue
             results.append(entry)
 
-        results.sort(
-            key=lambda e: e.capability.transferability_score, reverse=True
-        )
+        results.sort(key=lambda e: e.capability.transferability_score, reverse=True)
         return results[: self.catalog_search_limit]
 
     def recommend_capabilities_for_task(
@@ -240,7 +249,9 @@ class CapabilityDiscoveryEngine(BaseComponent):
         if getattr(task_analysis, "task_domain", None):
             return self._normalize_domain(task_analysis.task_domain)
         if "domain" in task_analysis.estimated_resources:
-            return self._normalize_domain(task_analysis.estimated_resources.get("domain"))
+            return self._normalize_domain(
+                task_analysis.estimated_resources.get("domain")
+            )
         return None
 
     def _score_capability_for_task(
@@ -261,9 +272,15 @@ class CapabilityDiscoveryEngine(BaseComponent):
 
         algorithm_bonus = 0.0
         for algorithm in recommended_algorithms:
-            if algorithm == AlgorithmType.OPTIMIZATION and capability.capability_type.value == "optimization":
+            if (
+                algorithm == AlgorithmType.OPTIMIZATION
+                and capability.capability_type.value == "optimization"
+            ):
                 algorithm_bonus = 0.1
-            elif algorithm == AlgorithmType.META_LEARNING and capability.capability_type.value == "transfer":
+            elif (
+                algorithm == AlgorithmType.META_LEARNING
+                and capability.capability_type.value == "transfer"
+            ):
                 algorithm_bonus = 0.1
 
         score = (
@@ -313,8 +330,12 @@ class CapabilityDiscoveryEngine(BaseComponent):
             capability_type=CapabilityType(capability_data["capability_type"]),
             description=capability_data["description"],
             source_behaviors=capability_data.get("source_behaviors", []),
-            performance_characteristics=capability_data.get("performance_characteristics", {}),
-            domain_applicability=capability_data.get("domain_applicability", ["general"]),
+            performance_characteristics=capability_data.get(
+                "performance_characteristics", {}
+            ),
+            domain_applicability=capability_data.get(
+                "domain_applicability", ["general"]
+            ),
             transferability_score=capability_data.get("transferability_score", 0.0),
             validation_results=capability_data.get("validation_results", []),
             discovered_at=datetime.fromisoformat(capability_data["discovered_at"]),

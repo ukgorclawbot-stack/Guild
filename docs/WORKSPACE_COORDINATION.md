@@ -130,7 +130,7 @@ coordinator.ignore_extensions.add(".custom")
 # Adjust runaway thresholds
 coordinator.max_files_per_minute = 100  # More lenient
 coordinator.max_duplicates_threshold = 20
-coordinator.max_file_size_mb = 50
+coordinator.max_file_size_mb = 100
 ```
 
 ## Automated Workflows
@@ -188,7 +188,8 @@ By default, these directories are excluded from scans:
 - `.git`, `.venv`, `venv`, `env`
 - `__pycache__`, `.pytest_cache`, `.mypy_cache`
 - `node_modules`
-- `build`, `dist`, `*.egg-info`
+- `artifacts`, `backups`, `temp`, `worktrees`
+- `build`, `dist`, `gen`, `target`, `*.egg-info`
 
 ## Health Score Calculation
 

@@ -14,7 +14,7 @@ jobs:
   sync-linear:
     runs-on: ubuntu-latest
     if: contains(github.event.head_commit.message, 'AAS-') || contains(github.event.pull_request.body, 'AAS-') || contains(github.event.issue.body, 'AAS-')
-    
+
     steps:
       - name: Extract Linear Issue ID
         id: linear
@@ -27,11 +27,11 @@ jobs:
           else
             MESSAGE="${{ github.event.issue.body }}"
           fi
-          
+
           ISSUE_ID=$(echo "$MESSAGE" | grep -oP 'AAS-\d+' | head -1)
           echo "issue_id=$ISSUE_ID" >> $GITHUB_OUTPUT
           echo "Found Linear issue: $ISSUE_ID"
-      
+
       - name: Comment on Linear Issue
         if: steps.linear.outputs.issue_id != ''
         run: |
@@ -46,19 +46,19 @@ jobs:
   update-task-board:
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    
+
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Python
         uses: actions/setup-python@v4
         with:
           python-version: '3.10'
-      
+
       - name: Install dependencies
         run: |
           pip install requests pydantic loguru
-      
+
       - name: Sync ACTIVE_TASKS to Linear
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}

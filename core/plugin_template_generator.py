@@ -16,8 +16,8 @@ from core.unified_plugin_system import PluginManifest, PluginType
 class PluginTemplateGenerator:
     """Generates standardized plugin templates."""
 
-    def __init__(self, plugins_directory: Path = Path("plugins")):
-        self.plugins_directory = plugins_directory
+    def __init__(self, plugins_directory: Optional[Path] = None):
+        self.plugins_directory = plugins_directory or Path("plugins")
         self.templates_directory = Path("templates/plugins")
         self.templates_directory.mkdir(parents=True, exist_ok=True)
 
@@ -28,16 +28,16 @@ class PluginTemplateGenerator:
         capabilities: List[str],
         description: str = "",
         git_repository: Optional[str] = None,
-        dependencies: List[str] = None
+        dependencies: List[str] = None,
     ) -> Path:
         """Generate a complete plugin template."""
-        
+
         dependencies = dependencies or []
-        
+
         # Create plugin directory
         plugin_dir = self.plugins_directory / name
         plugin_dir.mkdir(parents=True, exist_ok=True)
-        
+
         # Create manifest
         manifest = PluginManifest(
             name=name,
@@ -48,21 +48,21 @@ class PluginTemplateGenerator:
             dependencies=dependencies,
             git_repository=git_repository,
             intelligence_enabled=True,
-            mesh_integration=True
+            mesh_integration=True,
         )
-        
+
         # Save manifest
         self._save_manifest(plugin_dir, manifest)
-        
+
         # Generate plugin code
         self._generate_plugin_code(plugin_dir, manifest)
-        
+
         # Generate configuration files
         self._generate_config_files(plugin_dir, manifest)
-        
+
         # Generate documentation
         self._generate_documentation(plugin_dir, manifest)
-        
+
         logger.success(f"✅ Generated plugin template: {name}")
         return plugin_dir
 
@@ -80,32 +80,35 @@ class PluginTemplateGenerator:
             "entry_point": manifest.entry_point,
             "config_schema": manifest.config_schema,
             "intelligence_enabled": manifest.intelligence_enabled,
-            "mesh_integration": manifest.mesh_integration
+            "mesh_integration": manifest.mesh_integration,
         }
-        
-        with open(plugin_dir / "manifest.json", 'w') as f:
+
+        with open(plugin_dir / "manifest.json", "w") as f:
             json.dump(manifest_data, f, indent=2)
 
     def _generate_plugin_code(self, plugin_dir: Path, manifest: PluginManifest):
         """Generate the main plugin code."""
-        
+
         # Generate capability methods
         capability_methods = []
         use_integration_stub = manifest.plugin_type == PluginType.INTEGRATION
         for cap in manifest.capabilities:
-            method_name = cap.lower().replace(' ', '_').replace('-', '_')
+            method_name = cap.lower().replace(" ", "_").replace("-", "_")
             if use_integration_stub:
-                capability_methods.append(f"""
+                capability_methods.append(
+                    """
     async def {method_name}(self, data: Any, context: Dict[str, Any]) -> Any:
         \"\"\"Handle {cap} capability.\"\"\"
         logger.info(f"🔧 Executing {cap} capability")
-        return await self._call_endpoint("{cap}", data, context)""")
+        return await self._call_endpoint("{cap}", data, context)"""
+                )
             else:
-                capability_methods.append(f"""
+                capability_methods.append(
+                    """
     async def {method_name}(self, data: Any, context: Dict[str, Any]) -> Any:
         \"\"\"Handle {cap} capability.\"\"\"
         logger.info(f"🔧 Executing {cap} capability")
-        
+
         # TODO: Implement {cap} logic here
         result = {{
             "capability": "{cap}",
@@ -113,14 +116,15 @@ class PluginTemplateGenerator:
             "processed": True,
             "timestamp": datetime.now().isoformat()
         }}
-        
-        return result""")
-        
+
+        return result"""
+                )
+
         capability_mapping = []
         for cap in manifest.capabilities:
-            method_name = cap.lower().replace(' ', '_').replace('-', '_')
+            method_name = cap.lower().replace(" ", "_").replace("-", "_")
             capability_mapping.append(f'            "{cap}": self.{method_name},')
-        
+
         extra_imports = ""
         integration_helpers = ""
         if manifest.plugin_type == PluginType.INTEGRATION:
@@ -261,47 +265,47 @@ from loguru import logger
 class Plugin(UnifiedPluginBase):
     """
     {manifest.name} plugin implementation.
-    
+
     Capabilities: {", ".join(manifest.capabilities)}
     """
 
     def __init__(self, manifest: PluginManifest, hub=None):
         super().__init__(manifest, hub)
-        
+
         # Plugin-specific initialization
         self.config = {{}}
         self.state = {{}}
-        
+
         logger.info(f"🔌 {manifest.name} plugin created")
 
     async def _plugin_initialize(self) -> None:
         """Initialize plugin-specific resources."""
         logger.info(f"🚀 Initializing {{self.name}} plugin")
-        
+
         # TODO: Add initialization logic here
         # Example: Connect to external services, load configuration, etc.
-        
+
         # Load configuration if available
         await self._load_configuration()
-        
+
         logger.success(f"✅ {{self.name}} plugin initialized")
 
     async def _plugin_start(self) -> None:
         """Start plugin-specific services."""
         logger.info(f"▶️ Starting {{self.name}} plugin")
-        
+
         # TODO: Add startup logic here
         # Example: Start background tasks, open connections, etc.
-        
+
         logger.success(f"🚀 {{self.name}} plugin started")
 
     async def _plugin_stop(self) -> None:
         """Stop plugin-specific services."""
         logger.info(f"⏹️ Stopping {{self.name}} plugin")
-        
+
         # TODO: Add cleanup logic here
         # Example: Close connections, stop background tasks, etc.
-        
+
         logger.success(f"✅ {{self.name}} plugin stopped")
 
     async def _execute_capability_impl(
@@ -312,16 +316,16 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None
     ) -> Any:
         """Execute a specific capability."""
-        
+
         # Map capability names to methods
         capability_handlers = {{
 {chr(10).join(capability_mapping)}
         }}
-        
+
         handler = capability_handlers.get(capability_name)
         if not handler:
             raise ValueError(f"Unknown capability: {{capability_name}}")
-        
+
         # Execute the capability
         return await handler(data, context)
 
@@ -330,7 +334,7 @@ class Plugin(UnifiedPluginBase):
 
     # Helper methods
 {integration_helpers}
-    
+
     async def _load_configuration(self):
         """Load plugin configuration."""
         config_path = Path(__file__).parent / "config.json"
@@ -357,7 +361,7 @@ def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     # This would normally load the manifest, but for templates we create it inline
     from core.unified_plugin_system import PluginManifest, PluginType
-    
+
     manifest = PluginManifest(
         name="{manifest.name}",
         version="{manifest.version}",
@@ -369,36 +373,32 @@ def create_plugin(hub=None) -> Plugin:
         intelligence_enabled={str(manifest.intelligence_enabled).lower()},
         mesh_integration={str(manifest.mesh_integration).lower()}
     )
-    
+
     return Plugin(manifest, hub)
 '''
-        
-        with open(plugin_dir / "plugin.py", 'w') as f:
+
+        with open(plugin_dir / "plugin.py", "w") as f:
             f.write(plugin_code)
 
     def _generate_config_files(self, plugin_dir: Path, manifest: PluginManifest):
         """Generate configuration files."""
-        
+
         # Generate default config
-        default_config = {
-            "enabled": True,
-            "log_level": "INFO",
-            "settings": {}
-        }
-        
-        with open(plugin_dir / "config.json", 'w') as f:
+        default_config = {"enabled": True, "log_level": "INFO", "settings": {}}
+
+        with open(plugin_dir / "config.json", "w") as f:
             json.dump(default_config, f, indent=2)
-        
+
         # Generate requirements.txt if dependencies exist
         if manifest.dependencies:
-            with open(plugin_dir / "requirements.txt", 'w') as f:
+            with open(plugin_dir / "requirements.txt", "w") as f:
                 for dep in manifest.dependencies:
                     f.write(f"{dep}\n")
 
     def _generate_documentation(self, plugin_dir: Path, manifest: PluginManifest):
         """Generate plugin documentation."""
-        
-        readme_content = f"""# {manifest.name} Plugin
+
+        readme_content = """# {manifest.name} Plugin
 
 {manifest.description}
 
@@ -447,40 +447,40 @@ To modify this plugin:
 This plugin was generated using the AAS Plugin Template Generator.
 It follows the unified plugin architecture for maximum compatibility and intelligence integration.
 """
-        
-        with open(plugin_dir / "README.md", 'w') as f:
+
+        with open(plugin_dir / "README.md", "w") as f:
             f.write(readme_content)
 
 
 class PluginMigrationTool:
     """Tool for migrating existing plugins to the unified system."""
 
-    def __init__(self, plugins_directory: Path = Path("plugins")):
-        self.plugins_directory = plugins_directory
+    def __init__(self, plugins_directory: Optional[Path] = None):
+        self.plugins_directory = plugins_directory or Path("plugins")
         self.backup_directory = Path("backups/plugins")
         self.backup_directory.mkdir(parents=True, exist_ok=True)
 
     def migrate_plugin(self, plugin_name: str) -> bool:
         """Migrate an existing plugin to the unified system."""
         plugin_dir = self.plugins_directory / plugin_name
-        
+
         if not plugin_dir.exists():
             logger.error(f"Plugin directory not found: {plugin_dir}")
             return False
-        
+
         try:
             # Backup original plugin
             self._backup_plugin(plugin_name)
-            
+
             # Analyze existing plugin
             analysis = self._analyze_existing_plugin(plugin_dir)
-            
+
             # Generate new unified structure
             self._generate_unified_structure(plugin_dir, analysis)
-            
+
             logger.success(f"✅ Migrated plugin: {plugin_name}")
             return True
-            
+
         except Exception as e:
             logger.error(f"❌ Migration failed for {plugin_name}: {e}")
             return False
@@ -489,11 +489,11 @@ class PluginMigrationTool:
         """Create backup of existing plugin."""
         import shutil
         from datetime import datetime
-        
+
         plugin_dir = self.plugins_directory / plugin_name
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         backup_path = self.backup_directory / f"{plugin_name}_{timestamp}"
-        
+
         shutil.copytree(plugin_dir, backup_path)
         logger.info(f"📦 Backed up {plugin_name} to {backup_path}")
 
@@ -506,24 +506,24 @@ class PluginMigrationTool:
             "capabilities": [],
             "plugin_type": PluginType.UTILITY,
             "description": "",
-            "dependencies": []
+            "dependencies": [],
         }
-        
+
         # Check for existing files
         if (plugin_dir / "manifest.json").exists():
             analysis["has_manifest"] = True
-        
+
         if (plugin_dir / "plugin.py").exists():
             analysis["has_plugin_py"] = True
             # Analyze plugin.py for capabilities
             analysis.update(self._analyze_plugin_code(plugin_dir / "plugin.py"))
-        
+
         # Check for requirements.txt
         requirements_path = plugin_dir / "requirements.txt"
         if requirements_path.exists():
-            with open(requirements_path, 'r') as f:
+            with open(requirements_path, "r") as f:
                 analysis["dependencies"] = [line.strip() for line in f if line.strip()]
-        
+
         return analysis
 
     def _analyze_plugin_code(self, plugin_file: Path) -> Dict[str, Any]:
@@ -531,20 +531,20 @@ class PluginMigrationTool:
         analysis = {
             "capabilities": [],
             "plugin_type": PluginType.UTILITY,
-            "description": ""
+            "description": "",
         }
-        
+
         try:
-            with open(plugin_file, 'r') as f:
+            with open(plugin_file, "r") as f:
                 content = f.read()
-            
+
             # Extract docstring as description
             if '"""' in content:
                 start = content.find('"""') + 3
                 end = content.find('"""', start)
                 if end > start:
                     analysis["description"] = content[start:end].strip()
-            
+
             # Infer plugin type from content
             if "automation" in content.lower() or "game" in content.lower():
                 analysis["plugin_type"] = PluginType.AUTOMATION
@@ -552,31 +552,32 @@ class PluginMigrationTool:
                 analysis["plugin_type"] = PluginType.INTELLIGENCE
             elif "integration" in content.lower() or "bridge" in content.lower():
                 analysis["plugin_type"] = PluginType.INTEGRATION
-            
+
             # Extract capabilities from method names
             import re
-            methods = re.findall(r'def (\w+)', content)
-            
+
+            methods = re.findall(r"def (\w+)", content)
+
             # Filter out common methods and infer capabilities
-            excluded_methods = {'__init__', 'setup', 'shutdown', 'get_info', 'register'}
+            excluded_methods = {"__init__", "setup", "shutdown", "get_info", "register"}
             capabilities = []
-            
+
             for method in methods:
-                if method not in excluded_methods and not method.startswith('_'):
+                if method not in excluded_methods and not method.startswith("_"):
                     # Convert method name to capability name
-                    capability = method.replace('_', ' ').title()
+                    capability = method.replace("_", " ").title()
                     capabilities.append(capability)
-            
+
             analysis["capabilities"] = capabilities[:5]  # Limit to 5 capabilities
-            
+
         except Exception as e:
             logger.warning(f"Failed to analyze plugin code: {e}")
-        
+
         return analysis
 
     def _generate_unified_structure(self, plugin_dir: Path, analysis: Dict[str, Any]):
         """Generate unified plugin structure."""
-        
+
         # Generate manifest if it doesn't exist
         if not analysis["has_manifest"]:
             manifest = PluginManifest(
@@ -587,9 +588,9 @@ class PluginMigrationTool:
                 capabilities=analysis["capabilities"] or ["General"],
                 dependencies=analysis["dependencies"],
                 intelligence_enabled=True,
-                mesh_integration=True
+                mesh_integration=True,
             )
-            
+
             # Save manifest
             manifest_data = {
                 "name": manifest.name,
@@ -599,14 +600,14 @@ class PluginMigrationTool:
                 "capabilities": manifest.capabilities,
                 "dependencies": manifest.dependencies,
                 "intelligence_enabled": manifest.intelligence_enabled,
-                "mesh_integration": manifest.mesh_integration
+                "mesh_integration": manifest.mesh_integration,
             }
-            
-            with open(plugin_dir / "manifest.json", 'w') as f:
+
+            with open(plugin_dir / "manifest.json", "w") as f:
                 json.dump(manifest_data, f, indent=2)
-        
+
         # Generate migration guide
-        migration_guide = f"""# Migration Guide for {analysis['name']}
+        migration_guide = """# Migration Guide for {analysis['name']}
 
 This plugin has been migrated to the AAS Unified Plugin System.
 
@@ -628,6 +629,6 @@ This plugin has been migrated to the AAS Unified Plugin System.
 
 A backup of the original plugin was created in the backups directory.
 """
-        
-        with open(plugin_dir / "MIGRATION_GUIDE.md", 'w') as f:
+
+        with open(plugin_dir / "MIGRATION_GUIDE.md", "w") as f:
             f.write(migration_guide)

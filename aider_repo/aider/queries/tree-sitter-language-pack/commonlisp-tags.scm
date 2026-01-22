@@ -118,5 +118,5 @@
 ;;     the symbols in the :export clause.
 ;;
 ;; - The same for the export function call:
-;; 
+;;
 ;;       (export '(symbol-a :symbol-b #:symbol-c "SYMBOL-D"))

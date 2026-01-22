@@ -102,33 +102,33 @@ def vector_store_mock():
 
 class TestVisionPipelineTemplates:
     """Test vision pipeline template registration."""
-    
+
     @pytest.mark.asyncio
     async def test_register_vision_templates(self, pipeline_manager_mock):
         """Test that all vision templates are registered."""
         await register_vision_pipeline_templates(pipeline_manager_mock)
-        
+
         # Should create 4 templates
         assert pipeline_manager_mock.create_template.call_count == 4
-        
+
         # Verify template names
         call_args = [call[1]['name'] for call in pipeline_manager_mock.create_template.call_args_list]
         assert "Vision Analysis Batch" in call_args
         assert "Vision Analysis Ensemble" in call_args
         assert "Vision Stream Analysis" in call_args
         assert "Document Processing" in call_args
-    
+
     @pytest.mark.asyncio
     async def test_batch_template_config(self, pipeline_manager_mock):
         """Test batch template has correct configuration."""
         await register_vision_pipeline_templates(pipeline_manager_mock)
-        
+
         # Extract batch template call
         batch_calls = [
             call for call in pipeline_manager_mock.create_template.call_args_list
             if call[1]['name'] == "Vision Analysis Batch"
         ]
-        
+
         assert len(batch_calls) == 1
         config = batch_calls[0][1]['default_config']
         assert config['batch_size'] == 10
@@ -143,12 +143,12 @@ class TestVisionPipelineTemplates:
 
 class TestVisionHandoffReporter:
     """Test vision analysis handoff reporting."""
-    
+
     @pytest.mark.asyncio
     async def test_report_analysis_success(self, guild_manager_mock):
         """Test reporting successful analysis."""
         reporter = VisionHandoffReporter(guild_manager=guild_manager_mock)
-        
+
         event = VisionAnalysisEvent(
             analysis_id="test-001",
             image_path="/path/to/image.png",
@@ -157,17 +157,17 @@ class TestVisionHandoffReporter:
             status="success",
             message="Analysis completed"
         )
-        
+
         await reporter.report_analysis(event)
-        
+
         assert len(reporter.event_queue) == 1
         assert reporter.event_queue[0].analysis_id == "test-001"
-    
+
     @pytest.mark.asyncio
     async def test_report_analysis_creates_linear_issue(self, guild_manager_mock):
         """Test that low confidence triggers Linear issue creation."""
         reporter = VisionHandoffReporter(guild_manager=guild_manager_mock)
-        
+
         event = VisionAnalysisEvent(
             analysis_id="test-002",
             image_path="/path/to/image.png",
@@ -176,9 +176,9 @@ class TestVisionHandoffReporter:
             status="warning",
             message="Low confidence OCR"
         )
-        
+
         await reporter.report_analysis(event)
-        
+
         # Should attempt to create Linear issue
         guild_manager_mock.create_issue.assert_called_once()
         call_args = guild_manager_mock.create_issue.call_args
@@ -192,7 +192,7 @@ class TestVisionHandoffReporter:
 
 class TestMultiModelVisionAnalyzer:
     """Test multi-model ensemble analysis."""
-    
+
     @pytest.mark.asyncio
     async def test_ensemble_analysis_without_merlin(self, image_processor):
         """Test ensemble analysis without Merlin (fallback mode)."""
@@ -200,7 +200,7 @@ class TestMultiModelVisionAnalyzer:
             image_processor=image_processor,
             merlin_manager=None
         )
-        
+
         # Create mock result
         with patch.object(
             image_processor,
@@ -215,14 +215,14 @@ class TestMultiModelVisionAnalyzer:
                 entities=["animal"],
                 text_content=""
             )
-            
+
             result = await analyzer.analyze_with_ensemble("/path/to/image.png")
-            
+
             assert result['consensus_label'] == "cat"
             assert result['confidence'] == 0.92
             assert result['model_agreement'] == 1.0
             assert result['models_run'] == 1
-    
+
     @pytest.mark.asyncio
     async def test_ensemble_caching(self, image_processor, merlin_manager_mock):
         """Test that ensemble results are cached."""
@@ -231,7 +231,7 @@ class TestMultiModelVisionAnalyzer:
             merlin_manager=merlin_manager_mock,
             models=["model1", "model2"]
         )
-        
+
         with patch.object(
             image_processor,
             'analyze_image',
@@ -245,16 +245,16 @@ class TestMultiModelVisionAnalyzer:
                 entities=["animal"],
                 text_content=""
             )
-            
+
             # First call
             result1 = await analyzer.analyze_with_ensemble("/path/to/image.png", use_cache=True)
-            
+
             # Second call (should use cache)
             result2 = await analyzer.analyze_with_ensemble("/path/to/image.png", use_cache=True)
-            
+
             # Results should be identical
             assert result1 == result2
-            
+
             # Image processor should only be called once
             assert mock_analyze.call_count == 1
 
@@ -266,12 +266,12 @@ class TestMultiModelVisionAnalyzer:
 
 class TestVisionRAGIntegration:
     """Test vision RAG integration."""
-    
+
     @pytest.mark.asyncio
     async def test_index_analysis(self, vector_store_mock):
         """Test indexing vision analysis."""
         rag = VisionRAGIntegration(vector_store=vector_store_mock)
-        
+
         result = AnalysisResult(
             analysis_id="test-001",
             analysis_type=AnalysisType.CLASSIFICATION,
@@ -280,18 +280,18 @@ class TestVisionRAGIntegration:
             entities=["mountain", "forest"],
             text_content="A scenic mountain landscape"
         )
-        
+
         doc_id = await rag.index_analysis(result, "/path/to/image.png")
-        
+
         assert doc_id is not None
         assert doc_id in rag.indexed_documents
         vector_store_mock.add_document.assert_called_once()
-    
+
     @pytest.mark.asyncio
     async def test_search_similar_images(self, vector_store_mock):
         """Test searching for similar images."""
         rag = VisionRAGIntegration(vector_store=vector_store_mock)
-        
+
         # Add a document to index
         result = AnalysisResult(
             analysis_id="test-001",
@@ -301,19 +301,19 @@ class TestVisionRAGIntegration:
             entities=["mountain"],
             text_content="A scenic mountain landscape"
         )
-        
+
         doc_id = await rag.index_analysis(result, "/path/to/image.png")
-        
+
         # Search
         results = await rag.search_similar_images("mountain landscape", top_k=5)
-        
+
         vector_store_mock.search.assert_called_once_with("mountain landscape", top_k=5)
-    
+
     @pytest.mark.asyncio
     async def test_flush_index_queue(self, vector_store_mock):
         """Test flushing pending documents to vector store."""
         rag = VisionRAGIntegration(vector_store=vector_store_mock)
-        
+
         # Add multiple documents
         for i in range(3):
             result = AnalysisResult(
@@ -325,10 +325,10 @@ class TestVisionRAGIntegration:
                 text_content=""
             )
             await rag.index_analysis(result, f"/path/to/image_{i}.png")
-        
+
         # Flush queue
         flushed = await rag.flush_index_queue()
-        
+
         assert flushed == 3
         assert vector_store_mock.add_document.call_count >= 3
 
@@ -340,7 +340,7 @@ class TestVisionRAGIntegration:
 
 class TestDocumentProcessingPipeline:
     """Test document processing pipeline."""
-    
+
     @pytest.mark.asyncio
     async def test_process_document(
         self,
@@ -356,13 +356,13 @@ class TestDocumentProcessingPipeline:
         )
         rag = VisionRAGIntegration(vector_store=vector_store_mock)
         reporter = VisionHandoffReporter(guild_manager=guild_manager_mock)
-        
+
         pipeline = DocumentProcessingPipeline(
             ensemble_analyzer=ensemble,
             rag_integration=rag,
             handoff_reporter=reporter
         )
-        
+
         with patch.object(
             ensemble,
             'analyze_with_ensemble',
@@ -374,12 +374,12 @@ class TestDocumentProcessingPipeline:
                 "text_content": "Extracted document text",
                 "model_agreement": 0.95
             }
-            
+
             result = await pipeline.process_document(
                 "/path/to/document.pdf",
                 enable_validation=True
             )
-            
+
             assert result['confidence'] == 0.92
             assert "Extracted document text" in result['text_extracted']
 
@@ -391,7 +391,7 @@ class TestDocumentProcessingPipeline:
 
 class TestVisionDistillationDatasetGenerator:
     """Test distillation dataset generation."""
-    
+
     @pytest.mark.asyncio
     async def test_generate_dataset(self, image_processor, merlin_manager_mock):
         """Test generating distillation dataset."""
@@ -400,17 +400,17 @@ class TestVisionDistillationDatasetGenerator:
             merlin_manager=merlin_manager_mock
         )
         generator = VisionDistillationDatasetGenerator(ensemble_analyzer=ensemble)
-        
+
         # Create temporary directory with test images
         with tempfile.TemporaryDirectory() as tmpdir:
             tmpdir_path = Path(tmpdir)
             output_file = tmpdir_path / "dataset.jsonl"
-            
+
             # Create mock image files
             for i in range(3):
                 img_path = tmpdir_path / f"test_{i}.png"
                 img_path.touch()
-            
+
             # Mock the analyze_with_ensemble method
             with patch.object(
                 generator.ensemble_analyzer,
@@ -423,23 +423,23 @@ class TestVisionDistillationDatasetGenerator:
                     "model_agreement": 0.95,
                     "models_run": 3
                 }
-                
+
                 count = await generator.generate_dataset(
                     tmpdir_path,
                     output_file,
                     min_confidence=0.85,
                     recursive=False
                 )
-                
+
                 # Should generate dataset
                 assert count == 3
                 assert output_file.exists()
-                
+
                 # Verify JSONL format
                 with open(output_file) as f:
                     lines = f.readlines()
                     assert len(lines) == 3
-                    
+
                     example = json.loads(lines[0])
                     assert example['label'] == "test_class"
                     assert example['confidence'] == 0.90
@@ -452,23 +452,23 @@ class TestVisionDistillationDatasetGenerator:
 
 class TestVisionMetrics:
     """Test vision metrics."""
-    
+
     def test_metrics_initialization(self):
         """Test metrics initialization."""
         # Reset singleton state
         VisionMetrics._initialized = False
         VisionMetrics._metrics = {}
-        
+
         metrics = VisionMetrics()
-        
+
         # Should initialize without errors
         assert metrics.metrics_available is not None
-    
+
     @pytest.mark.asyncio
     async def test_record_analysis(self):
         """Test recording analysis metrics."""
         metrics = VisionMetrics()
-        
+
         # Record metric
         await metrics.record_analysis(
             analysis_type="CLASSIFICATION",
@@ -477,7 +477,7 @@ class TestVisionMetrics:
             confidence=0.92,
             model_name="test_model"
         )
-        
+
         # Test passes if no exception raised
 
 
@@ -488,7 +488,7 @@ class TestVisionMetrics:
 
 class TestFullVisionIntegration:
     """Test complete vision integration setup."""
-    
+
     @pytest.mark.asyncio
     async def test_setup_vision_integration(
         self,
@@ -501,7 +501,7 @@ class TestFullVisionIntegration:
             batch_manager=AsyncMock(),
             merlin_manager=merlin_manager_mock
         )
-        
+
         # Verify all components initialized
         assert 'image_processor' in components
         assert 'multi_modal_analyzer' in components

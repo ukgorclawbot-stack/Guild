@@ -44,7 +44,7 @@ else:
     print("No tasks available")
 ```
 
-**Lines of code:** 31 lines (19 setup, 12 logic)  
+**Lines of code:** 31 lines (19 setup, 12 logic)
 **Boilerplate:** 61% of the file
 
 ### ✅ After (With ManagerHub)
@@ -63,8 +63,8 @@ else:
     print("No tasks available")
 ```
 
-**Lines of code:** 9 lines (2 setup, 7 logic)  
-**Boilerplate:** 22% of the file  
+**Lines of code:** 9 lines (2 setup, 7 logic)
+**Boilerplate:** 22% of the file
 **Reduction:** 71% fewer lines
 
 ---
@@ -99,7 +99,7 @@ if task:
         pass
 ```
 
-**Lines of code:** 22 lines (13 setup, 9 logic)  
+**Lines of code:** 22 lines (13 setup, 9 logic)
 **Boilerplate:** 59%
 
 ### ✅ After (With ManagerHub)
@@ -119,8 +119,8 @@ if task:
         pass
 ```
 
-**Lines of code:** 10 lines (2 setup, 8 logic)  
-**Boilerplate:** 20%  
+**Lines of code:** 10 lines (2 setup, 8 logic)
+**Boilerplate:** 20%
 **Reduction:** 55% fewer lines
 
 ---
@@ -322,17 +322,17 @@ def setup_managers():
         openai_api_key="sk-test",
         debug_mode=True
     )
-    
+
     # Create temp database
     temp_db = tempfile.NamedTemporaryFile(delete=False)
     db = DatabaseManager(db_path=temp_db.name)
     db.create_tables()
-    
+
     # Initialize task manager
     tm = TaskManager(config)
-    
+
     yield {'config': config, 'tm': tm, 'db': db}
-    
+
     # Cleanup
     temp_db.close()
 
@@ -388,26 +388,26 @@ def manager_hub(tmp_path):
 # Check if everything is working
 def check_health():
     errors = []
-    
+
     try:
         config = AASConfig()
     except Exception as e:
         errors.append(f"Config: {e}")
-    
+
     try:
         tm = TaskManager(config)
         if not tm.board_path.exists():
             errors.append("Task board not found")
     except Exception as e:
         errors.append(f"TaskManager: {e}")
-    
+
     try:
         db = DatabaseManager()
         with db.get_session() as session:
             pass
     except Exception as e:
         errors.append(f"Database: {e}")
-    
+
     if errors:
         print("❌ Health Check Failed:")
         for error in errors:

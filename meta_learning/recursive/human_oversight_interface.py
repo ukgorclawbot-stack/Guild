@@ -58,7 +58,9 @@ class HumanOversightInterface(BaseComponent):
         safety_score: Optional[float] = None,
     ) -> OversightRequest:
         """Create a new human oversight request."""
-        request_id = f"oversight_{len(self._requests) + 1}_{int(datetime.now().timestamp())}"
+        request_id = (
+            f"oversight_{len(self._requests) + 1}_{int(datetime.now().timestamp())}"
+        )
         request = OversightRequest(
             request_id=request_id,
             context=context,
@@ -79,7 +81,9 @@ class HumanOversightInterface(BaseComponent):
 
         return request
 
-    def resolve_request(self, request_id: str, decision: str, reviewer: Optional[str] = None) -> bool:
+    def resolve_request(
+        self, request_id: str, decision: str, reviewer: Optional[str] = None
+    ) -> bool:
         """Resolve a pending oversight request."""
         for request in self._requests:
             if request.request_id == request_id:

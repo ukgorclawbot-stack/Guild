@@ -21,7 +21,7 @@ from pydantic import SecretStr, Field
 
 class Config(BaseSettings):
     openai_api_key: SecretStr = Field(..., alias="OPENAI_API_KEY")
-    
+
 # Access secret value only when needed
 api_key = config.openai_api_key.get_secret_value()
 ```
@@ -113,17 +113,17 @@ from pydantic import BaseSettings, SecretStr, Field
 class AASConfig(BaseSettings):
     # Secrets are wrapped in SecretStr
     openai_api_key: SecretStr = Field(
-        ..., 
+        ...,
         alias="OPENAI_API_KEY",
         description="OpenAI API key for GPT models"
     )
-    
+
     # Public config can use regular types
     debug_mode: bool = Field(
         default=False,
         alias="DEBUG_MODE"
     )
-    
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
@@ -358,6 +358,6 @@ def register(hub: Hub):
 
 ---
 
-**Last Updated:** January 5, 2026  
-**Maintained by:** AAS Development Team  
+**Last Updated:** January 5, 2026
+**Maintained by:** AAS Development Team
 **Status:** Living document - Update as security practices evolve

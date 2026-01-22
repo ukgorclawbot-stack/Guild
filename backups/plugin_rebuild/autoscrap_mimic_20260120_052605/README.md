@@ -56,7 +56,7 @@ print(f"Merlin Models Used: {result['merlin_models']}")
 ```python
 urls = [
     "https://site1.com",
-    "https://site2.com", 
+    "https://site2.com",
     "https://site3.com"
 ]
 

@@ -39,7 +39,9 @@ class OptimizationDepthManager(BaseComponent):
         super().__init__("optimization_depth_manager", config)
 
         self.max_depth = self.config.get("max_depth", 5)
-        self.depth_increment_strategy = self.config.get("depth_increment_strategy", "conservative")
+        self.depth_increment_strategy = self.config.get(
+            "depth_increment_strategy", "conservative"
+        )
         self.safety_margin = self.config.get("safety_margin", 0.2)
         self.performance_threshold = self.config.get("performance_threshold", 0.75)
         self.stability_requirement = self.config.get("stability_requirement", 0.8)
@@ -82,7 +84,10 @@ class OptimizationDepthManager(BaseComponent):
         if requested_depth is None:
             if stability < self.stability_requirement and current_depth > 0:
                 requested_depth = current_depth - 1
-            elif performance < self.performance_threshold and current_depth < self.max_depth:
+            elif (
+                performance < self.performance_threshold
+                and current_depth < self.max_depth
+            ):
                 requested_depth = current_depth + 1
             else:
                 requested_depth = current_depth
@@ -123,14 +128,18 @@ class OptimizationDepthManager(BaseComponent):
                 "reason": "depth_out_of_bounds",
             }
 
-        safety_score = 1.0 - (proposed_depth / max(1, self.max_depth)) * self.safety_margin
+        safety_score = (
+            1.0 - (proposed_depth / max(1, self.max_depth)) * self.safety_margin
+        )
         return {
             "safe_to_proceed": True,
             "safety_score": max(0.0, min(1.0, safety_score)),
             "reason": "depth_within_limits",
         }
 
-    async def optimize_depth_strategy(self, performance_data: Dict[str, Any]) -> Dict[str, Any]:
+    async def optimize_depth_strategy(
+        self, performance_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """Optimize depth management strategy based on performance feedback."""
         improvement_rate = float(performance_data.get("improvement_rate", 0.0))
         stability_score = float(performance_data.get("stability_score", 1.0))

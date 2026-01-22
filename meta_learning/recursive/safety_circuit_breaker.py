@@ -121,7 +121,13 @@ class SafetyCircuitBreaker(BaseComponent):
         return {
             "is_open": self.state.is_open,
             "failure_count": self.state.failure_count,
-            "last_failure": self.state.last_failure.isoformat() if self.state.last_failure else None,
-            "opened_at": self.state.opened_at.isoformat() if self.state.opened_at else None,
-            "open_until": self.state.open_until.isoformat() if self.state.open_until else None,
+            "last_failure": (
+                self.state.last_failure.isoformat() if self.state.last_failure else None
+            ),
+            "opened_at": (
+                self.state.opened_at.isoformat() if self.state.opened_at else None
+            ),
+            "open_until": (
+                self.state.open_until.isoformat() if self.state.open_until else None
+            ),
         }

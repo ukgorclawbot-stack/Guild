@@ -25,7 +25,9 @@ class MetaProcessAnalyzer(BaseComponent):
 
     def __init__(self, config: Optional[Dict[str, Any]] = None):
         super().__init__("meta_process_analyzer", config)
-        self.min_performance_threshold = self.config.get("min_performance_threshold", 0.7)
+        self.min_performance_threshold = self.config.get(
+            "min_performance_threshold", 0.7
+        )
         self.bottleneck_threshold = self.config.get("bottleneck_threshold", 0.8)
         self.min_health_threshold = self.config.get("min_health_threshold", 0.6)
         self._analysis_history: List[Dict[str, Any]] = []
@@ -87,7 +89,9 @@ class MetaProcessAnalyzer(BaseComponent):
             "optimization_history_length": len(optimization_history),
             "meta_learning_state_snapshot": {
                 "strategies": len(meta_learning_state.get("current_strategies", [])),
-                "recursive_depth": meta_learning_state.get("recursive_depth", current_depth),
+                "recursive_depth": meta_learning_state.get(
+                    "recursive_depth", current_depth
+                ),
             },
         }
 
@@ -140,7 +144,9 @@ class MetaProcessAnalyzer(BaseComponent):
 
         return bottlenecks
 
-    async def analyze_learning_efficiency(self, learning_data: Dict[str, Any]) -> Dict[str, Any]:
+    async def analyze_learning_efficiency(
+        self, learning_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
         """Analyze efficiency of learning processes."""
         trajectory = learning_data.get("learning_trajectory", [])
         if trajectory and len(trajectory) >= 2:
@@ -152,7 +158,9 @@ class MetaProcessAnalyzer(BaseComponent):
         return {
             "efficiency_score": efficiency_score,
             "trajectory_length": len(trajectory),
-            "improvement_rate": (trajectory[-1] - trajectory[0]) if len(trajectory) >= 2 else 0.0,
+            "improvement_rate": (
+                (trajectory[-1] - trajectory[0]) if len(trajectory) >= 2 else 0.0
+            ),
         }
 
     def get_analysis_history(self, limit: Optional[int] = None) -> List[Dict[str, Any]]:
@@ -161,7 +169,9 @@ class MetaProcessAnalyzer(BaseComponent):
             return self._analysis_history[-limit:]
         return list(self._analysis_history)
 
-    def _average_metric_values(self, performance_history: List[Dict[str, Any]]) -> float:
+    def _average_metric_values(
+        self, performance_history: List[Dict[str, Any]]
+    ) -> float:
         values = []
         for entry in performance_history:
             if isinstance(entry, dict):

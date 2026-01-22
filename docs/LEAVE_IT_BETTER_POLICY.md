@@ -154,10 +154,10 @@ def calculate_priority(task):
 # ✅ Added docstring (30 seconds of effort)
 def calculate_priority(task):
     """Calculate adjusted priority for task scheduling.
-    
+
     Args:
         task: Task object with priority attribute
-        
+
     Returns:
         Doubled priority value for urgent weighting
     """
@@ -297,7 +297,7 @@ task.priority = TaskPriority.HIGH.value  # Correctly typed
 
 The "Leave It Better" policy **accelerates** ManagerHub adoption:
 
-**Without policy**: 
+**Without policy**:
 - "We built ManagerHub, now let's wait for people to adopt it"
 - Adoption rate: ~10% (only new scripts)
 
@@ -371,10 +371,10 @@ priority = task.priority if task.priority else "medium"
 ```python
 def get_task_priority(task: Task) -> str:
     """Extract priority with fallback to medium.
-    
+
     Args:
         task: Task object to extract priority from
-        
+
     Returns:
         Priority string ("urgent", "high", "medium", "low")
     """
@@ -513,7 +513,7 @@ But requires **guardrails**:
 
 ---
 
-**Document Version**: 1.0  
-**Last Updated**: 2026-01-02  
-**Owner**: AAS Core Team  
+**Document Version**: 1.0
+**Last Updated**: 2026-01-02
+**Owner**: AAS Core Team
 **Review Cycle**: Quarterly

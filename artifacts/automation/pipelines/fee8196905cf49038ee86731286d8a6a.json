@@ -1,0 +1,38 @@
+{
+  "run_id": "fee8196905cf49038ee86731286d8a6a",
+  "goal": "Pipeline integration smoke test",
+  "status": "failed",
+  "current_stage": "failed",
+  "progress": 0.25,
+  "quest_id": null,
+  "task_ids": [],
+  "batch_ids": [],
+  "error": "No module named 'langgraph'",
+  "metadata": {
+    "priority": "medium",
+    "task_type": "feature",
+    "batch": true,
+    "wait_for_batch": true,
+    "poll_interval_s": 10.0,
+    "timeout_s": 300.0,
+    "implement": true,
+    "validate": false,
+    "deploy": false,
+    "notify": false
+  },
+  "stage_results": [
+    {
+      "stage": "decompose",
+      "status": "failed",
+      "output": null,
+      "errors": [
+        "No module named 'langgraph'"
+      ],
+      "warnings": [],
+      "metrics": {},
+      "next_stage": null
+    }
+  ],
+  "started_at": 1769064047.6793506,
+  "completed_at": 1769064048.098256
+}

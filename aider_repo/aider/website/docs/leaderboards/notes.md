@@ -28,7 +28,7 @@ The "whole" format is the easiest for an LLM to use, but it uses a lot of tokens
 and may limit how large a file can be edited.
 Models which can use one of the diff formats are much more efficient,
 using far fewer tokens.
-Models that use a diff-like format are able to 
+Models that use a diff-like format are able to
 edit larger files with less cost and without hitting token limits.
 
 Aider is configured to use the best edit format for the popular OpenAI and Anthropic models

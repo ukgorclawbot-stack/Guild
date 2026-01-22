@@ -7,11 +7,11 @@ In this chat transcript, the user asks to automatically update the Usage docs ba
 
 <div class="chat-transcript" markdown="1">
 
-> $ aider ./README.md aider/main.py  
-> Added README.md to the chat  
-> Added aider/main.py to the chat  
+> $ aider ./README.md aider/main.py
+> Added README.md to the chat
+> Added aider/main.py to the chat
 
-#### the cmd line args in main() have been updated. update the readme to accurately describe them.  
+#### the cmd line args in main() have been updated. update the readme to accurately describe them.
 
 ```markdown
 README.md
@@ -35,7 +35,7 @@ README.md
 >>>>>>> UPDATED
 ```
 
-> Applied edit to README.md  
-> Commit 024f45e aider: Updated command line arguments in main() and updated README.md to accurately describe them.  
+> Applied edit to README.md
+> Commit 024f45e aider: Updated command line arguments in main() and updated README.md to accurately describe them.
 
 </div>

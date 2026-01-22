@@ -171,7 +171,7 @@ human intervention.
     transform: translateY(10px);
     height: 8px; /* Short tick */
     width: 1px;
-    background-color: rgba(170, 170, 170, 0.5); 
+    background-color: rgba(170, 170, 170, 0.5);
     z-index: 2; /* Above the bar but below the text */
   }
   .bar-viz {

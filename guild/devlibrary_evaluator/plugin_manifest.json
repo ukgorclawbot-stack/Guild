@@ -6,7 +6,7 @@
   "category": "analysis",
   "capabilities": [
     "dev.analyze",
-    "dev.evaluate", 
+    "dev.evaluate",
     "dev.recommend"
   ],
   "dependencies": [
@@ -28,7 +28,7 @@
       "description": "Path to the DevLibrary workspace to evaluate"
     },
     "output_format": {
-      "type": "string", 
+      "type": "string",
       "default": "markdown",
       "options": ["markdown", "html", "json"],
       "description": "Output format for evaluation reports"

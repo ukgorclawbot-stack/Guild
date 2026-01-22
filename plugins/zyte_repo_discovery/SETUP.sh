@@ -58,12 +58,12 @@ if not api_key:
 else:
     try:
         from plugins.zyte_repo_discovery.core.zyte_client import ZyteClient
-        
+
         async def test_connection():
             client = ZyteClient(api_key=api_key, timeout=10)
             result = await client.health_check()
             return result
-        
+
         result = asyncio.run(test_connection())
         if result:
             print("✓ Zyte API connection successful")

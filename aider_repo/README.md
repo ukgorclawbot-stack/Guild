@@ -8,7 +8,7 @@ AI Pair Programming in Your Terminal
 
 
 <p align="center">
-Aider lets you pair program with LLMs to start a new project or build on your existing codebase. 
+Aider lets you pair program with LLMs to start a new project or build on your existing codebase.
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@ src="https://img.shields.io/badge/📈%20Tokens%2Fweek-15B-3498db?style=flat-squ
 src="https://img.shields.io/badge/🏆%20OpenRouter-Top%2020-9b59b6?style=flat-square&labelColor=555555"/></a>
   <a href="https://aider.chat/HISTORY.html"><img alt="Singularity" title="Percentage of the new code in Aider's last release written by Aider itself"
 src="https://img.shields.io/badge/🔄%20Singularity-88%25-e74c3c?style=flat-square&labelColor=555555"/></a>
-<!--[[[end]]]-->  
+<!--[[[end]]]-->
 </p>
 
 ## Features
@@ -177,4 +177,3 @@ See the [installation instructions](https://aider.chat/docs/install.html) and [u
 - *"Been using aider as my daily driver for over a year ... I absolutely love the tool, like beyond words."* — [koleok on Discord](https://discord.com/channels/1131200896827654144/1273248471394291754/1356727448372252783)
 - *"Aider ... is the tool to benchmark against."* — [BeetleB on Hacker News](https://news.ycombinator.com/item?id=43930201)
 - *"aider is really cool"* — [kache on X](https://x.com/yacineMTB/status/1911224442430124387)
-

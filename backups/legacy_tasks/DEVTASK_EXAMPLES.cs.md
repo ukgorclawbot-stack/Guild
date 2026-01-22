@@ -49,7 +49,7 @@ internal static class DevTaskIntegrationPatterns
     {
         // [NEW] Export final session summary before shutdown
         ExportTaskSummaryOnShutdown();
-        
+
         // [NEW] Shutdown task manager
         _taskExportTimer?.Dispose();
         DevTaskAPI.Shutdown();
@@ -67,10 +67,10 @@ internal static class DevTaskIntegrationPatterns
             var json = DevTaskAPI.ExportSessionSummary();
             var sessionDir = Path.Combine(StorageUtils.GetCacheDirectory(), "sessions");
             Directory.CreateDirectory(sessionDir);
-            
+
             var filename = $"devtasks_{DateTime.UtcNow:yyyyMMdd_HHmmss}.json";
             var filepath = Path.Combine(sessionDir, filename);
-            
+
             File.WriteAllText(filepath, json);
             Logger.LogBotAction("DevTasks", $"Periodic export: {filename}");
         }
@@ -87,10 +87,10 @@ internal static class DevTaskIntegrationPatterns
             var json = DevTaskAPI.ExportSessionSummary();
             var logsDir = Path.Combine(StorageUtils.GetCacheDirectory(), "logs");
             Directory.CreateDirectory(logsDir);
-            
+
             var filename = $"devtasks_session_{DateTime.UtcNow:yyyyMMdd_HHmmss}.json";
             var filepath = Path.Combine(logsDir, filename);
-            
+
             File.WriteAllText(filepath, json);
             Logger.LogBotAction("DevTasks", $"Session export on shutdown: {filename}");
         }
@@ -107,7 +107,7 @@ internal static class DevTaskIntegrationPatterns
     private void editSettingsBtn_Click(object sender, EventArgs e)
     {
         var settingsForm = new SettingsForm();
-        
+
         // [NEW] Add button to queue Milestone 0 from settings
         var queueM0Btn = new Button
         {
@@ -131,7 +131,7 @@ internal static class DevTaskIntegrationPatterns
             );
         };
         settingsForm.Controls.Add(queueM0Btn);
-        
+
         settingsForm.ShowDialog();
     }
 
@@ -143,16 +143,16 @@ internal static class DevTaskIntegrationPatterns
     {
         // Queue the feature task
         DevTaskAPI.EnqueuePriorityTask("P1", "Enable SmartPlay by default (idle until tasks selected)");
-        
+
         // Mark it as started
         DevTaskAPI.MarkTaskStarted();
         Logger.LogBotAction("Feature", "Started: SmartPlay default enablement");
-        
+
         // TODO: Implement the feature
         // - Modify SmartPlayManager initialization
         // - Update UI to reflect default state
         // - Test with existing scripts
-        
+
         // When complete
         DevTaskAPI.MarkTaskCompleted(
             "SmartPlay now starts disabled/idle by default. " +
@@ -169,15 +169,15 @@ internal static class DevTaskIntegrationPatterns
     {
         // Queue the bug fix
         DevTaskAPI.EnqueuePriorityTask("P1", "Widen left menu buttons; fix text clipping in dialogs");
-        
+
         DevTaskAPI.MarkTaskStarted();
         Logger.LogBotAction("BugFix", "Started: UI clipping fix");
-        
+
         // TODO: Fix the UI
         // - Increase button width
         // - Adjust padding
         // - Test at different DPI levels
-        
+
         // When complete
         DevTaskAPI.MarkTaskCompleted("Fixed clipping at 100%, 125%, 150% DPI. Tested on Windows 10 & 11.");
         Logger.LogBotAction("BugFix", "Completed: UI clipping fix");
@@ -192,17 +192,17 @@ internal static class DevTaskIntegrationPatterns
         // Queue all release checks
         DevTaskAPI.QueueReleaseReadiness();
         Logger.LogBotAction("Release", "Release readiness checklist queued (6 items)");
-        
+
         var activeTask = DevTaskAPI.GetActiveTask();
         if (activeTask == null) return;
-        
+
         while (activeTask != null)
         {
             DevTaskAPI.MarkTaskStarted();
-            
+
             // Run the check
             bool passed = RunReleaseCheck(activeTask.Title);
-            
+
             if (passed)
             {
                 DevTaskAPI.MarkTaskCompleted("Passed all checks");
@@ -212,10 +212,10 @@ internal static class DevTaskIntegrationPatterns
                 DevTaskAPI.MarkTaskBlocked($"Failed: {activeTask.Title}");
                 break;
             }
-            
+
             activeTask = DevTaskAPI.GetActiveTask();
         }
-        
+
         // Export final report
         var report = DevTaskAPI.ExportSessionSummary();
         File.WriteAllText("release_readiness_report.json", report);
@@ -271,8 +271,8 @@ internal static class DevTaskIntegrationPatterns
         string state = DevTaskAPI.GetState();
         var active = DevTaskAPI.GetActiveTask();
         var completed = DevTaskAPI.GetCompletedTasks();
-        
-        Logger.LogBotAction("Status", 
+
+        Logger.LogBotAction("Status",
             $"State: {state} | " +
             $"Active: {(active?.Title ?? "None")} | " +
             $"Completed: {completed.Count} tasks"
@@ -296,7 +296,7 @@ public class ScriptLifecycleExample
             "Script Testing",
             $"Verify {scriptName} runs without errors"
         );
-        
+
         DevTaskAPI.MarkTaskStarted();
         Logger.LogBotAction("Script", $"Started testing: {scriptName}");
     }
@@ -320,7 +320,7 @@ public class ScriptLifecycleExample
             "Batch Testing",
             $"Execute {taskCount} scripts and verify results"
         );
-        
+
         DevTaskAPI.MarkTaskStarted();
     }
 

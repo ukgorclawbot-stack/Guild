@@ -40,7 +40,7 @@
         if (showAll || rowElement.classList.contains('selected')) {
           leaderboardData.labels.push(row.model);
           leaderboardData.datasets[0].data.push(row.pass_rate);
-          
+
           switch (row.edit_format) {
             case 'whole':
               leaderboardData.datasets[0].backgroundColor.push('rgba(255, 99, 132, 0.2)');
@@ -148,16 +148,16 @@
             onClick: function(e, legendItem, legend) {
               var ci = legend.chart;
               var clickedFormat = legendItem.text;
-              
+
               legendItem.hidden = !legendItem.hidden;
-              
+
               ci.data.datasets[0].data.forEach(function(dataPoint, i) {
                 var meta = ci.getDatasetMeta(0);
                 if (allData[i].edit_format === clickedFormat) {
                   meta.data[i].hidden = legendItem.hidden;
                 }
               });
-              
+
               ci.update();
             }
           }

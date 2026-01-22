@@ -35,7 +35,9 @@ class EmergentIntelligenceCoordinator(BaseComponent):
         if self._initialized:
             return
         if not self.validate_config():
-            raise ValueError("Invalid configuration for EmergentIntelligenceCoordinator")
+            raise ValueError(
+                "Invalid configuration for EmergentIntelligenceCoordinator"
+            )
         self._initialized = True
 
     def validate_config(self) -> bool:
@@ -48,7 +50,9 @@ class EmergentIntelligenceCoordinator(BaseComponent):
             return False
         return True
 
-    def analyze_signals(self, component_metrics: Dict[str, Any]) -> List[EmergentSignal]:
+    def analyze_signals(
+        self, component_metrics: Dict[str, Any]
+    ) -> List[EmergentSignal]:
         """Analyze component metrics for emergent signals."""
         signals: List[EmergentSignal] = []
         for component_id, metrics in component_metrics.items():

@@ -51,7 +51,9 @@ class InsightTranslator(BaseComponent):
                     "insight_id": insight.get("insight_id"),
                     "component_id": component_id,
                     "payload": insight.get("insight_data", {}),
-                    "priority": insight.get("implementation_priority", self.default_priority),
+                    "priority": insight.get(
+                        "implementation_priority", self.default_priority
+                    ),
                 }
             )
         return translated

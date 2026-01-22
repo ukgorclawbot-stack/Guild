@@ -3,21 +3,21 @@
 from .engine import MetaLearningEngine
 from .base import BaseComponent, LearningTask, TaskAnalysis
 from .types import (
-    AlgorithmType, 
-    Domain, 
+    AlgorithmType,
+    Domain,
     ComputationalRequirements,
     MathematicalModel,
-    TaskContext
+    TaskContext,
 )
 
 __all__ = [
     "MetaLearningEngine",
-    "BaseComponent", 
+    "BaseComponent",
     "LearningTask",
     "TaskAnalysis",
     "AlgorithmType",
     "Domain",
-    "ComputationalRequirements", 
+    "ComputationalRequirements",
     "MathematicalModel",
-    "TaskContext"
+    "TaskContext",
 ]

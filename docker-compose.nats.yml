@@ -1,0 +1,17 @@
+services:
+  nats:
+    image: nats:2.10
+    container_name: aas-nats
+    restart: unless-stopped
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    environment:
+      - NATS_AUTH_TOKEN=${NATS_AUTH_TOKEN}
+    volumes:
+      - ./nats/nats.conf:/etc/nats/nats.conf:ro
+      - nats_data:/data
+    command: ["-c", "/etc/nats/nats.conf"]
+
+volumes:
+  nats_data:

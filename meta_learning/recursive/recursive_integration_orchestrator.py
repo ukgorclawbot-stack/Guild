@@ -42,7 +42,9 @@ class RecursiveIntegrationOrchestrator(BaseComponent):
         if self._initialized:
             return
         if not self.validate_config():
-            raise ValueError("Invalid configuration for RecursiveIntegrationOrchestrator")
+            raise ValueError(
+                "Invalid configuration for RecursiveIntegrationOrchestrator"
+            )
 
         self.recursive_optimizer.initialize()
         self.autonomous_manager.initialize()
@@ -52,7 +54,9 @@ class RecursiveIntegrationOrchestrator(BaseComponent):
         if self.strategy_synthesizer:
             self.recursive_optimizer.strategy_synthesizer = self.strategy_synthesizer
         if self.capability_discovery_engine:
-            self.recursive_optimizer.capability_discovery_engine = self.capability_discovery_engine
+            self.recursive_optimizer.capability_discovery_engine = (
+                self.capability_discovery_engine
+            )
         if self.meta_learning_engine:
             self.recursive_optimizer.meta_learning_engine = self.meta_learning_engine
 
@@ -93,11 +97,15 @@ class RecursiveIntegrationOrchestrator(BaseComponent):
             self.recursive_optimizer.strategy_synthesizer = strategy_synthesizer
         if capability_discovery_engine is not None:
             self.capability_discovery_engine = capability_discovery_engine
-            self.recursive_optimizer.capability_discovery_engine = capability_discovery_engine
+            self.recursive_optimizer.capability_discovery_engine = (
+                capability_discovery_engine
+            )
 
     async def get_system_status(self) -> Dict[str, Any]:
         """Get orchestrated system status."""
-        optimizer_status = await self.recursive_optimizer.get_recursive_optimization_status()
+        optimizer_status = (
+            await self.recursive_optimizer.get_recursive_optimization_status()
+        )
         return {
             "timestamp": datetime.now().isoformat(),
             "recursive_optimizer": optimizer_status,

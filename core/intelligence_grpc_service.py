@@ -10,13 +10,14 @@ import asyncio
 import json
 import grpc
 from concurrent import futures
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 from loguru import logger
 
 from core.shared_intelligence_service import (
     get_shared_intelligence_service,
-    IntelligenceRequest,
-    create_intelligence_request
+    create_intelligence_request,
 )
 
 
@@ -32,22 +33,26 @@ class IntelligenceServicer:
             # Parse request parameters
             parameters = {
                 "action": "get_context",
-                "include_opportunities": getattr(request, 'include_opportunities', True)
+                "include_opportunities": getattr(
+                    request, "include_opportunities", True
+                ),
             }
-            
+
             # Create intelligence request
             intel_request = await create_intelligence_request(
-                component=getattr(request, 'component', 'unknown'),
+                component=getattr(request, "component", "unknown"),
                 service_type="contextual",
-                parameters=parameters
+                parameters=parameters,
             )
-            
+
             # Process request
-            response = await self.intelligence_service.process_intelligence_request(intel_request)
-            
+            response = await self.intelligence_service.process_intelligence_request(
+                intel_request
+            )
+
             # Return gRPC response
             return self._create_grpc_response(response)
-            
+
         except Exception as e:
             logger.error(f"GetContextualIntelligence failed: {e}")
             context.set_code(grpc.StatusCode.INTERNAL)
@@ -57,19 +62,19 @@ class IntelligenceServicer:
     async def GetSmartRecommendations(self, request, context):
         """Get smart recommendations based on context."""
         try:
-            parameters = {
-                "context": getattr(request, 'context', None)
-            }
-            
+            parameters = {"context": getattr(request, "context", None)}
+
             intel_request = await create_intelligence_request(
-                component=getattr(request, 'component', 'unknown'),
+                component=getattr(request, "component", "unknown"),
                 service_type="recommendations",
-                parameters=parameters
+                parameters=parameters,
             )
-            
-            response = await self.intelligence_service.process_intelligence_request(intel_request)
+
+            response = await self.intelligence_service.process_intelligence_request(
+                intel_request
+            )
             return self._create_grpc_response(response)
-            
+
         except Exception as e:
             logger.error(f"GetSmartRecommendations failed: {e}")
             context.set_code(grpc.StatusCode.INTERNAL)
@@ -80,16 +85,18 @@ class IntelligenceServicer:
         """Get optimization opportunities."""
         try:
             parameters = {}
-            
+
             intel_request = await create_intelligence_request(
-                component=getattr(request, 'component', 'unknown'),
+                component=getattr(request, "component", "unknown"),
                 service_type="optimization",
-                parameters=parameters
+                parameters=parameters,
             )
-            
-            response = await self.intelligence_service.process_intelligence_request(intel_request)
+
+            response = await self.intelligence_service.process_intelligence_request(
+                intel_request
+            )
             return self._create_grpc_response(response)
-            
+
         except Exception as e:
             logger.error(f"GetOptimizationOpportunities failed: {e}")
             context.set_code(grpc.StatusCode.INTERNAL)
@@ -100,20 +107,22 @@ class IntelligenceServicer:
         """Request intelligent task routing."""
         try:
             parameters = {
-                "action": getattr(request, 'action', 'claim_intelligent'),
-                "requesting_agent": getattr(request, 'requesting_agent', 'unknown'),
-                "task_id": getattr(request, 'task_id', None)
+                "action": getattr(request, "action", "claim_intelligent"),
+                "requesting_agent": getattr(request, "requesting_agent", "unknown"),
+                "task_id": getattr(request, "task_id", None),
             }
-            
+
             intel_request = await create_intelligence_request(
-                component=getattr(request, 'component', 'unknown'),
+                component=getattr(request, "component", "unknown"),
                 service_type="task_routing",
-                parameters=parameters
+                parameters=parameters,
             )
-            
-            response = await self.intelligence_service.process_intelligence_request(intel_request)
+
+            response = await self.intelligence_service.process_intelligence_request(
+                intel_request
+            )
             return self._create_grpc_response(response)
-            
+
         except Exception as e:
             logger.error(f"RequestTaskRouting failed: {e}")
             context.set_code(grpc.StatusCode.INTERNAL)
@@ -124,22 +133,24 @@ class IntelligenceServicer:
         """Request plugin collaboration through the mesh."""
         try:
             parameters = {
-                "action": getattr(request, 'action', 'discover_plugins'),
-                "capability": getattr(request, 'capability', None),
-                "requesting_plugin": getattr(request, 'requesting_plugin', None),
-                "capability_needed": getattr(request, 'capability_needed', None),
-                "context": json.loads(getattr(request, 'context_json', '{}'))
+                "action": getattr(request, "action", "discover_plugins"),
+                "capability": getattr(request, "capability", None),
+                "requesting_plugin": getattr(request, "requesting_plugin", None),
+                "capability_needed": getattr(request, "capability_needed", None),
+                "context": json.loads(getattr(request, "context_json", "{}")),
             }
-            
+
             intel_request = await create_intelligence_request(
-                component=getattr(request, 'component', 'unknown'),
+                component=getattr(request, "component", "unknown"),
                 service_type="plugin_collaboration",
-                parameters=parameters
+                parameters=parameters,
             )
-            
-            response = await self.intelligence_service.process_intelligence_request(intel_request)
+
+            response = await self.intelligence_service.process_intelligence_request(
+                intel_request
+            )
             return self._create_grpc_response(response)
-            
+
         except Exception as e:
             logger.error(f"RequestPluginCollaboration failed: {e}")
             context.set_code(grpc.StatusCode.INTERNAL)
@@ -150,20 +161,22 @@ class IntelligenceServicer:
         """Get batch processing optimization."""
         try:
             parameters = {
-                "action": getattr(request, 'action', 'optimization_insights'),
-                "tasks": json.loads(getattr(request, 'tasks_json', '[]')),
-                "strategy": getattr(request, 'strategy', 'adaptive')
+                "action": getattr(request, "action", "optimization_insights"),
+                "tasks": json.loads(getattr(request, "tasks_json", "[]")),
+                "strategy": getattr(request, "strategy", "adaptive"),
             }
-            
+
             intel_request = await create_intelligence_request(
-                component=getattr(request, 'component', 'unknown'),
+                component=getattr(request, "component", "unknown"),
                 service_type="batch_optimization",
-                parameters=parameters
+                parameters=parameters,
             )
-            
-            response = await self.intelligence_service.process_intelligence_request(intel_request)
+
+            response = await self.intelligence_service.process_intelligence_request(
+                intel_request
+            )
             return self._create_grpc_response(response)
-            
+
         except Exception as e:
             logger.error(f"GetBatchOptimization failed: {e}")
             context.set_code(grpc.StatusCode.INTERNAL)
@@ -174,16 +187,18 @@ class IntelligenceServicer:
         """Health check for the intelligence service."""
         try:
             parameters = {}
-            
+
             intel_request = await create_intelligence_request(
-                component=getattr(request, 'component', 'health_checker'),
+                component=getattr(request, "component", "health_checker"),
                 service_type="health_check",
-                parameters=parameters
+                parameters=parameters,
             )
-            
-            response = await self.intelligence_service.process_intelligence_request(intel_request)
+
+            response = await self.intelligence_service.process_intelligence_request(
+                intel_request
+            )
             return self._create_grpc_response(response)
-            
+
         except Exception as e:
             logger.error(f"HealthCheck failed: {e}")
             context.set_code(grpc.StatusCode.INTERNAL)
@@ -192,27 +207,29 @@ class IntelligenceServicer:
 
     async def SubscribeToUpdates(self, request, context):
         """Subscribe to intelligence updates (streaming)."""
-        component_id = getattr(request, 'component', 'unknown')
-        
+        component_id = getattr(request, "component", "unknown")
+
         try:
             # Subscribe component
             self.intelligence_service.subscribe_component(component_id)
-            
+
             # Keep connection alive and send updates
             while True:
                 # In a real implementation, this would yield actual updates
                 # For now, we'll send periodic health updates
                 await asyncio.sleep(30)  # Send update every 30 seconds
-                
+
                 health_request = await create_intelligence_request(
-                    component=component_id,
-                    service_type="health_check",
-                    parameters={}
+                    component=component_id, service_type="health_check", parameters={}
                 )
-                
-                health_response = await self.intelligence_service.process_intelligence_request(health_request)
+
+                health_response = (
+                    await self.intelligence_service.process_intelligence_request(
+                        health_request
+                    )
+                )
                 yield self._create_grpc_response(health_response)
-                
+
         except Exception as e:
             logger.error(f"SubscribeToUpdates failed: {e}")
         finally:
@@ -221,6 +238,7 @@ class IntelligenceServicer:
 
     def _create_grpc_response(self, intelligence_response):
         """Create a gRPC response from an intelligence response."""
+
         # This would normally create a proper protobuf response
         # For now, we'll return a simple dict-like object
         class GRPCResponse:
@@ -230,12 +248,12 @@ class IntelligenceServicer:
                 self.error = error
                 self.cached = cached
                 self.timestamp = intelligence_response.timestamp.isoformat()
-        
+
         return GRPCResponse(
             success=intelligence_response.success,
             data=intelligence_response.data,
             error=intelligence_response.error,
-            cached=intelligence_response.cached
+            cached=intelligence_response.cached,
         )
 
 
@@ -250,17 +268,17 @@ class IntelligenceGRPCServer:
     async def start(self):
         """Start the gRPC server."""
         self.server = grpc.aio.server(futures.ThreadPoolExecutor(max_workers=10))
-        
+
         # Add servicer to server
         # Note: In a real implementation, this would use generated protobuf stubs
         # For now, we'll create a simple service registration
-        
-        listen_addr = f'[::]:{self.port}'
+
+        listen_addr = f"[::]:{self.port}"
         self.server.add_insecure_port(listen_addr)
-        
+
         logger.info(f"🧠 Intelligence gRPC server starting on {listen_addr}")
         await self.server.start()
-        
+
         try:
             await self.server.wait_for_termination()
         except KeyboardInterrupt:
@@ -275,11 +293,6 @@ class IntelligenceGRPCServer:
 
 
 # Simple HTTP/REST interface for components that prefer REST over gRPC
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from typing import Optional, List, Dict
-
-
 class IntelligenceRequestModel(BaseModel):
     component: str
     service_type: str
@@ -297,7 +310,7 @@ class IntelligenceResponseModel(BaseModel):
 def create_intelligence_rest_api() -> FastAPI:
     """Create a REST API for intelligence services."""
     app = FastAPI(title="AAS Shared Intelligence API", version="1.0.0")
-    
+
     intelligence_service = get_shared_intelligence_service()
 
     @app.post("/intelligence/request", response_model=IntelligenceResponseModel)
@@ -307,27 +320,28 @@ def create_intelligence_rest_api() -> FastAPI:
             intel_request = await create_intelligence_request(
                 component=request.component,
                 service_type=request.service_type,
-                parameters=request.parameters
+                parameters=request.parameters,
             )
-            
-            response = await intelligence_service.process_intelligence_request(intel_request)
-            
+
+            response = await intelligence_service.process_intelligence_request(
+                intel_request
+            )
+
             return IntelligenceResponseModel(
                 success=response.success,
                 data=response.data,
                 error=response.error,
                 cached=response.cached,
-                timestamp=response.timestamp.isoformat()
+                timestamp=response.timestamp.isoformat(),
             )
-            
+
         except Exception as e:
             logger.error(f"REST intelligence request failed: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
     @app.get("/intelligence/contextual")
     async def get_contextual_intelligence(
-        component: str = "rest_client",
-        include_opportunities: bool = True
+        component: str = "rest_client", include_opportunities: bool = True
     ):
         """Get contextual intelligence via REST."""
         request = IntelligenceRequestModel(
@@ -335,21 +349,20 @@ def create_intelligence_rest_api() -> FastAPI:
             service_type="contextual",
             parameters={
                 "action": "get_context",
-                "include_opportunities": include_opportunities
-            }
+                "include_opportunities": include_opportunities,
+            },
         )
         return await process_intelligence_request(request)
 
     @app.get("/intelligence/recommendations")
     async def get_smart_recommendations(
-        component: str = "rest_client",
-        context: Optional[str] = None
+        component: str = "rest_client", context: Optional[str] = None
     ):
         """Get smart recommendations via REST."""
         request = IntelligenceRequestModel(
             component=component,
             service_type="recommendations",
-            parameters={"context": context}
+            parameters={"context": context},
         )
         return await process_intelligence_request(request)
 
@@ -357,9 +370,7 @@ def create_intelligence_rest_api() -> FastAPI:
     async def get_optimization_opportunities(component: str = "rest_client"):
         """Get optimization opportunities via REST."""
         request = IntelligenceRequestModel(
-            component=component,
-            service_type="optimization",
-            parameters={}
+            component=component, service_type="optimization", parameters={}
         )
         return await process_intelligence_request(request)
 
@@ -367,9 +378,7 @@ def create_intelligence_rest_api() -> FastAPI:
     async def health_check(component: str = "rest_client"):
         """Health check via REST."""
         request = IntelligenceRequestModel(
-            component=component,
-            service_type="health_check",
-            parameters={}
+            component=component, service_type="health_check", parameters={}
         )
         return await process_intelligence_request(request)
 
@@ -388,25 +397,31 @@ async def get_contextual_intelligence_for_component(component: str) -> Dict[str,
     request = await create_intelligence_request(
         component=component,
         service_type="contextual",
-        parameters={"action": "get_context", "include_opportunities": True}
+        parameters={"action": "get_context", "include_opportunities": True},
     )
     response = await service.process_intelligence_request(request)
     return response.data
 
 
-async def get_recommendations_for_component(component: str, context: Optional[str] = None) -> List[str]:
+async def get_recommendations_for_component(
+    component: str, context: Optional[str] = None
+) -> List[str]:
     """Get recommendations for a specific component."""
     service = get_shared_intelligence_service()
     request = await create_intelligence_request(
         component=component,
         service_type="recommendations",
-        parameters={"context": context}
+        parameters={"context": context},
     )
     response = await service.process_intelligence_request(request)
-    return response.data.get("general_recommendations", []) + response.data.get("component_recommendations", [])
+    return response.data.get("general_recommendations", []) + response.data.get(
+        "component_recommendations", []
+    )
 
 
-async def request_intelligent_task_routing(component: str, requesting_agent: str, task_id: Optional[str] = None) -> Dict[str, Any]:
+async def request_intelligent_task_routing(
+    component: str, requesting_agent: str, task_id: Optional[str] = None
+) -> Dict[str, Any]:
     """Request intelligent task routing for a component."""
     service = get_shared_intelligence_service()
     request = await create_intelligence_request(
@@ -415,8 +430,8 @@ async def request_intelligent_task_routing(component: str, requesting_agent: str
         parameters={
             "action": "claim_intelligent",
             "requesting_agent": requesting_agent,
-            "task_id": task_id
-        }
+            "task_id": task_id,
+        },
     )
     response = await service.process_intelligence_request(request)
     return response.data

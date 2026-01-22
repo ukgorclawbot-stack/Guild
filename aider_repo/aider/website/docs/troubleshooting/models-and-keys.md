@@ -13,13 +13,13 @@ to provide when accessing it via API.
 If you don't explicitly name a model, aider will try to select a model
 for you to work with.
 
-First, aider will check which 
+First, aider will check which
 [keys you have provided via the environment, config files, or command line arguments](https://aider.chat/docs/config/api-keys.html).
 Based on the available keys, aider will select the best model to use.
 
 ## OpenRouter
 
-If you have not provided any keys, aider will offer to help you connect to 
+If you have not provided any keys, aider will offer to help you connect to
 [OpenRouter](http://openrouter.ai)
 which provides both free and paid access to most popular LLMs.
 Once connected, aider will select the best model available on OpenRouter

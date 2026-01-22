@@ -753,8 +753,8 @@ class ManagerHub:
                 self._integration_layer_initialized = True
                 logger.success("✅ Enhanced Plugin Integration Layer initialized")
                 logger.info(
-                    f"📊 Integration layer ready with 5 components: "
-                    f"Mimic Discovery, Chimera Evolution, Zyte Analyzer, ML Optimizer, Fusion Engine"
+                    "📊 Integration layer ready with 5 components: "
+                    "Mimic Discovery, Chimera Evolution, Zyte Analyzer, ML Optimizer, Fusion Engine"
                 )
                 return True
             return False  # Already initialized

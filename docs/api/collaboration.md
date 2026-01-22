@@ -18,7 +18,7 @@ Args:
     request_id: Help request to accept
     helper_session_id: Agent offering help
     response_message: Optional message to requester
-    
+
 Returns:
     True if accepted successfully
 
@@ -31,7 +31,7 @@ Args:
     session_id: Agent session requesting lock
     lock_type: "active" (full control), "soft" (intent), "helper" (read)
     timeout_minutes: Auto-release timeout
-    
+
 Returns:
     True if lock acquired, False if task already locked
 
@@ -43,7 +43,7 @@ Args:
     agent_name: Name of the agent (e.g., "GitHub Copilot")
     capabilities: Optional custom capability profile
     agent_version: Optional version string
-    
+
 Returns:
     Session ID for tracking this agent's work
 
@@ -69,7 +69,7 @@ Find the best available agent for a task based on capabilities.
 Args:
     task_description: Task description text
     task_tags: Optional list of task tags
-    
+
 Returns:
     Agent info with match score, or None if no agents available
 
@@ -118,6 +118,6 @@ Args:
     context: Description of what help is needed
     urgency: low, medium, high, critical
     estimated_time: Estimated minutes needed
-    
+
 Returns:
     Help request ID

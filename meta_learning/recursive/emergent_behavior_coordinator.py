@@ -50,8 +50,10 @@ class EmergentBehaviorCoordinator(BaseComponent):
         """Summarize emergent behaviors in recorded cycles."""
         behavior_counts = Counter()
         for record in self._cycle_history:
-            behaviors = record["summary"].get("meta_analysis", {}).get(
-                "optimization_opportunities", []
+            behaviors = (
+                record["summary"]
+                .get("meta_analysis", {})
+                .get("optimization_opportunities", [])
             )
             for behavior in behaviors:
                 behavior_type = behavior.get("type", "unknown")

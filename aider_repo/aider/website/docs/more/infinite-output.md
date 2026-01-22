@@ -32,7 +32,7 @@ This prompts the model to continue where it left off,
 generating more of the desired response.
 This prefilling of the partially completed response can be repeated,
 allowing for very long outputs.
-Joining the text across these output limit boundaries 
+Joining the text across these output limit boundaries
 requires some heuristics, but is typically fairly reliable.
 
 Aider supports "infinite output" for models that support "prefill",
@@ -220,5 +220,3 @@ cog.out(model_list)
 - vertex_ai/deepseek-ai/deepseek-v3.1-maas
 - vertex_ai/deepseek-ai/deepseek-v3.2-maas
 <!--[[[end]]]-->
-
-

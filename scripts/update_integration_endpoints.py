@@ -103,7 +103,9 @@ def _fetch_spec(repo_url: str) -> Optional[Dict[str, Any]]:
     owner, repo = parsed
     for branch in ("main", "master", "develop"):
         for path in _candidate_spec_paths():
-            raw_url = f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path}"
+            raw_url = (
+                f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path}"
+            )
             try:
                 req = Request(raw_url, headers={"User-Agent": "AAS-Endpoint"})
                 with urlopen(req, timeout=15) as resp:
@@ -194,7 +196,11 @@ def _discover_entry(plugin_id: str, plugin_dir: Path) -> Optional[Dict[str, Any]
 def main() -> int:
     parser = argparse.ArgumentParser(description="Update integration endpoint maps.")
     parser.add_argument("--plugin", help="Update a single plugin id.")
-    parser.add_argument("--discover", action="store_true", help="Discover endpoints from upstream specs.")
+    parser.add_argument(
+        "--discover",
+        action="store_true",
+        help="Discover endpoints from upstream specs.",
+    )
     args = parser.parse_args()
 
     catalog = _load_catalog()

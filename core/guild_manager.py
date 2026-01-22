@@ -14,7 +14,7 @@ class GuildManager:
         self,
         config=None,
         task_board_path: str = "artifacts/handoff/ACTIVE_TASKS.md",
-        artifact_dir: str = "artifacts/handoff",
+        artifact_dir: str = "artifacts/hando",
     ):
         self.config = config
         if (
@@ -46,7 +46,7 @@ class GuildManager:
         # Try alternative locations if default doesn't exist
         if not self.task_board_path.exists():
             potential_paths = [
-                Path(os.getcwd()) / "artifacts" / "handoff" / "ACTIVE_TASKS.md",
+                Path(os.getcwd()) / "artifacts" / "hando" / "ACTIVE_TASKS.md",
                 Path(os.getcwd()) / "artifacts" / "guild" / "ACTIVE_TASKS.md",
                 Path(os.getcwd()) / "guild" / "ACTIVE_TASKS.md",
                 Path("handoff/ACTIVE_TASKS.md"),  # Legacy fallback
@@ -258,7 +258,7 @@ class GuildManager:
         # Build analysis requests
         requests = []
         for task in queued:
-            prompt = f"""Analyze this task and provide:
+            prompt = """Analyze this task and provide:
 1. Estimated complexity (Low/Medium/High)
 2. Suggested priority adjustment (if any)
 3. Potential blockers or dependencies
@@ -315,7 +315,7 @@ Status: {task['status']}"""
 
         requests = []
         for task in tasks:
-            prompt = f"""Classify this task into one category:
+            prompt = """Classify this task into one category:
 - Infrastructure: Setup, deployment, DevOps
 - Feature: New functionality, enhancements
 - Integration: Third-party services, APIs
@@ -364,7 +364,7 @@ Provide ONLY the category name."""
 
         requests = []
         for task in needs_desc:
-            prompt = f"""Generate a 2-3 sentence description for this task:
+            prompt = """Generate a 2-3 sentence description for this task:
 Title: {task['title']}
 Provide technical details and expected outcome."""
 

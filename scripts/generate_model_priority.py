@@ -22,7 +22,9 @@ def _dedupe(items: List[str]) -> List[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate LM Studio model priority strings.")
+    parser = argparse.ArgumentParser(
+        description="Generate LM Studio model priority strings."
+    )
     parser.add_argument(
         "--config",
         default="guild/config/model_routing.json",

@@ -12,7 +12,7 @@ for that model.
 Aider will use an unlimited context window and assume the model is free,
 so this is not usually a significant problem.
 
-See the docs on 
+See the docs on
 [configuring advanced model settings](/docs/config/adv-model-settings.html)
 for details on how to remove this warning.
 
@@ -45,7 +45,7 @@ Model azure/gpt-4-turbo: Missing these environment variables:
 ```
 
 {: .tip }
-On Windows, 
+On Windows,
 if you just set these environment variables using `setx` you may need to restart your terminal or
 command prompt for the changes to take effect.
 
@@ -64,4 +64,3 @@ You can look in the [aider's LLM documentation](/docs/llms.html)
 or the
 [litellm documentation](https://docs.litellm.ai/docs/providers)
 to see if the required variables are listed there.
-

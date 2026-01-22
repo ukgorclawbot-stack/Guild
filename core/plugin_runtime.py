@@ -17,7 +17,11 @@ from core.plugin_installer import (
     _resolve_git_commit,
     _venv_python,
 )
-from core.plugin_repo_catalog import PluginRepoCatalog, PluginRepoEntry, DEFAULT_REPO_CATALOG_PATH
+from core.plugin_repo_catalog import (
+    PluginRepoCatalog,
+    PluginRepoEntry,
+    DEFAULT_REPO_CATALOG_PATH,
+)
 from core.plugin_rpc import JsonRpcStream
 
 
@@ -88,7 +92,9 @@ class PluginProcess:
         if self._stderr_task:
             self._stderr_task.cancel()
 
-    async def request(self, method: str, params: Optional[Dict[str, Any]] = None) -> Any:
+    async def request(
+        self, method: str, params: Optional[Dict[str, Any]] = None
+    ) -> Any:
         if not self.rpc:
             raise RuntimeError("Plugin process not started")
         return await self.rpc.send_request(method, params)
@@ -136,6 +142,27 @@ class PluginProcess:
                 trace_id=trace_id,
                 correlation_id=correlation_id,
             )
+            return {"ok": True}
+
+        async def hub_agent_message(
+            agent_id: Optional[str] = None,
+            payload: Optional[Dict[str, Any]] = None,
+            message_type: str = "message",
+            metadata: Optional[Dict[str, Any]] = None,
+        ) -> Dict[str, Any]:
+            if not hub:
+                raise RuntimeError("Hub not available")
+            gateway = getattr(hub, "agent_gateway", None)
+            if gateway is None:
+                raise RuntimeError("Agent gateway not available")
+            source_id = agent_id or plugin_id
+            data = {
+                "source": source_id,
+                "message_type": message_type,
+                "payload": payload or {},
+                "metadata": metadata or {},
+            }
+            await gateway.receive_from_agent(data, transport="plugin", agent_id=source_id)
             return {"ok": True}
 
         async def hub_config_get(key: Optional[str] = None) -> Dict[str, Any]:
@@ -200,6 +227,7 @@ class PluginProcess:
 
         self.rpc.add_handler("hub.log", hub_log)
         self.rpc.add_handler("hub.events.emit", hub_events_emit)
+        self.rpc.add_handler("hub.agent.message", hub_agent_message)
         self.rpc.add_handler("hub.config.get", hub_config_get)
         self.rpc.add_handler("hub.secrets.get", hub_secrets_get)
         self.rpc.add_handler("hub.storage.kv_get", hub_storage_kv_get)
@@ -314,6 +342,23 @@ class PluginRuntimeManager:
             return
         await process.stop()
 
+    async def shutdown(self, timeout: float = 5.0) -> None:
+        """Stop all plugin processes and background tasks."""
+        self._cancel_auto_update_task()
+        if self._scheduler_task is not None:
+            self._scheduler_task.cancel()
+            self._scheduler_task = None
+        if self._update_task is not None:
+            self._update_task.cancel()
+            self._update_task = None
+        processes = list(self._processes.values())
+        self._processes.clear()
+        for process in processes:
+            try:
+                await process.stop(timeout=timeout)
+            except Exception as exc:
+                logger.warning(f"Failed to stop plugin {process.spec.plugin_id}: {exc}")
+
     async def invoke_command(
         self, plugin_id: str, command: str, args: Optional[Dict[str, Any]] = None
     ) -> Any:
@@ -348,7 +393,9 @@ class PluginRuntimeManager:
         self._scheduler_task.cancel()
         self._scheduler_task = None
 
-    def configure_auto_updates(self, enabled: bool, interval: Optional[int] = None) -> None:
+    def configure_auto_updates(
+        self, enabled: bool, interval: Optional[int] = None
+    ) -> None:
         self._auto_update_enabled = enabled
         if interval is not None:
             self._auto_update_interval = interval
@@ -444,14 +491,16 @@ class PluginRuntimeManager:
                 self.installer.install_git,
                 update["id"],
                 update["url"],
-                update["ref"],
+                update["re"],
                 True,
             )
             results.append(record.to_dict())
             await self._maybe_trigger_mimic_chimera(update["id"], update["url"])
         return results
 
-    def _check_updates_sync(self, plugin_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    def _check_updates_sync(
+        self, plugin_id: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
         updates: List[Dict[str, Any]] = []
         catalog = self._get_repo_catalog()
         for entry in self.lock.load():
@@ -461,7 +510,7 @@ class PluginRuntimeManager:
             if source.get("type") != "git":
                 continue
             url = source.get("url")
-            ref = source.get("ref", "main")
+            ref = source.get("re", "main")
             if not url:
                 continue
             current_commit = source.get("commit")
@@ -473,15 +522,17 @@ class PluginRuntimeManager:
                     "id": entry.get("id"),
                     "version": entry.get("version"),
                     "url": url,
-                    "ref": ref,
+                    "re": ref,
                     "current_commit": current_commit,
                     "latest_commit": latest_commit,
                     "update_available": update_available,
                     "auto_update": bool(catalog_entry and catalog_entry.auto_update),
-                    "mimic_analysis": bool(catalog_entry and catalog_entry.mimic_analysis),
-                    "chimera_parents": list(catalog_entry.chimera_parents)
-                    if catalog_entry
-                    else [],
+                    "mimic_analysis": bool(
+                        catalog_entry and catalog_entry.mimic_analysis
+                    ),
+                    "chimera_parents": (
+                        list(catalog_entry.chimera_parents) if catalog_entry else []
+                    ),
                 }
             )
         return updates

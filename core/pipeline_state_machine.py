@@ -132,13 +132,9 @@ class PipelineContext:
 class PipelineTransitionError(Exception):
     """Raised when invalid state transition is attempted."""
 
-    pass
-
 
 class PipelineTimeoutError(Exception):
     """Raised when pipeline execution times out."""
-
-    pass
 
 
 class PipelineStateMachine:
@@ -802,7 +798,9 @@ class PipelineStateMachine:
     async def _cleanup_pipeline(self, pipeline_id: str):
         """Clean up pipeline resources."""
         # Remove from active pipelines after a delay
-        await asyncio.sleep(self.active_pipelines[pipeline_id].config.cleanup_delay_seconds)
+        await asyncio.sleep(
+            self.active_pipelines[pipeline_id].config.cleanup_delay_seconds
+        )
         if pipeline_id in self.active_pipelines:
             del self.active_pipelines[pipeline_id]
 

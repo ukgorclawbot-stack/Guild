@@ -29,7 +29,7 @@ class PluginRepoEntry:
         return cls(
             plugin_id=data.get("id") or data.get("plugin_id") or "",
             url=data.get("url") or "",
-            ref=data.get("ref") or "main",
+            ref=data.get("re") or "main",
             description=data.get("description") or "",
             auto_update=bool(data.get("auto_update", False)),
             mimic_analysis=bool(data.get("mimic_analysis", True)),
@@ -43,7 +43,7 @@ class PluginRepoEntry:
         return {
             "id": self.plugin_id,
             "url": self.url,
-            "ref": self.ref,
+            "re": self.ref,
             "description": self.description,
             "auto_update": self.auto_update,
             "mimic_analysis": self.mimic_analysis,

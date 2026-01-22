@@ -53,7 +53,9 @@ class MinigameConfig:
 
     def get_timing(self) -> Dict[str, float]:
         """Get timing profile for current difficulty."""
-        return dict(self.timing_profiles.get(self.difficulty, self.timing_profiles["easy"]))
+        return dict(
+            self.timing_profiles.get(self.difficulty, self.timing_profiles["easy"])
+        )
 
 
 class MinigameTrainer(ABC):

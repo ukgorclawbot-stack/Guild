@@ -47,8 +47,14 @@ class WorkspaceCoordinator:
             ".mypy_cache",
             "venv",
             "env",
+            "artifacts",
+            "backups",
             "build",
             "dist",
+            "gen",
+            "target",
+            "temp",
+            "worktrees",
             "*.egg-info",
         }
         self.ignore_extensions = {".pyc", ".pyo", ".pyd", ".so", ".dll"}
@@ -57,7 +63,7 @@ class WorkspaceCoordinator:
         # Runaway bot thresholds
         self.max_files_per_minute = 50
         self.max_duplicates_threshold = 10
-        self.max_file_size_mb = 50  # Aligned with AAS File Size Strategy
+        self.max_file_size_mb = 100  # Aligned with AAS File Size Strategy
 
         logger.info(f"WorkspaceCoordinator initialized for {self.workspace_root}")
 
@@ -479,7 +485,7 @@ class WorkspaceCoordinator:
     def check_git_compatibility(self) -> Dict[str, Any]:
         """
         Check if workspace files are git-repo size-friendly.
-        Target: All files < 50MB.
+        Target: All files < 100MB.
         """
         logger.info("Checking git compatibility (file sizes)...")
         large_files = self.find_large_files(min_size_mb=self.max_file_size_mb)
@@ -511,7 +517,8 @@ class WorkspaceCoordinator:
 
         # Gather metrics
         duplicates = self.find_duplicates()
-        large_files = self.find_large_files(min_size_mb=10)
+        large_files_min_size_mb = 10
+        large_files = self.find_large_files(min_size_mb=large_files_min_size_mb)
         temp_files = self.find_temp_files()
         runaway_check = self.detect_runaway_bot()
         git_compat = self.check_git_compatibility()
@@ -540,6 +547,7 @@ class WorkspaceCoordinator:
             },
             "large_files": {
                 "count": len(large_files),
+                "min_size_mb": large_files_min_size_mb,
                 "top_10": [
                     {
                         "path": str(p.relative_to(self.workspace_root)),

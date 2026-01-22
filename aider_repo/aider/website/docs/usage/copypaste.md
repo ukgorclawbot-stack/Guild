@@ -47,7 +47,7 @@ This allows you to use the web chat LLM as the "big brain code architect"
 while running aider with a smaller, cheaper LLM to actually make changes
 to your local files.
 
-For this "file editor" part of the process 
+For this "file editor" part of the process
 you can run aider with many open source, free or very inexpensive LLMs.
 For example, the demo video above shows aider using DeepSeek to apply the changes
 that o1-preview is suggesting in the web chat.
@@ -81,13 +81,13 @@ This works best if you run aider with `--edit-format editor-diff` or `--edit-for
 Aider has a `--copy-paste` mode that streamlines this entire process:
 
 - Whenever you `/add` or `/read` files, aider will automatically copy the entire, updated
-code context to your clipboard. 
+code context to your clipboard.
 You'll see "Copied code context to clipboard" whenever this happens.
 - When you copy the LLM reply to your clipboard outside aider, aider will automatically notice
-and load it into the aider chat. 
+and load it into the aider chat.
 Just press ENTER to send the message
 and aider will apply the LLMs changes to your local files.
-- Aider will automatically select the best edit format for this copy/paste functionality. 
+- Aider will automatically select the best edit format for this copy/paste functionality.
 Depending on the LLM you have aider use, it will be either `editor-whole` or `editor-diff`.
 
 ## Terms of service
@@ -96,7 +96,7 @@ Be sure to review the Terms Of Service of any LLM web chat service you use with
 these features.
 These features are not intended to be used in violation of any service's Terms Of Service (TOS).
 
-Aider's web chat features have been designed to be compliant with the 
+Aider's web chat features have been designed to be compliant with the
 terms of service of most LLM web chats.
 
 There are 4 copy/paste steps involved when coding with an LLM web chat:
