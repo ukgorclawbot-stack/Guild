@@ -125,6 +125,9 @@ class PipelineManager(ManagerProtocol):
 
             # Load default templates
             await self._load_default_templates()
+            
+            # Load vision templates (if vision integration available)
+            await self._load_vision_templates()
 
             # Start background tasks
             asyncio.create_task(self._background_monitoring())
@@ -568,6 +571,97 @@ class PipelineManager(ManagerProtocol):
         )
 
         logger.info("Default pipeline templates loaded")
+
+    async def _load_vision_templates(self):
+        """Load vision analysis pipeline templates."""
+        try:
+            # Vision Batch Analysis Template
+            await self.create_template(
+                name="Vision Analysis Batch",
+                description="Batch process images through multi-modal analysis pipeline",
+                pipeline_type=PipelineType.BATCH,
+                default_config={
+                    "batch_size": 10,
+                    "timeout_per_image": 30,
+                    "cache_features": True,
+                    "analysis_types": ["CLASSIFICATION", "OCR", "OBJECT_RECOGNITION"],
+                    "enable_ensemble": False,
+                    "confidence_threshold": 0.7,
+                },
+                task_schema={
+                    "required": ["image_path"],
+                    "properties": {
+                        "image_path": {"type": "string", "description": "Path to image file"},
+                        "analysis_types": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "Types of analysis to perform"
+                        },
+                    }
+                }
+            )
+            
+            # Vision Ensemble Analysis Template
+            await self.create_template(
+                name="Vision Analysis Ensemble",
+                description="Multi-model consensus vision analysis with Merlin",
+                pipeline_type=PipelineType.PARALLEL,
+                default_config={
+                    "batch_size": 5,
+                    "timeout_per_image": 60,
+                    "enable_ensemble": True,
+                    "ensemble_strategy": "consensus",
+                    "confidence_threshold": 0.85,
+                },
+                task_schema={
+                    "required": ["image_path"],
+                    "properties": {
+                        "image_path": {"type": "string"},
+                    }
+                }
+            )
+            
+            # Vision Streaming Pipeline Template
+            await self.create_template(
+                name="Vision Stream Analysis",
+                description="Real-time streaming vision analysis from webcam or video",
+                pipeline_type=PipelineType.STREAMING,
+                default_config={
+                    "stream_source": "webcam://0",
+                    "analysis_interval_ms": 500,
+                    "buffer_size": 30,
+                    "output_channel": "websocket://vision-stream",
+                },
+                task_schema={
+                    "required": ["stream_source"],
+                    "properties": {
+                        "stream_source": {"type": "string"},
+                    }
+                }
+            )
+            
+            # Document Processing Template
+            await self.create_template(
+                name="Document Processing",
+                description="High-accuracy document OCR and table extraction",
+                pipeline_type=PipelineType.BATCH,
+                default_config={
+                    "batch_size": 5,
+                    "timeout_per_document": 120,
+                    "enable_ensemble": True,
+                    "validation_confidence_threshold": 0.85,
+                },
+                task_schema={
+                    "required": ["document_path"],
+                    "properties": {
+                        "document_path": {"type": "string"},
+                    }
+                }
+            )
+            
+            logger.info("✅ Vision pipeline templates loaded")
+        except Exception as e:
+            logger.warning(f"Failed to load vision templates: {e}")
 
     async def _broadcast_event(self, event_type: str, data: Dict[str, Any]):
         """Broadcast event via WebSocket."""
