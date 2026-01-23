@@ -17,6 +17,7 @@ from pathlib import Path
 
 from .logging import logger
 from .cache import SemanticCache
+from .monitoring import ObservabilityManager, MetricType
 
 
 @dataclass
@@ -56,10 +57,14 @@ class UnifiedAgentOrchestrator:
         enable_caching: bool = True,
         cache_max_entries: int = 1000,
         cache_ttl_seconds: int = 3600,
+        enable_observability: bool = True,
     ):
         self.config = config or {}
         self.metrics: Dict[str, Any] = {"requests": 0, "failures": 0, "latency_ms": []}
         self._delegates: List[Callable[[AgentRequest], AgentResult]] = delegates or []
+
+        # Observability (optional)
+        self.observability: Optional[ObservabilityManager] = ObservabilityManager() if enable_observability else None
         
         # Initialize semantic cache
         self.cache = SemanticCache(
@@ -85,11 +90,19 @@ class UnifiedAgentOrchestrator:
     def execute(self, request: AgentRequest) -> AgentResult:
         """Execute a request via available delegates with safe fallback."""
 
+        # Observability counters
+        if self.observability:
+            self.observability.metrics.increment_counter("orchestrator_requests")
+
         # Check cache first
         if self.cache:
             cached = self.cache.get(request.description, request.task_type)
             if cached:
                 logger.debug(f"Cache hit for {request.task_type}: {request.description[:50]}")
+                if self.observability:
+                    self.observability.metrics.increment_counter("orchestrator_cache_hits")
+                    cache_span = self.observability.traces.start_span("cache_hit", "UAO")
+                    self.observability.traces.finish_span(cache_span.span_id, "success")
                 return AgentResult(
                     ok=True,
                     output=cached.response,
@@ -99,21 +112,41 @@ class UnifiedAgentOrchestrator:
                         "cache_similarity": cached.similarity_score,
                         "cache_age_seconds": int(cached.age_seconds()),
                     },
-                    elapsed_ms=0.1,  # Cache hits are nearly instant
+                    elapsed_ms=0.1,
                 )
 
         for delegate in self._delegates:
             try:
+                # Trace per-delegate
+                span_id = None
+                if self.observability:
+                    span = self.observability.traces.start_span(
+                        operation=f"delegate:{getattr(delegate, '__name__', 'unknown')}",
+                        service="UAO",
+                    )
+                    span_id = span.span_id
+
                 start = time.perf_counter()
                 result = delegate(request)
                 elapsed_ms = (time.perf_counter() - start) * 1000
                 result.elapsed_ms = result.elapsed_ms or elapsed_ms
                 self._record_metrics(result.ok, result.elapsed_ms)
+
+                if self.observability:
+                    self.observability.metrics.record_metric(
+                        "delegate_duration_ms",
+                        result.elapsed_ms,
+                        MetricType.HISTOGRAM,
+                        labels={"delegate": getattr(delegate, '__name__', 'unknown')},
+                    )
+
                 if result.ok:
+                    if self.observability and span_id:
+                        self.observability.traces.finish_span(span_id, "success")
                     # Store in cache
                     if self.cache:
                         cost = result.metadata.get("cost_usd", 0.0)
-                        source = result.metadata.get("source", "unknown")
+                        source = result.metadata.get("source", getattr(delegate, '__name__', 'unknown'))
                         self.cache.put(
                             prompt=request.description,
                             response=result.output,
@@ -124,10 +157,18 @@ class UnifiedAgentOrchestrator:
                         )
                     return result
             except Exception as exc:  # noqa: BLE001
+                if self.observability and span_id:
+                    span = self.observability.traces._active_spans.get(span_id)
+                    if span:
+                        span.add_log("error", error=str(exc))
+                    self.observability.metrics.increment_counter("delegate_errors")
+                    self.observability.traces.finish_span(span_id, "error")
                 logger.debug("Delegate failed, falling back: %s", exc)
                 continue
 
         # Fallback stub keeps behavior non-breaking
+        if self.observability:
+            overall_span = self.observability.traces.start_span("fallback", "UAO")
         start = time.perf_counter()
         output = {
             "message": "UAO stub execution. Integrations will be wired in Phase 2.",
@@ -136,6 +177,9 @@ class UnifiedAgentOrchestrator:
         }
         elapsed_ms = (time.perf_counter() - start) * 1000
         self._record_metrics(True, elapsed_ms)
+        if self.observability:
+            self.observability.metrics.record_metric("orchestrator_execute_duration_ms", elapsed_ms, MetricType.HISTOGRAM)
+            self.observability.traces.finish_span(overall_span.span_id, "success")
         return AgentResult(ok=True, output=output, elapsed_ms=elapsed_ms)
 
     def _record_metrics(self, ok: bool, elapsed_ms: float) -> None:
