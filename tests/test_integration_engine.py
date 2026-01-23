@@ -54,7 +54,9 @@ def test_resume_pipeline_runs_validate_stage():
         engine.pipeline_runs[run.run_id] = run
         engine.register_stage_handler(
             "validate",
-            lambda _: StageResult(stage="validate", status="success", output={"ok": True}),
+            lambda _: StageResult(
+                stage="validate", status="success", output={"ok": True}
+            ),
         )
 
         result = asyncio.run(engine.resume_pipeline(run.run_id))

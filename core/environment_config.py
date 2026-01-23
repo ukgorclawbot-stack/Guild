@@ -15,6 +15,7 @@ from loguru import logger
 
 class EnvironmentType(Enum):
     """Supported environment types."""
+
     DEVELOPMENT = "development"
     STAGING = "staging"
     PRODUCTION = "production"
@@ -24,6 +25,7 @@ class EnvironmentType(Enum):
 @dataclass
 class EnvironmentVariable:
     """Environment variable specification."""
+
     name: str
     required: bool = False
     default: Optional[Any] = None
@@ -34,22 +36,24 @@ class EnvironmentVariable:
     def get_value(self) -> Optional[Any]:
         """Get environment variable value."""
         import os
+
         key = self.env_key or self.name
         value = os.getenv(key, self.default)
-        
+
         if self.required and value is None:
             raise ValueError(f"Required environment variable '{key}' not set")
-        
+
         if value is not None and self.validator:
             if not self.validator(value):
                 raise ValueError(f"Invalid value for '{key}': {value}")
-        
+
         return value
 
 
 @dataclass
 class EnvironmentConfig:
     """Configuration for an environment."""
+
     name: EnvironmentType
     debug: bool = False
     log_level: str = "INFO"
@@ -59,33 +63,39 @@ class EnvironmentConfig:
     services: Dict[str, str] = field(default_factory=dict)
     secrets: Dict[str, str] = field(default_factory=dict)
     metadata: Dict[str, Any] = field(default_factory=dict)
-    parent_env: Optional['EnvironmentConfig'] = None
+    parent_env: Optional["EnvironmentConfig"] = None
 
     def get(self, key: str, default: Any = None) -> Any:
         """Get configuration value with inheritance."""
         # Check current level
         if hasattr(self, key):
             return getattr(self, key)
-        
+
         # Check parent
         if self.parent_env:
             return self.parent_env.get(key, default)
-        
+
         return default
 
-    def merge(self, other: 'EnvironmentConfig') -> 'EnvironmentConfig':
+    def merge(self, other: "EnvironmentConfig") -> "EnvironmentConfig":
         """Merge with another config."""
         merged = EnvironmentConfig(
             name=self.name,
             debug=other.debug if other.debug else self.debug,
             log_level=other.log_level if other.log_level != "INFO" else self.log_level,
-            timeout_seconds=other.timeout_seconds if other.timeout_seconds != 30 else self.timeout_seconds,
-            max_retries=other.max_retries if other.max_retries != 3 else self.max_retries,
+            timeout_seconds=(
+                other.timeout_seconds
+                if other.timeout_seconds != 30
+                else self.timeout_seconds
+            ),
+            max_retries=(
+                other.max_retries if other.max_retries != 3 else self.max_retries
+            ),
             features={**self.features, **other.features},
             services={**self.services, **other.services},
             secrets={**self.secrets, **other.secrets},
             metadata={**self.metadata, **other.metadata},
-            parent_env=self
+            parent_env=self,
         )
         return merged
 
@@ -95,16 +105,16 @@ class EnvironmentConfig:
             # Validate timeout
             if self.timeout_seconds < 1:
                 return False
-            
+
             # Validate retries
             if self.max_retries < 0:
                 return False
-            
+
             # Validate log level
             valid_levels = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
             if self.log_level not in valid_levels:
                 return False
-            
+
             return True
         except Exception as e:
             logger.error(f"Validation error: {e}")
@@ -114,6 +124,7 @@ class EnvironmentConfig:
 @dataclass
 class EnvironmentStats:
     """Statistics for environment configuration."""
+
     current_environment: EnvironmentType
     loaded_at: datetime
     config_sources: List[str]
@@ -127,7 +138,7 @@ class EnvironmentManager:
 
     def __init__(self, config_dir: Optional[str] = None):
         """Initialize environment manager.
-        
+
         Args:
             config_dir: Directory containing environment config files
         """
@@ -143,29 +154,34 @@ class EnvironmentManager:
     def detect_environment(self) -> EnvironmentType:
         """Detect current environment from environment variables."""
         import os
+
         env_str = os.getenv("APP_ENV", "development").lower()
-        
+
         try:
             return EnvironmentType[env_str.upper()]
         except KeyError:
-            logger.warning(f"Unknown environment '{env_str}', defaulting to DEVELOPMENT")
+            logger.warning(
+                f"Unknown environment '{env_str}', defaulting to DEVELOPMENT"
+            )
             return EnvironmentType.DEVELOPMENT
 
-    async def load_environment(self, env_type: Optional[EnvironmentType] = None) -> bool:
+    async def load_environment(
+        self, env_type: Optional[EnvironmentType] = None
+    ) -> bool:
         """Load environment configuration.
-        
+
         Args:
             env_type: Environment type to load (auto-detect if None)
-        
+
         Returns:
             True if loaded successfully
         """
         try:
             if env_type is None:
                 env_type = self.detect_environment()
-            
+
             self._env_type = env_type
-            
+
             # Load base config
             config_file = self.config_dir / f"{env_type.value}.json"
             if config_file.exists():
@@ -173,18 +189,18 @@ class EnvironmentManager:
                     config_data = json.load(f)
                 self._configs[env_type] = self._parse_config(env_type, config_data)
                 self._config_sources.append(str(config_file))
-            
+
             # Load overrides
             overrides_file = self.config_dir / f"{env_type.value}.overrides.json"
             if overrides_file.exists():
                 with open(overrides_file) as f:
                     self._overrides = json.load(f)
                 self._config_sources.append(str(overrides_file))
-            
+
             # Apply overrides
             if env_type in self._configs:
                 self._current_env = self._apply_overrides(self._configs[env_type])
-            
+
             self._loaded_at = datetime.now()
             logger.info(f"Environment '{env_type.value}' loaded successfully")
             return True
@@ -192,7 +208,9 @@ class EnvironmentManager:
             logger.error(f"Failed to load environment: {e}")
             return False
 
-    def _parse_config(self, env_type: EnvironmentType, data: Dict[str, Any]) -> EnvironmentConfig:
+    def _parse_config(
+        self, env_type: EnvironmentType, data: Dict[str, Any]
+    ) -> EnvironmentConfig:
         """Parse configuration from dictionary."""
         return EnvironmentConfig(
             name=env_type,
@@ -203,7 +221,7 @@ class EnvironmentManager:
             features=data.get("features", {}),
             services=data.get("services", {}),
             secrets=data.get("secrets", {}),
-            metadata=data.get("metadata", {})
+            metadata=data.get("metadata", {}),
         )
 
     def _apply_overrides(self, config: EnvironmentConfig) -> EnvironmentConfig:
@@ -255,7 +273,7 @@ class EnvironmentManager:
             config_sources=self._config_sources,
             variable_count=len(self._overrides),
             overrides_count=len(self._overrides),
-            validation_passed=self.validate()
+            validation_passed=self.validate(),
         )
 
     def register_change_handler(self, handler: Callable) -> None:
@@ -271,11 +289,13 @@ class EnvironmentManager:
             except Exception as e:
                 logger.error(f"Handler error: {e}")
 
-    def export_config(self, output_file: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    def export_config(
+        self, output_file: Optional[str] = None
+    ) -> Optional[Dict[str, Any]]:
         """Export configuration to dictionary or file."""
         if not self._current_env:
             return None
-        
+
         config_dict = {
             "name": self._current_env.name.value,
             "debug": self._current_env.debug,
@@ -284,13 +304,13 @@ class EnvironmentManager:
             "max_retries": self._current_env.max_retries,
             "features": self._current_env.features,
             "services": self._current_env.services,
-            "metadata": self._current_env.metadata
+            "metadata": self._current_env.metadata,
         }
-        
+
         if output_file:
-            with open(output_file, 'w') as f:
+            with open(output_file, "w") as f:
                 json.dump(config_dict, f, indent=2)
-        
+
         return config_dict
 
     def get_environment_type(self) -> Optional[EnvironmentType]:

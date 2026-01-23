@@ -7,9 +7,9 @@ Part of AAS-266 infrastructure enhancement.
 import asyncio
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Optional, Callable, Tuple
+from typing import Dict, List, Optional, Callable
 from loguru import logger
 
 
@@ -38,7 +38,7 @@ class ConnectionHealth:
     """Health status of a connection."""
 
     connection_id: str
-    status: HeartbeatStatus
+    status: HeartbeatStatus = HeartbeatStatus.HEALTHY
     last_heartbeat: Optional[datetime] = None
     heartbeat_count: int = 0
     missed_heartbeats: int = 0
@@ -114,8 +114,6 @@ class IPCHeartbeatProtocol:
             logger.warning(f"Connection {connection_id} not registered")
             return
 
-        health = self._connections[connection_id]
-
         try:
             while True:
                 await asyncio.sleep(self.interval_seconds)
@@ -142,7 +140,7 @@ class IPCHeartbeatProtocol:
 
         try:
             # Execute heartbeat with timeout
-            result = await asyncio.wait_for(
+            await asyncio.wait_for(
                 self._execute_heartbeat(heartbeat_func), timeout=self.timeout_seconds
             )
 

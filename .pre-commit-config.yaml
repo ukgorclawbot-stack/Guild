@@ -3,6 +3,8 @@ ci:
 exclude: |
   (?x)^(
     \.hypothesis/|
+    \.venv_precommit/|
+    \.venv_precommit_run/|
     AndroidApp/|
     aider_repo/|
     artifacts/|

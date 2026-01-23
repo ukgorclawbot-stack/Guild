@@ -45,7 +45,7 @@ class ImageFormat(Enum):
     PNG = "png"
     JPEG = "jpeg"
     WEBP = "webp"
-    GIF = "gi"
+    GIF = "gif"
     BMP = "bmp"
 
 

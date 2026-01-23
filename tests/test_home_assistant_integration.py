@@ -15,6 +15,7 @@ Tests cover:
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 from unittest.mock import Mock, AsyncMock, MagicMock, patch
 from datetime import datetime, timedelta
@@ -83,7 +84,7 @@ def mock_analysis_result():
     return result
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def bridge():
     """Create test bridge instance."""
     bridge = VisionHomeAssistantBridge()

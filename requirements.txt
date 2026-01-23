@@ -11,6 +11,11 @@ hypothesis>=6.0.0
 torch>=1.9.0
 optuna>=2.10.0
 
+# RAG Pipeline dependencies
+sentence-transformers>=5.2.0
+chromadb>=1.4.0
+openai>=1.0.0  # Optional: for OpenAI embeddings
+
 # Data structures and utilities
 pydantic>=1.8.0
 dataclasses-json>=0.5.0

@@ -2,7 +2,7 @@
 Response Formatting - Format API responses consistently.
 """
 
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Callable
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from enum import Enum
@@ -63,7 +63,7 @@ class ResponseFormatter:
     def __init__(self, default_format: ResponseFormat = ResponseFormat.JSON):
         """Initialize formatter."""
         self.default_format = default_format
-        self._formatters: Dict[ResponseFormat, callable] = {
+        self._formatters: Dict[ResponseFormat, Callable[[Dict[str, Any]], str]] = {
             ResponseFormat.JSON: self._format_json,
             ResponseFormat.XML: self._format_xml,
             ResponseFormat.CSV: self._format_csv,

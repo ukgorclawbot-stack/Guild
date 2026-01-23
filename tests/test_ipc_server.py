@@ -2,6 +2,7 @@ import asyncio
 import grpc
 import sys
 import os
+import pytest
 from loguru import logger
 
 # Add project root to path
@@ -11,6 +12,7 @@ from core.ipc.protos import bridge_pb2
 from core.ipc.protos import bridge_pb2_grpc
 
 
+@pytest.mark.asyncio
 async def test_ipc():
     """
     Integration test for the IPC server.

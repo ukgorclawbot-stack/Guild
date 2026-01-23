@@ -91,7 +91,7 @@ class TestWorkflowState:
 class TestWorkflowNode:
     """Test WorkflowNode structure."""
 
-    async def test_node_initialization(self):
+    def test_node_initialization(self):
         """Node initializes with correct values."""
 
         async def dummy_handler(state):

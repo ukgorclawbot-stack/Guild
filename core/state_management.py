@@ -3,7 +3,7 @@ State Management - Persist and retrieve application state with versioning.
 """
 
 from typing import Any, Dict, List, Optional, Callable
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from datetime import datetime
 import json
 from pathlib import Path

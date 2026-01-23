@@ -2,7 +2,7 @@
 Request Validation - Validate API requests against schemas.
 """
 
-from typing import Dict, Any, Optional, List, Type
+from typing import Dict, Any, Optional, List, Callable
 from dataclasses import dataclass
 from enum import Enum
 import re
@@ -38,13 +38,15 @@ class RequestValidator:
     def __init__(self):
         """Initialize validator."""
         self._schemas: Dict[str, Dict[str, Any]] = {}
-        self._custom_validators: Dict[str, callable] = {}
+        self._custom_validators: Dict[str, Callable[[Any], bool]] = {}
 
     def register_schema(self, name: str, schema: Dict[str, Any]) -> None:
         """Register validation schema."""
         self._schemas[name] = schema
 
-    def register_custom_validator(self, name: str, validator: callable) -> None:
+    def register_custom_validator(
+        self, name: str, validator: Callable[[Any], bool]
+    ) -> None:
         """Register custom validator."""
         self._custom_validators[name] = validator
 

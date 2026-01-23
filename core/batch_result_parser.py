@@ -7,7 +7,7 @@ Part of AAS-238 infrastructure enhancement.
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 import json
 from loguru import logger
 
@@ -204,9 +204,7 @@ class BatchResultParser:
 
         # Create batch result
         total_items = len(data.get("results", []))
-        batch = self.create_batch_result(
-            batch_id, total_items, metadata=data.get("metadata")
-        )
+        self.create_batch_result(batch_id, total_items, metadata=data.get("metadata"))
 
         # Parse individual results
         for result_item in data.get("results", []):
@@ -258,7 +256,7 @@ class BatchResultParser:
 
         # Create batch
         total_items = len(lines) - 1
-        batch = self.create_batch_result(batch_id, total_items)
+        self.create_batch_result(batch_id, total_items)
 
         # Parse rows
         for line in lines[1:]:

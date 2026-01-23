@@ -245,6 +245,18 @@ class UnifiedAgentOrchestrator:
         """
         self._delegates.append(delegate_func)
 
+    def get_observability_status(self) -> Optional[Dict[str, Any]]:
+        """
+        Get comprehensive observability system status.
+
+        Returns:
+            Dictionary with health, metrics, traces, and alerts if observability is enabled.
+            None if observability is disabled.
+        """
+        if not self.observability:
+            return None
+        return self.observability.get_system_status()
+
     def _maybe_load_cloud_delegates(
         self, cloud_config: Dict[str, Any]
     ) -> List[Callable[[AgentRequest], AgentResult]]:

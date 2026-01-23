@@ -2,9 +2,9 @@
 Cache Invalidation - Manage cache lifecycle and invalidation.
 """
 
-from typing import Dict, List, Optional, Callable, Set
+from typing import Any, Dict, List, Optional, Callable, Set
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
 import re
 
@@ -24,7 +24,7 @@ class CacheEntry:
     """Single cache entry."""
 
     key: str
-    value: any
+    value: Any
     created_at: datetime = field(default_factory=datetime.now)
     accessed_at: datetime = field(default_factory=datetime.now)
     ttl_seconds: int = 3600
@@ -57,7 +57,7 @@ class CacheInvalidator:
     def set(
         self,
         key: str,
-        value: any,
+        value: Any,
         ttl_seconds: int = 3600,
         dependencies: Optional[List[str]] = None,
     ) -> None:
@@ -76,7 +76,7 @@ class CacheInvalidator:
         if len(self._cache) > self.max_size:
             self._evict()
 
-    def get(self, key: str) -> Optional[any]:
+    def get(self, key: str) -> Optional[Any]:
         """Get cache entry."""
         if key in self._cache:
             entry = self._cache[key]
@@ -129,7 +129,7 @@ class CacheInvalidator:
         self._cache.clear()
         self._dependency_graph.clear()
 
-    def get_stats(self) -> Dict[str, any]:
+    def get_stats(self) -> Dict[str, Any]:
         """Get cache statistics."""
         total_accesses = sum(e.access_count for e in self._cache.values())
         avg_ttl = (

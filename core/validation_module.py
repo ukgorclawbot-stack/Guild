@@ -8,9 +8,7 @@ import json
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional, Callable, Tuple
-from pathlib import Path
 import re
-from loguru import logger
 
 
 class ValidationType(Enum):
@@ -317,13 +315,13 @@ class Validator:
 
         # Check required fields
         if isinstance(data, dict) and "required" in schema:
-            for field in schema["required"]:
-                if field not in data:
+            for required_field in schema["required"]:
+                if required_field not in data:
                     errors.append(
                         ValidationError(
                             validation_type=ValidationType.SCHEMA,
                             severity="error",
-                            message=f"Missing required field: {field}",
+                            message=f"Missing required field: {required_field}",
                         )
                     )
 

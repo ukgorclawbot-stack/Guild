@@ -6,7 +6,7 @@ health tracking, and automatic recovery from connection failures.
 
 import asyncio
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum
 from typing import Optional, Dict, List, Callable, Any
 from loguru import logger
@@ -14,6 +14,7 @@ from loguru import logger
 
 class PoolState(Enum):
     """Connection pool states."""
+
     READY = "ready"
     DEGRADED = "degraded"
     UNHEALTHY = "unhealthy"
@@ -23,6 +24,7 @@ class PoolState(Enum):
 @dataclass
 class PooledConnection:
     """Represents a pooled connection."""
+
     connection_id: str
     pool_name: str
     created_at: datetime = field(default_factory=datetime.now)
@@ -49,6 +51,7 @@ class PooledConnection:
 @dataclass
 class PoolStats:
     """Statistics for connection pool."""
+
     total_connections: int
     active_connections: int
     idle_connections: int
@@ -63,12 +66,11 @@ class PoolStats:
 class ConnectionFactory:
     """Factory for creating connections."""
 
-    async def create_connection(self, pool_name: str, connection_id: str) -> PooledConnection:
+    async def create_connection(
+        self, pool_name: str, connection_id: str
+    ) -> PooledConnection:
         """Create a new connection."""
-        return PooledConnection(
-            connection_id=connection_id,
-            pool_name=pool_name
-        )
+        return PooledConnection(connection_id=connection_id, pool_name=pool_name)
 
     async def validate_connection(self, conn: PooledConnection) -> bool:
         """Validate connection health."""
@@ -88,10 +90,10 @@ class IPCConnectionPool:
         min_size: int = 2,
         max_size: int = 10,
         max_idle_time: float = 300.0,
-        factory: Optional[ConnectionFactory] = None
+        factory: Optional[ConnectionFactory] = None,
     ):
         """Initialize connection pool.
-        
+
         Args:
             pool_name: Name of the pool
             min_size: Minimum connections to maintain
@@ -104,7 +106,7 @@ class IPCConnectionPool:
         self.max_size = max_size
         self.max_idle_time = max_idle_time
         self.factory = factory or ConnectionFactory()
-        
+
         self._connections: Dict[str, PooledConnection] = {}
         self._available_queue: asyncio.Queue = asyncio.Queue()
         self._state = PoolState.READY
@@ -120,14 +122,15 @@ class IPCConnectionPool:
         try:
             for i in range(self.min_size):
                 conn = await self.factory.create_connection(
-                    self.pool_name,
-                    f"{self.pool_name}_conn_{i}"
+                    self.pool_name, f"{self.pool_name}_conn_{i}"
                 )
                 self._connections[conn.connection_id] = conn
                 await self._available_queue.put(conn)
-            
+
             self._cleanup_task = asyncio.create_task(self._cleanup_idle_connections())
-            logger.info(f"Connection pool '{self.pool_name}' initialized with {self.min_size} connections")
+            logger.info(
+                f"Connection pool '{self.pool_name}' initialized with {self.min_size} connections"
+            )
             return True
         except Exception as e:
             logger.error(f"Failed to initialize pool: {e}")
@@ -136,22 +139,21 @@ class IPCConnectionPool:
     async def acquire(self, timeout: float = 30.0) -> Optional[PooledConnection]:
         """Acquire connection from pool."""
         try:
-            conn = await asyncio.wait_for(
-                self._available_queue.get(),
-                timeout=timeout
-            )
-            
+            conn = await asyncio.wait_for(self._available_queue.get(), timeout=timeout)
+
             # Validate connection
             if not await self.factory.validate_connection(conn):
                 await self.factory.cleanup_connection(conn)
                 # Try next connection
                 return await self.acquire(timeout)
-            
+
             conn.mark_used()
             self._total_requests += 1
             return conn
         except asyncio.TimeoutError:
-            logger.warning(f"Connection acquisition timeout for pool '{self.pool_name}'")
+            logger.warning(
+                f"Connection acquisition timeout for pool '{self.pool_name}'"
+            )
             self._state = PoolState.DEGRADED
             return None
 
@@ -170,11 +172,11 @@ class IPCConnectionPool:
         """Shutdown entire pool."""
         if self._cleanup_task:
             self._cleanup_task.cancel()
-        
+
         # Cleanup all connections
         for conn in list(self._connections.values()):
             await self.factory.cleanup_connection(conn)
-        
+
         self._connections.clear()
         self._state = PoolState.UNHEALTHY
         logger.info(f"Connection pool '{self.pool_name}' shutdown complete")
@@ -184,15 +186,16 @@ class IPCConnectionPool:
         try:
             while True:
                 await asyncio.sleep(60)  # Check every 60 seconds
-                
+
                 async with self._lock:
                     now = datetime.now()
                     idle_conns = [
-                        conn for conn in self._connections.values()
+                        conn
+                        for conn in self._connections.values()
                         if (now - conn.last_used).total_seconds() > self.max_idle_time
                         and len(self._connections) > self.min_size
                     ]
-                    
+
                     for conn in idle_conns:
                         await self.close(conn)
                         logger.debug(f"Removed idle connection {conn.connection_id}")
@@ -203,22 +206,22 @@ class IPCConnectionPool:
         """Get pool statistics."""
         active = 0
         idle = 0
-        
+
         for conn in self._connections.values():
             if conn.get_idle_time() < 1.0:
                 active += 1
             else:
                 idle += 1
-        
+
         total_idle = sum(conn.get_idle_time() for conn in self._connections.values())
         avg_idle = total_idle / len(self._connections) if self._connections else 0
-        
+
         # Calculate health score
         health_score = 1.0
         if self._total_errors > 0:
             error_rate = self._total_errors / max(self._total_requests, 1)
             health_score = max(0.0, 1.0 - error_rate)
-        
+
         return PoolStats(
             total_connections=len(self._connections),
             active_connections=active,
@@ -228,7 +231,7 @@ class IPCConnectionPool:
             pool_state=self._state,
             uptime_seconds=(datetime.now() - self._created_at).total_seconds(),
             average_idle_time=avg_idle,
-            health_score=health_score
+            health_score=health_score,
         )
 
     async def health_check(self) -> bool:
@@ -237,14 +240,14 @@ class IPCConnectionPool:
             if not self._connections:
                 self._state = PoolState.UNHEALTHY
                 return False
-            
+
             valid_connections = 0
             for conn in self._connections.values():
                 if await self.factory.validate_connection(conn):
                     valid_connections += 1
-            
+
             health_ratio = valid_connections / len(self._connections)
-            
+
             if health_ratio >= 0.8:
                 self._state = PoolState.READY
                 return True
@@ -263,15 +266,14 @@ class IPCConnectionPool:
         """Expand pool with additional connections."""
         added = 0
         current_size = len(self._connections)
-        
-        for i in range(count):
+
+        for _ in range(count):
             if current_size + added >= self.max_size:
                 break
-            
+
             try:
                 conn = await self.factory.create_connection(
-                    self.pool_name,
-                    f"{self.pool_name}_conn_{current_size + added}"
+                    self.pool_name, f"{self.pool_name}_conn_{current_size + added}"
                 )
                 self._connections[conn.connection_id] = conn
                 await self._available_queue.put(conn)
@@ -279,7 +281,7 @@ class IPCConnectionPool:
             except Exception as e:
                 logger.error(f"Failed to create connection: {e}")
                 break
-        
+
         logger.info(f"Pool '{self.pool_name}' expanded by {added} connections")
         return added
 
@@ -287,7 +289,9 @@ class IPCConnectionPool:
         """Register handler for state changes."""
         self._state_handlers.append(handler)
 
-    async def _notify_state_change(self, old_state: PoolState, new_state: PoolState) -> None:
+    async def _notify_state_change(
+        self, old_state: PoolState, new_state: PoolState
+    ) -> None:
         """Notify handlers of state change."""
         for handler in self._state_handlers:
             try:
@@ -310,6 +314,6 @@ class IPCConnectionPool:
                 "error_count": conn.error_count,
                 "is_healthy": conn.is_healthy,
                 "idle_time": conn.get_idle_time(),
-                "metadata": conn.metadata
+                "metadata": conn.metadata,
             }
         return None

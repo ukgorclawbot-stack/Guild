@@ -13,6 +13,7 @@ from loguru import logger
 
 class StageStatus(Enum):
     """Stage execution status."""
+
     PENDING = "pending"
     RUNNING = "running"
     SUCCESS = "success"
@@ -24,6 +25,7 @@ class StageStatus(Enum):
 @dataclass
 class StageResult:
     """Result of stage execution."""
+
     stage_name: str
     status: StageStatus
     start_time: Optional[datetime] = None
@@ -37,6 +39,7 @@ class StageResult:
 @dataclass
 class PipelineStage:
     """Definition of a pipeline stage."""
+
     name: str
     handler: Callable
     timeout_seconds: float = 300.0
@@ -63,10 +66,10 @@ class PipelineStageManager:
         max_retries: int = 3,
         skip_on_fail: bool = False,
         dependencies: Optional[List[str]] = None,
-        metadata: Optional[Dict] = None
+        metadata: Optional[Dict] = None,
     ) -> PipelineStage:
         """Register a pipeline stage.
-        
+
         Args:
             name: Stage name
             handler: Callable to execute
@@ -75,7 +78,7 @@ class PipelineStageManager:
             skip_on_fail: Skip subsequent stages if failed
             dependencies: List of dependent stage names
             metadata: Optional metadata
-            
+
         Returns:
             Registered pipeline stage
         """
@@ -86,62 +89,60 @@ class PipelineStageManager:
             max_retries=max_retries,
             skip_on_fail=skip_on_fail,
             dependencies=dependencies or [],
-            metadata=metadata or {}
+            metadata=metadata or {},
         )
-        
+
         self._stages[name] = stage
         logger.info(f"Registered stage: {name}")
         return stage
 
     def calculate_execution_order(self) -> List[str]:
         """Calculate topologically sorted execution order.
-        
+
         Returns:
             List of stage names in execution order
         """
         visited = set()
         order = []
-        
+
         def visit(stage_name: str) -> bool:
             if stage_name in visited:
                 return True
-            
+
             visited.add(stage_name)
-            
+
             if stage_name not in self._stages:
                 logger.error(f"Stage not found: {stage_name}")
                 return False
-            
+
             stage = self._stages[stage_name]
-            
+
             # Visit dependencies first
             for dep in stage.dependencies:
                 if not visit(dep):
                     return False
-            
+
             order.append(stage_name)
             return True
-        
+
         for stage_name in self._stages:
             if stage_name not in visited:
                 if not visit(stage_name):
-                    logger.error(f"Circular dependency detected")
+                    logger.error("Circular dependency detected")
                     return []
-        
+
         self._execution_order = order
         return order
 
     def execute_stage(
-        self,
-        stage_name: str,
-        context: Optional[Dict] = None
+        self, stage_name: str, context: Optional[Dict] = None
     ) -> StageResult:
         """Execute a single stage.
-        
+
         Args:
             stage_name: Stage to execute
             context: Execution context
-            
+
         Returns:
             Stage execution result
         """
@@ -149,69 +150,73 @@ class PipelineStageManager:
             return StageResult(
                 stage_name=stage_name,
                 status=StageStatus.FAILED,
-                error=f"Stage not found: {stage_name}"
+                error=f"Stage not found: {stage_name}",
             )
-        
+
         stage = self._stages[stage_name]
         result = StageResult(stage_name=stage_name, status=StageStatus.PENDING)
         result.start_time = datetime.now()
-        
+
         retry_count = 0
         last_error = None
-        
+
         while retry_count <= stage.max_retries:
             try:
                 result.status = StageStatus.RUNNING
                 result.retry_count = retry_count
-                
+
                 # Execute stage handler
                 output = stage.handler(context or {})
-                
+
                 result.output = output
                 result.status = StageStatus.SUCCESS
                 break
-                
+
             except Exception as e:
                 last_error = str(e)
                 retry_count += 1
-                
+
                 if retry_count <= stage.max_retries:
                     result.status = StageStatus.RETRYING
-                    logger.warning(f"Stage {stage_name} failed, retry {retry_count}/{stage.max_retries}")
+                    logger.warning(
+                        f"Stage {stage_name} failed, retry {retry_count}/{stage.max_retries}"
+                    )
                 else:
                     result.status = StageStatus.FAILED
                     result.error = last_error
-                    logger.error(f"Stage {stage_name} failed after {retry_count} retries: {last_error}")
-        
+                    logger.error(
+                        f"Stage {stage_name} failed after {retry_count} retries: {last_error}"
+                    )
+
         result.end_time = datetime.now()
         if result.start_time:
-            result.duration_ms = (result.end_time - result.start_time).total_seconds() * 1000
-        
+            result.duration_ms = (
+                result.end_time - result.start_time
+            ).total_seconds() * 1000
+
         self._results[stage_name] = result
         return result
 
     def execute_pipeline(
-        self,
-        context: Optional[Dict] = None,
-        stop_on_failure: bool = False
+        self, context: Optional[Dict] = None, stop_on_failure: bool = False
     ) -> Dict[str, StageResult]:
         """Execute entire pipeline.
-        
+
         Args:
             context: Execution context
             stop_on_failure: Stop on first failure
-            
+
         Returns:
             Dictionary of stage results
         """
         if not self._execution_order:
             self.calculate_execution_order()
-        
+
         results = {}
-        
+
         for stage_name in self._execution_order:
             stage = self._stages[stage_name]
-            
+
             # Check dependencies
             deps_failed = False
             for dep in stage.dependencies:
@@ -220,33 +225,33 @@ class PipelineStageManager:
                         if not stage.skip_on_fail:
                             deps_failed = True
                             break
-            
+
             if deps_failed:
                 result = StageResult(
                     stage_name=stage_name,
                     status=StageStatus.SKIPPED,
-                    error="Dependency failed"
+                    error="Dependency failed",
                 )
                 self._results[stage_name] = result
                 results[stage_name] = result
                 continue
-            
+
             # Execute stage
             result = self.execute_stage(stage_name, context)
             results[stage_name] = result
-            
+
             if result.status == StageStatus.FAILED and stop_on_failure:
                 logger.warning(f"Pipeline stopped at stage {stage_name}")
                 break
-        
+
         return results
 
     def get_stage_result(self, stage_name: str) -> Optional[StageResult]:
         """Get result of executed stage.
-        
+
         Args:
             stage_name: Stage name
-            
+
         Returns:
             Stage result or None
         """
@@ -254,16 +259,22 @@ class PipelineStageManager:
 
     def get_pipeline_summary(self) -> Dict:
         """Get summary of pipeline execution.
-        
+
         Returns:
             Summary dictionary
         """
         total = len(self._results)
-        successful = sum(1 for r in self._results.values() if r.status == StageStatus.SUCCESS)
-        failed = sum(1 for r in self._results.values() if r.status == StageStatus.FAILED)
-        skipped = sum(1 for r in self._results.values() if r.status == StageStatus.SKIPPED)
+        successful = sum(
+            1 for r in self._results.values() if r.status == StageStatus.SUCCESS
+        )
+        failed = sum(
+            1 for r in self._results.values() if r.status == StageStatus.FAILED
+        )
+        skipped = sum(
+            1 for r in self._results.values() if r.status == StageStatus.SKIPPED
+        )
         total_duration = sum(r.duration_ms for r in self._results.values())
-        
+
         return {
             "total_stages": total,
             "successful": successful,
@@ -271,48 +282,48 @@ class PipelineStageManager:
             "skipped": skipped,
             "success_rate": (successful / total * 100) if total > 0 else 0,
             "total_duration_ms": total_duration,
-            "avg_stage_duration_ms": total_duration / total if total > 0 else 0
+            "avg_stage_duration_ms": total_duration / total if total > 0 else 0,
         }
 
     def get_failed_stages(self) -> List[str]:
         """Get names of failed stages.
-        
+
         Returns:
             List of failed stage names
         """
         return [
-            name for name, result in self._results.items()
+            name
+            for name, result in self._results.items()
             if result.status == StageStatus.FAILED
         ]
 
     def retry_failed_stages(
-        self,
-        context: Optional[Dict] = None
+        self, context: Optional[Dict] = None
     ) -> Dict[str, StageResult]:
         """Retry failed stages.
-        
+
         Args:
             context: Execution context
-            
+
         Returns:
             Dictionary of retry results
         """
         results = {}
         failed_stages = self.get_failed_stages()
-        
+
         for stage_name in failed_stages:
             # Reset result
             if stage_name in self._results:
                 del self._results[stage_name]
-            
+
             result = self.execute_stage(stage_name, context)
             results[stage_name] = result
-        
+
         return results
 
     def list_stages(self) -> List[Dict]:
         """List all registered stages.
-        
+
         Returns:
             List of stage information
         """
@@ -321,14 +332,14 @@ class PipelineStageManager:
                 "name": name,
                 "dependencies": stage.dependencies,
                 "timeout": stage.timeout_seconds,
-                "max_retries": stage.max_retries
+                "max_retries": stage.max_retries,
             }
             for name, stage in self._stages.items()
         ]
 
     def clear_results(self) -> int:
         """Clear all execution results.
-        
+
         Returns:
             Number of results cleared
         """

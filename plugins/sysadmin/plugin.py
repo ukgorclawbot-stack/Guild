@@ -61,6 +61,9 @@ class Plugin(UnifiedPluginBase):
         }
 
 
+SysAdminPlugin = Plugin
+
+
 def create_plugin(hub=None) -> Plugin:
     """Create plugin instance."""
     from core.unified_plugin_system import PluginManifest, PluginType

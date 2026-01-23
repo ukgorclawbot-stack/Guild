@@ -53,6 +53,8 @@ __pycache__/
 venv/
 env/
 .venv_wsl_backup/
+.venv_precommit/
+.venv_precommit_run/
 
 # Node.js
 node_modules/
