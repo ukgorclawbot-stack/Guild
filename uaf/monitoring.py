@@ -19,7 +19,7 @@ Components:
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, List, Optional, Any, Callable
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 import threading
 import time
 from functools import wraps
@@ -59,7 +59,7 @@ class Metric:
     name: str
     metric_type: MetricType
     value: float
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     labels: Dict[str, str] = field(default_factory=dict)
     
     def to_dict(self) -> Dict[str, Any]:
@@ -81,7 +81,7 @@ class Span:
     parent_span_id: Optional[str]
     operation: str
     service: str
-    start_time: datetime = field(default_factory=datetime.utcnow)
+    start_time: datetime = field(default_factory=lambda: datetime.now(UTC))
     end_time: Optional[datetime] = None
     duration_ms: float = 0.0
     status: str = "pending"  # pending, success, error
@@ -90,7 +90,7 @@ class Span:
     
     def finish(self, status: str = "success") -> float:
         """Finish span and return duration."""
-        self.end_time = datetime.utcnow()
+        self.end_time = datetime.now(UTC)
         self.status = status
         self.duration_ms = (
             (self.end_time - self.start_time).total_seconds() * 1000
@@ -104,7 +104,7 @@ class Span:
     def add_log(self, message: str, **fields) -> None:
         """Add log to span."""
         self.logs.append({
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "message": message,
             **fields
         })
@@ -163,7 +163,7 @@ class Alert:
         """Acknowledge alert."""
         self.acknowledged = True
         self.acknowledged_by = user_id
-        self.acknowledged_at = datetime.utcnow()
+        self.acknowledged_at = datetime.now(UTC)
     
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
@@ -402,7 +402,7 @@ class HealthChecker:
         with self._lock:
             return {
                 "overall_status": self.get_overall_status().value,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "components": {
                     name: result.to_dict()
                     for name, result in self._results.items()
@@ -508,7 +508,7 @@ class ObservabilityManager:
     def get_system_status(self) -> Dict[str, Any]:
         """Get complete system status."""
         return {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "health": self.health.get_health_report(),
             "metrics": self.metrics.get_stats(),
             "traces": self.traces.get_stats(),
