@@ -15,6 +15,7 @@ logger = logging.getLogger(__name__)
 
 class RetryStrategy(Enum):
     """Retry strategies."""
+
     EXPONENTIAL_BACKOFF = "exponential_backoff"
     LINEAR_BACKOFF = "linear_backoff"
     FIXED_DELAY = "fixed_delay"
@@ -24,6 +25,7 @@ class RetryStrategy(Enum):
 @dataclass
 class RetryConfig:
     """Retry configuration."""
+
     max_retries: int = 3
     initial_delay: float = 1.0
     max_delay: float = 60.0
@@ -69,7 +71,7 @@ class RetryHandler:
     def _calculate_delay(self, attempt: int) -> float:
         """Calculate delay for retry attempt."""
         if self.config.strategy == RetryStrategy.EXPONENTIAL_BACKOFF:
-            delay = self.config.initial_delay * (self.config.exponential_base ** attempt)
+            delay = self.config.initial_delay * (self.config.exponential_base**attempt)
         elif self.config.strategy == RetryStrategy.LINEAR_BACKOFF:
             delay = self.config.initial_delay * attempt
         elif self.config.strategy == RetryStrategy.FIXED_DELAY:
@@ -140,7 +142,9 @@ def retry(config: Optional[RetryConfig] = None):
                 loop = asyncio.new_event_loop()
                 asyncio.set_event_loop(loop)
                 try:
-                    return loop.run_until_complete(handler.execute_with_retry(fn, *args, **kwargs))
+                    return loop.run_until_complete(
+                        handler.execute_with_retry(fn, *args, **kwargs)
+                    )
                 finally:
                     loop.close()
             else:

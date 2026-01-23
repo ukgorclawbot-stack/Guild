@@ -10,7 +10,9 @@ def test_merlin_bridge_delegates_with_agent_type():
         used["agent_hint"] = req.agent_hint
         return AgentResult(ok=True, output={"delegate": "custom"}, elapsed_ms=0.0)
 
-    orch = UnifiedAgentOrchestrator(delegates=[delegate], enable_lmstudio=False, enable_opencode=False)
+    orch = UnifiedAgentOrchestrator(
+        delegates=[delegate], enable_lmstudio=False, enable_opencode=False
+    )
     bridge = MerlinUAFBridge(orchestrator=orch)
 
     result = bridge.delegate(

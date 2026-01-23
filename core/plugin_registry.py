@@ -17,11 +17,9 @@ import sys
 from loguru import logger
 
 try:
-    import tomllib as _tomllib
+    import tomllib
 except ImportError:  # pragma: no cover
-    import tomli as _tomllib
-
-tomllib = _tomllib
+    import tomli as tomllib  # type: ignore[no-redef]
 
 
 @dataclass

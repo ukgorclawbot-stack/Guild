@@ -64,11 +64,11 @@ async def register_vision_pipeline_templates(
                 "analysis_types": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Types of analysis to perform"
+                    "description": "Types of analysis to perform",
                 },
-                "metadata": {"type": "object", "description": "Custom metadata"}
-            }
-        }
+                "metadata": {"type": "object", "description": "Custom metadata"},
+            },
+        },
     )
 
     # Vision Ensemble Analysis Template
@@ -90,8 +90,8 @@ async def register_vision_pipeline_templates(
             "properties": {
                 "image_path": {"type": "string"},
                 "ensemble_models": {"type": "array", "items": {"type": "string"}},
-            }
-        }
+            },
+        },
     )
 
     # Vision Streaming Pipeline Template
@@ -111,11 +111,11 @@ async def register_vision_pipeline_templates(
             "properties": {
                 "stream_source": {
                     "type": "string",
-                    "description": "Webcam URI (webcam://0) or video file path"
+                    "description": "Webcam URI (webcam://0) or video file path",
                 },
                 "analysis_interval_ms": {"type": "integer"},
-            }
-        }
+            },
+        },
     )
 
     # Document Processing Template
@@ -136,8 +136,8 @@ async def register_vision_pipeline_templates(
             "properties": {
                 "document_path": {"type": "string"},
                 "require_validation": {"type": "boolean"},
-            }
-        }
+            },
+        },
     )
 
     logger.info("✅ Vision pipeline templates registered")
@@ -159,7 +159,9 @@ class VisionAnalysisEvent:
     status: str  # "success", "warning", "error"
     message: str
     metadata: Dict[str, Any] = field(default_factory=dict)
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    timestamp: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
 
 
 class VisionHandoffReporter:
@@ -175,11 +177,9 @@ class VisionHandoffReporter:
         self.event_queue.append(event)
 
         # Determine priority based on status
-        priority = {
-            "error": "critical",
-            "warning": "high",
-            "success": "low"
-        }.get(event.status, "medium")
+        priority = {"error": "critical", "warning": "high", "success": "low"}.get(
+            event.status, "medium"
+        )
 
         logger.info(
             f"📊 Vision Analysis Report [${priority}]",
@@ -188,8 +188,8 @@ class VisionHandoffReporter:
                 "image": event.image_path,
                 "confidence": event.confidence,
                 "status": event.status,
-                "message": event.message
-            }
+                "message": event.message,
+            },
         )
 
         # If error or low confidence, report to guild/Linear
@@ -228,7 +228,7 @@ class VisionHandoffReporter:
             issue_id = await self.guild_manager.create_issue(
                 title=title,
                 description=description,
-                priority=4 if event.status == "error" else 3
+                priority=4 if event.status == "error" else 3,
             )
             logger.info(f"✅ Created Linear issue: {issue_id}")
         except Exception as e:
@@ -247,7 +247,7 @@ class MultiModelVisionAnalyzer:
         self,
         image_processor: ImageProcessor,
         merlin_manager: Optional[MerlinManager] = None,
-        models: Optional[List[str]] = None
+        models: Optional[List[str]] = None,
     ):
         """Initialize ensemble analyzer."""
         self.image_processor = image_processor
@@ -256,9 +256,7 @@ class MultiModelVisionAnalyzer:
         self.consensus_cache: Dict[str, Dict[str, Any]] = {}
 
     async def analyze_with_ensemble(
-        self,
-        image_path: str,
-        use_cache: bool = True
+        self, image_path: str, use_cache: bool = True
     ) -> Dict[str, Any]:
         """Run parallel analysis across models, return consensus."""
 
@@ -279,16 +277,12 @@ class MultiModelVisionAnalyzer:
         # Run parallel analysis across ensemble models
         try:
             tasks = [
-                self._analyze_with_model(image_path, model)
-                for model in self.models
+                self._analyze_with_model(image_path, model) for model in self.models
             ]
             model_results = await asyncio.gather(*tasks, return_exceptions=True)
 
             # Process results
-            valid_results = [
-                r for r in model_results
-                if not isinstance(r, Exception)
-            ]
+            valid_results = [r for r in model_results if not isinstance(r, Exception)]
 
             if not valid_results:
                 logger.warning("Ensemble analysis failed, returning baseline")
@@ -313,16 +307,14 @@ class MultiModelVisionAnalyzer:
             return self._create_synthetic_ensemble_result(baseline_result)
 
     async def _analyze_with_model(
-        self,
-        image_path: str,
-        model_id: str
+        self, image_path: str, model_id: str
     ) -> Dict[str, Any]:
         """Analyze image with specific model via Merlin."""
         try:
             result = await self.merlin_manager.process_task(
                 model_id=model_id,
                 task_type="image_understanding",
-                input_data={"image_path": image_path}
+                input_data={"image_path": image_path},
             )
             return {"model": model_id, "result": result}
         except Exception as e:
@@ -330,8 +322,7 @@ class MultiModelVisionAnalyzer:
             raise
 
     def _aggregate_ensemble_results(
-        self,
-        results: List[Dict[str, Any]]
+        self, results: List[Dict[str, Any]]
     ) -> Dict[str, Any]:
         """Aggregate results from multiple models."""
 
@@ -361,8 +352,7 @@ class MultiModelVisionAnalyzer:
         }
 
     def _create_synthetic_ensemble_result(
-        self,
-        baseline_result: AnalysisResult
+        self, baseline_result: AnalysisResult
     ) -> Dict[str, Any]:
         """Create synthetic ensemble result for single model."""
         return {
@@ -373,7 +363,7 @@ class MultiModelVisionAnalyzer:
                 {"model": "baseline", "result": asdict(baseline_result)}
             ],
             "models_run": 1,
-            "note": "Single model baseline (Merlin not available)"
+            "note": "Single model baseline (Merlin not available)",
         }
 
 
@@ -394,7 +384,9 @@ class VisionDocument:
     confidence: float
     entities: List[str] = field(default_factory=list)
     metadata: Dict[str, Any] = field(default_factory=dict)
-    indexed_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    indexed_at: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
 
 
 class VisionRAGIntegration:
@@ -407,9 +399,7 @@ class VisionRAGIntegration:
         self.index_queue: List[VisionDocument] = []
 
     async def index_analysis(
-        self,
-        analysis_result: AnalysisResult,
-        image_path: str
+        self, analysis_result: AnalysisResult, image_path: str
     ) -> str:
         """Add vision analysis to searchable knowledge base."""
 
@@ -429,7 +419,7 @@ class VisionRAGIntegration:
             metadata={
                 "source": "vision_analysis",
                 "text_content": analysis_result.text_content,
-            }
+            },
         )
 
         self.indexed_documents[doc_id] = document
@@ -439,9 +429,7 @@ class VisionRAGIntegration:
         if self.vector_store:
             try:
                 await self.vector_store.add_document(
-                    doc_id=doc_id,
-                    content=embedding_text,
-                    metadata=asdict(document)
+                    doc_id=doc_id, content=embedding_text, metadata=asdict(document)
                 )
                 logger.info(f"✅ Indexed vision analysis: {doc_id}")
             except Exception as e:
@@ -450,9 +438,7 @@ class VisionRAGIntegration:
         return doc_id
 
     async def search_similar_images(
-        self,
-        query: str,
-        top_k: int = 5
+        self, query: str, top_k: int = 5
     ) -> List[VisionDocument]:
         """Find similar analyzed images by semantic search."""
 
@@ -488,7 +474,7 @@ class VisionRAGIntegration:
                 await self.vector_store.add_document(
                     doc_id=document.doc_id,
                     content=document.content,
-                    metadata=asdict(document)
+                    metadata=asdict(document),
                 )
                 indexed_count += 1
             except Exception as e:
@@ -498,13 +484,14 @@ class VisionRAGIntegration:
         return indexed_count
 
     @staticmethod
-    def _create_embedding_text(
-        result: AnalysisResult,
-        image_path: str
-    ) -> str:
+    def _create_embedding_text(result: AnalysisResult, image_path: str) -> str:
         """Create text for embedding from analysis result."""
         # Handle both enum and string analysis_type
-        analysis_type_str = result.analysis_type.value if hasattr(result.analysis_type, 'value') else str(result.analysis_type)
+        analysis_type_str = (
+            result.analysis_type.value
+            if hasattr(result.analysis_type, "value")
+            else str(result.analysis_type)
+        )
         parts = [
             f"Image: {Path(image_path).name}",
             f"Analysis: {analysis_type_str}",
@@ -542,7 +529,9 @@ class DistillationExample:
     confidence: float
     model_agreement: float
     metadata: Dict[str, Any]
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
 
 
 class VisionDistillationDatasetGenerator:
@@ -558,7 +547,7 @@ class VisionDistillationDatasetGenerator:
         image_dir: Path,
         output_jsonl: Path,
         min_confidence: float = 0.7,
-        recursive: bool = True
+        recursive: bool = True,
     ) -> int:
         """Generate distillation dataset from image directory."""
 
@@ -566,7 +555,7 @@ class VisionDistillationDatasetGenerator:
 
         # Find all image files (glob with multiple extensions)
         image_files = []
-        for ext in ['png', 'jpg', 'jpeg', 'webp']:
+        for ext in ["png", "jpg", "jpeg", "webp"]:
             if recursive:
                 image_files.extend(image_dir.glob(f"**/*.{ext}"))
             else:
@@ -578,7 +567,7 @@ class VisionDistillationDatasetGenerator:
 
         example_count = 0
 
-        with open(output_jsonl, 'w') as f:
+        with open(output_jsonl, "w") as f:
             for image_path in image_files:
                 try:
                     # Run ensemble analysis
@@ -603,15 +592,15 @@ class VisionDistillationDatasetGenerator:
                         model_agreement=result.get("model_agreement", 1.0),
                         metadata={
                             "models_run": result.get("models_run"),
-                            "individual_results": result.get("individual_results", [])
-                        }
+                            "individual_results": result.get("individual_results", []),
+                        },
                     )
 
                     self.examples.append(example)
 
                     # Write to JSONL
                     example_dict = asdict(example)
-                    f.write(json.dumps(example_dict) + '\n')
+                    f.write(json.dumps(example_dict) + "\n")
 
                     example_count += 1
 
@@ -626,26 +615,26 @@ class VisionDistillationDatasetGenerator:
         return example_count
 
     async def merge_datasets(
-        self,
-        dataset_files: List[Path],
-        output_jsonl: Path
+        self, dataset_files: List[Path], output_jsonl: Path
     ) -> int:
         """Merge multiple distillation datasets."""
 
         total_examples = 0
 
-        with open(output_jsonl, 'w') as out_f:
+        with open(output_jsonl, "w") as out_f:
             for dataset_file in dataset_files:
                 if not dataset_file.exists():
                     logger.warning(f"Dataset not found: {dataset_file}")
                     continue
 
-                with open(dataset_file, 'r') as in_f:
+                with open(dataset_file, "r") as in_f:
                     for line in in_f:
                         out_f.write(line)
                         total_examples += 1
 
-        logger.info(f"✅ Merged {total_examples} examples from {len(dataset_files)} datasets")
+        logger.info(
+            f"✅ Merged {total_examples} examples from {len(dataset_files)} datasets"
+        )
         return total_examples
 
 
@@ -684,14 +673,17 @@ class DocumentProcessingPipeline:
         ocr_results = await self.ensemble_analyzer.analyze_with_ensemble(doc_path)
 
         # Report if confidence is low
-        if enable_validation and ocr_results.get("confidence", 0) < self.validation_threshold:
+        if (
+            enable_validation
+            and ocr_results.get("confidence", 0) < self.validation_threshold
+        ):
             event = VisionAnalysisEvent(
                 analysis_id=str(uuid.uuid4()),
                 image_path=doc_path,
                 analysis_types=["DOCUMENT_ANALYSIS"],
                 confidence=ocr_results.get("confidence", 0),
                 status="warning",
-                message=f"Low OCR confidence: {ocr_results['confidence']:.1%}"
+                message=f"Low OCR confidence: {ocr_results['confidence']:.1%}",
             )
             await self.handoff_reporter.report_analysis(event)
 
@@ -705,7 +697,7 @@ class DocumentProcessingPipeline:
                 entities=[],
                 text_content=ocr_results.get("text_content", ""),
             ),
-            image_path=doc_path
+            image_path=doc_path,
         )
 
         result = {
@@ -715,8 +707,8 @@ class DocumentProcessingPipeline:
             "text_extracted": ocr_results.get("text_content", ""),
             "validation": {
                 "passed": ocr_results.get("confidence", 0) >= self.validation_threshold,
-                "confidence_threshold": self.validation_threshold
-            }
+                "confidence_threshold": self.validation_threshold,
+            },
         }
 
         logger.info(f"✅ Document processed: {doc_path}")
@@ -744,39 +736,43 @@ class VisionMetrics:
             if not VisionMetrics._initialized:
                 try:
                     self.analyses_total = Counter(
-                        'vision_analyses_total',
-                        'Total vision analyses performed',
-                        ['analysis_type', 'status']
+                        "vision_analyses_total",
+                        "Total vision analyses performed",
+                        ["analysis_type", "status"],
                     )
 
                     self.analysis_latency = Histogram(
-                        'vision_analysis_latency_seconds',
-                        'Vision analysis latency in seconds',
-                        ['analysis_type']
+                        "vision_analysis_latency_seconds",
+                        "Vision analysis latency in seconds",
+                        ["analysis_type"],
                     )
 
                     self.model_confidence = Gauge(
-                        'vision_model_confidence',
-                        'Average model confidence score',
-                        ['analysis_type', 'model_name']
+                        "vision_model_confidence",
+                        "Average model confidence score",
+                        ["analysis_type", "model_name"],
                     )
 
                     VisionMetrics._metrics = {
-                        'analyses_total': self.analyses_total,
-                        'analysis_latency': self.analysis_latency,
-                        'model_confidence': self.model_confidence,
+                        "analyses_total": self.analyses_total,
+                        "analysis_latency": self.analysis_latency,
+                        "model_confidence": self.model_confidence,
                     }
                     VisionMetrics._initialized = True
                 except ValueError:
                     # Metrics already registered, use existing
-                    self.analyses_total = VisionMetrics._metrics.get('analyses_total')
-                    self.analysis_latency = VisionMetrics._metrics.get('analysis_latency')
-                    self.model_confidence = VisionMetrics._metrics.get('model_confidence')
+                    self.analyses_total = VisionMetrics._metrics.get("analyses_total")
+                    self.analysis_latency = VisionMetrics._metrics.get(
+                        "analysis_latency"
+                    )
+                    self.model_confidence = VisionMetrics._metrics.get(
+                        "model_confidence"
+                    )
             else:
                 # Use existing metrics
-                self.analyses_total = VisionMetrics._metrics.get('analyses_total')
-                self.analysis_latency = VisionMetrics._metrics.get('analysis_latency')
-                self.model_confidence = VisionMetrics._metrics.get('model_confidence')
+                self.analyses_total = VisionMetrics._metrics.get("analyses_total")
+                self.analysis_latency = VisionMetrics._metrics.get("analysis_latency")
+                self.model_confidence = VisionMetrics._metrics.get("model_confidence")
 
             self.metrics_available = True
 
@@ -790,25 +786,21 @@ class VisionMetrics:
         status: str,
         latency_seconds: float,
         confidence: float,
-        model_name: str = "default"
+        model_name: str = "default",
     ) -> None:
         """Record analysis metrics."""
 
         if not self.metrics_available:
             return
 
-        self.analyses_total.labels(
-            analysis_type=analysis_type,
-            status=status
-        ).inc()
+        self.analyses_total.labels(analysis_type=analysis_type, status=status).inc()
 
-        self.analysis_latency.labels(
-            analysis_type=analysis_type
-        ).observe(latency_seconds)
+        self.analysis_latency.labels(analysis_type=analysis_type).observe(
+            latency_seconds
+        )
 
         self.model_confidence.labels(
-            analysis_type=analysis_type,
-            model_name=model_name
+            analysis_type=analysis_type, model_name=model_name
         ).set(confidence)
 
 
@@ -842,8 +834,7 @@ async def setup_vision_integration(
 
     # 3. Ensemble analyzer
     ensemble_analyzer = MultiModelVisionAnalyzer(
-        image_processor=image_processor,
-        merlin_manager=merlin_manager
+        image_processor=image_processor, merlin_manager=merlin_manager
     )
 
     # 4. Handoff reporting

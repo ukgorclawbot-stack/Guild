@@ -106,7 +106,11 @@ class BatchPollingService:
     def _should_watch_run(self, run: PipelineRun) -> bool:
         if not run.batch_ids:
             return False
-        if run.status == PipelineStatus.FAILED:
+        if run.status in {
+            PipelineStatus.FAILED,
+            PipelineStatus.COMPLETED,
+            PipelineStatus.PAUSED,
+        }:
             return False
         metadata = run.metadata or {}
         needs_wait = bool(metadata.get("wait_for_batch")) or bool(
@@ -116,8 +120,7 @@ class BatchPollingService:
         wait_stage = self._stage_by_name(run, "wait")
         implement_stage = self._stage_by_name(run, "implement")
         if needs_wait and (
-            wait_stage is None
-            or wait_stage.status in {"partial", "failed", "skipped"}
+            wait_stage is None or wait_stage.status in {"partial", "failed", "skipped"}
         ):
             return True
         if needs_implement and (
@@ -139,14 +142,8 @@ class BatchPollingService:
         needs_implement = bool(metadata.get("implement"))
 
         statuses = await self._fetch_batch_statuses(run.batch_ids)
-        failed = [
-            item
-            for item in statuses
-            if item.get("state") in FAILED_BATCH_STATES
-        ]
-        pending = [
-            item for item in statuses if item.get("state") not in {"completed"}
-        ]
+        failed = [item for item in statuses if item.get("state") in FAILED_BATCH_STATES]
+        pending = [item for item in statuses if item.get("state") not in {"completed"}]
 
         if failed:
             wait_result = StageResult(
@@ -239,9 +236,7 @@ class BatchPollingService:
         engine._update_progress(run, len(run.stage_results), self._total_steps(run))
         engine._persist_pipeline_run(run)
 
-    async def _fetch_batch_statuses(
-        self, batch_ids: List[str]
-    ) -> List[Dict[str, Any]]:
+    async def _fetch_batch_statuses(self, batch_ids: List[str]) -> List[Dict[str, Any]]:
         statuses: List[Dict[str, Any]] = []
         for batch_id in batch_ids:
             try:
@@ -263,9 +258,7 @@ class BatchPollingService:
                 )
         return statuses
 
-    def _stage_by_name(
-        self, run: PipelineRun, stage: str
-    ) -> Optional[StageResult]:
+    def _stage_by_name(self, run: PipelineRun, stage: str) -> Optional[StageResult]:
         for result in run.stage_results:
             if result.stage == stage:
                 return result

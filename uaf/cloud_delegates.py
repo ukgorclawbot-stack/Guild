@@ -9,6 +9,7 @@ import time
 
 try:
     from openai import OpenAI
+
     OPENAI_AVAILABLE = True
 except ImportError:
     OPENAI_AVAILABLE = False
@@ -16,6 +17,7 @@ except ImportError:
 
 try:
     import anthropic
+
     ANTHROPIC_AVAILABLE = True
 except ImportError:
     ANTHROPIC_AVAILABLE = False
@@ -23,6 +25,7 @@ except ImportError:
 
 try:
     import google.generativeai as genai
+
     GEMINI_AVAILABLE = True
 except ImportError:
     GEMINI_AVAILABLE = False
@@ -34,22 +37,24 @@ from .logging import logger
 
 class OpenAIDelegate:
     """Delegate for OpenAI API (GPT-4, GPT-3.5, etc.)."""
-    
+
     def __init__(self, api_key: Optional[str] = None, model: str = "gpt-4"):
         """
         Initialize OpenAI delegate.
-        
+
         Args:
             api_key: OpenAI API key (defaults to OPENAI_API_KEY env var)
             model: Default model to use (gpt-4, gpt-3.5-turbo, etc.)
         """
         if not OPENAI_AVAILABLE:
             raise ImportError("openai package not installed. Run: pip install openai")
-        
+
         self.api_key = api_key or os.getenv("OPENAI_API_KEY")
         if not self.api_key:
-            raise ValueError("OpenAI API key required (OPENAI_API_KEY env var or api_key param)")
-        
+            raise ValueError(
+                "OpenAI API key required (OPENAI_API_KEY env var or api_key param)"
+            )
+
         self.client = OpenAI(api_key=self.api_key)
         self.default_model = model
         self.cost_per_1k_input = {
@@ -57,29 +62,29 @@ class OpenAIDelegate:
             "gpt-4-turbo": 0.01,
             "gpt-3.5-turbo": 0.0005,
             "gpt-4o": 0.005,
-            "gpt-4o-mini": 0.00015
+            "gpt-4o-mini": 0.00015,
         }
         self.cost_per_1k_output = {
             "gpt-4": 0.06,
             "gpt-4-turbo": 0.03,
             "gpt-3.5-turbo": 0.0015,
             "gpt-4o": 0.015,
-            "gpt-4o-mini": 0.0006
+            "gpt-4o-mini": 0.0006,
         }
-    
+
     def __call__(self, request: AgentRequest) -> AgentResult:
         """Execute request via OpenAI API."""
         start_ms = time.time() * 1000
-        
+
         try:
             # Get model from constraints or use default
             model = request.constraints.get("preferred_model", self.default_model)
             temperature = request.constraints.get("temperature", 0.7)
             max_tokens = request.constraints.get("max_tokens", 2000)
-            
+
             # Build messages
             messages = []
-            
+
             # System prompt based on agent type
             system_prompts = {
                 "code": "You are an expert programmer. Provide clean, efficient code with explanations.",
@@ -87,37 +92,43 @@ class OpenAIDelegate:
                 "research": "You are a research assistant. Provide accurate, well-sourced information.",
                 "review": "You are a code reviewer. Focus on security, performance, and best practices.",
                 "debug": "You are a debugging expert. Help identify and fix issues.",
-                "architect": "You are a software architect. Design scalable, maintainable systems."
+                "architect": "You are a software architect. Design scalable, maintainable systems.",
             }
-            
-            system_prompt = system_prompts.get(request.task_type, system_prompts["chat"])
+
+            system_prompt = system_prompts.get(
+                request.task_type, system_prompts["chat"]
+            )
             messages.append({"role": "system", "content": system_prompt})
-            
+
             # Add context if provided
             if request.context:
                 context_str = "\n".join(f"{k}: {v}" for k, v in request.context.items())
-                messages.append({"role": "system", "content": f"Context:\n{context_str}"})
-            
+                messages.append(
+                    {"role": "system", "content": f"Context:\n{context_str}"}
+                )
+
             # Main task
             messages.append({"role": "user", "content": request.description})
-            
+
             # Make API call
             response = self.client.chat.completions.create(
                 model=model,
                 messages=messages,
                 temperature=temperature,
-                max_tokens=max_tokens
+                max_tokens=max_tokens,
             )
-            
+
             # Calculate cost
             input_tokens = response.usage.prompt_tokens
             output_tokens = response.usage.completion_tokens
             input_cost = (input_tokens / 1000) * self.cost_per_1k_input.get(model, 0.01)
-            output_cost = (output_tokens / 1000) * self.cost_per_1k_output.get(model, 0.03)
+            output_cost = (output_tokens / 1000) * self.cost_per_1k_output.get(
+                model, 0.03
+            )
             total_cost = input_cost + output_cost
-            
+
             elapsed_ms = time.time() * 1000 - start_ms
-            
+
             return AgentResult(
                 ok=True,
                 output=response.choices[0].message.content,
@@ -127,63 +138,69 @@ class OpenAIDelegate:
                     "input_tokens": input_tokens,
                     "output_tokens": output_tokens,
                     "cost_usd": round(total_cost, 4),
-                    "finish_reason": response.choices[0].finish_reason
+                    "finish_reason": response.choices[0].finish_reason,
                 },
-                elapsed_ms=elapsed_ms
+                elapsed_ms=elapsed_ms,
             )
-            
+
         except Exception as e:
             logger.error(f"OpenAI delegate failed: {e}")
             return AgentResult(
                 ok=False,
                 output=str(e),
                 metadata={"source": "openai", "error": str(e)},
-                elapsed_ms=time.time() * 1000 - start_ms
+                elapsed_ms=time.time() * 1000 - start_ms,
             )
 
 
 class AnthropicDelegate:
     """Delegate for Anthropic API (Claude)."""
-    
-    def __init__(self, api_key: Optional[str] = None, model: str = "claude-3-5-sonnet-20241022"):
+
+    def __init__(
+        self, api_key: Optional[str] = None, model: str = "claude-3-5-sonnet-20241022"
+    ):
         """
         Initialize Anthropic delegate.
-        
+
         Args:
             api_key: Anthropic API key (defaults to ANTHROPIC_API_KEY env var)
             model: Default model to use
         """
         if not ANTHROPIC_AVAILABLE:
-            raise ImportError("anthropic package not installed. Run: pip install anthropic")
-        
+            raise ImportError(
+                "anthropic package not installed. Run: pip install anthropic"
+            )
+
         self.api_key = api_key or os.getenv("ANTHROPIC_API_KEY")
         if not self.api_key:
-            raise ValueError("Anthropic API key required (ANTHROPIC_API_KEY env var or api_key param)")
-        
+            raise ValueError(
+                "Anthropic API key required (ANTHROPIC_API_KEY env var or api_key param)"
+            )
+
         self.client = anthropic.Anthropic(api_key=self.api_key)
         self.default_model = model
         self.cost_per_1k_input = {
             "claude-3-5-sonnet-20241022": 0.003,
             "claude-3-opus-20240229": 0.015,
             "claude-3-sonnet-20240229": 0.003,
-            "claude-3-haiku-20240307": 0.00025
+            "claude-3-haiku-20240307": 0.00025,
         }
         self.cost_per_1k_output = {
             "claude-3-5-sonnet-20241022": 0.015,
             "claude-3-opus-20240229": 0.075,
             "claude-3-sonnet-20240229": 0.015,
-            "claude-3-haiku-20240307": 0.00125
+            "claude-3-haiku-20240307": 0.00125,
         }
-    
+
     def __call__(self, request: AgentRequest) -> AgentResult:
         """Execute request via Anthropic API."""
         start_ms = time.time() * 1000
-        
+
         try:
             model = request.constraints.get("preferred_model", self.default_model)
             temperature = request.constraints.get("temperature", 0.7)
             max_tokens = request.constraints.get("max_tokens", 2000)
-            
+
             # Build system prompt
             system_prompts = {
                 "code": "You are an expert programmer. Provide clean, efficient code with explanations.",
@@ -191,36 +208,40 @@ class AnthropicDelegate:
                 "research": "You are a research assistant. Provide accurate, well-sourced information.",
                 "review": "You are a code reviewer. Focus on security, performance, and best practices.",
                 "debug": "You are a debugging expert. Help identify and fix issues.",
-                "architect": "You are a software architect. Design scalable, maintainable systems."
+                "architect": "You are a software architect. Design scalable, maintainable systems.",
             }
-            
-            system_prompt = system_prompts.get(request.task_type, system_prompts["chat"])
-            
+
+            system_prompt = system_prompts.get(
+                request.task_type, system_prompts["chat"]
+            )
+
             # Add context to system prompt
             if request.context:
                 context_str = "\n".join(f"{k}: {v}" for k, v in request.context.items())
                 system_prompt += f"\n\nContext:\n{context_str}"
-            
+
             # Make API call
             response = self.client.messages.create(
                 model=model,
                 max_tokens=max_tokens,
                 temperature=temperature,
                 system=system_prompt,
-                messages=[
-                    {"role": "user", "content": request.description}
-                ]
+                messages=[{"role": "user", "content": request.description}],
             )
-            
+
             # Calculate cost
             input_tokens = response.usage.input_tokens
             output_tokens = response.usage.output_tokens
-            input_cost = (input_tokens / 1000) * self.cost_per_1k_input.get(model, 0.003)
-            output_cost = (output_tokens / 1000) * self.cost_per_1k_output.get(model, 0.015)
+            input_cost = (input_tokens / 1000) * self.cost_per_1k_input.get(
+                model, 0.003
+            )
+            output_cost = (output_tokens / 1000) * self.cost_per_1k_output.get(
+                model, 0.015
+            )
             total_cost = input_cost + output_cost
-            
+
             elapsed_ms = time.time() * 1000 - start_ms
-            
+
             return AgentResult(
                 ok=True,
                 output=response.content[0].text,
@@ -230,63 +251,67 @@ class AnthropicDelegate:
                     "input_tokens": input_tokens,
                     "output_tokens": output_tokens,
                     "cost_usd": round(total_cost, 4),
-                    "stop_reason": response.stop_reason
+                    "stop_reason": response.stop_reason,
                 },
-                elapsed_ms=elapsed_ms
+                elapsed_ms=elapsed_ms,
             )
-            
+
         except Exception as e:
             logger.error(f"Anthropic delegate failed: {e}")
             return AgentResult(
                 ok=False,
                 output=str(e),
                 metadata={"source": "anthropic", "error": str(e)},
-                elapsed_ms=time.time() * 1000 - start_ms
+                elapsed_ms=time.time() * 1000 - start_ms,
             )
 
 
 class GeminiDelegate:
     """Delegate for Google Gemini API."""
-    
+
     def __init__(self, api_key: Optional[str] = None, model: str = "gemini-pro"):
         """
         Initialize Gemini delegate.
-        
+
         Args:
             api_key: Google API key (defaults to GOOGLE_API_KEY env var)
             model: Default model to use
         """
         if not GEMINI_AVAILABLE:
-            raise ImportError("google-generativeai package not installed. Run: pip install google-generativeai")
-        
+            raise ImportError(
+                "google-generativeai package not installed. Run: pip install google-generativeai"
+            )
+
         self.api_key = api_key or os.getenv("GOOGLE_API_KEY")
         if not self.api_key:
-            raise ValueError("Google API key required (GOOGLE_API_KEY env var or api_key param)")
-        
+            raise ValueError(
+                "Google API key required (GOOGLE_API_KEY env var or api_key param)"
+            )
+
         genai.configure(api_key=self.api_key)
         self.default_model = model
         self.cost_per_1k_input = {
             "gemini-pro": 0.0005,
             "gemini-1.5-pro": 0.00125,
-            "gemini-1.5-flash": 0.000075
+            "gemini-1.5-flash": 0.000075,
         }
         self.cost_per_1k_output = {
             "gemini-pro": 0.0015,
             "gemini-1.5-pro": 0.005,
-            "gemini-1.5-flash": 0.0003
+            "gemini-1.5-flash": 0.0003,
         }
-    
+
     def __call__(self, request: AgentRequest) -> AgentResult:
         """Execute request via Gemini API."""
         start_ms = time.time() * 1000
-        
+
         try:
             model_name = request.constraints.get("preferred_model", self.default_model)
             temperature = request.constraints.get("temperature", 0.7)
             max_tokens = request.constraints.get("max_tokens", 2000)
-            
+
             model = genai.GenerativeModel(model_name)
-            
+
             # Build prompt with system context
             system_prompts = {
                 "code": "You are an expert programmer. Provide clean, efficient code with explanations.",
@@ -294,39 +319,44 @@ class GeminiDelegate:
                 "research": "You are a research assistant. Provide accurate, well-sourced information.",
                 "review": "You are a code reviewer. Focus on security, performance, and best practices.",
                 "debug": "You are a debugging expert. Help identify and fix issues.",
-                "architect": "You are a software architect. Design scalable, maintainable systems."
+                "architect": "You are a software architect. Design scalable, maintainable systems.",
             }
-            
-            system_prompt = system_prompts.get(request.task_type, system_prompts["chat"])
-            
+
+            system_prompt = system_prompts.get(
+                request.task_type, system_prompts["chat"]
+            )
+
             # Build full prompt
             prompt = f"{system_prompt}\n\n"
-            
+
             if request.context:
                 context_str = "\n".join(f"{k}: {v}" for k, v in request.context.items())
                 prompt += f"Context:\n{context_str}\n\n"
-            
+
             prompt += f"Task: {request.description}"
-            
+
             # Generate response
             response = model.generate_content(
                 prompt,
                 generation_config=genai.types.GenerationConfig(
-                    temperature=temperature,
-                    max_output_tokens=max_tokens
-                )
+                    temperature=temperature, max_output_tokens=max_tokens
+                ),
             )
-            
+
             # Estimate tokens (Gemini doesn't always provide this)
             input_tokens = len(prompt.split()) * 1.3  # Rough estimate
             output_tokens = len(response.text.split()) * 1.3
-            
-            input_cost = (input_tokens / 1000) * self.cost_per_1k_input.get(model_name, 0.0005)
-            output_cost = (output_tokens / 1000) * self.cost_per_1k_output.get(model_name, 0.0015)
+
+            input_cost = (input_tokens / 1000) * self.cost_per_1k_input.get(
+                model_name, 0.0005
+            )
+            output_cost = (output_tokens / 1000) * self.cost_per_1k_output.get(
+                model_name, 0.0015
+            )
             total_cost = input_cost + output_cost
-            
+
             elapsed_ms = time.time() * 1000 - start_ms
-            
+
             return AgentResult(
                 ok=True,
                 output=response.text,
@@ -336,29 +366,31 @@ class GeminiDelegate:
                     "input_tokens": int(input_tokens),
                     "output_tokens": int(output_tokens),
                     "cost_usd": round(total_cost, 4),
-                    "finish_reason": getattr(response, 'finish_reason', 'STOP')
+                    "finish_reason": getattr(response, "finish_reason", "STOP"),
                 },
-                elapsed_ms=elapsed_ms
+                elapsed_ms=elapsed_ms,
             )
-            
+
         except Exception as e:
             logger.error(f"Gemini delegate failed: {e}")
             return AgentResult(
                 ok=False,
                 output=str(e),
                 metadata={"source": "gemini", "error": str(e)},
-                elapsed_ms=time.time() * 1000 - start_ms
+                elapsed_ms=time.time() * 1000 - start_ms,
             )
 
 
-def create_openai_delegate(api_key: Optional[str] = None, model: str = "gpt-4o-mini") -> Optional[callable]:
+def create_openai_delegate(
+    api_key: Optional[str] = None, model: str = "gpt-4o-mini"
+) -> Optional[callable]:
     """
     Create an OpenAI delegate if credentials are available.
-    
+
     Args:
         api_key: OpenAI API key (optional, uses OPENAI_API_KEY env var)
         model: Model to use (default: gpt-4o-mini for cost efficiency)
-    
+
     Returns:
         Callable delegate or None if unavailable
     """
@@ -371,14 +403,16 @@ def create_openai_delegate(api_key: Optional[str] = None, model: str = "gpt-4o-m
         return None
 
 
-def create_anthropic_delegate(api_key: Optional[str] = None, model: str = "claude-3-5-sonnet-20241022") -> Optional[callable]:
+def create_anthropic_delegate(
+    api_key: Optional[str] = None, model: str = "claude-3-5-sonnet-20241022"
+) -> Optional[callable]:
     """
     Create an Anthropic delegate if credentials are available.
-    
+
     Args:
         api_key: Anthropic API key (optional, uses ANTHROPIC_API_KEY env var)
         model: Model to use
-    
+
     Returns:
         Callable delegate or None if unavailable
     """
@@ -391,14 +425,16 @@ def create_anthropic_delegate(api_key: Optional[str] = None, model: str = "claud
         return None
 
 
-def create_gemini_delegate(api_key: Optional[str] = None, model: str = "gemini-1.5-flash") -> Optional[callable]:
+def create_gemini_delegate(
+    api_key: Optional[str] = None, model: str = "gemini-1.5-flash"
+) -> Optional[callable]:
     """
     Create a Gemini delegate if credentials are available.
-    
+
     Args:
         api_key: Google API key (optional, uses GOOGLE_API_KEY env var)
         model: Model to use (default: gemini-1.5-flash for cost efficiency)
-    
+
     Returns:
         Callable delegate or None if unavailable
     """
@@ -413,9 +449,9 @@ def create_gemini_delegate(api_key: Optional[str] = None, model: str = "gemini-1
 
 __all__ = [
     "OpenAIDelegate",
-    "AnthropicDelegate", 
+    "AnthropicDelegate",
     "GeminiDelegate",
     "create_openai_delegate",
     "create_anthropic_delegate",
-    "create_gemini_delegate"
+    "create_gemini_delegate",
 ]

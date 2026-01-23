@@ -41,6 +41,7 @@ except ImportError:
 
 class HAEventType(Enum):
     """Home Assistant event types"""
+
     STATE_CHANGED = "state_changed"
     SERVICE_CALLED = "service_called"
     AUTOMATION_TRIGGERED = "automation_triggered"
@@ -53,6 +54,7 @@ class HAEventType(Enum):
 
 class EntityChangeType(Enum):
     """Entity change classification"""
+
     STATE_CHANGE = "state_change"
     ATTRIBUTE_CHANGE = "attribute_change"
     CREATION = "creation"
@@ -62,6 +64,7 @@ class EntityChangeType(Enum):
 @dataclass
 class EntityState:
     """Snapshot of entity state"""
+
     entity_id: str
     state: str
     attributes: Dict[str, Any] = field(default_factory=dict)
@@ -83,6 +86,7 @@ class EntityState:
 @dataclass
 class StateChangeEvent:
     """State change event from Home Assistant"""
+
     entity_id: str
     old_state: Optional[EntityState]
     new_state: EntityState
@@ -94,6 +98,7 @@ class StateChangeEvent:
 @dataclass
 class HAMessage:
     """Home Assistant WebSocket message"""
+
     type: str
     msg_id: Optional[int] = None
     result: Optional[Dict[str, Any]] = None
@@ -117,23 +122,25 @@ class HomeAssistantWebSocketManager:
     def __init__(self):
         try:
             self.config = load_config(use_db=False)
-            self.ha_url = getattr(self.config, 'home_assistant_url', 'http://localhost:8123')
-            self.ha_token = getattr(self.config, 'home_assistant_token', '')
+            self.ha_url = getattr(
+                self.config, "home_assistant_url", "http://localhost:8123"
+            )
+            self.ha_token = getattr(self.config, "home_assistant_token", "")
         except Exception:
             self.config = None
-            self.ha_url = 'http://localhost:8123'
-            self.ha_token = ''
+            self.ha_url = "http://localhost:8123"
+            self.ha_token = ""
 
         # Convert HTTP to WebSocket URL
-        if self.ha_url.startswith('http://'):
-            self.ws_url = self.ha_url.replace('http://', 'ws://')
-        elif self.ha_url.startswith('https://'):
-            self.ws_url = self.ha_url.replace('https://', 'wss://')
+        if self.ha_url.startswith("http://"):
+            self.ws_url = self.ha_url.replace("http://", "ws://")
+        elif self.ha_url.startswith("https://"):
+            self.ws_url = self.ha_url.replace("https://", "wss://")
         else:
             self.ws_url = self.ha_url
 
-        if not self.ws_url.endswith('/api/websocket'):
-            self.ws_url = self.ws_url.rstrip('/') + '/api/websocket'
+        if not self.ws_url.endswith("/api/websocket"):
+            self.ws_url = self.ws_url.rstrip("/") + "/api/websocket"
 
         # Connection state
         self.ws: Optional[WebSocketClientProtocol] = None
@@ -160,7 +167,9 @@ class HomeAssistantWebSocketManager:
         self.reconnection_attempts = 0
         self.last_heartbeat = datetime.now()
 
-        logger.info(f"🌐 Home Assistant WebSocket Manager initialized (URL: {self.ws_url})")
+        logger.info(
+            f"🌐 Home Assistant WebSocket Manager initialized (URL: {self.ws_url})"
+        )
 
     def on_state_change(self, callback: Callable[[StateChangeEvent], None]):
         """Register state change listener."""
@@ -189,14 +198,14 @@ class HomeAssistantWebSocketManager:
             auth_msg = await asyncio.wait_for(self.ws.recv(), timeout=5.0)
             auth_data = json.loads(auth_msg)
 
-            if auth_data.get('type') != 'auth_required':
+            if auth_data.get("type") != "auth_required":
                 logger.error(f"Unexpected message: {auth_data}")
                 return False
 
             # Authenticate
             auth_payload = {
-                'type': 'auth',
-                'access_token': self.ha_token,
+                "type": "auth",
+                "access_token": self.ha_token,
             }
             await self.ws.send(json.dumps(auth_payload))
 
@@ -204,7 +213,7 @@ class HomeAssistantWebSocketManager:
             auth_result = await asyncio.wait_for(self.ws.recv(), timeout=5.0)
             auth_result_data = json.loads(auth_result)
 
-            if auth_result_data.get('type') != 'auth_ok':
+            if auth_result_data.get("type") != "auth_ok":
                 logger.error(f"Authentication failed: {auth_result_data}")
                 return False
 
@@ -231,8 +240,8 @@ class HomeAssistantWebSocketManager:
             msg_id = self._get_next_msg_id()
 
             payload = {
-                'id': msg_id,
-                'type': 'subscribe_events',
+                "id": msg_id,
+                "type": "subscribe_events",
             }
 
             future = asyncio.Future()
@@ -244,9 +253,11 @@ class HomeAssistantWebSocketManager:
             # Wait for subscription confirmation
             result = await asyncio.wait_for(future, timeout=5.0)
 
-            if result.get('success'):
+            if result.get("success"):
                 self.subscriptions[msg_id] = self._handle_event
-                logger.info(f"📨 Subscribed to Home Assistant events (msg_id: {msg_id})")
+                logger.info(
+                    f"📨 Subscribed to Home Assistant events (msg_id: {msg_id})"
+                )
                 return True
             else:
                 logger.error(f"Event subscription failed: {result}")
@@ -266,8 +277,8 @@ class HomeAssistantWebSocketManager:
             msg_id = self._get_next_msg_id()
 
             payload = {
-                'id': msg_id,
-                'type': 'subscribe_entities',
+                "id": msg_id,
+                "type": "subscribe_entities",
             }
 
             future = asyncio.Future()
@@ -278,7 +289,7 @@ class HomeAssistantWebSocketManager:
 
             result = await asyncio.wait_for(future, timeout=5.0)
 
-            if result.get('success'):
+            if result.get("success"):
                 logger.info("📊 Subscribed to entity state updates")
                 return True
 
@@ -289,10 +300,7 @@ class HomeAssistantWebSocketManager:
             return False
 
     async def call_service(
-        self,
-        domain: str,
-        service: str,
-        service_data: Optional[Dict[str, Any]] = None
+        self, domain: str, service: str, service_data: Optional[Dict[str, Any]] = None
     ) -> bool:
         """Call a Home Assistant service."""
 
@@ -304,14 +312,14 @@ class HomeAssistantWebSocketManager:
             msg_id = self._get_next_msg_id()
 
             payload = {
-                'id': msg_id,
-                'type': 'call_service',
-                'domain': domain,
-                'service': service,
+                "id": msg_id,
+                "type": "call_service",
+                "domain": domain,
+                "service": service,
             }
 
             if service_data:
-                payload['service_data'] = service_data
+                payload["service_data"] = service_data
 
             future = asyncio.Future()
             self.pending_messages[msg_id] = future
@@ -321,7 +329,7 @@ class HomeAssistantWebSocketManager:
 
             result = await asyncio.wait_for(future, timeout=10.0)
 
-            return result.get('success', False)
+            return result.get("success", False)
 
         except Exception as e:
             logger.error(f"Service call error: {e}")
@@ -337,8 +345,8 @@ class HomeAssistantWebSocketManager:
             msg_id = self._get_next_msg_id()
 
             payload = {
-                'id': msg_id,
-                'type': 'get_states',
+                "id": msg_id,
+                "type": "get_states",
             }
 
             future = asyncio.Future()
@@ -349,16 +357,16 @@ class HomeAssistantWebSocketManager:
 
             result = await asyncio.wait_for(future, timeout=5.0)
 
-            if result.get('success') and 'result' in result:
+            if result.get("success") and "result" in result:
                 states = {}
-                for state_data in result['result']:
-                    entity_id = state_data.get('entity_id', '')
+                for state_data in result["result"]:
+                    entity_id = state_data.get("entity_id", "")
                     state = EntityState(
                         entity_id=entity_id,
-                        state=state_data.get('state', 'unknown'),
-                        attributes=state_data.get('attributes', {}),
-                        last_updated=state_data.get('last_updated', ''),
-                        last_changed=state_data.get('last_changed', ''),
+                        state=state_data.get("state", "unknown"),
+                        attributes=state_data.get("attributes", {}),
+                        last_updated=state_data.get("last_updated", ""),
+                        last_changed=state_data.get("last_changed", ""),
                     )
                     states[entity_id] = state
                     self.entity_states[entity_id] = state
@@ -397,8 +405,8 @@ class HomeAssistantWebSocketManager:
     async def _process_message(self, data: Dict[str, Any]):
         """Process incoming WebSocket message."""
 
-        msg_type = data.get('type')
-        msg_id = data.get('id')
+        msg_type = data.get("type")
+        msg_id = data.get("id")
 
         # Handle message responses
         if msg_id and msg_id in self.pending_messages:
@@ -407,9 +415,9 @@ class HomeAssistantWebSocketManager:
                 future.set_result(data)
 
         # Handle events
-        if msg_type == 'event':
-            event_data = data.get('event', {})
-            event_type = event_data.get('event_type')
+        if msg_type == "event":
+            event_data = data.get("event", {})
+            event_type = event_data.get("event_type")
 
             # Handle state changes
             if event_type == HAEventType.STATE_CHANGED.value:
@@ -432,32 +440,32 @@ class HomeAssistantWebSocketManager:
                 pass
 
         # Handle pong
-        elif msg_type == 'pong':
+        elif msg_type == "pong":
             pass
 
     async def _handle_state_change(self, event_data: Dict[str, Any]):
         """Handle state_changed event."""
 
-        entity_id = event_data.get('data', {}).get('entity_id', '')
+        entity_id = event_data.get("data", {}).get("entity_id", "")
 
-        old_state_data = event_data.get('data', {}).get('old_state', {})
+        old_state_data = event_data.get("data", {}).get("old_state", {})
         old_state = None
         if old_state_data:
             old_state = EntityState(
-                entity_id=old_state_data.get('entity_id', entity_id),
-                state=old_state_data.get('state', 'unknown'),
-                attributes=old_state_data.get('attributes', {}),
-                last_updated=old_state_data.get('last_updated', ''),
-                last_changed=old_state_data.get('last_changed', ''),
+                entity_id=old_state_data.get("entity_id", entity_id),
+                state=old_state_data.get("state", "unknown"),
+                attributes=old_state_data.get("attributes", {}),
+                last_updated=old_state_data.get("last_updated", ""),
+                last_changed=old_state_data.get("last_changed", ""),
             )
 
-        new_state_data = event_data.get('data', {}).get('new_state', {})
+        new_state_data = event_data.get("data", {}).get("new_state", {})
         new_state = EntityState(
-            entity_id=new_state_data.get('entity_id', entity_id),
-            state=new_state_data.get('state', 'unknown'),
-            attributes=new_state_data.get('attributes', {}),
-            last_updated=new_state_data.get('last_updated', ''),
-            last_changed=new_state_data.get('last_changed', ''),
+            entity_id=new_state_data.get("entity_id", entity_id),
+            state=new_state_data.get("state", "unknown"),
+            attributes=new_state_data.get("attributes", {}),
+            last_updated=new_state_data.get("last_updated", ""),
+            last_changed=new_state_data.get("last_changed", ""),
         )
 
         # Determine change type
@@ -532,14 +540,14 @@ class HomeAssistantWebSocketManager:
     async def get_metrics(self) -> Dict[str, Any]:
         """Get connection metrics."""
         return {
-            'connected': self.connected,
-            'authenticated': self.authenticated,
-            'messages_sent': self.messages_sent,
-            'messages_received': self.messages_received,
-            'reconnection_attempts': self.reconnection_attempts,
-            'last_heartbeat': self.last_heartbeat.isoformat(),
-            'entities_tracked': len(self.entity_states),
-            'listeners_registered': len(self.state_change_listeners),
+            "connected": self.connected,
+            "authenticated": self.authenticated,
+            "messages_sent": self.messages_sent,
+            "messages_received": self.messages_received,
+            "reconnection_attempts": self.reconnection_attempts,
+            "last_heartbeat": self.last_heartbeat.isoformat(),
+            "entities_tracked": len(self.entity_states),
+            "listeners_registered": len(self.state_change_listeners),
         }
 
 

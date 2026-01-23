@@ -5,7 +5,7 @@ This enhanced version of ManagerHub provides seamless integration with the new G
 while maintaining backward compatibility with existing code.
 """
 
-from typing import Optional
+from typing import Any, Dict, Optional
 import os
 from core.config import AASConfig, load_config
 from loguru import logger
@@ -221,9 +221,9 @@ class EnhancedManagerHub:
 
     # Guild-specific methods
 
-    async def get_system_health(self) -> dict:
+    async def get_system_health(self) -> Dict[str, Any]:
         """Get comprehensive system health including Guild status"""
-        health = {
+        health: Dict[str, Any] = {
             "guild_enabled": self.enable_guild,
             "guild_initialized": self._guild_initialized,
             "legacy_systems": {},

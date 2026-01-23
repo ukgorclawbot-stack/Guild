@@ -8,6 +8,7 @@ from datetime import datetime
 
 class TaskStatus(Enum):
     """Task execution status."""
+
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -18,6 +19,7 @@ class TaskStatus(Enum):
 @dataclass
 class CLITask:
     """Task for CLI execution."""
+
     task_id: str
     name: str
     description: str = ""
@@ -39,7 +41,7 @@ class CLITask:
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
             "tags": self.tags,
-            "metadata": self.metadata
+            "metadata": self.metadata,
         }
 
     @classmethod
@@ -51,16 +53,21 @@ class CLITask:
             description=data.get("description", ""),
             status=TaskStatus(data.get("status", "pending")),
             priority=data.get("priority", 5),
-            created_at=datetime.fromisoformat(data.get("created_at", datetime.utcnow().isoformat())),
-            updated_at=datetime.fromisoformat(data.get("updated_at", datetime.utcnow().isoformat())),
+            created_at=datetime.fromisoformat(
+                data.get("created_at", datetime.utcnow().isoformat())
+            ),
+            updated_at=datetime.fromisoformat(
+                data.get("updated_at", datetime.utcnow().isoformat())
+            ),
             tags=data.get("tags", []),
-            metadata=data.get("metadata", {})
+            metadata=data.get("metadata", {}),
         )
 
 
 @dataclass
 class TaskFilter:
     """Filter criteria for task queries."""
+
     status: Optional[TaskStatus] = None
     priority: Optional[int] = None
     tags: List[str] = field(default_factory=list)
@@ -74,9 +81,14 @@ class CLITaskManager:
         """Initialize task manager."""
         self.tasks: Dict[str, CLITask] = {}
 
-    def create_task(self, task_id: str, name: str, description: str = "",
-                    priority: int = 5, tags: Optional[List[str]] = None
-                    ) -> CLITask:
+    def create_task(
+        self,
+        task_id: str,
+        name: str,
+        description: str = "",
+        priority: int = 5,
+        tags: Optional[List[str]] = None,
+    ) -> CLITask:
         """Create new task."""
         if task_id in self.tasks:
             raise ValueError(f"Task {task_id} already exists")
@@ -86,7 +98,7 @@ class CLITaskManager:
             name=name,
             description=description,
             priority=priority,
-            tags=tags or []
+            tags=tags or [],
         )
         self.tasks[task_id] = task
         return task
@@ -105,8 +117,7 @@ class CLITaskManager:
         task.updated_at = datetime.utcnow()
         return True
 
-    def list_tasks(self, filter_criteria: Optional[TaskFilter] = None
-                   ) -> List[CLITask]:
+    def list_tasks(self, filter_criteria: Optional[TaskFilter] = None) -> List[CLITask]:
         """List tasks with optional filtering."""
         tasks = list(self.tasks.values())
 
@@ -125,15 +136,15 @@ class CLITaskManager:
         # Filter by tags
         if filter_criteria.tags:
             tasks = [
-                t for t in tasks
-                if any(tag in t.tags for tag in filter_criteria.tags)
+                t for t in tasks if any(tag in t.tags for tag in filter_criteria.tags)
             ]
 
         # Filter by search text
         if filter_criteria.search_text:
             search = filter_criteria.search_text.lower()
             tasks = [
-                t for t in tasks
+                t
+                for t in tasks
                 if search in t.name.lower() or search in t.description.lower()
             ]
 

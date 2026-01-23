@@ -2,8 +2,11 @@
 
 import pytest
 from core.api_integration import (
-    APIIntegrationManager, APIEndpoint, HTTPMethod, APIResponse,
-    APICallMetrics
+    APIIntegrationManager,
+    APIEndpoint,
+    HTTPMethod,
+    APIResponse,
+    APICallMetrics,
 )
 
 
@@ -13,8 +16,7 @@ class TestAPIEndpoint:
     def test_endpoint_creation(self):
         """Test creating endpoint."""
         endpoint = APIEndpoint(
-            url="https://api.example.com/users",
-            method=HTTPMethod.GET
+            url="https://api.example.com/users", method=HTTPMethod.GET
         )
 
         assert endpoint.url == "https://api.example.com/users"
@@ -34,10 +36,7 @@ class TestAPIResponse:
 
     def test_response_error(self):
         """Test error response."""
-        response = APIResponse(
-            status_code=404,
-            error="Not found"
-        )
+        response = APIResponse(status_code=404, error="Not found")
 
         assert not response.is_success
         assert response.is_error
@@ -85,8 +84,7 @@ class TestAPIIntegrationManager:
     def test_register_endpoint(self, manager):
         """Test registering endpoint."""
         endpoint = APIEndpoint(
-            url="https://api.example.com/users",
-            method=HTTPMethod.GET
+            url="https://api.example.com/users", method=HTTPMethod.GET
         )
         manager.register_endpoint("users", endpoint)
 
@@ -97,7 +95,7 @@ class TestAPIIntegrationManager:
         endpoint = APIEndpoint(
             url="https://api.example.com/users",
             headers={"X-Custom": "value"},
-            auth_token="token123"
+            auth_token="token123",
         )
 
         headers = manager.build_headers(endpoint)
@@ -109,14 +107,10 @@ class TestAPIIntegrationManager:
     def test_prepare_request_get(self, manager):
         """Test preparing GET request."""
         endpoint = APIEndpoint(
-            url="https://api.example.com/users",
-            method=HTTPMethod.GET
+            url="https://api.example.com/users", method=HTTPMethod.GET
         )
 
-        request = manager.prepare_request(
-            endpoint,
-            params={"id": "123"}
-        )
+        request = manager.prepare_request(endpoint, params={"id": "123"})
 
         assert request["method"] == "GET"
         assert request["params"] == {"id": "123"}
@@ -124,25 +118,17 @@ class TestAPIIntegrationManager:
     def test_prepare_request_post(self, manager):
         """Test preparing POST request."""
         endpoint = APIEndpoint(
-            url="https://api.example.com/users",
-            method=HTTPMethod.POST
+            url="https://api.example.com/users", method=HTTPMethod.POST
         )
 
-        request = manager.prepare_request(
-            endpoint,
-            params={"name": "John"}
-        )
+        request = manager.prepare_request(endpoint, params={"name": "John"})
 
         assert request["method"] == "POST"
         assert request["json"] == {"name": "John"}
 
     def test_create_response(self, manager):
         """Test creating response."""
-        response = manager.create_response(
-            200,
-            data={"id": 1},
-            error=None
-        )
+        response = manager.create_response(200, data={"id": 1}, error=None)
 
         assert response.status_code == 200
         assert response.data == {"id": 1}
@@ -161,6 +147,7 @@ class TestAPIIntegrationManager:
         manager.cache_response("test_key", {"data": "value"})
 
         import time
+
         time.sleep(2)
 
         cached = manager.get_cached_response("test_key")
@@ -185,17 +172,13 @@ class TestAPIIntegrationManager:
         invalid_url = APIEndpoint(url="")
         assert not manager.validate_endpoint(invalid_url)
 
-        invalid_timeout = APIEndpoint(
-            url="https://api.example.com",
-            timeout_seconds=-1
-        )
+        invalid_timeout = APIEndpoint(url="https://api.example.com", timeout_seconds=-1)
         assert not manager.validate_endpoint(invalid_timeout)
 
     def test_build_url_with_params(self, manager):
         """Test building URL with parameters."""
         url = manager.build_url_with_params(
-            "https://api.example.com/users",
-            {"id": "1", "name": "John"}
+            "https://api.example.com/users", {"id": "1", "name": "John"}
         )
 
         assert "id=1" in url

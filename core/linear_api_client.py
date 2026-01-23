@@ -33,6 +33,7 @@ from loguru import logger
 
 class SyncDirection(Enum):
     """Synchronization direction"""
+
     LINEAR_TO_AAS = "linear_to_aas"
     AAS_TO_LINEAR = "aas_to_linear"
     BIDIRECTIONAL = "bidirectional"
@@ -40,6 +41,7 @@ class SyncDirection(Enum):
 
 class ConflictResolution(Enum):
     """Conflict resolution strategies"""
+
     LINEAR_WINS = "linear_wins"  # Linear data takes precedence
     AAS_WINS = "aas_wins"  # Local AAS data takes precedence
     NEWEST_WINS = "newest_wins"  # Most recently updated wins
@@ -49,6 +51,7 @@ class ConflictResolution(Enum):
 @dataclass
 class LinearIssue:
     """Linear issue data structure"""
+
     id: str
     identifier: str  # e.g., "AAS-123"
     title: str
@@ -78,9 +81,11 @@ class LinearIssue:
             "priority": self.priority,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "completed_at": (
+                self.completed_at.isoformat() if self.completed_at else None
+            ),
             "labels": self.labels,
-            "url": self.url
+            "url": self.url,
         }
 
     def fingerprint(self) -> str:
@@ -92,6 +97,7 @@ class LinearIssue:
 @dataclass
 class SyncConflict:
     """Represents a synchronization conflict"""
+
     task_id: str
     linear_data: LinearIssue
     aas_data: Dict[str, Any]
@@ -114,10 +120,7 @@ class LinearAPIClient:
     """
 
     def __init__(
-        self,
-        api_key: SecretStr,
-        team_id: str,
-        rate_limit_per_minute: int = 50
+        self, api_key: SecretStr, team_id: str, rate_limit_per_minute: int = 50
     ):
         self.api_key = api_key
         self.team_id = team_id
@@ -139,10 +142,7 @@ class LinearAPIClient:
         logger.info(f"LinearAPIClient initialized for team {team_id}")
 
     async def _execute_query(
-        self,
-        query: str,
-        variables: Dict[str, Any],
-        retries: int = 3
+        self, query: str, variables: Dict[str, Any], retries: int = 3
     ) -> Dict[str, Any]:
         """
         Execute GraphQL query with rate limiting and retries.
@@ -168,7 +168,7 @@ class LinearAPIClient:
                     self.url,
                     headers=self.headers,
                     json={"query": query, "variables": variables},
-                    timeout=30
+                    timeout=30,
                 )
 
                 response.raise_for_status()
@@ -176,7 +176,9 @@ class LinearAPIClient:
 
                 # Check for GraphQL errors
                 if "errors" in data:
-                    error_msg = "; ".join([e.get("message", "Unknown error") for e in data["errors"]])
+                    error_msg = "; ".join(
+                        [e.get("message", "Unknown error") for e in data["errors"]]
+                    )
                     logger.error(f"GraphQL errors: {error_msg}")
 
                     # If it's a rate limit error, wait longer
@@ -190,7 +192,7 @@ class LinearAPIClient:
 
                 # Track request time for rate limiting
                 self.request_times.append(time.time())
-                self.request_times = self.request_times[-self.rate_limit:]
+                self.request_times = self.request_times[-self.rate_limit :]
 
                 return data.get("data", {})
 
@@ -198,7 +200,7 @@ class LinearAPIClient:
                 logger.warning(f"Request failed (attempt {attempt + 1}/{retries}): {e}")
                 if attempt == retries - 1:
                     raise
-                await asyncio.sleep(2 ** attempt)  # Exponential backoff
+                await asyncio.sleep(2**attempt)  # Exponential backoff
 
         raise Exception(f"Failed after {retries} retries")
 
@@ -264,9 +266,7 @@ class LinearAPIClient:
             return self._workflow_states_cache or {}
 
     async def get_team_issues(
-        self,
-        first: int = 100,
-        filter_dict: Optional[Dict[str, Any]] = None
+        self, first: int = 100, filter_dict: Optional[Dict[str, Any]] = None
     ) -> List[LinearIssue]:
         """
         Get all issues for the team.
@@ -314,8 +314,7 @@ class LinearAPIClient:
 
         try:
             data = await self._execute_query(
-                query,
-                {"teamId": self.team_id, "first": first}
+                query, {"teamId": self.team_id, "first": first}
             )
 
             issues_data = data.get("team", {}).get("issues", {}).get("nodes", [])
@@ -329,14 +328,35 @@ class LinearAPIClient:
                     description=issue_data.get("description", ""),
                     state_id=issue_data["state"]["id"],
                     state_name=issue_data["state"]["name"],
-                    assignee_id=issue_data.get("assignee", {}).get("id") if issue_data.get("assignee") else None,
-                    assignee_name=issue_data.get("assignee", {}).get("name") if issue_data.get("assignee") else None,
+                    assignee_id=(
+                        issue_data.get("assignee", {}).get("id")
+                        if issue_data.get("assignee")
+                        else None
+                    ),
+                    assignee_name=(
+                        issue_data.get("assignee", {}).get("name")
+                        if issue_data.get("assignee")
+                        else None
+                    ),
                     priority=issue_data.get("priority", 0),
-                    created_at=datetime.fromisoformat(issue_data["createdAt"].replace("Z", "+00:00")),
-                    updated_at=datetime.fromisoformat(issue_data["updatedAt"].replace("Z", "+00:00")),
-                    completed_at=datetime.fromisoformat(issue_data["completedAt"].replace("Z", "+00:00")) if issue_data.get("completedAt") else None,
-                    labels=[label["name"] for label in issue_data.get("labels", {}).get("nodes", [])],
-                    url=issue_data.get("url", "")
+                    created_at=datetime.fromisoformat(
+                        issue_data["createdAt"].replace("Z", "+00:00")
+                    ),
+                    updated_at=datetime.fromisoformat(
+                        issue_data["updatedAt"].replace("Z", "+00:00")
+                    ),
+                    completed_at=(
+                        datetime.fromisoformat(
+                            issue_data["completedAt"].replace("Z", "+00:00")
+                        )
+                        if issue_data.get("completedAt")
+                        else None
+                    ),
+                    labels=[
+                        label["name"]
+                        for label in issue_data.get("labels", {}).get("nodes", [])
+                    ],
+                    url=issue_data.get("url", ""),
                 )
                 issues.append(issue)
 
@@ -370,7 +390,7 @@ class LinearAPIClient:
         state_name: Optional[str] = None,
         assignee_id: Optional[str] = None,
         priority: int = 0,
-        labels: Optional[List[str]] = None
+        labels: Optional[List[str]] = None,
     ) -> Optional[LinearIssue]:
         """
         Create a new issue in Linear.
@@ -428,8 +448,8 @@ class LinearAPIClient:
                     "description": description,
                     "stateId": state_id,
                     "assigneeId": assignee_id,
-                    "priority": priority
-                }
+                    "priority": priority,
+                },
             )
 
             result = data.get("issueCreate", {})
@@ -445,12 +465,24 @@ class LinearAPIClient:
                 description=issue_data.get("description", ""),
                 state_id=issue_data["state"]["id"],
                 state_name=issue_data["state"]["name"],
-                assignee_id=issue_data.get("assignee", {}).get("id") if issue_data.get("assignee") else None,
-                assignee_name=issue_data.get("assignee", {}).get("name") if issue_data.get("assignee") else None,
+                assignee_id=(
+                    issue_data.get("assignee", {}).get("id")
+                    if issue_data.get("assignee")
+                    else None
+                ),
+                assignee_name=(
+                    issue_data.get("assignee", {}).get("name")
+                    if issue_data.get("assignee")
+                    else None
+                ),
                 priority=issue_data.get("priority", 0),
-                created_at=datetime.fromisoformat(issue_data["createdAt"].replace("Z", "+00:00")),
-                updated_at=datetime.fromisoformat(issue_data["updatedAt"].replace("Z", "+00:00")),
-                url=issue_data.get("url", "")
+                created_at=datetime.fromisoformat(
+                    issue_data["createdAt"].replace("Z", "+00:00")
+                ),
+                updated_at=datetime.fromisoformat(
+                    issue_data["updatedAt"].replace("Z", "+00:00")
+                ),
+                url=issue_data.get("url", ""),
             )
 
             logger.success(f"Created Linear issue: {issue.identifier}")
@@ -467,7 +499,7 @@ class LinearAPIClient:
         description: Optional[str] = None,
         state_id: Optional[str] = None,
         assignee_id: Optional[str] = None,
-        priority: Optional[int] = None
+        priority: Optional[int] = None,
     ) -> bool:
         """
         Update an existing issue.
@@ -506,8 +538,8 @@ class LinearAPIClient:
                     "description": description,
                     "stateId": state_id,
                     "assigneeId": assignee_id,
-                    "priority": priority
-                }
+                    "priority": priority,
+                },
             )
 
             success = data.get("issueUpdate", {}).get("success", False)
@@ -543,8 +575,7 @@ class LinearAPIClient:
 
         try:
             data = await self._execute_query(
-                mutation,
-                {"issueId": issue_id, "body": body}
+                mutation, {"issueId": issue_id, "body": body}
             )
 
             success = data.get("commentCreate", {}).get("success", False)
@@ -573,7 +604,7 @@ class LinearSyncManager:
         self,
         linear_client: LinearAPIClient,
         guild_system: Any,  # GuildCheckInSystem
-        conflict_strategy: ConflictResolution = ConflictResolution.NEWEST_WINS
+        conflict_strategy: ConflictResolution = ConflictResolution.NEWEST_WINS,
     ):
         self.linear = linear_client
         self.guild = guild_system
@@ -604,7 +635,7 @@ class LinearSyncManager:
             "linear_to_aas": {"created": 0, "updated": 0, "skipped": 0},
             "aas_to_linear": {"created": 0, "updated": 0, "skipped": 0},
             "conflicts": 0,
-            "errors": []
+            "errors": [],
         }
 
         try:
@@ -666,7 +697,10 @@ class LinearSyncManager:
 
         if not existing_task:
             # Create new task in Guild
-            from meta_learning.orchestration.utils.guild_checkin_system import TaskInfo, TaskStatus
+            from meta_learning.orchestration.utils.guild_checkin_system import (
+                TaskInfo,
+                TaskStatus,
+            )
 
             # Map Linear state to Guild status
             status_map = {
@@ -674,7 +708,7 @@ class LinearSyncManager:
                 "Todo": TaskStatus.AVAILABLE,
                 "In Progress": TaskStatus.ASSIGNED,
                 "Done": TaskStatus.COMPLETED,
-                "Canceled": TaskStatus.BLOCKED
+                "Canceled": TaskStatus.BLOCKED,
             }
             status = status_map.get(issue.state_name, TaskStatus.AVAILABLE)
 
@@ -685,8 +719,14 @@ class LinearSyncManager:
                 assigned_agent=issue.assignee_name,
                 priority=issue.priority,
                 description=issue.description,
-                started_at=issue.created_at.timestamp() if status == TaskStatus.ASSIGNED else None,
-                completed_at=issue.completed_at.timestamp() if issue.completed_at else None
+                started_at=(
+                    issue.created_at.timestamp()
+                    if status == TaskStatus.ASSIGNED
+                    else None
+                ),
+                completed_at=(
+                    issue.completed_at.timestamp() if issue.completed_at else None
+                ),
             )
 
             self.guild.tasks[task_id] = new_task
@@ -730,7 +770,7 @@ class LinearSyncManager:
                 "available": "Backlog",
                 "assigned": "In Progress",
                 "completed": "Done",
-                "blocked": "Canceled"
+                "blocked": "Canceled",
             }
 
             state_name = status_map.get(task.status.value, "Backlog")
@@ -739,7 +779,7 @@ class LinearSyncManager:
                 title=task.title,
                 description=task.description or f"Task {task_id} from AAS",
                 state_name=state_name,
-                priority=task.priority
+                priority=task.priority,
             )
 
             if created_issue:
@@ -755,7 +795,7 @@ class LinearSyncManager:
                     "available": "Backlog",
                     "assigned": "In Progress",
                     "completed": "Done",
-                    "blocked": "Canceled"
+                    "blocked": "Canceled",
                 }
 
                 states = await self.linear.get_workflow_states()
@@ -766,7 +806,7 @@ class LinearSyncManager:
                     issue_id=existing_issue.id,
                     title=task.title,
                     description=task.description,
-                    state_id=state_id
+                    state_id=state_id,
                 )
 
                 if success:
@@ -775,7 +815,9 @@ class LinearSyncManager:
 
             return "skipped"
 
-    def _detect_conflict(self, linear_issue: LinearIssue, aas_task: Any) -> Optional[SyncConflict]:
+    def _detect_conflict(
+        self, linear_issue: LinearIssue, aas_task: Any
+    ) -> Optional[SyncConflict]:
         """Detect synchronization conflicts"""
         conflicts = []
 
@@ -785,7 +827,7 @@ class LinearSyncManager:
             "Todo": "available",
             "In Progress": "assigned",
             "Done": "completed",
-            "Canceled": "blocked"
+            "Canceled": "blocked",
         }
 
         expected_aas_status = status_map.get(linear_issue.state_name)
@@ -801,7 +843,7 @@ class LinearSyncManager:
                 task_id=linear_issue.identifier,
                 linear_data=linear_issue,
                 aas_data=aas_task.to_dict(),
-                conflict_type=", ".join(conflicts)
+                conflict_type=", ".join(conflicts),
             )
 
         return None
@@ -826,7 +868,9 @@ class LinearSyncManager:
         conflict.resolved_at = datetime.now()
         conflict.resolution = self.conflict_strategy
 
-    def _should_update_from_linear(self, linear_issue: LinearIssue, aas_task: Any) -> bool:
+    def _should_update_from_linear(
+        self, linear_issue: LinearIssue, aas_task: Any
+    ) -> bool:
         """Determine if AAS task should be updated from Linear"""
         # Compare fingerprints or timestamps
         linear_fp = linear_issue.fingerprint()
@@ -854,7 +898,9 @@ class LinearSyncManager:
             "last_sync": self.last_sync.isoformat() if self.last_sync else None,
             "sync_count": self.sync_count,
             "conflicts_total": len(self.conflicts),
-            "conflicts_unresolved": len([c for c in self.conflicts if not c.resolved_at]),
+            "conflicts_unresolved": len(
+                [c for c in self.conflicts if not c.resolved_at]
+            ),
             "linear_fingerprints": len(self.linear_fingerprints),
-            "aas_fingerprints": len(self.aas_fingerprints)
- 
+            "aas_fingerprints": len(self.aas_fingerprints),
+        }

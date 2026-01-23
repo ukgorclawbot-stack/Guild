@@ -2,8 +2,8 @@
 
 ## AAS Next-Generation AI Agent Architecture
 
-**Status:** Phase 2 Complete ✅  
-**Version:** 1.1.0  
+**Status:** Phase 2 Complete ✅
+**Version:** 1.1.0
 **Last Updated:** January 22, 2026
 
 ---
@@ -19,12 +19,12 @@
 
 ### What's New in Phase 2
 
-✅ **Merlin UAF Adapter** - Full bridge between Merlin and UAF orchestrator  
-✅ **REST API** - `/merlin/uaf/task`, `/chat`, `/decompose`, `/status`, `/metrics`  
-✅ **Task Decomposition** - Auto-break complex tasks into subtasks  
-✅ **Cost Optimization** - Prefer local models, intelligent cloud fallback  
-✅ **6/6 Tests Passing** - Comprehensive test coverage  
-✅ **Production Ready** - Graceful degradation, backwards compatible  
+✅ **Merlin UAF Adapter** - Full bridge between Merlin and UAF orchestrator
+✅ **REST API** - `/merlin/uaf/task`, `/chat`, `/decompose`, `/status`, `/metrics`
+✅ **Task Decomposition** - Auto-break complex tasks into subtasks
+✅ **Cost Optimization** - Prefer local models, intelligent cloud fallback
+✅ **6/6 Tests Passing** - Comprehensive test coverage
+✅ **Production Ready** - Graceful degradation, backwards compatible
 
 ---
 
@@ -32,12 +32,12 @@
 
 The **Unified Agent Framework (UAF)** consolidates your existing agent infrastructure (OpenCode adapter, LM Studio bridge, Merlin) into a cohesive, production-ready system that provides:
 
-✨ **Merlin as the Interactive Face** - Your AI companion and conversational interface  
-🎯 **Intelligent Agent Orchestration** - Smart routing across multiple LLM providers  
-🔌 **Universal API Selection** - Choose between OpenAI, Gemini, LM Studio, Ollama, and more  
-📱 **Cross-Platform Support** - Desktop (Maelstrom), Web UI, Android, and CLI  
-🧠 **Adaptive Learning** - Self-optimizing model selection based on performance  
-🔄 **Contract-Based Communication** - Schema-validated agent-to-agent coordination  
+✨ **Merlin as the Interactive Face** - Your AI companion and conversational interface
+🎯 **Intelligent Agent Orchestration** - Smart routing across multiple LLM providers
+🔌 **Universal API Selection** - Choose between OpenAI, Gemini, LM Studio, Ollama, and more
+📱 **Cross-Platform Support** - Desktop (Maelstrom), Web UI, Android, and CLI
+🧠 **Adaptive Learning** - Self-optimizing model selection based on performance
+🔄 **Contract-Based Communication** - Schema-validated agent-to-agent coordination
 
 ---
 
@@ -79,7 +79,7 @@ The **Unified Agent Framework (UAF)** consolidates your existing agent infrastru
 
 ### 1. **Merlin - The Interactive Face** 🧙‍♂️
 
-**Role:** Primary interface between users and the agent system  
+**Role:** Primary interface between users and the agent system
 
 **Capabilities:**
 
@@ -487,15 +487,15 @@ uaf:
     personality: "helpful_wizard"
     proactive_mode: true
     voice_enabled: true
-    
+
   orchestrator:
     default_strategy: "cost_optimized"  # or "fastest", "highest_quality"
     max_retries: 3
     timeout_seconds: 300
-    
+
   agents:
     priority: [local, copilot, openai, gemini, anthropic]
-    
+
     local:
       lm_studio:
         url: "http://localhost:1234"
@@ -504,14 +504,14 @@ uaf:
           - name: "gpt-oss-20b"
             tasks: ["code", "chat", "research"]
             max_concurrent: 5
-      
+
       ollama:
         url: "http://localhost:11434"
         enabled: true
         models:
           - name: "codellama:13b"
             tasks: ["code"]
-            
+
     cloud:
       openai:
         api_key: "${OPENAI_API_KEY}"
@@ -519,19 +519,19 @@ uaf:
           - name: "gpt-4"
             tasks: ["code", "reasoning", "planning"]
             cost_per_1k_tokens: 0.03
-            
+
       gemini:
         api_key: "${GEMINI_API_KEY}"
         models:
           - name: "gemini-pro"
             tasks: ["chat", "summarization"]
             cost_per_1k_tokens: 0.0005
-            
+
   contracts:
     schema_dir: "contracts/schema"
     validation: strict
     version_fallback: true
-    
+
   monitoring:
     prometheus_enabled: true
     metrics_port: 9090
@@ -562,8 +562,8 @@ POST /merlin/chat
                1. Design the data models
                2. Generate API endpoints
                3. Add authentication
-               
-               This will use GPT-4 for architecture and local models for 
+
+               This will use GPT-4 for architecture and local models for
                code generation to optimize costs. Estimated time: 2 minutes.",
   "tasks": [
     {"id": "t1", "status": "queued", "agent": "gpt-4"},
@@ -674,12 +674,12 @@ Visualize:
 
 ### **Your Improvements:**
 
-✨ **Unified Experience** - All AI interactions through Merlin  
-💰 **70% Cost Reduction** - Smart use of free local models  
-⚡ **3x Faster** - Parallel execution & local inference  
-🎯 **Higher Quality** - Right model for each task  
-🔒 **Privacy Control** - Local-first with cloud fallback  
-📊 **Full Visibility** - Track everything in dashboards  
+✨ **Unified Experience** - All AI interactions through Merlin
+💰 **70% Cost Reduction** - Smart use of free local models
+⚡ **3x Faster** - Parallel execution & local inference
+🎯 **Higher Quality** - Right model for each task
+🔒 **Privacy Control** - Local-first with cloud fallback
+📊 **Full Visibility** - Track everything in dashboards
 
 ---
 
@@ -693,9 +693,9 @@ Visualize:
 
 **I can immediately start on:**
 
-🔨 **Option A:** Refactor existing code into UAF structure (2-3 days)  
-🎨 **Option B:** Build web UI for agent management (3-4 days)  
-🧙 **Option C:** Enhance Merlin with UAO integration (2-3 days)  
+🔨 **Option A:** Refactor existing code into UAF structure (2-3 days)
+🎨 **Option B:** Build web UI for agent management (3-4 days)
+🧙 **Option C:** Enhance Merlin with UAO integration (2-3 days)
 📱 **Option D:** Upgrade Android app with new capabilities (3-4 days)
 
 Which would you like to tackle first? Or should I start with all of Phase 1?

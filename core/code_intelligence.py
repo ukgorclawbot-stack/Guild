@@ -831,4 +831,4 @@ class CodeIntelligence:
                     }
                 )
 
-        return 
+        return results[:limit]

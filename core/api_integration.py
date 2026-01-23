@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 class HTTPMethod(Enum):
     """HTTP request methods."""
+
     GET = "GET"
     POST = "POST"
     PUT = "PUT"
@@ -18,6 +19,7 @@ class HTTPMethod(Enum):
 @dataclass
 class APIEndpoint:
     """API endpoint configuration."""
+
     url: str
     method: HTTPMethod = HTTPMethod.GET
     headers: Dict[str, str] = field(default_factory=dict)
@@ -29,6 +31,7 @@ class APIEndpoint:
 @dataclass
 class APIResponse:
     """Response from API call."""
+
     status_code: int
     data: Any = None
     headers: Dict[str, str] = field(default_factory=dict)
@@ -49,6 +52,7 @@ class APIResponse:
 @dataclass
 class APICallMetrics:
     """Metrics for API calls."""
+
     total_calls: int = 0
     successful_calls: int = 0
     failed_calls: int = 0
@@ -69,9 +73,9 @@ class APICallMetrics:
             self.response_times.pop(0)
 
         if self.response_times:
-            self.avg_response_time_ms = sum(
+            self.avg_response_time_ms = sum(self.response_times) / len(
                 self.response_times
-            ) / len(self.response_times)
+            )
 
         self.last_call_time = datetime.utcnow()
 
@@ -101,9 +105,7 @@ class APIIntegrationManager:
 
     def cache_response(self, key: str, data: Any):
         """Cache API response."""
-        expiry_time = datetime.utcnow() + timedelta(
-            seconds=self.cache_ttl_seconds
-        )
+        expiry_time = datetime.utcnow() + timedelta(seconds=self.cache_ttl_seconds)
         self.cache[key] = (data, expiry_time)
 
     def get_cached_response(self, key: str) -> Optional[Any]:
@@ -134,15 +136,15 @@ class APIIntegrationManager:
 
         return headers
 
-    def prepare_request(self, endpoint: APIEndpoint,
-                       params: Optional[Dict[str, Any]] = None
-                       ) -> Dict[str, Any]:
+    def prepare_request(
+        self, endpoint: APIEndpoint, params: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
         """Prepare HTTP request."""
         request = {
             "method": endpoint.method.value,
             "url": endpoint.url,
             "headers": self.build_headers(endpoint),
-            "timeout": endpoint.timeout_seconds
+            "timeout": endpoint.timeout_seconds,
         }
 
         if params:
@@ -153,15 +155,12 @@ class APIIntegrationManager:
 
         return request
 
-    def create_response(self, status_code: int, data: Any = None,
-                       error: Optional[str] = None
-                       ) -> APIResponse:
+    def create_response(
+        self, status_code: int, data: Any = None, error: Optional[str] = None
+    ) -> APIResponse:
         """Create API response object."""
         return APIResponse(
-            status_code=status_code,
-            data=data,
-            error=error,
-            timestamp=datetime.utcnow()
+            status_code=status_code, data=data, error=error, timestamp=datetime.utcnow()
         )
 
     def get_metrics(self, endpoint_name: str) -> Optional[APICallMetrics]:
@@ -182,14 +181,11 @@ class APIIntegrationManager:
             return False
         return True
 
-    def build_url_with_params(self, url: str,
-                             params: Dict[str, Any]) -> str:
+    def build_url_with_params(self, url: str, params: Dict[str, Any]) -> str:
         """Build URL with query parameters."""
         if not params:
             return url
 
-        param_str = "&".join(
-            f"{k}={v}" for k, v in params.items()
-        )
+        param_str = "&".join(f"{k}={v}" for k, v in params.items())
         separator = "&" if "?" in url else "?"
         return f"{url}{separator}{param_str}"

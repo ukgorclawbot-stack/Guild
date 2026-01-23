@@ -57,10 +57,9 @@ def pipeline_manager_mock():
 def merlin_manager_mock():
     """Mock MerlinManager."""
     mock = AsyncMock()
-    mock.process_task = AsyncMock(return_value={
-        "label": "test_label",
-        "confidence": 0.95
-    })
+    mock.process_task = AsyncMock(
+        return_value={"label": "test_label", "confidence": 0.95}
+    )
     return mock
 
 
@@ -89,9 +88,7 @@ def vector_store_mock():
     """Mock VectorStore."""
     mock = AsyncMock()
     mock.add_document = AsyncMock()
-    mock.search = AsyncMock(return_value=[
-        {"doc_id": "doc1", "similarity": 0.95}
-    ])
+    mock.search = AsyncMock(return_value=[{"doc_id": "doc1", "similarity": 0.95}])
     return mock
 
 
@@ -112,7 +109,10 @@ class TestVisionPipelineTemplates:
         assert pipeline_manager_mock.create_template.call_count == 4
 
         # Verify template names
-        call_args = [call[1]['name'] for call in pipeline_manager_mock.create_template.call_args_list]
+        call_args = [
+            call[1]["name"]
+            for call in pipeline_manager_mock.create_template.call_args_list
+        ]
         assert "Vision Analysis Batch" in call_args
         assert "Vision Analysis Ensemble" in call_args
         assert "Vision Stream Analysis" in call_args
@@ -125,15 +125,16 @@ class TestVisionPipelineTemplates:
 
         # Extract batch template call
         batch_calls = [
-            call for call in pipeline_manager_mock.create_template.call_args_list
-            if call[1]['name'] == "Vision Analysis Batch"
+            call
+            for call in pipeline_manager_mock.create_template.call_args_list
+            if call[1]["name"] == "Vision Analysis Batch"
         ]
 
         assert len(batch_calls) == 1
-        config = batch_calls[0][1]['default_config']
-        assert config['batch_size'] == 10
-        assert config['cache_features'] is True
-        assert 'CLASSIFICATION' in config['analysis_types']
+        config = batch_calls[0][1]["default_config"]
+        assert config["batch_size"] == 10
+        assert config["cache_features"] is True
+        assert "CLASSIFICATION" in config["analysis_types"]
 
 
 # ============================================================================
@@ -155,7 +156,7 @@ class TestVisionHandoffReporter:
             analysis_types=["CLASSIFICATION"],
             confidence=0.95,
             status="success",
-            message="Analysis completed"
+            message="Analysis completed",
         )
 
         await reporter.report_analysis(event)
@@ -174,7 +175,7 @@ class TestVisionHandoffReporter:
             analysis_types=["OCR"],
             confidence=0.45,  # Low confidence
             status="warning",
-            message="Low confidence OCR"
+            message="Low confidence OCR",
         )
 
         await reporter.report_analysis(event)
@@ -182,7 +183,7 @@ class TestVisionHandoffReporter:
         # Should attempt to create Linear issue
         guild_manager_mock.create_issue.assert_called_once()
         call_args = guild_manager_mock.create_issue.call_args
-        assert "Low confidence" in call_args[1]['title']
+        assert "Low confidence" in call_args[1]["title"]
 
 
 # ============================================================================
@@ -197,15 +198,12 @@ class TestMultiModelVisionAnalyzer:
     async def test_ensemble_analysis_without_merlin(self, image_processor):
         """Test ensemble analysis without Merlin (fallback mode)."""
         analyzer = MultiModelVisionAnalyzer(
-            image_processor=image_processor,
-            merlin_manager=None
+            image_processor=image_processor, merlin_manager=None
         )
 
         # Create mock result
         with patch.object(
-            image_processor,
-            'analyze_image',
-            new_callable=AsyncMock
+            image_processor, "analyze_image", new_callable=AsyncMock
         ) as mock_analyze:
             mock_analyze.return_value = AnalysisResult(
                 analysis_id="test-001",
@@ -213,15 +211,15 @@ class TestMultiModelVisionAnalyzer:
                 content={"classification": "cat"},
                 confidence=0.92,
                 entities=["animal"],
-                text_content=""
+                text_content="",
             )
 
             result = await analyzer.analyze_with_ensemble("/path/to/image.png")
 
-            assert result['consensus_label'] == "cat"
-            assert result['confidence'] == 0.92
-            assert result['model_agreement'] == 1.0
-            assert result['models_run'] == 1
+            assert result["consensus_label"] == "cat"
+            assert result["confidence"] == 0.92
+            assert result["model_agreement"] == 1.0
+            assert result["models_run"] == 1
 
     @pytest.mark.asyncio
     async def test_ensemble_caching(self, image_processor, merlin_manager_mock):
@@ -229,13 +227,11 @@ class TestMultiModelVisionAnalyzer:
         analyzer = MultiModelVisionAnalyzer(
             image_processor=image_processor,
             merlin_manager=merlin_manager_mock,
-            models=["model1", "model2"]
+            models=["model1", "model2"],
         )
 
         with patch.object(
-            image_processor,
-            'analyze_image',
-            new_callable=AsyncMock
+            image_processor, "analyze_image", new_callable=AsyncMock
         ) as mock_analyze:
             mock_analyze.return_value = AnalysisResult(
                 analysis_id="test-001",
@@ -243,14 +239,18 @@ class TestMultiModelVisionAnalyzer:
                 content={"classification": "dog"},
                 confidence=0.88,
                 entities=["animal"],
-                text_content=""
+                text_content="",
             )
 
             # First call
-            result1 = await analyzer.analyze_with_ensemble("/path/to/image.png", use_cache=True)
+            result1 = await analyzer.analyze_with_ensemble(
+                "/path/to/image.png", use_cache=True
+            )
 
             # Second call (should use cache)
-            result2 = await analyzer.analyze_with_ensemble("/path/to/image.png", use_cache=True)
+            result2 = await analyzer.analyze_with_ensemble(
+                "/path/to/image.png", use_cache=True
+            )
 
             # Results should be identical
             assert result1 == result2
@@ -278,7 +278,7 @@ class TestVisionRAGIntegration:
             content={"classification": "landscape", "labels": ["mountain", "forest"]},
             confidence=0.91,
             entities=["mountain", "forest"],
-            text_content="A scenic mountain landscape"
+            text_content="A scenic mountain landscape",
         )
 
         doc_id = await rag.index_analysis(result, "/path/to/image.png")
@@ -299,7 +299,7 @@ class TestVisionRAGIntegration:
             content={"classification": "landscape"},
             confidence=0.91,
             entities=["mountain"],
-            text_content="A scenic mountain landscape"
+            text_content="A scenic mountain landscape",
         )
 
         doc_id = await rag.index_analysis(result, "/path/to/image.png")
@@ -322,7 +322,7 @@ class TestVisionRAGIntegration:
                 content={"classification": f"class_{i}"},
                 confidence=0.9,
                 entities=[],
-                text_content=""
+                text_content="",
             )
             await rag.index_analysis(result, f"/path/to/image_{i}.png")
 
@@ -347,41 +347,35 @@ class TestDocumentProcessingPipeline:
         image_processor,
         merlin_manager_mock,
         vector_store_mock,
-        guild_manager_mock
+        guild_manager_mock,
     ):
         """Test document processing pipeline."""
         ensemble = MultiModelVisionAnalyzer(
-            image_processor=image_processor,
-            merlin_manager=merlin_manager_mock
+            image_processor=image_processor, merlin_manager=merlin_manager_mock
         )
         rag = VisionRAGIntegration(vector_store=vector_store_mock)
         reporter = VisionHandoffReporter(guild_manager=guild_manager_mock)
 
         pipeline = DocumentProcessingPipeline(
-            ensemble_analyzer=ensemble,
-            rag_integration=rag,
-            handoff_reporter=reporter
+            ensemble_analyzer=ensemble, rag_integration=rag, handoff_reporter=reporter
         )
 
         with patch.object(
-            ensemble,
-            'analyze_with_ensemble',
-            new_callable=AsyncMock
+            ensemble, "analyze_with_ensemble", new_callable=AsyncMock
         ) as mock_analyze:
             mock_analyze.return_value = {
                 "consensus_label": "document",
                 "confidence": 0.92,
                 "text_content": "Extracted document text",
-                "model_agreement": 0.95
+                "model_agreement": 0.95,
             }
 
             result = await pipeline.process_document(
-                "/path/to/document.pdf",
-                enable_validation=True
+                "/path/to/document.pdf", enable_validation=True
             )
 
-            assert result['confidence'] == 0.92
-            assert "Extracted document text" in result['text_extracted']
+            assert result["confidence"] == 0.92
+            assert "Extracted document text" in result["text_extracted"]
 
 
 # ============================================================================
@@ -396,8 +390,7 @@ class TestVisionDistillationDatasetGenerator:
     async def test_generate_dataset(self, image_processor, merlin_manager_mock):
         """Test generating distillation dataset."""
         ensemble = MultiModelVisionAnalyzer(
-            image_processor=image_processor,
-            merlin_manager=merlin_manager_mock
+            image_processor=image_processor, merlin_manager=merlin_manager_mock
         )
         generator = VisionDistillationDatasetGenerator(ensemble_analyzer=ensemble)
 
@@ -414,21 +407,18 @@ class TestVisionDistillationDatasetGenerator:
             # Mock the analyze_with_ensemble method
             with patch.object(
                 generator.ensemble_analyzer,
-                'analyze_with_ensemble',
-                new_callable=AsyncMock
+                "analyze_with_ensemble",
+                new_callable=AsyncMock,
             ) as mock_analyze:
                 mock_analyze.return_value = {
                     "consensus_label": "test_class",
                     "confidence": 0.90,
                     "model_agreement": 0.95,
-                    "models_run": 3
+                    "models_run": 3,
                 }
 
                 count = await generator.generate_dataset(
-                    tmpdir_path,
-                    output_file,
-                    min_confidence=0.85,
-                    recursive=False
+                    tmpdir_path, output_file, min_confidence=0.85, recursive=False
                 )
 
                 # Should generate dataset
@@ -441,8 +431,8 @@ class TestVisionDistillationDatasetGenerator:
                     assert len(lines) == 3
 
                     example = json.loads(lines[0])
-                    assert example['label'] == "test_class"
-                    assert example['confidence'] == 0.90
+                    assert example["label"] == "test_class"
+                    assert example["confidence"] == 0.90
 
 
 # ============================================================================
@@ -475,7 +465,7 @@ class TestVisionMetrics:
             status="success",
             latency_seconds=0.5,
             confidence=0.92,
-            model_name="test_model"
+            model_name="test_model",
         )
 
         # Test passes if no exception raised
@@ -491,26 +481,24 @@ class TestFullVisionIntegration:
 
     @pytest.mark.asyncio
     async def test_setup_vision_integration(
-        self,
-        pipeline_manager_mock,
-        merlin_manager_mock
+        self, pipeline_manager_mock, merlin_manager_mock
     ):
         """Test complete vision integration setup."""
         components = await setup_vision_integration(
             pipeline_manager=pipeline_manager_mock,
             batch_manager=AsyncMock(),
-            merlin_manager=merlin_manager_mock
+            merlin_manager=merlin_manager_mock,
         )
 
         # Verify all components initialized
-        assert 'image_processor' in components
-        assert 'multi_modal_analyzer' in components
-        assert 'ensemble_analyzer' in components
-        assert 'handoff_reporter' in components
-        assert 'rag_integration' in components
-        assert 'document_pipeline' in components
-        assert 'distillation_generator' in components
-        assert 'metrics' in components
+        assert "image_processor" in components
+        assert "multi_modal_analyzer" in components
+        assert "ensemble_analyzer" in components
+        assert "handoff_reporter" in components
+        assert "rag_integration" in components
+        assert "document_pipeline" in components
+        assert "distillation_generator" in components
+        assert "metrics" in components
 
 
 # ============================================================================

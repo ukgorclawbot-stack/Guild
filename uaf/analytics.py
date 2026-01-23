@@ -19,6 +19,7 @@ import json
 
 class TimeRange(Enum):
     """Time ranges for analytics."""
+
     HOUR = "hour"
     DAY = "day"
     WEEK = "week"
@@ -29,6 +30,7 @@ class TimeRange(Enum):
 @dataclass
 class ExecutionMetric:
     """Metrics for single execution."""
+
     workflow_id: str
     task_id: str
     start_time: datetime
@@ -50,20 +52,21 @@ class ExecutionMetric:
             "duration_ms": self.duration_ms,
             "cost_usd": self.cost_usd,
             "tokens_used": self.tokens_used,
-            "error": self.error
+            "error": self.error,
         }
 
 
 @dataclass
 class ExecutionStats:
     """Statistics for a group of executions."""
+
     count: int = 0
     success_count: int = 0
     failure_count: int = 0
     total_duration_ms: float = 0.0
     total_cost_usd: float = 0.0
     avg_duration_ms: float = 0.0
-    min_duration_ms: float = float('inf')
+    min_duration_ms: float = float("inf")
     max_duration_ms: float = 0.0
     p50_duration_ms: float = 0.0
     p95_duration_ms: float = 0.0
@@ -105,7 +108,7 @@ class ExecutionStats:
             "p95_duration_ms": round(self.p95_duration_ms, 2),
             "p99_duration_ms": round(self.p99_duration_ms, 2),
             "total_cost_usd": round(self.total_cost_usd, 4),
-            "avg_cost_usd": round(self.avg_cost_usd, 4)
+            "avg_cost_usd": round(self.avg_cost_usd, 4),
         }
 
 
@@ -126,23 +129,27 @@ class AnalyticsEngine:
         self.metrics.append(metric)
         self._update_stats(metric)
 
-    def get_workflow_stats(self, workflow_id: str, time_range: TimeRange = TimeRange.ALL) -> ExecutionStats:
+    def get_workflow_stats(
+        self, workflow_id: str, time_range: TimeRange = TimeRange.ALL
+    ) -> ExecutionStats:
         """Get statistics for workflow."""
         metrics = self._filter_by_time(
-            [m for m in self.metrics if m.workflow_id == workflow_id],
-            time_range
+            [m for m in self.metrics if m.workflow_id == workflow_id], time_range
         )
         return self._calculate_stats(metrics)
 
-    def get_task_stats(self, task_id: str, time_range: TimeRange = TimeRange.ALL) -> ExecutionStats:
+    def get_task_stats(
+        self, task_id: str, time_range: TimeRange = TimeRange.ALL
+    ) -> ExecutionStats:
         """Get statistics for task."""
         metrics = self._filter_by_time(
-            [m for m in self.metrics if m.task_id == task_id],
-            time_range
+            [m for m in self.metrics if m.task_id == task_id], time_range
         )
         return self._calculate_stats(metrics)
 
-    def get_overall_stats(self, time_range: TimeRange = TimeRange.ALL) -> ExecutionStats:
+    def get_overall_stats(
+        self, time_range: TimeRange = TimeRange.ALL
+    ) -> ExecutionStats:
         """Get overall statistics."""
         metrics = self._filter_by_time(self.metrics, time_range)
         return self._calculate_stats(metrics)
@@ -156,39 +163,61 @@ class AnalyticsEngine:
         task_costs: Dict[str, float] = {}
 
         for metric in self.metrics:
-            workflow_costs[metric.workflow_id] = workflow_costs.get(metric.workflow_id, 0) + metric.cost_usd
-            task_costs[metric.task_id] = task_costs.get(metric.task_id, 0) + metric.cost_usd
+            workflow_costs[metric.workflow_id] = (
+                workflow_costs.get(metric.workflow_id, 0) + metric.cost_usd
+            )
+            task_costs[metric.task_id] = (
+                task_costs.get(metric.task_id, 0) + metric.cost_usd
+            )
 
         return {
             "total_cost_usd": sum(m.cost_usd for m in self.metrics),
             "workflow_costs": workflow_costs,
             "task_costs": task_costs,
-            "avg_cost_per_execution": sum(m.cost_usd for m in self.metrics) / len(self.metrics) if self.metrics else 0.0,
-            "most_expensive_workflow": max(workflow_costs.items(), key=lambda x: x[1])[0] if workflow_costs else None,
-            "most_expensive_task": max(task_costs.items(), key=lambda x: x[1])[0] if task_costs else None
+            "avg_cost_per_execution": (
+                sum(m.cost_usd for m in self.metrics) / len(self.metrics)
+                if self.metrics
+                else 0.0
+            ),
+            "most_expensive_workflow": (
+                max(workflow_costs.items(), key=lambda x: x[1])[0]
+                if workflow_costs
+                else None
+            ),
+            "most_expensive_task": (
+                max(task_costs.items(), key=lambda x: x[1])[0] if task_costs else None
+            ),
         }
 
-    def get_performance_trend(self, task_id: str, window_size: int = 10) -> List[Dict[str, Any]]:
+    def get_performance_trend(
+        self, task_id: str, window_size: int = 10
+    ) -> List[Dict[str, Any]]:
         """Get performance trending."""
         task_metrics = [m for m in self.metrics if m.task_id == task_id]
         task_metrics.sort(key=lambda m: m.start_time)
 
         trend = []
         for i in range(0, len(task_metrics), window_size):
-            window = task_metrics[i:i+window_size]
+            window = task_metrics[i : i + window_size]
             stats = self._calculate_stats(window)
-            trend.append({
-                "window_start": window[0].start_time.isoformat() if window else None,
-                "window_end": window[-1].start_time.isoformat() if window else None,
-                "execution_count": len(window),
-                "avg_duration_ms": stats.avg_duration_ms,
-                "avg_cost_usd": stats.avg_cost_usd,
-                "success_rate_percent": stats.success_rate_percent
-            })
+            trend.append(
+                {
+                    "window_start": (
+                        window[0].start_time.isoformat() if window else None
+                    ),
+                    "window_end": window[-1].start_time.isoformat() if window else None,
+                    "execution_count": len(window),
+                    "avg_duration_ms": stats.avg_duration_ms,
+                    "avg_cost_usd": stats.avg_cost_usd,
+                    "success_rate_percent": stats.success_rate_percent,
+                }
+            )
 
         return trend
 
-    def detect_anomalies(self, task_id: str, threshold_sigma: float = 2.0) -> List[ExecutionMetric]:
+    def detect_anomalies(
+        self, task_id: str, threshold_sigma: float = 2.0
+    ) -> List[ExecutionMetric]:
         """Detect anomalous executions."""
         task_metrics = [m for m in self.metrics if m.task_id == task_id]
 
@@ -201,13 +230,19 @@ class AnalyticsEngine:
 
         anomalies = []
         for metric in task_metrics:
-            z_score = abs((metric.duration_ms - mean_duration) / std_dev) if std_dev > 0 else 0
+            z_score = (
+                abs((metric.duration_ms - mean_duration) / std_dev)
+                if std_dev > 0
+                else 0
+            )
             if z_score > threshold_sigma:
                 anomalies.append(metric)
 
         return anomalies
 
-    def export_report(self, filepath: str, time_range: TimeRange = TimeRange.ALL) -> None:
+    def export_report(
+        self, filepath: str, time_range: TimeRange = TimeRange.ALL
+    ) -> None:
         """Export analytics report."""
         report = {
             "generated_at": datetime.now().isoformat(),
@@ -216,10 +251,10 @@ class AnalyticsEngine:
             "cost_analysis": self.get_cost_analysis(),
             "workflow_count": len(set(m.workflow_id for m in self.metrics)),
             "task_count": len(set(m.task_id for m in self.metrics)),
-            "metric_count": len(self.metrics)
+            "metric_count": len(self.metrics),
         }
 
-        with open(filepath, 'w') as f:
+        with open(filepath, "w") as f:
             json.dump(report, f, indent=2)
 
     def _update_stats(self, metric: ExecutionMetric) -> None:
@@ -253,13 +288,15 @@ class AnalyticsEngine:
 
         sorted_durations = sorted(durations)
         n = len(sorted_durations)
-        stats.p50_duration_ms = sorted_durations[n//2] if n > 0 else 0.0
-        stats.p95_duration_ms = sorted_durations[int(n*0.95)] if n > 0 else 0.0
-        stats.p99_duration_ms = sorted_durations[int(n*0.99)] if n > 0 else 0.0
+        stats.p50_duration_ms = sorted_durations[n // 2] if n > 0 else 0.0
+        stats.p95_duration_ms = sorted_durations[int(n * 0.95)] if n > 0 else 0.0
+        stats.p99_duration_ms = sorted_durations[int(n * 0.99)] if n > 0 else 0.0
 
         return stats
 
-    def _filter_by_time(self, metrics: List[ExecutionMetric], time_range: TimeRange) -> List[ExecutionMetric]:
+    def _filter_by_time(
+        self, metrics: List[ExecutionMetric], time_range: TimeRange
+    ) -> List[ExecutionMetric]:
         """Filter metrics by time range."""
         if time_range == TimeRange.ALL:
             return metrics

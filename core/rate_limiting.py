@@ -12,6 +12,7 @@ import time
 
 class RateLimitStrategy(Enum):
     """Rate limiting strategies."""
+
     FIXED_WINDOW = "fixed_window"
     SLIDING_WINDOW = "sliding_window"
     TOKEN_BUCKET = "token_bucket"
@@ -21,6 +22,7 @@ class RateLimitStrategy(Enum):
 @dataclass
 class RateLimitConfig:
     """Configuration for rate limiting."""
+
     strategy: RateLimitStrategy = RateLimitStrategy.SLIDING_WINDOW
     max_requests: int = 100
     window_size_seconds: int = 60
@@ -31,6 +33,7 @@ class RateLimitConfig:
 @dataclass
 class RateLimitStatus:
     """Status of rate limit check."""
+
     allowed: bool = True
     remaining: int = 0
     reset_at: Optional[datetime] = None
@@ -71,7 +74,8 @@ class SlidingWindowLimiter(RateLimiter):
             return RateLimitStatus(
                 allowed=True,
                 remaining=remaining,
-                reset_at=self.requests[identifier][0] + timedelta(seconds=self.config.window_size_seconds)
+                reset_at=self.requests[identifier][0]
+                + timedelta(seconds=self.config.window_size_seconds),
             )
         else:
             oldest = self.requests[identifier][0]
@@ -81,7 +85,7 @@ class SlidingWindowLimiter(RateLimiter):
                 allowed=False,
                 remaining=0,
                 reset_at=reset_at,
-                retry_after_seconds=retry_after
+                retry_after_seconds=retry_after,
             )
 
 
@@ -99,7 +103,7 @@ class TokenBucketLimiter(RateLimiter):
         if identifier not in self.buckets:
             self.buckets[identifier] = {
                 "tokens": self.config.bucket_capacity,
-                "last_refill": now
+                "last_refill": now,
             }
 
         bucket = self.buckets[identifier]
@@ -108,8 +112,7 @@ class TokenBucketLimiter(RateLimiter):
         time_passed = now - bucket["last_refill"]
         new_tokens = time_passed * self.config.refill_rate
         bucket["tokens"] = min(
-            self.config.bucket_capacity,
-            bucket["tokens"] + new_tokens
+            self.config.bucket_capacity, bucket["tokens"] + new_tokens
         )
         bucket["last_refill"] = now
 
@@ -118,14 +121,13 @@ class TokenBucketLimiter(RateLimiter):
             return RateLimitStatus(
                 allowed=True,
                 remaining=int(bucket["tokens"]),
-                reset_at=datetime.now() + timedelta(seconds=int(1.0 / self.config.refill_rate))
+                reset_at=datetime.now()
+                + timedelta(seconds=int(1.0 / self.config.refill_rate)),
             )
         else:
             retry_after = (1.0 - bucket["tokens"]) / self.config.refill_rate
             return RateLimitStatus(
-                allowed=False,
-                remaining=0,
-                retry_after_seconds=retry_after
+                allowed=False, remaining=0, retry_after_seconds=retry_after
             )
 
 
@@ -150,7 +152,7 @@ class RateLimitMiddleware:
             return {
                 "status": 429,
                 "detail": "Rate limit exceeded",
-                "retry_after": status.retry_after_seconds
+                "retry_after": status.retry_after_seconds,
             }
 
         response = await call_next(request)

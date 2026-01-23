@@ -1,4 +1,5 @@
 """Tests for Async Command Handler."""
+
 import pytest
 import asyncio
 from core.async_command_handler import AsyncCommandHandler, CommandStatus
@@ -58,7 +59,9 @@ async def test_command_with_kwargs():
         return f"{greeting}, {name}!"
 
     handler.register_handler("greet", greet)
-    command_id = handler.submit_command("greet", kwargs={"name": "Alice", "greeting": "Hi"})
+    command_id = handler.submit_command(
+        "greet", kwargs={"name": "Alice", "greeting": "Hi"}
+    )
 
     await handler.process_commands()
 

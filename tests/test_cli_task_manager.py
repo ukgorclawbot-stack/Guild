@@ -2,9 +2,7 @@
 
 import pytest
 from datetime import datetime
-from core.cli_task_manager import (
-    CLITaskManager, CLITask, TaskStatus, TaskFilter
-)
+from core.cli_task_manager import CLITaskManager, CLITask, TaskStatus, TaskFilter
 
 
 class TestCLITask:
@@ -12,10 +10,7 @@ class TestCLITask:
 
     def test_task_creation(self):
         """Test basic task creation."""
-        task = CLITask(
-            task_id="task_001",
-            name="Test Task"
-        )
+        task = CLITask(task_id="task_001", name="Test Task")
 
         assert task.task_id == "task_001"
         assert task.name == "Test Task"
@@ -24,11 +19,7 @@ class TestCLITask:
 
     def test_task_to_dict(self):
         """Test task serialization."""
-        task = CLITask(
-            task_id="task_001",
-            name="Test Task",
-            tags=["urgent", "work"]
-        )
+        task = CLITask(task_id="task_001", name="Test Task", tags=["urgent", "work"])
 
         data = task.to_dict()
 
@@ -44,7 +35,7 @@ class TestCLITask:
             "name": "Test Task",
             "status": "running",
             "priority": 3,
-            "tags": ["urgent"]
+            "tags": ["urgent"],
         }
 
         task = CLITask.from_dict(data)
@@ -168,7 +159,9 @@ class TestCLITaskManager:
 
     def test_list_tasks_by_search(self, manager):
         """Test searching tasks."""
-        manager.create_task("task_001", "Deploy App", description="Deploy to production")
+        manager.create_task(
+            "task_001", "Deploy App", description="Deploy to production"
+        )
         manager.create_task("task_002", "Fix Bug", description="SQL injection issue")
         manager.create_task("task_003", "Update Docs")
 

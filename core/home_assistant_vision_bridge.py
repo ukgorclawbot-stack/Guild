@@ -49,18 +49,20 @@ from core.pipeline_manager import PipelineManager
 
 class ActivityType(Enum):
     """Types of activities detected in home"""
+
     INACTIVE = "inactive"  # No motion/activity
     SLEEPING = "sleeping"  # Night-time inactive period
     RELAXING = "relaxing"  # Seated/stationary activity
-    ACTIVE = "active"      # Standing/moving activity
-    COOKING = "cooking"    # Kitchen-specific activity
-    WORKING = "working"    # Desk/computer activity
+    ACTIVE = "active"  # Standing/moving activity
+    COOKING = "cooking"  # Kitchen-specific activity
+    WORKING = "working"  # Desk/computer activity
     ENTERTAINING = "entertaining"  # Multiple occupants
     EXERCISING = "exercising"  # High movement activity
 
 
 class SceneType(Enum):
     """Home automation scenes"""
+
     MORNING = "morning"
     DAYTIME = "daytime"
     EVENING = "evening"
@@ -74,6 +76,7 @@ class SceneType(Enum):
 
 class DeviceCategory(Enum):
     """Home Assistant device categories"""
+
     LIGHT = "light"
     SWITCH = "switch"
     CLIMATE = "climate"
@@ -88,15 +91,22 @@ class DeviceCategory(Enum):
 @dataclass
 class RoomProfile:
     """Vision profile for a specific room"""
+
     room_id: str
     room_name: str
-    detected_entities: Dict[str, Any] = field(default_factory=dict)  # Entity -> detection confidence
+    detected_entities: Dict[str, Any] = field(
+        default_factory=dict
+    )  # Entity -> detection confidence
     current_activity: ActivityType = ActivityType.INACTIVE
     occupancy_detected: bool = False
     occupancy_confidence: float = 0.0
     last_analysis_time: Optional[datetime] = None
-    analysis_history: List[AnalysisResult] = field(default_factory=list)  # Last 20 analyses
-    linked_devices: Dict[str, List[str]] = field(default_factory=dict)  # Entity -> [device_ids]
+    analysis_history: List[AnalysisResult] = field(
+        default_factory=list
+    )  # Last 20 analyses
+    linked_devices: Dict[str, List[str]] = field(
+        default_factory=dict
+    )  # Entity -> [device_ids]
 
     def add_analysis(self, result: AnalysisResult):
         """Add vision analysis result, maintain history."""
@@ -110,6 +120,7 @@ class RoomProfile:
 @dataclass
 class ActivityPattern:
     """Detected activity pattern for automation triggers"""
+
     activity_type: ActivityType
     confidence: float
     detected_objects: List[str]
@@ -121,6 +132,7 @@ class ActivityPattern:
 @dataclass
 class SceneTransitionPlan:
     """Plan for transitioning to new scene"""
+
     from_scene: SceneType
     to_scene: SceneType
     reason: str
@@ -132,6 +144,7 @@ class SceneTransitionPlan:
 @dataclass
 class EnergyOptimizationSuggestion:
     """Energy optimization based on visual activity"""
+
     device_id: str
     suggestion: str
     potential_savings_watts: float
@@ -146,7 +159,9 @@ class RoomAnalyzer:
         self.room_id = room_id
         self.room_name = room_name
         self.profile = RoomProfile(room_id, room_name)
-        self.entity_detections: Dict[str, List[float]] = defaultdict(list)  # Track confidence history
+        self.entity_detections: Dict[str, List[float]] = defaultdict(
+            list
+        )  # Track confidence history
 
     async def process_vision_analysis(self, analysis: AnalysisResult) -> Dict[str, Any]:
         """Process vision analysis for room-level insights."""
@@ -154,20 +169,21 @@ class RoomAnalyzer:
 
         # Extract entities with confidence
         entities = {}
-        if hasattr(analysis, 'objects_detected'):
+        if hasattr(analysis, "objects_detected"):
             for obj in analysis.objects_detected:
-                entities[obj['label']] = obj.get('confidence', 0.8)
+                entities[obj["label"]] = obj.get("confidence", 0.8)
                 # Track historical confidence
-                self.entity_detections[obj['label']].append(obj.get('confidence', 0.8))
-                if len(self.entity_detections[obj['label']]) > 50:
-                    self.entity_detections[obj['label']].pop(0)
+                self.entity_detections[obj["label"]].append(obj.get("confidence", 0.8))
+                if len(self.entity_detections[obj["label"]]) > 50:
+                    self.entity_detections[obj["label"]].pop(0)
 
         self.profile.detected_entities = entities
 
         # Detect occupancy
-        occupancy_indicators = {'person', 'face', 'human', 'body'}
+        occupancy_indicators = {"person", "face", "human", "body"}
         occupant_detections = [
-            conf for entity, conf in entities.items()
+            conf
+            for entity, conf in entities.items()
             if entity.lower() in occupancy_indicators
         ]
 
@@ -180,11 +196,11 @@ class RoomAnalyzer:
             self.profile.occupancy_confidence = 0.0
 
         return {
-            'room_id': self.room_id,
-            'room_name': self.room_name,
-            'entities': entities,
-            'occupancy_detected': self.profile.occupancy_detected,
-            'occupancy_confidence': self.profile.occupancy_confidence,
+            "room_id": self.room_id,
+            "room_name": self.room_name,
+            "entities": entities,
+            "occupancy_detected": self.profile.occupancy_detected,
+            "occupancy_confidence": self.profile.occupancy_confidence,
         }
 
 
@@ -196,14 +212,12 @@ class ActivityDetector:
         self.confidence_threshold = 0.6
 
     async def detect_activity(
-        self,
-        room_analysis: Dict[str, Any],
-        vision_result: AnalysisResult
+        self, room_analysis: Dict[str, Any], vision_result: AnalysisResult
     ) -> ActivityPattern:
         """Detect activity type from room vision analysis."""
 
-        entities = room_analysis.get('entities', {})
-        occupancy_conf = room_analysis.get('occupancy_confidence', 0.0)
+        entities = room_analysis.get("entities", {})
+        occupancy_conf = room_analysis.get("occupancy_confidence", 0.0)
 
         # Activity detection logic
         activity_type = ActivityType.INACTIVE
@@ -214,25 +228,29 @@ class ActivityDetector:
         # Check for specific activities
         if occupancy_conf > 0.8:
             # Occupant present
-            if 'person' in entities or 'face' in entities:
+            if "person" in entities or "face" in entities:
                 # Check for specific activity indicators
-                if any(x in detected_objects for x in ['kitchen', 'stove', 'food']):
+                if any(x in detected_objects for x in ["kitchen", "stove", "food"]):
                     activity_type = ActivityType.COOKING
                     confidence = 0.85
                     motion_level = 0.7
-                elif any(x in detected_objects for x in ['bed', 'pillow', 'sleeping']):
+                elif any(x in detected_objects for x in ["bed", "pillow", "sleeping"]):
                     activity_type = ActivityType.SLEEPING
                     confidence = 0.8
                     motion_level = 0.1
-                elif any(x in detected_objects for x in ['desk', 'computer', 'keyboard']):
+                elif any(
+                    x in detected_objects for x in ["desk", "computer", "keyboard"]
+                ):
                     activity_type = ActivityType.WORKING
                     confidence = 0.75
                     motion_level = 0.3
-                elif any(x in detected_objects for x in ['exercise', 'gym', 'weights']):
+                elif any(x in detected_objects for x in ["exercise", "gym", "weights"]):
                     activity_type = ActivityType.EXERCISING
                     confidence = 0.8
                     motion_level = 0.9
-                elif any(x in detected_objects for x in ['sofa', 'couch', 'tv', 'chair']):
+                elif any(
+                    x in detected_objects for x in ["sofa", "couch", "tv", "chair"]
+                ):
                     activity_type = ActivityType.RELAXING
                     confidence = 0.7
                     motion_level = 0.2
@@ -246,7 +264,9 @@ class ActivityDetector:
             confidence=confidence,
             detected_objects=detected_objects,
             motion_level=motion_level,
-            occupancy_count=len([o for o in detected_objects if 'person' in o or 'face' in o]),
+            occupancy_count=len(
+                [o for o in detected_objects if "person" in o or "face" in o]
+            ),
         )
 
         self.activity_history.append(pattern)
@@ -270,7 +290,7 @@ class SceneOrchestrator:
         self,
         activity_pattern: ActivityPattern,
         occupancy_detected: bool,
-        current_hour: int
+        current_hour: int,
     ) -> SceneType:
         """Determine appropriate scene based on activity and time."""
 
@@ -301,7 +321,7 @@ class SceneOrchestrator:
         from_scene: SceneType,
         to_scene: SceneType,
         room_profiles: Dict[str, RoomProfile],
-        activity_pattern: ActivityPattern
+        activity_pattern: ActivityPattern,
     ) -> Optional[SceneTransitionPlan]:
         """Plan scene transition with device changes."""
 
@@ -322,50 +342,48 @@ class SceneOrchestrator:
             reason=f"Activity: {activity_pattern.activity_type.value}, Confidence: {activity_pattern.confidence:.2f}",
             device_changes=device_changes,
             confidence=activity_pattern.confidence,
-            automation_priority=7
+            automation_priority=7,
         )
 
         return plan
 
     def _build_scene_device_changes(
-        self,
-        scene: SceneType,
-        room_profiles: Dict[str, RoomProfile]
+        self, scene: SceneType, room_profiles: Dict[str, RoomProfile]
     ) -> Dict[str, Dict[str, Any]]:
         """Build device state changes for scene."""
         changes = {}
 
         if scene == SceneType.MORNING:
             changes = {
-                'light.bedroom': {'brightness': 100, 'color_temp': 4000},
-                'climate.living_room': {'temperature': 72},
+                "light.bedroom": {"brightness": 100, "color_temp": 4000},
+                "climate.living_room": {"temperature": 72},
             }
         elif scene == SceneType.DAYTIME:
             changes = {
-                'light.living_room': {'brightness': 80},
+                "light.living_room": {"brightness": 80},
             }
         elif scene == SceneType.EVENING:
             changes = {
-                'light.living_room': {'brightness': 60, 'color_temp': 3000},
-                'light.bedroom': {'brightness': 40},
+                "light.living_room": {"brightness": 60, "color_temp": 3000},
+                "light.bedroom": {"brightness": 40},
             }
         elif scene == SceneType.NIGHT:
             changes = {
-                'light.living_room': {'brightness': 10},
-                'light.bedroom': {'brightness': 0},
-                'climate.living_room': {'temperature': 68},
+                "light.living_room": {"brightness": 10},
+                "light.bedroom": {"brightness": 0},
+                "climate.living_room": {"temperature": 68},
             }
         elif scene == SceneType.MOVIE:
             changes = {
-                'light.living_room': {'brightness': 5, 'color_temp': 2700},
-                'media_player.tv': {'state': 'on'},
+                "light.living_room": {"brightness": 5, "color_temp": 2700},
+                "media_player.tv": {"state": "on"},
             }
         elif scene == SceneType.SLEEP:
             changes = {
-                'light.bedroom': {'brightness': 0},
-                'light.living_room': {'brightness': 0},
-                'climate.living_room': {'temperature': 66},
-                'lock.front_door': {'state': 'locked'},
+                "light.bedroom": {"brightness": 0},
+                "light.living_room": {"brightness": 0},
+                "climate.living_room": {"temperature": 66},
+                "lock.front_door": {"state": "locked"},
             }
 
         return changes
@@ -381,7 +399,7 @@ class EnergyOptimizer:
     async def analyze_energy(
         self,
         room_profiles: Dict[str, RoomProfile],
-        activity_patterns: Dict[str, ActivityPattern]
+        activity_patterns: Dict[str, ActivityPattern],
     ) -> List[EnergyOptimizationSuggestion]:
         """Analyze energy usage and suggest optimizations."""
 
@@ -389,27 +407,32 @@ class EnergyOptimizer:
 
         # Detect unused lights
         for room_id, profile in room_profiles.items():
-            if not profile.occupancy_detected and profile.current_activity == ActivityType.INACTIVE:
-                suggestions.append(EnergyOptimizationSuggestion(
-                    device_id=f'light.{room_id}',
-                    suggestion=f'Turn off lights in {profile.room_name} (no occupancy)',
-                    potential_savings_watts=60.0,  # Typical LED bulb
-                    confidence=0.95,
-                    reasoning='No occupancy detected via vision'
-                ))
+            if (
+                not profile.occupancy_detected
+                and profile.current_activity == ActivityType.INACTIVE
+            ):
+                suggestions.append(
+                    EnergyOptimizationSuggestion(
+                        device_id=f"light.{room_id}",
+                        suggestion=f"Turn off lights in {profile.room_name} (no occupancy)",
+                        potential_savings_watts=60.0,  # Typical LED bulb
+                        confidence=0.95,
+                        reasoning="No occupancy detected via vision",
+                    )
+                )
 
         # Detect unused climate control
-        total_occupancy = sum(
-            1 for p in room_profiles.values() if p.occupancy_detected
-        )
+        total_occupancy = sum(1 for p in room_profiles.values() if p.occupancy_detected)
         if total_occupancy == 0:
-            suggestions.append(EnergyOptimizationSuggestion(
-                device_id='climate.living_room',
-                suggestion='Adjust thermostat (no occupants detected)',
-                potential_savings_watts=500.0,
-                confidence=0.8,
-                reasoning='Full home unoccupied'
-            ))
+            suggestions.append(
+                EnergyOptimizationSuggestion(
+                    device_id="climate.living_room",
+                    suggestion="Adjust thermostat (no occupants detected)",
+                    potential_savings_watts=500.0,
+                    confidence=0.8,
+                    reasoning="Full home unoccupied",
+                )
+            )
 
         self.optimization_history.extend(suggestions)
         if len(self.optimization_history) > 1000:
@@ -427,9 +450,7 @@ class MotionAlertSystem:
         self.motion_zones: Dict[str, bool] = {}  # zone -> motion_detected
 
     async def check_motion_alerts(
-        self,
-        room_profiles: Dict[str, RoomProfile],
-        expected_occupancy: bool
+        self, room_profiles: Dict[str, RoomProfile], expected_occupancy: bool
     ) -> List[Dict[str, Any]]:
         """Check for unexpected motion or security concerns."""
 
@@ -439,13 +460,15 @@ class MotionAlertSystem:
             # Detect unexpected motion
             if not expected_occupancy and profile.occupancy_detected:
                 if profile.occupancy_confidence > self.threat_threshold:
-                    alerts.append({
-                        'type': 'unexpected_motion',
-                        'room': profile.room_name,
-                        'confidence': profile.occupancy_confidence,
-                        'timestamp': datetime.now().isoformat(),
-                        'severity': 'high',
-                    })
+                    alerts.append(
+                        {
+                            "type": "unexpected_motion",
+                            "room": profile.room_name,
+                            "confidence": profile.occupancy_confidence,
+                            "timestamp": datetime.now().isoformat(),
+                            "severity": "high",
+                        }
+                    )
 
         self.alert_history.extend(alerts)
         if len(self.alert_history) > 500:
@@ -501,8 +524,8 @@ class VisionHomeAssistantBridge:
     async def initialize(
         self,
         pipeline_manager: PipelineManager,
-        vision_analyzer: 'MultiModelVisionAnalyzer',
-        handoff_manager: Optional[Any] = None
+        vision_analyzer: "MultiModelVisionAnalyzer",
+        handoff_manager: Optional[Any] = None,
     ):
         """Initialize bridge with managers."""
         self.pipeline_manager = pipeline_manager
@@ -522,18 +545,17 @@ class VisionHomeAssistantBridge:
         self,
         room_id: str,
         vision_data: bytes,
-        analysis_type: AnalysisType = AnalysisType.OBJECT_RECOGNITION
+        analysis_type: AnalysisType = AnalysisType.OBJECT_RECOGNITION,
     ) -> Dict[str, Any]:
         """Process streaming vision data for real-time automation."""
 
         if not self.automation_enabled or not self.vision_analyzer:
-            return {'status': 'disabled'}
+            return {"status": "disabled"}
 
         try:
             # Analyze image
             result = await self.vision_analyzer.analyze_image(
-                vision_data,
-                analysis_type
+                vision_data, analysis_type
             )
 
             self.analysis_count += 1
@@ -542,32 +564,26 @@ class VisionHomeAssistantBridge:
             room_analyzer = self.room_analyzers.get(room_id)
             if not room_analyzer:
                 logger.warning(f"Room {room_id} not registered")
-                return {'status': 'room_not_found'}
+                return {"status": "room_not_found"}
 
             room_analysis = await room_analyzer.process_vision_analysis(result)
 
             # Detect activity
             activity_pattern = await self.activity_detector.detect_activity(
-                room_analysis,
-                result
+                room_analysis, result
             )
 
             # Determine scene
             current_hour = datetime.now().hour
             new_scene = await self.scene_orchestrator.determine_scene(
-                activity_pattern,
-                room_analysis['occupancy_detected'],
-                current_hour
+                activity_pattern, room_analysis["occupancy_detected"], current_hour
             )
 
             # Plan transition if needed
             transition_plan = None
             if new_scene != self.current_scene:
                 transition_plan = await self.scene_orchestrator.plan_transition(
-                    self.current_scene,
-                    new_scene,
-                    self.room_profiles,
-                    activity_pattern
+                    self.current_scene, new_scene, self.room_profiles, activity_pattern
                 )
 
                 if transition_plan:
@@ -576,57 +592,64 @@ class VisionHomeAssistantBridge:
 
             # Check energy optimization
             energy_suggestions = await self.energy_optimizer.analyze_energy(
-                self.room_profiles,
-                {room_id: activity_pattern}
+                self.room_profiles, {room_id: activity_pattern}
             )
 
             # Check motion alerts
             motion_alerts = await self.motion_alert_system.check_motion_alerts(
                 self.room_profiles,
-                expected_occupancy=self.current_scene != SceneType.AWAY
+                expected_occupancy=self.current_scene != SceneType.AWAY,
             )
 
             if motion_alerts:
                 self.alerts_generated += len(motion_alerts)
 
             return {
-                'status': 'success',
-                'room_id': room_id,
-                'activity': activity_pattern.activity_type.value,
-                'activity_confidence': activity_pattern.confidence,
-                'current_scene': self.current_scene.value,
-                'scene_transition': transition_plan.to_scene.value if transition_plan else None,
-                'device_changes': transition_plan.device_changes if transition_plan else {},
-                'energy_suggestions': [
+                "status": "success",
+                "room_id": room_id,
+                "activity": activity_pattern.activity_type.value,
+                "activity_confidence": activity_pattern.confidence,
+                "current_scene": self.current_scene.value,
+                "scene_transition": (
+                    transition_plan.to_scene.value if transition_plan else None
+                ),
+                "device_changes": (
+                    transition_plan.device_changes if transition_plan else {}
+                ),
+                "energy_suggestions": [
                     {
-                        'device': s.device_id,
-                        'suggestion': s.suggestion,
-                        'savings_watts': s.potential_savings_watts,
+                        "device": s.device_id,
+                        "suggestion": s.suggestion,
+                        "savings_watts": s.potential_savings_watts,
                     }
                     for s in energy_suggestions[:3]  # Top 3 suggestions
                 ],
-                'motion_alerts': motion_alerts,
-                'entities_detected': room_analysis['entities'],
+                "motion_alerts": motion_alerts,
+                "entities_detected": room_analysis["entities"],
             }
 
         except Exception as e:
             logger.error(f"Vision processing error: {e}")
-            return {'status': 'error', 'error': str(e)}
+            return {"status": "error", "error": str(e)}
 
     async def get_bridge_metrics(self) -> Dict[str, Any]:
         """Get bridge performance metrics."""
         return {
-            'analyses_processed': self.analysis_count,
-            'scene_transitions': self.scene_transitions,
-            'alerts_generated': self.alerts_generated,
-            'rooms_registered': len(self.room_analyzers),
-            'current_scene': self.current_scene.value,
-            'automation_enabled': self.automation_enabled,
-            'room_occupancy': {
+            "analyses_processed": self.analysis_count,
+            "scene_transitions": self.scene_transitions,
+            "alerts_generated": self.alerts_generated,
+            "rooms_registered": len(self.room_analyzers),
+            "current_scene": self.current_scene.value,
+            "automation_enabled": self.automation_enabled,
+            "room_occupancy": {
                 room_id: {
-                    'occupancy_detected': profile.occupancy_detected,
-                    'occupancy_confidence': profile.occupancy_confidence,
-                    'last_analysis': profile.last_analysis_time.isoformat() if profile.last_analysis_time else None,
+                    "occupancy_detected": profile.occupancy_detected,
+                    "occupancy_confidence": profile.occupancy_confidence,
+                    "last_analysis": (
+                        profile.last_analysis_time.isoformat()
+                        if profile.last_analysis_time
+                        else None
+                    ),
                 }
                 for room_id, profile in self.room_profiles.items()
             },
@@ -641,7 +664,7 @@ async def setup_vision_home_assistant_bridge(
     pipeline_manager: PipelineManager,
     vision_analyzer: Any,
     handoff_manager: Optional[Any] = None,
-    rooms: Optional[List[Tuple[str, str]]] = None
+    rooms: Optional[List[Tuple[str, str]]] = None,
 ) -> VisionHomeAssistantBridge:
     """
     Set up the vision-home assistant bridge.
@@ -670,9 +693,9 @@ async def setup_vision_home_assistant_bridge(
             bridge.register_room(room_id, room_name)
     else:
         # Register default rooms
-        bridge.register_room('living_room', 'Living Room')
-        bridge.register_room('bedroom', 'Bedroom')
-        bridge.register_room('kitchen', 'Kitchen')
+        bridge.register_room("living_room", "Living Room")
+        bridge.register_room("bedroom", "Bedroom")
+        bridge.register_room("kitchen", "Kitchen")
 
     _bridge_instance = bridge
     logger.info("🌉 Vision-Home Assistant bridge ready")

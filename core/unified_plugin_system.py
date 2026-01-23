@@ -219,7 +219,9 @@ class UnifiedPluginBase(IntelligentPluginBase):
             self._metrics["operations_count"] += 1
 
             # Execute capability-specific logic
-            capability_name = context.get("capability") or context.get("capability_name")
+            capability_name = context.get("capability") or context.get(
+                "capability_name"
+            )
             if capability_name is None and isinstance(data, dict):
                 capability_name = data.get("capability") or data.get("capability_name")
             if capability_name is None and self.manifest.capabilities:
@@ -504,7 +506,7 @@ class UnifiedPluginManager:
                 self.plugins[manifest.name] = plugin
 
                 # Register with communication hub if available
-                if self.hub and hasattr(self.hub, 'plugin_communication_hub'):
+                if self.hub and hasattr(self.hub, "plugin_communication_hub"):
                     await self._register_plugin_with_hub(manifest.name, plugin)
 
                 logger.success(f"✅ Loaded plugin: {manifest.name}")
@@ -523,7 +525,7 @@ class UnifiedPluginManager:
             from meta_learning.orchestration.models.ecosystem_context import (
                 PluginInfo,
                 PluginStatus,
-                CapabilityType
+                CapabilityType,
             )
             import time
 
@@ -544,18 +546,12 @@ class UnifiedPluginManager:
                 status=PluginStatus.ACTIVE,
                 version=plugin.manifest.version,
                 capabilities=capabilities,
-                performance_metrics={
-                    "success_rate": 1.0,
-                    "response_time_ms": 0.0
-                },
-                resource_usage={
-                    "cpu_percent": 0.0,
-                    "memory_mb": 0.0
-                },
+                performance_metrics={"success_rate": 1.0, "response_time_ms": 0.0},
+                resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
                 last_updated=time.time(),
                 dependencies=plugin.manifest.dependencies,
                 mystical_energy=100.0,
-                guild_integration=True
+                guild_integration=True,
             )
 
             # Register with the communication hub

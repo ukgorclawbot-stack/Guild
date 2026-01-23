@@ -18,6 +18,7 @@ from datetime import datetime, timedelta
 @dataclass
 class CacheEntry:
     """Single cache entry with metadata."""
+
     key: str
     prompt: str
     response: str
@@ -42,6 +43,7 @@ class CacheEntry:
 @dataclass
 class CacheStats:
     """Cache performance statistics."""
+
     total_requests: int = 0
     cache_hits: int = 0
     cache_misses: int = 0
@@ -172,7 +174,10 @@ class SemanticCache:
                 entry_embedding = self._compute_embedding(entry.prompt)
                 similarity = self._cosine_similarity(query_embedding, entry_embedding)
 
-                if similarity > best_similarity and similarity >= self.similarity_threshold:
+                if (
+                    similarity > best_similarity
+                    and similarity >= self.similarity_threshold
+                ):
                     best_similarity = similarity
                     best_match = entry
 
@@ -183,9 +188,7 @@ class SemanticCache:
 
         return None
 
-    def get(
-        self, prompt: str, task_type: str = "general"
-    ) -> Optional[CacheEntry]:
+    def get(self, prompt: str, task_type: str = "general") -> Optional[CacheEntry]:
         """Get cached response if available."""
         self.stats.total_requests += 1
 

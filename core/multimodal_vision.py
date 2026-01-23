@@ -22,6 +22,7 @@ from loguru import logger
 
 try:
     from PIL import Image
+
     PIL_AVAILABLE = True
 except ImportError:
     PIL_AVAILABLE = False
@@ -30,6 +31,7 @@ except ImportError:
 
 try:
     import pytesseract
+
     TESSERACT_AVAILABLE = True
 except ImportError:
     TESSERACT_AVAILABLE = False
@@ -39,6 +41,7 @@ except ImportError:
 
 class ImageFormat(Enum):
     """Supported image formats."""
+
     PNG = "png"
     JPEG = "jpeg"
     WEBP = "webp"
@@ -48,6 +51,7 @@ class ImageFormat(Enum):
 
 class AnalysisType(Enum):
     """Types of visual analysis."""
+
     CLASSIFICATION = "classification"
     DETECTION = "detection"
     SEGMENTATION = "segmentation"
@@ -61,6 +65,7 @@ class AnalysisType(Enum):
 @dataclass
 class ImageData:
     """Represents an image with metadata."""
+
     content: Union[bytes, str]  # Raw bytes or base64 string
     format: ImageFormat
     source: str  # URL, file path, or "base64"
@@ -72,7 +77,7 @@ class ImageData:
         """Convert image content to base64 string."""
         if isinstance(self.content, str):
             return self.content
-        return base64.b64encode(self.content).decode('utf-8')
+        return base64.b64encode(self.content).decode("utf-8")
 
     def get_pil_image(self) -> Optional[Any]:
         """Convert to PIL Image if Pillow available."""
@@ -90,6 +95,7 @@ class ImageData:
 @dataclass
 class AnalysisResult:
     """Result of visual analysis."""
+
     analysis_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     analysis_type: AnalysisType = AnalysisType.CLASSIFICATION
     content: Dict[str, Any] = field(default_factory=dict)
@@ -113,7 +119,7 @@ class AnalysisResult:
             "features": self.features,
             "metadata": self.metadata,
             "timestamp": self.timestamp,
-            "processing_time_ms": self.processing_time_ms
+            "processing_time_ms": self.processing_time_ms,
         }
 
 
@@ -130,9 +136,7 @@ class ImageProcessor:
             logger.warning("OCR requested but pytesseract not available")
 
     async def analyze_image(
-        self,
-        image: ImageData,
-        analysis_types: Optional[List[AnalysisType]] = None
+        self, image: ImageData, analysis_types: Optional[List[AnalysisType]] = None
     ) -> Dict[str, AnalysisResult]:
         """
         Analyze an image with multiple analysis types.
@@ -147,7 +151,7 @@ class ImageProcessor:
         if analysis_types is None:
             analysis_types = [
                 AnalysisType.CLASSIFICATION,
-                AnalysisType.OBJECT_RECOGNITION
+                AnalysisType.OBJECT_RECOGNITION,
             ]
 
         results = {}
@@ -173,12 +177,11 @@ class ImageProcessor:
         return results
 
     async def _perform_analysis(
-        self,
-        image: ImageData,
-        analysis_type: AnalysisType
+        self, image: ImageData, analysis_type: AnalysisType
     ) -> AnalysisResult:
         """Perform specific analysis type."""
         import time
+
         start_time = time.time()
 
         result = AnalysisResult(analysis_type=analysis_type)
@@ -205,9 +208,7 @@ class ImageProcessor:
             return result
 
     async def _extract_text(
-        self,
-        image: ImageData,
-        result: AnalysisResult
+        self, image: ImageData, result: AnalysisResult
     ) -> AnalysisResult:
         """Extract text from image (OCR)."""
         if not self.enable_ocr or not TESSERACT_AVAILABLE:
@@ -222,7 +223,7 @@ class ImageProcessor:
                 result.content = {
                     "extracted_text": text,
                     "text_length": len(text),
-                    "has_text": len(text.strip()) > 0
+                    "has_text": len(text.strip()) > 0,
                 }
                 result.confidence = 0.95 if text.strip() else 0.0
                 result.entities = self._extract_entities(text)
@@ -233,69 +234,61 @@ class ImageProcessor:
         return result
 
     async def _classify_image(
-        self,
-        image: ImageData,
-        result: AnalysisResult
+        self, image: ImageData, result: AnalysisResult
     ) -> AnalysisResult:
         """Classify image content."""
         result.content = {
             "categories": ["image", "processed"],
             "general_classification": "visual_content",
             "color_profile": "unknown",
-            "estimated_quality": 0.85
+            "estimated_quality": 0.85,
         }
         result.confidence = 0.85
         result.entities = ["visual_content"]
         return result
 
     async def _recognize_objects(
-        self,
-        image: ImageData,
-        result: AnalysisResult
+        self, image: ImageData, result: AnalysisResult
     ) -> AnalysisResult:
         """Recognize objects in image."""
         result.content = {
             "detected_objects": [],
             "object_count": 0,
-            "detection_confidence_threshold": 0.5
+            "detection_confidence_threshold": 0.5,
         }
         result.confidence = 0.7
         result.entities = []
         return result
 
     async def _analyze_document(
-        self,
-        image: ImageData,
-        result: AnalysisResult
+        self, image: ImageData, result: AnalysisResult
     ) -> AnalysisResult:
         """Analyze document in image."""
         # First try OCR
-        ocr_result = await self._extract_text(image, AnalysisResult(
-            analysis_type=AnalysisType.OCR
-        ))
+        ocr_result = await self._extract_text(
+            image, AnalysisResult(analysis_type=AnalysisType.OCR)
+        )
 
         result.text_content = ocr_result.text_content
         result.content = {
             "document_type": "unknown",
             "extracted_text": ocr_result.text_content or "",
             "layout_analyzed": True,
-            "structured_data": {}
+            "structured_data": {},
         }
         result.confidence = 0.75
         result.entities = self._extract_entities(ocr_result.text_content or "")
         return result
 
     async def _understand_scene(
-        self,
-        image: ImageData,
-        result: AnalysisResult
+        self, image: ImageData, result: AnalysisResult
     ) -> AnalysisResult:
         """Understand scene in image."""
         result.content = {
             "scene_description": "visual scene",
             "environment_type": "unknown",
             "estimated_lighting": "unknown",
-            "context_clues": []
+            "context_clues": [],
         }
         result.confidence = 0.65
         result.entities = ["scene", "visual_context"]
@@ -332,7 +325,7 @@ class MultiModalAnalyzer:
         self,
         image: ImageData,
         context: Optional[str] = None,
-        expected_content: Optional[List[str]] = None
+        expected_content: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """
         Perform comprehensive multimodal analysis.
@@ -351,7 +344,7 @@ class MultiModalAnalyzer:
             "visual_analysis": {},
             "text_extraction": {},
             "cross_modal_insights": {},
-            "confidence": 0.0
+            "confidence": 0.0,
         }
 
         # Perform visual analysis
@@ -360,8 +353,8 @@ class MultiModalAnalyzer:
             [
                 AnalysisType.CLASSIFICATION,
                 AnalysisType.OCR,
-                AnalysisType.OBJECT_RECOGNITION
-            ]
+                AnalysisType.OBJECT_RECOGNITION,
+            ],
         )
 
         results["visual_analysis"] = {
@@ -374,27 +367,28 @@ class MultiModalAnalyzer:
             results["text_extraction"] = {
                 "text": ocr_result.text_content,
                 "entities": ocr_result.entities,
-                "extraction_confidence": ocr_result.confidence
+                "extraction_confidence": ocr_result.confidence,
             }
 
         # Generate cross-modal insights
         results["cross_modal_insights"] = self._generate_cross_modal_insights(
-            analysis_results,
-            context,
-            expected_content
+            analysis_results, context, expected_content
         )
 
         # Calculate overall confidence
         confidences = [
-            r.confidence for r in analysis_results.values()
-            if r.confidence > 0
+            r.confidence for r in analysis_results.values() if r.confidence > 0
         ]
-        results["confidence"] = sum(confidences) / len(confidences) if confidences else 0.0
+        results["confidence"] = (
+            sum(confidences) / len(confidences) if confidences else 0.0
+        )
 
         # Store in history
         self.analysis_history.append(results)
 
-        logger.info(f"Multimodal analysis completed (confidence: {results['confidence']:.2f})")
+        logger.info(
+            f"Multimodal analysis completed (confidence: {results['confidence']:.2f})"
+        )
 
         return results
 
@@ -402,14 +396,14 @@ class MultiModalAnalyzer:
         self,
         analysis_results: Dict[str, AnalysisResult],
         context: Optional[str],
-        expected_content: Optional[List[str]]
+        expected_content: Optional[List[str]],
     ) -> Dict[str, Any]:
         """Generate insights by combining multiple modalities."""
         insights = {
             "integrated_understanding": "",
             "confidence_assessment": "moderate",
             "alignment_with_context": False,
-            "recommendations": []
+            "recommendations": [],
         }
 
         if context:
@@ -428,18 +422,21 @@ class MultiModalAnalyzer:
         return {
             "total_analyses": len(self.analysis_history),
             "average_confidence": (
-                sum(a["confidence"] for a in self.analysis_history) / len(self.analysis_history)
-                if self.analysis_history else 0.0
+                sum(a["confidence"] for a in self.analysis_history)
+                / len(self.analysis_history)
+                if self.analysis_history
+                else 0.0
             ),
             "recent_analyses": self.analysis_history[-5:],
             "processor_stats": {
                 "processed_count": self.image_processor.processed_count,
-                "cache_size": len(self.image_processor.analysis_cache)
-            }
+                "cache_size": len(self.image_processor.analysis_cache),
+            },
         }
 
 
 # Convenience functions
+
 
 async def analyze_image_from_path(file_path: str) -> Dict[str, Any]:
     """Analyze image from file path."""
@@ -447,18 +444,18 @@ async def analyze_image_from_path(file_path: str) -> Dict[str, Any]:
     if not path.exists():
         raise FileNotFoundError(f"Image not found: {file_path}")
 
-    with open(path, 'rb') as f:
+    with open(path, "rb") as f:
         content = f.read()
 
     # Determine format
-    suffix = path.suffix.lower().strip('.')
+    suffix = path.suffix.lower().strip(".")
     format_map = {
-        'jpg': ImageFormat.JPEG,
-        'jpeg': ImageFormat.JPEG,
-        'png': ImageFormat.PNG,
-        'webp': ImageFormat.WEBP,
-        'gi': ImageFormat.GIF,
-        'bmp': ImageFormat.BMP
+        "jpg": ImageFormat.JPEG,
+        "jpeg": ImageFormat.JPEG,
+        "png": ImageFormat.PNG,
+        "webp": ImageFormat.WEBP,
+        "gi": ImageFormat.GIF,
+        "bmp": ImageFormat.BMP,
     }
     fmt = format_map.get(suffix, ImageFormat.JPEG)
 
@@ -466,7 +463,7 @@ async def analyze_image_from_path(file_path: str) -> Dict[str, Any]:
         content=content,
         format=fmt,
         source=str(file_path),
-        metadata={"file_size": len(content)}
+        metadata={"file_size": len(content)},
     )
 
     analyzer = MultiModalAnalyzer()
@@ -483,24 +480,19 @@ async def extract_text_from_image(file_path: str) -> str:
     if not path.exists():
         raise FileNotFoundError(f"Image not found: {file_path}")
 
-    with open(path, 'rb') as f:
+    with open(path, "rb") as f:
         content = f.read()
 
     fmt = ImageFormat.JPEG  # Default
-    suffix = path.suffix.lower().strip('.')
-    if suffix == 'png':
+    suffix = path.suffix.lower().strip(".")
+    if suffix == "png":
         fmt = ImageFormat.PNG
 
-    image = ImageData(
-        content=content,
-        format=fmt,
-        source=str(file_path)
-    )
+    image = ImageData(content=content, format=fmt, source=str(file_path))
 
     processor = ImageProcessor()
     result = await processor._extract_text(
-        image,
-        AnalysisResult(analysis_type=AnalysisType.OCR)
+        image, AnalysisResult(analysis_type=AnalysisType.OCR)
     )
 
     return result.text_content or ""

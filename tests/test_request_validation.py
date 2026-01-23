@@ -1,4 +1,5 @@
 """Tests for Request Validation."""
+
 import pytest
 from core.request_validation import RequestValidator, ValidationRule, ValidationError
 

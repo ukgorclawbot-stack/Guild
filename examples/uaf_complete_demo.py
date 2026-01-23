@@ -33,8 +33,7 @@ def demo_basic_orchestration():
     )
 
     request = AgentRequest(
-        task_type="code",
-        description="Write a Python function to calculate factorial"
+        task_type="code", description="Write a Python function to calculate factorial"
     )
 
     result = orchestrator.execute(request)
@@ -54,13 +53,12 @@ def demo_cloud_delegates():
         cloud_config={
             "openai": {"enabled": True, "model": "gpt-4o-mini"},
             "anthropic": {"enabled": True, "model": "claude-3-5-sonnet-20241022"},
-            "gemini": {"enabled": True, "model": "gemini-1.5-flash"}
-        }
+            "gemini": {"enabled": True, "model": "gemini-1.5-flash"},
+        },
     )
 
     request = AgentRequest(
-        task_type="chat",
-        description="Explain quantum computing in one sentence"
+        task_type="chat", description="Explain quantum computing in one sentence"
     )
 
     result = orchestrator.execute(request)
@@ -82,8 +80,7 @@ def demo_intelligent_caching():
     )
 
     request = AgentRequest(
-        task_type="code",
-        description="Write a Python hello world function"
+        task_type="code", description="Write a Python hello world function"
     )
 
     # First execution
@@ -124,18 +121,12 @@ def demo_sequential_workflow():
         WorkflowTask(
             id="step1",
             description="Create an outline for a blog post about AI",
-            task_type="chat"
+            task_type="chat",
         ),
         WorkflowTask(
-            id="step2",
-            description="Expand the outline into a draft",
-            task_type="chat"
+            id="step2", description="Expand the outline into a draft", task_type="chat"
         ),
-        WorkflowTask(
-            id="step3",
-            description="Polish the draft",
-            task_type="chat"
-        ),
+        WorkflowTask(id="step3", description="Polish the draft", task_type="chat"),
     ]
 
     result = engine.execute_sequential(tasks, pass_results=True)
@@ -198,31 +189,31 @@ def demo_dag_workflow():
         WorkflowTask(
             id="gather_data",
             description="Gather data about Python programming",
-            task_type="research"
+            task_type="research",
         ),
         WorkflowTask(
             id="analyze_data",
             description="Analyze the gathered data",
             task_type="code",
-            depends_on=["gather_data"]
+            depends_on=["gather_data"],
         ),
         WorkflowTask(
             id="visualize",
             description="Create visualization code",
             task_type="code",
-            depends_on=["analyze_data"]
+            depends_on=["analyze_data"],
         ),
         WorkflowTask(
             id="summarize",
             description="Summarize findings",
             task_type="chat",
-            depends_on=["analyze_data"]
+            depends_on=["analyze_data"],
         ),
         WorkflowTask(
             id="final_report",
             description="Create final report",
             task_type="chat",
-            depends_on=["visualize", "summarize"]
+            depends_on=["visualize", "summarize"],
         ),
     ]
 
@@ -246,17 +237,17 @@ def demo_complete_system():
     print_section("Complete System Demo")
 
     orchestrator = UnifiedAgentOrchestrator(
-        enable_caching=True,      # Phase 4
-        enable_lmstudio=True,     # Phase 1
-        enable_opencode=True,     # Phase 1
-        enable_cloud=True,        # Phase 3
+        enable_caching=True,  # Phase 4
+        enable_lmstudio=True,  # Phase 1
+        enable_opencode=True,  # Phase 1
+        enable_cloud=True,  # Phase 3
         cache_max_entries=5000,
         cache_ttl_seconds=7200,
         cloud_config={
             "openai": {"enabled": True},
             "anthropic": {"enabled": True},
-            "gemini": {"enabled": True}
-        }
+            "gemini": {"enabled": True},
+        },
     )
 
     print("🚀 UAF System initialized with:")
@@ -275,7 +266,9 @@ def demo_complete_system():
     cache_stats = orchestrator.get_cache_stats()
     if cache_stats:
         print(f"\n💾 Cache Status:")
-        print(f"   Entries: {cache_stats['total_entries']}/{cache_stats['max_entries']}")
+        print(
+            f"   Entries: {cache_stats['total_entries']}/{cache_stats['max_entries']}"
+        )
         print(f"   Hit Rate: {cache_stats['hit_rate_percent']:.1f}%")
 
     print("\n✅ System ready for production workloads!")
@@ -283,10 +276,10 @@ def demo_complete_system():
 
 def main():
     """Run all demos."""
-    print("\n" + "="*60)
+    print("\n" + "=" * 60)
     print("  UAF COMPLETE SYSTEM DEMO")
     print("  Phases 1-5 Feature Showcase")
-    print("="*60)
+    print("=" * 60)
 
     try:
         demo_basic_orchestration()
@@ -308,6 +301,7 @@ def main():
     except Exception as e:
         print(f"\n❌ Demo error: {e}")
         import traceback
+
         traceback.print_exc()
 
 

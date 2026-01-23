@@ -13,6 +13,7 @@ import hashlib
 
 class EncryptionMethod(Enum):
     """Message encryption methods."""
+
     FERNET = "fernet_symmetric"
     AES_256_GCM = "aes_256_gcm"
     NONE = "none"
@@ -21,6 +22,7 @@ class EncryptionMethod(Enum):
 @dataclass
 class EncryptedMessage:
     """Encrypted IPC message."""
+
     encrypted_data: str  # base64 encoded
     timestamp: float
     method: EncryptionMethod
@@ -55,7 +57,7 @@ class FernetEncryptor:
         return EncryptedMessage(
             encrypted_data=encrypted.decode(),
             timestamp=time.time(),
-            method=EncryptionMethod.FERNET
+            method=EncryptionMethod.FERNET,
         )
 
     def decrypt(self, message: EncryptedMessage) -> Dict[str, Any]:
@@ -71,35 +73,27 @@ class EncryptionKeyDerivation:
     """Derive encryption keys from passwords/seeds."""
 
     @staticmethod
-    def derive_key_pbkdf2(password: str, salt: Optional[bytes] = None,
-                          iterations: int = 100000) -> tuple:
+    def derive_key_pbkdf2(
+        password: str, salt: Optional[bytes] = None, iterations: int = 100000
+    ) -> tuple:
         """Derive encryption key using PBKDF2."""
         if salt is None:
             salt = os.urandom(16)
 
         # Use hashlib.pbkdf2_hmac for key derivation
-        key_bytes = hashlib.pbkdf2_hmac(
-            'sha256',
-            password.encode(),
-            salt,
-            iterations
-        )
+        key_bytes = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iterations)
 
         key = base64.b64encode(key_bytes)
         return key.decode(), salt.hex()
 
     @staticmethod
-    def restore_key_pbkdf2(password: str, salt_hex: str,
-                           iterations: int = 100000) -> str:
+    def restore_key_pbkdf2(
+        password: str, salt_hex: str, iterations: int = 100000
+    ) -> str:
         """Restore derived key from password and salt."""
         salt = bytes.fromhex(salt_hex)
 
-        key_bytes = hashlib.pbkdf2_hmac(
-            'sha256',
-            password.encode(),
-            salt,
-            iterations
-        )
+        key_bytes = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, iterations)
 
         key = base64.b64encode(key_bytes)
         return key.decode()
@@ -108,6 +102,7 @@ class EncryptionKeyDerivation:
 @dataclass
 class EncryptionConfig:
     """Configuration for message encryption."""
+
     method: EncryptionMethod = EncryptionMethod.FERNET
     enabled: bool = True
     key_rotation_days: int = 90
@@ -133,7 +128,7 @@ class MessageEncryptor:
             return EncryptedMessage(
                 encrypted_data=json.dumps(message),
                 timestamp=time.time(),
-                method=EncryptionMethod.NONE
+                method=EncryptionMethod.NONE,
             )
 
         if self.config.method == EncryptionMethod.FERNET:

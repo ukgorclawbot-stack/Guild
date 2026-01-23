@@ -48,6 +48,7 @@ from core.multimodal_vision import AnalysisResult, AnalysisType
 # Fixtures
 # ============================================================================
 
+
 @pytest.fixture
 def mock_vision_analyzer():
     """Mock vision analyzer."""
@@ -74,11 +75,11 @@ def mock_analysis_result():
     result = Mock(spec=AnalysisResult)
     result.analysis_type = AnalysisType.OBJECT_RECOGNITION
     result.objects_detected = [
-        {'label': 'person', 'confidence': 0.95},
-        {'label': 'chair', 'confidence': 0.87},
-        {'label': 'laptop', 'confidence': 0.76},
+        {"label": "person", "confidence": 0.95},
+        {"label": "chair", "confidence": 0.87},
+        {"label": "laptop", "confidence": 0.76},
     ]
-    result.raw_data = b'fake_image_data'
+    result.raw_data = b"fake_image_data"
     return result
 
 
@@ -93,40 +94,41 @@ async def bridge():
 # Room Analyzer Tests
 # ============================================================================
 
+
 @pytest.mark.asyncio
 async def test_room_analyzer_initialization():
     """Test room analyzer initialization."""
-    analyzer = RoomAnalyzer('living_room', 'Living Room')
+    analyzer = RoomAnalyzer("living_room", "Living Room")
 
-    assert analyzer.room_id == 'living_room'
-    assert analyzer.room_name == 'Living Room'
-    assert analyzer.profile.room_id == 'living_room'
+    assert analyzer.room_id == "living_room"
+    assert analyzer.room_name == "Living Room"
+    assert analyzer.profile.room_id == "living_room"
     assert analyzer.profile.occupancy_detected == False
 
 
 @pytest.mark.asyncio
 async def test_room_analyzer_process_vision(mock_analysis_result):
     """Test vision analysis processing."""
-    analyzer = RoomAnalyzer('living_room', 'Living Room')
+    analyzer = RoomAnalyzer("living_room", "Living Room")
 
     result = await analyzer.process_vision_analysis(mock_analysis_result)
 
-    assert result['room_id'] == 'living_room'
-    assert 'person' in result['entities']
-    assert result['occupancy_detected'] == True
-    assert result['occupancy_confidence'] > 0
+    assert result["room_id"] == "living_room"
+    assert "person" in result["entities"]
+    assert result["occupancy_detected"] == True
+    assert result["occupancy_confidence"] > 0
 
 
 @pytest.mark.asyncio
 async def test_room_analyzer_detects_occupancy():
     """Test occupancy detection."""
-    analyzer = RoomAnalyzer('bedroom', 'Bedroom')
+    analyzer = RoomAnalyzer("bedroom", "Bedroom")
 
     # Empty room
     empty_result = Mock(spec=AnalysisResult)
     empty_result.objects_detected = [
-        {'label': 'bed', 'confidence': 0.9},
-        {'label': 'lamp', 'confidence': 0.8},
+        {"label": "bed", "confidence": 0.9},
+        {"label": "lamp", "confidence": 0.8},
     ]
 
     await analyzer.process_vision_analysis(empty_result)
@@ -135,8 +137,8 @@ async def test_room_analyzer_detects_occupancy():
     # Occupied room
     occupied_result = Mock(spec=AnalysisResult)
     occupied_result.objects_detected = [
-        {'label': 'person', 'confidence': 0.92},
-        {'label': 'bed', 'confidence': 0.88},
+        {"label": "person", "confidence": 0.92},
+        {"label": "bed", "confidence": 0.88},
     ]
 
     await analyzer.process_vision_analysis(occupied_result)
@@ -147,6 +149,7 @@ async def test_room_analyzer_detects_occupancy():
 # ============================================================================
 # Activity Detector Tests
 # ============================================================================
+
 
 @pytest.mark.asyncio
 async def test_activity_detector_initialization():
@@ -162,13 +165,13 @@ async def test_activity_detector_cooking():
     detector = ActivityDetector()
 
     room_analysis = {
-        'occupancy_detected': True,
-        'occupancy_confidence': 0.9,
-        'entities': {
-            'person': 0.95,
-            'kitchen': 0.85,
-            'stove': 0.88,
-        }
+        "occupancy_detected": True,
+        "occupancy_confidence": 0.9,
+        "entities": {
+            "person": 0.95,
+            "kitchen": 0.85,
+            "stove": 0.88,
+        },
     }
 
     mock_result = Mock(spec=AnalysisResult)
@@ -184,14 +187,14 @@ async def test_activity_detector_working():
     detector = ActivityDetector()
 
     room_analysis = {
-        'occupancy_detected': True,
-        'occupancy_confidence': 0.88,
-        'entities': {
-            'person': 0.92,
-            'desk': 0.87,
-            'computer': 0.89,
-            'keyboard': 0.8,
-        }
+        "occupancy_detected": True,
+        "occupancy_confidence": 0.88,
+        "entities": {
+            "person": 0.92,
+            "desk": 0.87,
+            "computer": 0.89,
+            "keyboard": 0.8,
+        },
     }
 
     mock_result = Mock(spec=AnalysisResult)
@@ -207,14 +210,14 @@ async def test_activity_detector_sleeping():
     detector = ActivityDetector()
 
     room_analysis = {
-        'occupancy_detected': True,
-        'occupancy_confidence': 0.85,
-        'entities': {
-            'person': 0.88,
-            'bed': 0.92,
-            'pillow': 0.89,
-            'sleeping': 0.8,
-        }
+        "occupancy_detected": True,
+        "occupancy_confidence": 0.85,
+        "entities": {
+            "person": 0.88,
+            "bed": 0.92,
+            "pillow": 0.89,
+            "sleeping": 0.8,
+        },
     }
 
     mock_result = Mock(spec=AnalysisResult)
@@ -227,6 +230,7 @@ async def test_activity_detector_sleeping():
 # ============================================================================
 # Scene Orchestrator Tests
 # ============================================================================
+
 
 @pytest.mark.asyncio
 async def test_scene_orchestrator_morning():
@@ -283,10 +287,7 @@ async def test_scene_orchestrator_transition_planning():
     room_profiles = {}
 
     plan = await orchestrator.plan_transition(
-        SceneType.DAYTIME,
-        SceneType.EVENING,
-        room_profiles,
-        activity
+        SceneType.DAYTIME, SceneType.EVENING, room_profiles, activity
     )
 
     assert plan is not None
@@ -299,23 +300,24 @@ async def test_scene_orchestrator_transition_planning():
 # Energy Optimizer Tests
 # ============================================================================
 
+
 @pytest.mark.asyncio
 async def test_energy_optimizer_unused_lights():
     """Test energy optimization for unused lights."""
     optimizer = EnergyOptimizer()
 
     profiles = {
-        'living_room': Mock(
-            room_id='living_room',
-            room_name='Living Room',
+        "living_room": Mock(
+            room_id="living_room",
+            room_name="Living Room",
             occupancy_detected=False,
-            current_activity=ActivityType.INACTIVE
+            current_activity=ActivityType.INACTIVE,
         ),
-        'bedroom': Mock(
-            room_id='bedroom',
-            room_name='Bedroom',
+        "bedroom": Mock(
+            room_id="bedroom",
+            room_name="Bedroom",
             occupancy_detected=True,
-            current_activity=ActivityType.SLEEPING
+            current_activity=ActivityType.SLEEPING,
         ),
     }
 
@@ -323,7 +325,7 @@ async def test_energy_optimizer_unused_lights():
 
     assert len(suggestions) > 0
     # Should suggest turning off living room lights
-    light_suggestions = [s for s in suggestions if 'light' in s.device_id]
+    light_suggestions = [s for s in suggestions if "light" in s.device_id]
     assert len(light_suggestions) > 0
 
 
@@ -331,36 +333,42 @@ async def test_energy_optimizer_unused_lights():
 # Motion Alert System Tests
 # ============================================================================
 
+
 @pytest.mark.asyncio
 async def test_motion_alert_unexpected():
     """Test unexpected motion alert."""
     alert_system = MotionAlertSystem()
 
     profiles = {
-        'living_room': Mock(
-            room_id='living_room',
-            room_name='Living Room',
+        "living_room": Mock(
+            room_id="living_room",
+            room_name="Living Room",
             occupancy_detected=True,
-            occupancy_confidence=0.92
+            occupancy_confidence=0.92,
         )
     }
 
     alerts = await alert_system.check_motion_alerts(profiles, expected_occupancy=False)
 
     assert len(alerts) > 0
-    assert alerts[0]['type'] == 'unexpected_motion'
-    assert alerts[0]['severity'] == 'high'
+    assert alerts[0]["type"] == "unexpected_motion"
+    assert alerts[0]["severity"] == "high"
 
 
 # ============================================================================
 # Bridge Integration Tests
 # ============================================================================
 
+
 @pytest.mark.asyncio
-async def test_bridge_initialization(mock_vision_analyzer, mock_pipeline_manager, mock_handoff_manager):
+async def test_bridge_initialization(
+    mock_vision_analyzer, mock_pipeline_manager, mock_handoff_manager
+):
     """Test bridge initialization."""
     bridge = VisionHomeAssistantBridge()
-    await bridge.initialize(mock_pipeline_manager, mock_vision_analyzer, mock_handoff_manager)
+    await bridge.initialize(
+        mock_pipeline_manager, mock_vision_analyzer, mock_handoff_manager
+    )
 
     assert bridge.pipeline_manager is mock_pipeline_manager
     assert bridge.vision_analyzer is mock_vision_analyzer
@@ -371,33 +379,37 @@ async def test_bridge_register_room():
     """Test room registration."""
     bridge = VisionHomeAssistantBridge()
 
-    bridge.register_room('living_room', 'Living Room')
-    bridge.register_room('bedroom', 'Bedroom')
+    bridge.register_room("living_room", "Living Room")
+    bridge.register_room("bedroom", "Bedroom")
 
-    assert 'living_room' in bridge.room_analyzers
-    assert 'bedroom' in bridge.room_analyzers
+    assert "living_room" in bridge.room_analyzers
+    assert "bedroom" in bridge.room_analyzers
     assert len(bridge.room_analyzers) == 2
 
 
 @pytest.mark.asyncio
-async def test_bridge_streaming_vision(mock_vision_analyzer, mock_pipeline_manager, mock_handoff_manager, mock_analysis_result):
+async def test_bridge_streaming_vision(
+    mock_vision_analyzer,
+    mock_pipeline_manager,
+    mock_handoff_manager,
+    mock_analysis_result,
+):
     """Test streaming vision processing."""
     bridge = VisionHomeAssistantBridge()
-    bridge.register_room('living_room', 'Living Room')
+    bridge.register_room("living_room", "Living Room")
 
-    await bridge.initialize(mock_pipeline_manager, mock_vision_analyzer, mock_handoff_manager)
+    await bridge.initialize(
+        mock_pipeline_manager, mock_vision_analyzer, mock_handoff_manager
+    )
 
     # Mock analyzer
     mock_vision_analyzer.analyze_image.return_value = mock_analysis_result
 
-    result = await bridge.process_streaming_vision(
-        'living_room',
-        b'fake_image_data'
-    )
+    result = await bridge.process_streaming_vision("living_room", b"fake_image_data")
 
-    assert result['status'] == 'success'
-    assert result['room_id'] == 'living_room'
-    assert 'activity' in result
+    assert result["status"] == "success"
+    assert result["room_id"] == "living_room"
+    assert "activity" in result
     assert bridge.analysis_count == 1
 
 
@@ -405,26 +417,30 @@ async def test_bridge_streaming_vision(mock_vision_analyzer, mock_pipeline_manag
 async def test_bridge_metrics():
     """Test bridge metrics."""
     bridge = VisionHomeAssistantBridge()
-    bridge.register_room('living_room', 'Living Room')
+    bridge.register_room("living_room", "Living Room")
 
     metrics = await bridge.get_bridge_metrics()
 
-    assert metrics['analyses_processed'] == 0
-    assert metrics['scene_transitions'] == 0
-    assert metrics['rooms_registered'] == 1
+    assert metrics["analyses_processed"] == 0
+    assert metrics["scene_transitions"] == 0
+    assert metrics["rooms_registered"] == 1
 
 
 # ============================================================================
 # WebSocket Manager Tests
 # ============================================================================
 
+
 @pytest.mark.asyncio
 async def test_websocket_manager_initialization():
     """Test WebSocket manager setup."""
-    with patch.dict('os.environ', {
-        'HOME_ASSISTANT_URL': 'http://localhost:8123',
-        'HOME_ASSISTANT_TOKEN': 'test_token'
-    }):
+    with patch.dict(
+        "os.environ",
+        {
+            "HOME_ASSISTANT_URL": "http://localhost:8123",
+            "HOME_ASSISTANT_TOKEN": "test_token",
+        },
+    ):
         manager = HomeAssistantWebSocketManager()
 
         assert manager.connected == False
@@ -435,43 +451,36 @@ async def test_websocket_manager_initialization():
 def test_entity_state_creation():
     """Test entity state creation."""
     state = EntityState(
-        entity_id='light.living_room',
-        state='on',
-        attributes={'brightness': 200}
+        entity_id="light.living_room", state="on", attributes={"brightness": 200}
     )
 
-    assert state.entity_id == 'light.living_room'
-    assert state.state == 'on'
-    assert state.attributes['brightness'] == 200
+    assert state.entity_id == "light.living_room"
+    assert state.state == "on"
+    assert state.attributes["brightness"] == 200
     assert state.last_updated is not None
 
 
 def test_state_change_event_creation():
     """Test state change event."""
-    old_state = EntityState(
-        entity_id='light.bedroom',
-        state='off'
-    )
+    old_state = EntityState(entity_id="light.bedroom", state="off")
 
-    new_state = EntityState(
-        entity_id='light.bedroom',
-        state='on'
-    )
+    new_state = EntityState(entity_id="light.bedroom", state="on")
 
     event = StateChangeEvent(
-        entity_id='light.bedroom',
+        entity_id="light.bedroom",
         old_state=old_state,
         new_state=new_state,
-        change_type=EntityChangeType.STATE_CHANGE
+        change_type=EntityChangeType.STATE_CHANGE,
     )
 
-    assert event.entity_id == 'light.bedroom'
+    assert event.entity_id == "light.bedroom"
     assert event.change_type == EntityChangeType.STATE_CHANGE
 
 
 # ============================================================================
 # Plugin Capability Tests
 # ============================================================================
+
 
 @pytest.mark.asyncio
 async def test_plugin_vision_capability():
@@ -480,77 +489,69 @@ async def test_plugin_vision_capability():
     from core.unified_plugin_system import PluginManifest, PluginType
 
     manifest = PluginManifest(
-        name='home_assistant',
-        version='1.0.0',
-        description='Test',
+        name="home_assistant",
+        version="1.0.0",
+        description="Test",
         plugin_type=PluginType.AUTOMATION,
-        capabilities=['Test'],
+        capabilities=["Test"],
     )
 
     plugin = Plugin(manifest)
 
     # Mock bridge
     plugin.bridge = MagicMock()
-    plugin.bridge.get_bridge_metrics = AsyncMock(return_value={'test': 'metrics'})
+    plugin.bridge.get_bridge_metrics = AsyncMock(return_value={"test": "metrics"})
 
-    result = await plugin._execute_capability_impl(
-        'Get Metrics',
-        {},
-        {},
-        None
-    )
+    result = await plugin._execute_capability_impl("Get Metrics", {}, {}, None)
 
-    assert result['status'] == 'success'
+    assert result["status"] == "success"
 
 
 # ============================================================================
 # Full Integration Tests
 # ============================================================================
 
+
 @pytest.mark.asyncio
 async def test_full_vision_home_automation_workflow(
     mock_vision_analyzer,
     mock_pipeline_manager,
     mock_handoff_manager,
-    mock_analysis_result
+    mock_analysis_result,
 ):
     """Test complete vision-home automation workflow."""
 
     # Setup bridge
     bridge = VisionHomeAssistantBridge()
-    bridge.register_room('living_room', 'Living Room')
-    bridge.register_room('bedroom', 'Bedroom')
+    bridge.register_room("living_room", "Living Room")
+    bridge.register_room("bedroom", "Bedroom")
 
     await bridge.initialize(
-        mock_pipeline_manager,
-        mock_vision_analyzer,
-        mock_handoff_manager
+        mock_pipeline_manager, mock_vision_analyzer, mock_handoff_manager
     )
 
     # Mock analyzer
     mock_vision_analyzer.analyze_image.return_value = mock_analysis_result
 
     # Process vision
-    result1 = await bridge.process_streaming_vision('living_room', b'image1')
-    assert result1['status'] == 'success'
+    result1 = await bridge.process_streaming_vision("living_room", b"image1")
+    assert result1["status"] == "success"
     assert bridge.analysis_count == 1
 
     # Process another room
-    result2 = await bridge.process_streaming_vision('bedroom', b'image2')
-    assert result2['status'] == 'success'
+    result2 = await bridge.process_streaming_vision("bedroom", b"image2")
+    assert result2["status"] == "success"
     assert bridge.analysis_count == 2
 
     # Get metrics
     metrics = await bridge.get_bridge_metrics()
-    assert metrics['analyses_processed'] == 2
-    assert metrics['rooms_registered'] == 2
+    assert metrics["analyses_processed"] == 2
+    assert metrics["rooms_registered"] == 2
 
 
 @pytest.mark.asyncio
 async def test_setup_bridge_function(
-    mock_vision_analyzer,
-    mock_pipeline_manager,
-    mock_handoff_manager
+    mock_vision_analyzer, mock_pipeline_manager, mock_handoff_manager
 ):
     """Test setup_vision_home_assistant_bridge function."""
 
@@ -558,16 +559,16 @@ async def test_setup_bridge_function(
         mock_pipeline_manager,
         mock_vision_analyzer,
         mock_handoff_manager,
-        rooms=[('living_room', 'Living Room')]
+        rooms=[("living_room", "Living Room")],
     )
 
     assert bridge is not None
-    assert 'living_room' in bridge.room_analyzers
+    assert "living_room" in bridge.room_analyzers
 
     # Should return same instance on second call
     bridge2 = get_vision_home_assistant_bridge()
     assert bridge2 is bridge
 
 
-if __name__ == '__main__':
-    pytest.main([__file__, '-v'])
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])

@@ -10,6 +10,7 @@ from collections import deque
 
 class CommandPriority(Enum):
     """Priority levels for IPC commands."""
+
     CRITICAL = 0
     HIGH = 1
     NORMAL = 2
@@ -19,6 +20,7 @@ class CommandPriority(Enum):
 @dataclass
 class QueuedCommand:
     """Command in the message queue."""
+
     command_id: str
     command_data: Dict[str, Any]
     priority: CommandPriority = CommandPriority.NORMAL
@@ -41,6 +43,7 @@ class QueuedCommand:
 @dataclass
 class QueueStatistics:
     """Statistics about command queue."""
+
     total_queued: int = 0
     total_processed: int = 0
     total_failed: int = 0
@@ -57,8 +60,7 @@ class CommandQueue:
         """Initialize command queue."""
         self.max_queue_size = max_queue_size
         self.queues: Dict[CommandPriority, deque] = {
-            priority: deque(maxlen=max_queue_size)
-            for priority in CommandPriority
+            priority: deque(maxlen=max_queue_size) for priority in CommandPriority
         }
         self.stats = QueueStatistics()
         self.processing_times: List[float] = []
@@ -105,9 +107,9 @@ class CommandQueue:
             self.processing_times.pop(0)
 
         if self.processing_times:
-            self.stats.avg_processing_time_ms = sum(
+            self.stats.avg_processing_time_ms = sum(self.processing_times) / len(
                 self.processing_times
-            ) / len(self.processing_times)
+            )
 
     def get_oldest_command_age(self) -> float:
         """Get age of oldest command in queue."""
@@ -157,8 +159,7 @@ class AsyncCommandProcessor:
         """Start processing commands."""
         self.is_running = True
         self.workers = [
-            asyncio.create_task(self._worker())
-            for _ in range(self.num_workers)
+            asyncio.create_task(self._worker()) for _ in range(self.num_workers)
         ]
         await asyncio.gather(*self.workers)
 
@@ -192,9 +193,7 @@ class AsyncCommandProcessor:
                     raise ValueError(f"No handler for command type: {cmd_type}")
 
                 # Record processing time
-                elapsed_ms = (
-                    (datetime.utcnow() - start_time).total_seconds() * 1000
-                )
+                elapsed_ms = (datetime.utcnow() - start_time).total_seconds() * 1000
                 self.queue.record_processing_time(elapsed_ms)
                 self.queue.stats.total_processed += 1
 

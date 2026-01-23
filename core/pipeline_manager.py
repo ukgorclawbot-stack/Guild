@@ -591,14 +591,17 @@ class PipelineManager(ManagerProtocol):
                 task_schema={
                     "required": ["image_path"],
                     "properties": {
-                        "image_path": {"type": "string", "description": "Path to image file"},
+                        "image_path": {
+                            "type": "string",
+                            "description": "Path to image file",
+                        },
                         "analysis_types": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Types of analysis to perform"
+                            "description": "Types of analysis to perform",
                         },
-                    }
-                }
+                    },
+                },
             )
 
             # Vision Ensemble Analysis Template
@@ -617,8 +620,8 @@ class PipelineManager(ManagerProtocol):
                     "required": ["image_path"],
                     "properties": {
                         "image_path": {"type": "string"},
-                    }
-                }
+                    },
+                },
             )
 
             # Vision Streaming Pipeline Template
@@ -636,8 +639,8 @@ class PipelineManager(ManagerProtocol):
                     "required": ["stream_source"],
                     "properties": {
                         "stream_source": {"type": "string"},
-                    }
-                }
+                    },
+                },
             )
 
             # Document Processing Template
@@ -655,8 +658,8 @@ class PipelineManager(ManagerProtocol):
                     "required": ["document_path"],
                     "properties": {
                         "document_path": {"type": "string"},
-                    }
-                }
+                    },
+                },
             )
 
             logger.info("✅ Vision pipeline templates loaded")

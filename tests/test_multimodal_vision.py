@@ -11,8 +11,12 @@ from datetime import datetime
 import asyncio
 
 from core.multimodal_vision import (
-    ImageData, AnalysisResult, ImageProcessor, MultiModalAnalyzer,
-    ImageFormat, AnalysisType
+    ImageData,
+    AnalysisResult,
+    ImageProcessor,
+    MultiModalAnalyzer,
+    ImageFormat,
+    AnalysisType,
 )
 
 
@@ -48,11 +52,7 @@ class TestImageData:
     def test_image_data_initialization(self):
         """ImageData initializes with required fields."""
         content = b"fake_image_content"
-        image = ImageData(
-            content=content,
-            format=ImageFormat.PNG,
-            source="test.png"
-        )
+        image = ImageData(content=content, format=ImageFormat.PNG, source="test.png")
 
         assert image.content == content
         assert image.format == ImageFormat.PNG
@@ -67,7 +67,7 @@ class TestImageData:
             format=ImageFormat.JPEG,
             source="photo.jpg",
             width=1920,
-            height=1080
+            height=1080,
         )
 
         assert image.width == 1920
@@ -76,11 +76,7 @@ class TestImageData:
     def test_image_data_to_base64(self):
         """ImageData can convert to base64."""
         content = b"test_content"
-        image = ImageData(
-            content=content,
-            format=ImageFormat.PNG,
-            source="test.png"
-        )
+        image = ImageData(content=content, format=ImageFormat.PNG, source="test.png")
 
         base64_str = image.to_base64()
         assert isinstance(base64_str, str)
@@ -89,14 +85,11 @@ class TestImageData:
     def test_image_data_from_base64(self):
         """ImageData can be created from base64."""
         import base64
-        content_bytes = b"test_content"
-        base64_str = base64.b64encode(content_bytes).decode('utf-8')
 
-        image = ImageData(
-            content=base64_str,
-            format=ImageFormat.PNG,
-            source="base64"
-        )
+        content_bytes = b"test_content"
+        base64_str = base64.b64encode(content_bytes).decode("utf-8")
+
+        image = ImageData(content=base64_str, format=ImageFormat.PNG, source="base64")
 
         assert image.to_base64() == base64_str
 
@@ -106,7 +99,7 @@ class TestImageData:
             content=b"content",
             format=ImageFormat.JPEG,
             source="photo.jpg",
-            metadata={"camera": "test_camera", "iso": 400}
+            metadata={"camera": "test_camera", "iso": 400},
         )
 
         assert image.metadata["camera"] == "test_camera"
@@ -132,7 +125,7 @@ class TestAnalysisResult:
             analysis_type=AnalysisType.OCR,
             content={"extracted_text": "Hello World"},
             confidence=0.95,
-            text_content="Hello World"
+            text_content="Hello World",
         )
 
         assert result.content["extracted_text"] == "Hello World"
@@ -145,7 +138,7 @@ class TestAnalysisResult:
             analysis_type=AnalysisType.CLASSIFICATION,
             content={"category": "photo"},
             confidence=0.85,
-            entities=["photo", "outdoor"]
+            entities=["photo", "outdoor"],
         )
 
         result_dict = result.to_dict()
@@ -182,15 +175,10 @@ class TestImageProcessor:
         """ImageProcessor can classify images."""
         processor = ImageProcessor()
         image = ImageData(
-            content=b"fake_image",
-            format=ImageFormat.JPEG,
-            source="test.jpg"
+            content=b"fake_image", format=ImageFormat.JPEG, source="test.jpg"
         )
 
-        results = await processor.analyze_image(
-            image,
-            [AnalysisType.CLASSIFICATION]
-        )
+        results = await processor.analyze_image(image, [AnalysisType.CLASSIFICATION])
 
         assert AnalysisType.CLASSIFICATION.value in results
         result = results[AnalysisType.CLASSIFICATION.value]
@@ -202,17 +190,11 @@ class TestImageProcessor:
         """ImageProcessor can perform multiple analyses."""
         processor = ImageProcessor()
         image = ImageData(
-            content=b"fake_image",
-            format=ImageFormat.JPEG,
-            source="test.jpg"
+            content=b"fake_image", format=ImageFormat.JPEG, source="test.jpg"
         )
 
         results = await processor.analyze_image(
-            image,
-            [
-                AnalysisType.CLASSIFICATION,
-                AnalysisType.OBJECT_RECOGNITION
-            ]
+            image, [AnalysisType.CLASSIFICATION, AnalysisType.OBJECT_RECOGNITION]
         )
 
         assert len(results) == 2
@@ -224,23 +206,15 @@ class TestImageProcessor:
         """ImageProcessor caches analysis results."""
         processor = ImageProcessor(cache_enabled=True)
         image = ImageData(
-            content=b"fake_image",
-            format=ImageFormat.JPEG,
-            source="test.jpg"
+            content=b"fake_image", format=ImageFormat.JPEG, source="test.jpg"
         )
 
         # First analysis
-        results1 = await processor.analyze_image(
-            image,
-            [AnalysisType.CLASSIFICATION]
-        )
+        results1 = await processor.analyze_image(image, [AnalysisType.CLASSIFICATION])
         cache_size_1 = len(processor.analysis_cache)
 
         # Second analysis (should use cache)
-        results2 = await processor.analyze_image(
-            image,
-            [AnalysisType.CLASSIFICATION]
-        )
+        results2 = await processor.analyze_image(image, [AnalysisType.CLASSIFICATION])
         cache_size_2 = len(processor.analysis_cache)
 
         assert cache_size_1 == cache_size_2
@@ -251,14 +225,11 @@ class TestImageProcessor:
         """ImageProcessor can perform OCR (if available)."""
         processor = ImageProcessor(enable_ocr=True)
         image = ImageData(
-            content=b"fake_image",
-            format=ImageFormat.PNG,
-            source="document.png"
+            content=b"fake_image", format=ImageFormat.PNG, source="document.png"
         )
 
         result = await processor._extract_text(
-            image,
-            AnalysisResult(analysis_type=AnalysisType.OCR)
+            image, AnalysisResult(analysis_type=AnalysisType.OCR)
         )
 
         assert result.analysis_type == AnalysisType.OCR
@@ -282,9 +253,7 @@ class TestMultiModalAnalyzer:
         """MultiModalAnalyzer performs comprehensive analysis."""
         analyzer = MultiModalAnalyzer()
         image = ImageData(
-            content=b"fake_image",
-            format=ImageFormat.JPEG,
-            source="test.jpg"
+            content=b"fake_image", format=ImageFormat.JPEG, source="test.jpg"
         )
 
         results = await analyzer.analyze_multimodal(image)
@@ -301,15 +270,13 @@ class TestMultiModalAnalyzer:
         """MultiModalAnalyzer uses context for better analysis."""
         analyzer = MultiModalAnalyzer()
         image = ImageData(
-            content=b"fake_image",
-            format=ImageFormat.JPEG,
-            source="document.jpg"
+            content=b"fake_image", format=ImageFormat.JPEG, source="document.jpg"
         )
 
         results = await analyzer.analyze_multimodal(
             image,
             context="This is a business document",
-            expected_content=["header", "text", "logo"]
+            expected_content=["header", "text", "logo"],
         )
 
         assert results["confidence"] > 0
@@ -321,9 +288,7 @@ class TestMultiModalAnalyzer:
         """MultiModalAnalyzer tracks analysis history."""
         analyzer = MultiModalAnalyzer()
         image = ImageData(
-            content=b"fake_image",
-            format=ImageFormat.JPEG,
-            source="test.jpg"
+            content=b"fake_image", format=ImageFormat.JPEG, source="test.jpg"
         )
 
         # Perform multiple analyses
@@ -351,9 +316,7 @@ class TestMultiModalAnalyzer:
         """MultiModalAnalyzer summary includes analysis data."""
         analyzer = MultiModalAnalyzer()
         image = ImageData(
-            content=b"fake_image",
-            format=ImageFormat.JPEG,
-            source="test.jpg"
+            content=b"fake_image", format=ImageFormat.JPEG, source="test.jpg"
         )
 
         await analyzer.analyze_multimodal(image)
@@ -379,14 +342,14 @@ class TestIntegration:
             source="https://example.com/image.jpg",
             width=800,
             height=600,
-            metadata={"source_type": "url"}
+            metadata={"source_type": "url"},
         )
 
         # Perform analysis
         results = await analyzer.analyze_multimodal(
             image,
             context="Product image from e-commerce",
-            expected_content=["product", "background"]
+            expected_content=["product", "background"],
         )
 
         # Validate results
@@ -409,9 +372,7 @@ class TestIntegration:
 
         images = [
             ImageData(
-                content=b"image_1",
-                format=ImageFormat.JPEG,
-                source=f"image_{i}.jpg"
+                content=b"image_1", format=ImageFormat.JPEG, source=f"image_{i}.jpg"
             )
             for i in range(3)
         ]

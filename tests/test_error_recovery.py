@@ -1,4 +1,5 @@
 """Tests for Error Recovery."""
+
 import pytest
 from datetime import datetime
 from core.error_recovery import (
@@ -87,9 +88,7 @@ def test_recovery_strategy_detection():
     )
     erm.register_recovery_rule(rule)
 
-    error_id = erm.report_error(
-        "db", "Connection refused error", ErrorSeverity.ERROR
-    )
+    error_id = erm.report_error("db", "Connection refused error", ErrorSeverity.ERROR)
     error = erm.get_error(error_id)
     assert error.recovery_strategy == RecoveryStrategy.RETRY
 

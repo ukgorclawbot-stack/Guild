@@ -681,6 +681,155 @@ def automate_pipeline(
         sys.exit(1)
 
 
+@automate.command("list")
+@click.option("--limit", type=int, default=20, show_default=True)
+@click.pass_context
+def automate_list(ctx, limit):
+    """List recent pipeline runs."""
+    hub = ctx.obj["hub"]
+
+    try:
+        runs = hub.integration_engine.list_pipeline_runs()
+        if limit:
+            runs = runs[-limit:]
+
+        if not runs:
+            click.echo("No pipeline runs found.")
+            return
+
+        click.echo("📂 Pipeline runs\n")
+        for entry in runs:
+            run_id = entry.get("run_id")
+            status = entry.get("status")
+            stage = entry.get("current_stage") or "-"
+            goal = entry.get("goal") or "-"
+            progress = entry.get("progress")
+            if isinstance(progress, (float, int)):
+                progress_text = f"{progress:.0%}"
+            else:
+                progress_text = "-"
+            click.echo(f"- {run_id} | {status} | {stage} | {progress_text} | {goal}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error listing pipeline runs: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@automate.command("status")
+@click.argument("run_id")
+@click.pass_context
+def automate_status(ctx, run_id):
+    """Show status for a pipeline run."""
+    hub = ctx.obj["hub"]
+
+    try:
+        run = hub.integration_engine.get_pipeline_run(run_id)
+        if not run:
+            click.echo(f"❌ Pipeline run not found: {run_id}", err=True)
+            sys.exit(1)
+
+        click.echo("📌 Pipeline status\n")
+        click.echo(f"Run ID:  {run.run_id}")
+        click.echo(f"Status:  {run.status}")
+        click.echo(f"Stage:   {run.current_stage}")
+        click.echo(f"Goal:    {run.goal}")
+        click.echo(f"Quest:   {run.quest_id or '-'}")
+        click.echo(f"Tasks:   {', '.join(run.task_ids) if run.task_ids else '-'}")
+        click.echo(f"Batches: {', '.join(run.batch_ids) if run.batch_ids else '-'}")
+        click.echo(f"Progress: {run.progress:.0%}")
+        if run.stage_results:
+            click.echo("Stages:")
+            for stage in run.stage_results:
+                click.echo(f"  - {stage.stage}: {stage.status}")
+        if run.errors:
+            click.echo(f"Errors: {', '.join(run.errors)}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error fetching pipeline status: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@automate.command("pause")
+@click.argument("run_id")
+@click.option("--reason", default="", show_default=True)
+@click.pass_context
+def automate_pause(ctx, run_id, reason):
+    """Pause a pipeline run."""
+    hub = ctx.obj["hub"]
+
+    try:
+        import asyncio
+
+        result = asyncio.run(
+            hub.integration_engine.pause_pipeline(run_id, reason=reason.strip() or None)
+        )
+        if not result:
+            click.echo(f"❌ Pipeline run not found: {run_id}", err=True)
+            sys.exit(1)
+
+        click.echo("⏸️  Pipeline paused\n")
+        click.echo(f"Run ID:  {result.run_id}")
+        click.echo(f"Status:  {result.status}")
+        click.echo(f"Stage:   {result.current_stage}")
+        if reason:
+            click.echo(f"Reason:  {reason}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error pausing pipeline: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@automate.command("resume")
+@click.argument("run_id")
+@click.option("--force", is_flag=True, help="Resume even if failed or completed")
+@click.pass_context
+def automate_resume(ctx, run_id, force):
+    """Resume a pipeline run from its persisted state."""
+    hub = ctx.obj["hub"]
+
+    try:
+        import asyncio
+
+        run = asyncio.run(hub.integration_engine.resume_pipeline(run_id, force=force))
+        if not run:
+            click.echo(f"❌ Pipeline run not found: {run_id}", err=True)
+            sys.exit(1)
+
+        click.echo("✅ Pipeline resume complete\n")
+        click.echo(f"Run ID:  {run.run_id}")
+        click.echo(f"Status:  {run.status}")
+        click.echo(f"Goal:    {run.goal}")
+        click.echo(f"Quest:   {run.quest_id or '-'}")
+        click.echo(f"Tasks:   {', '.join(run.task_ids) if run.task_ids else '-'}")
+        click.echo(f"Batches: {', '.join(run.batch_ids) if run.batch_ids else '-'}")
+        if run.stage_results:
+            click.echo("Stages:")
+            for stage in run.stage_results:
+                click.echo(f"  - {stage.stage}: {stage.status}")
+                if stage.errors:
+                    click.echo(f"    errors: {', '.join(stage.errors)}")
+                if stage.warnings:
+                    click.echo(f"    warnings: {', '.join(stage.warnings)}")
+        if run.errors:
+            click.echo(f"Errors: {', '.join(run.errors)}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error resuming pipeline: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
 @automate.command("batch-workflow")
 @click.option("--dry-run", is_flag=True, help="Preview workflow without changes")
 @click.option("--force", is_flag=True, help="Reprocess already recycled batches")

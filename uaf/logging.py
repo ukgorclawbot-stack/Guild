@@ -1,4 +1,5 @@
 """Lightweight logging shim for UAF Phase 1."""
+
 from __future__ import annotations
 
 import logging

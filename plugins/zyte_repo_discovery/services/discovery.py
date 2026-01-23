@@ -299,4 +299,8 @@ class RepositoryDiscoveryService:
         if is_healthy:
             logger.info("Zyte health check passed")
         else:
-            logger.error("Zyte health ch
+            logger.error("Zyte health check failed")
+        return is_healthy
+
+
+__all__ = ["RepositoryDiscoveryService"]

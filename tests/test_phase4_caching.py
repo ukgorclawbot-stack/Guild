@@ -3,6 +3,7 @@ Phase 4: Intelligent Caching Tests
 
 Tests semantic caching, deduplication, and cost savings.
 """
+
 import pytest
 from uaf.cache import SemanticCache, CacheEntry
 from uaf.orchestrator import UnifiedAgentOrchestrator, AgentRequest
@@ -41,7 +42,7 @@ class TestSemanticCache:
 
         result = cache.get("Question 2", "qa")
         assert result is None
-        
+
         # Different task type should also be cache miss
         result2 = cache.get("Question 1", "code")
         assert result2 is None
@@ -91,7 +92,11 @@ class TestSemanticCache:
 
         # Store with cost
         cache.put(
-            "expensive query", "response", delegate="gpt4", task_type="code", cost_usd=0.10
+            "expensive query",
+            "response",
+            delegate="gpt4",
+            task_type="code",
+            cost_usd=0.10,
         )
 
         # First hit (uses cache, no cost)
@@ -140,7 +145,7 @@ class TestSemanticCache:
         # First entry should be gone (LRU evicted, Q0 with task_type qa)
         result = cache.get("Q0", "qa")
         assert result is None
-        
+
         # Q3 should be present
         result = cache.get("Q3", "qa")
         assert result is not None
@@ -243,7 +248,7 @@ class TestOrchestratorCaching:
         # Second execution should also go to stub
         result2 = orchestrator.execute(request)
         assert result2.ok
-        
+
         # Since stub doesn't populate cache, no cache hit expected
         # Cache would only be populated by actual delegates with cost_usd in metadata
 

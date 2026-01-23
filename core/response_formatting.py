@@ -1,6 +1,7 @@
 """
 Response Formatting - Format API responses consistently.
 """
+
 from typing import Dict, Any, Optional, List
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
@@ -9,6 +10,7 @@ from enum import Enum
 
 class ResponseFormat(Enum):
     """Response format types."""
+
     JSON = "json"
     XML = "xml"
     CSV = "csv"
@@ -17,6 +19,7 @@ class ResponseFormat(Enum):
 @dataclass
 class ResponseMetadata:
     """Metadata for response."""
+
     timestamp: datetime = field(default_factory=datetime.now)
     request_id: str = ""
     version: str = "1.0"
@@ -26,6 +29,7 @@ class ResponseMetadata:
 @dataclass
 class ResponseError:
     """Error in response."""
+
     code: str
     message: str
     details: Optional[Dict[str, Any]] = None
@@ -34,6 +38,7 @@ class ResponseError:
 @dataclass
 class FormattedResponse:
     """Formatted API response."""
+
     status: int
     data: Any = None
     error: Optional[ResponseError] = None
@@ -138,7 +143,9 @@ class ResponseFormatter:
         }
         return self.format_success(data, request_id=request_id)
 
-    def format_response(self, response: FormattedResponse, format_type: Optional[ResponseFormat] = None) -> str:
+    def format_response(
+        self, response: FormattedResponse, format_type: Optional[ResponseFormat] = None
+    ) -> str:
         """Format response to string."""
         fmt = format_type or self.default_format
         if fmt in self._formatters:
@@ -148,6 +155,7 @@ class ResponseFormatter:
     def _format_json(self, data: Dict[str, Any]) -> str:
         """Format as JSON."""
         import json
+
         return json.dumps(data, default=str)
 
     def _format_xml(self, data: Dict[str, Any]) -> str:

@@ -22,6 +22,7 @@ import time
 
 class StreamEventType(Enum):
     """Types of streaming events."""
+
     TASK_STARTED = "task_started"
     TASK_OUTPUT = "task_output"
     TASK_PROGRESS = "task_progress"
@@ -35,6 +36,7 @@ class StreamEventType(Enum):
 @dataclass
 class StreamEvent:
     """Individual streaming event."""
+
     event_type: StreamEventType
     task_id: str
     timestamp: datetime = field(default_factory=datetime.now)
@@ -48,7 +50,7 @@ class StreamEvent:
             "task_id": self.task_id,
             "workflow_id": self.workflow_id,
             "timestamp": self.timestamp.isoformat(),
-            "data": self.data
+            "data": self.data,
         }
 
     def to_json(self) -> str:
@@ -63,10 +65,11 @@ class StreamEvent:
 @dataclass
 class StreamConfig:
     """Configuration for streaming."""
-    buffer_size: int = 1000          # Event queue size
-    flush_interval_ms: float = 100.0 # Flush frequency
-    max_event_size_kb: int = 100     # Max event size
-    enable_webhooks: bool = False    # Enable webhook notifications
+
+    buffer_size: int = 1000  # Event queue size
+    flush_interval_ms: float = 100.0  # Flush frequency
+    max_event_size_kb: int = 100  # Max event size
+    enable_webhooks: bool = False  # Enable webhook notifications
     webhook_url: Optional[str] = None
     webhook_timeout_ms: float = 5000.0
 
@@ -153,7 +156,7 @@ class TaskStream:
             event_type=StreamEventType.TASK_STARTED,
             task_id=self.task_id,
             workflow_id=self.workflow_id,
-            data={"status": "started"}
+            data={"status": "started"},
         )
         self._notify(event)
 
@@ -166,10 +169,7 @@ class TaskStream:
             event_type=StreamEventType.TASK_OUTPUT,
             task_id=self.task_id,
             workflow_id=self.workflow_id,
-            data={
-                "output": output,
-                "line_count": len(self.output_lines)
-            }
+            data={"output": output, "line_count": len(self.output_lines)},
         )
         self._notify(event)
 
@@ -181,10 +181,7 @@ class TaskStream:
             event_type=StreamEventType.TASK_PROGRESS,
             task_id=self.task_id,
             workflow_id=self.workflow_id,
-            data={
-                "progress": self.progress,
-                "message": message
-            }
+            data={"progress": self.progress, "message": message},
         )
         self._notify(event)
 
@@ -200,8 +197,8 @@ class TaskStream:
             data={
                 "result": str(result)[:500],  # Truncate large results
                 "output_lines": len(self.output_lines),
-                "final_progress": 100.0
-            }
+                "final_progress": 100.0,
+            },
         )
         self._notify(event)
 
@@ -213,10 +210,7 @@ class TaskStream:
             event_type=StreamEventType.TASK_FAILED,
             task_id=self.task_id,
             workflow_id=self.workflow_id,
-            data={
-                "error": error,
-                "output_lines": len(self.output_lines)
-            }
+            data={"error": error, "output_lines": len(self.output_lines)},
         )
         self._notify(event)
 
@@ -260,7 +254,7 @@ class WorkflowStream:
             event_type=StreamEventType.WORKFLOW_STARTED,
             task_id=self.workflow_id,
             workflow_id=self.workflow_id,
-            data={"task_count": len(self.task_streams)}
+            data={"task_count": len(self.task_streams)},
         )
         self._notify(event)
 
@@ -275,8 +269,8 @@ class WorkflowStream:
             data={
                 "task_count": len(self.task_streams),
                 "elapsed_ms": elapsed_ms,
-                "events": len(self.event_history)
-            }
+                "events": len(self.event_history),
+            },
         )
         self._notify(event)
 
@@ -344,7 +338,7 @@ class WebhookNotifier:
                     requests.post(
                         self.webhook_url,
                         json=event.to_dict(),
-                        timeout=self.timeout_ms / 1000.0
+                        timeout=self.timeout_ms / 1000.0,
                     )
                 except Exception as e:
                     print(f"Webhook error: {e}")
@@ -355,7 +349,9 @@ class WebhookNotifier:
 class StreamingOrchestrator:
     """Orchestrator with streaming support."""
 
-    def __init__(self, enable_streaming: bool = True, config: StreamConfig = StreamConfig()):
+    def __init__(
+        self, enable_streaming: bool = True, config: StreamConfig = StreamConfig()
+    ):
         self.enable_streaming = enable_streaming
         self.config = config
         self.workflow_streams: Dict[str, WorkflowStream] = {}
@@ -367,8 +363,7 @@ class StreamingOrchestrator:
             stream = WorkflowStream(workflow_id, self.config)
             if self.config.enable_webhooks and self.config.webhook_url:
                 notifier = WebhookNotifier(
-                    self.config.webhook_url,
-                    self.config.webhook_timeout_ms
+                    self.config.webhook_url, self.config.webhook_timeout_ms
                 )
                 notifier.start()
                 stream.subscribe(notifier.send_event)
@@ -393,7 +388,7 @@ def enable_workflow_streaming(workflow_engine, orchestrator: StreamingOrchestrat
     original_execute = workflow_engine.execute_sequential
 
     def execute_with_streaming(*args, **kwargs):
-        workflow_id = kwargs.get('workflow_id', 'default')
+        workflow_id = kwargs.get("workflow_id", "default")
         stream = orchestrator.get_workflow_stream(workflow_id)
         stream.emit_started()
 

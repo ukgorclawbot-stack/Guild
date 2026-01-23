@@ -454,7 +454,9 @@ class ManagerHub:
     def plugin_communication_hub(self):
         """Plugin Communication Hub - Manages inter-plugin communication and coordination."""
         if not hasattr(self, "_plugin_communication_hub"):
-            from meta_learning.orchestration.core.plugin_communication_hub import PluginCommunicationHub
+            from meta_learning.orchestration.core.plugin_communication_hub import (
+                PluginCommunicationHub,
+            )
             from plugins.enhanced_plugin_system import EnhancedPluginConfig
 
             # Create configuration for the communication hub
@@ -468,7 +470,7 @@ class ManagerHub:
                 "enable_capability_fusion": True,
                 "enable_mystical_sharing": True,
                 "enable_intelligent_routing": True,
-                "fusion_threshold": 0.7
+                "fusion_threshold": 0.7,
             }
 
             # Monkey-patch a get() method onto the config instance
@@ -489,7 +491,9 @@ class ManagerHub:
     def evolution_controller(self):
         """Evolution Controller - Recursive self-improvement system for the orchestration."""
         if not hasattr(self, "_evolution_controller"):
-            from meta_learning.orchestration.core.evolution_controller import EvolutionController
+            from meta_learning.orchestration.core.evolution_controller import (
+                EvolutionController,
+            )
 
             # Evolution controller configuration
             evolution_config = {
@@ -532,7 +536,7 @@ class ManagerHub:
                 "optimization_interval_hours": 6,
                 "min_improvement_threshold": 0.05,
                 "max_concurrent_optimizations": 3,
-                "min_synergy_score": 0.7
+                "min_synergy_score": 0.7,
             }
 
             # Add get() method to config
@@ -544,6 +548,7 @@ class ManagerHub:
             # Create integration layer components as a namespace object
             class IntegrationLayer:
                 """Container for all integration layer components"""
+
                 def __init__(self, config):
                     self.config = config
                     self._components_initialized = False
@@ -557,7 +562,10 @@ class ManagerHub:
                 def mimic_discovery(self):
                     """Mimic Enhanced Discovery component"""
                     if self._mimic_discovery is None:
-                        from meta_learning.orchestration.integration.mimic_enhanced_discovery import MimicEnhancedDiscovery
+                        from meta_learning.orchestration.integration.mimic_enhanced_discovery import (
+                            MimicEnhancedDiscovery,
+                        )
+
                         self._mimic_discovery = MimicEnhancedDiscovery(self.config)
                     return self._mimic_discovery
 
@@ -565,7 +573,10 @@ class ManagerHub:
                 def chimera_evolution(self):
                     """Chimera Powered Evolution component"""
                     if self._chimera_evolution is None:
-                        from meta_learning.orchestration.integration.chimera_powered_evolution import ChimeraPoweredEvolution
+                        from meta_learning.orchestration.integration.chimera_powered_evolution import (
+                            ChimeraPoweredEvolution,
+                        )
+
                         self._chimera_evolution = ChimeraPoweredEvolution(self.config)
                     return self._chimera_evolution
 
@@ -573,7 +584,10 @@ class ManagerHub:
                 def zyte_analyzer(self):
                     """Zyte Repository Analyzer component"""
                     if self._zyte_analyzer is None:
-                        from meta_learning.orchestration.integration.zyte_repository_analyzer import ZyteRepositoryAnalyzer
+                        from meta_learning.orchestration.integration.zyte_repository_analyzer import (
+                            ZyteRepositoryAnalyzer,
+                        )
+
                         self._zyte_analyzer = ZyteRepositoryAnalyzer(self.config)
                     return self._zyte_analyzer
 
@@ -581,7 +595,10 @@ class ManagerHub:
                 def ml_optimizer(self):
                     """Meta-Learning Plugin Optimizer component"""
                     if self._ml_optimizer is None:
-                        from meta_learning.orchestration.integration.meta_learning_plugin_optimizer import MetaLearningPluginOptimizer
+                        from meta_learning.orchestration.integration.meta_learning_plugin_optimizer import (
+                            MetaLearningPluginOptimizer,
+                        )
+
                         self._ml_optimizer = MetaLearningPluginOptimizer(self.config)
                     return self._ml_optimizer
 
@@ -589,7 +606,10 @@ class ManagerHub:
                 def fusion_engine(self):
                     """Capability Fusion Engine component"""
                     if self._fusion_engine is None:
-                        from meta_learning.orchestration.integration.meta_learning_plugin_optimizer import CapabilityFusionEngine
+                        from meta_learning.orchestration.integration.meta_learning_plugin_optimizer import (
+                            CapabilityFusionEngine,
+                        )
+
                         self._fusion_engine = CapabilityFusionEngine(self.config)
                     return self._fusion_engine
 
@@ -600,7 +620,7 @@ class ManagerHub:
                         "chimera_evolution": self.chimera_evolution,
                         "zyte_analyzer": self.zyte_analyzer,
                         "ml_optimizer": self.ml_optimizer,
-                        "fusion_engine": self.fusion_engine
+                        "fusion_engine": self.fusion_engine,
                     }
 
             self._integration_layer = IntegrationLayer(integration_config)

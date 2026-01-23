@@ -3,10 +3,17 @@ Phase 5.1 Tests: Multi-Agent Workflows
 
 Tests sequential, parallel, DAG, and map-reduce workflows.
 """
+
 import pytest
 from uaf.workflows import (
-    WorkflowEngine, WorkflowTask, WorkflowConfig, WorkflowStatus, TaskStatus,
-    create_research_workflow, create_code_review_workflow, create_content_pipeline
+    WorkflowEngine,
+    WorkflowTask,
+    WorkflowConfig,
+    WorkflowStatus,
+    TaskStatus,
+    create_research_workflow,
+    create_code_review_workflow,
+    create_content_pipeline,
 )
 from uaf.orchestrator import UnifiedAgentOrchestrator
 
@@ -93,9 +100,24 @@ class TestWorkflowEngine:
 
         tasks = [
             WorkflowTask(id="task1", description="Base task", task_type="test"),
-            WorkflowTask(id="task2", description="Depends on task1", task_type="test", depends_on=["task1"]),
-            WorkflowTask(id="task3", description="Depends on task1", task_type="test", depends_on=["task1"]),
-            WorkflowTask(id="task4", description="Depends on task2 and task3", task_type="test", depends_on=["task2", "task3"]),
+            WorkflowTask(
+                id="task2",
+                description="Depends on task1",
+                task_type="test",
+                depends_on=["task1"],
+            ),
+            WorkflowTask(
+                id="task3",
+                description="Depends on task1",
+                task_type="test",
+                depends_on=["task1"],
+            ),
+            WorkflowTask(
+                id="task4",
+                description="Depends on task2 and task3",
+                task_type="test",
+                depends_on=["task2", "task3"],
+            ),
         ]
 
         result = engine.execute_dag(tasks)
@@ -130,7 +152,7 @@ class TestWorkflowEngine:
                 description="Conditional task",
                 task_type="test",
                 depends_on=["task1"],
-                condition=should_run
+                condition=should_run,
             ),
         ]
 
@@ -158,7 +180,7 @@ class TestWorkflowEngine:
             input_data=inputs,
             map_task_type="test",
             map_description_template="Process {input}",
-            reduce_fn=reducer
+            reduce_fn=reducer,
         )
 
         assert result.status == WorkflowStatus.COMPLETED
@@ -276,7 +298,9 @@ class TestWorkflowIntegration:
 
         tasks = [
             WorkflowTask(id="task1", description="Same task", task_type="test"),
-            WorkflowTask(id="task2", description="Same task", task_type="test"),  # Should hit cache
+            WorkflowTask(
+                id="task2", description="Same task", task_type="test"
+            ),  # Should hit cache
         ]
 
         result = engine.execute_sequential(tasks, pass_results=False)

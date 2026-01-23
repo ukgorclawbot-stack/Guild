@@ -10,9 +10,7 @@ from app.integration import (
 
 
 BASE_URL = os.getenv("AAS_SMOKE_TEST_BASE_URL")
-pytestmark = pytest.mark.skipif(
-    not BASE_URL, reason="AAS_SMOKE_TEST_BASE_URL not set"
-)
+pytestmark = pytest.mark.skipif(not BASE_URL, reason="AAS_SMOKE_TEST_BASE_URL not set")
 
 
 def test_integration_point_1() -> None:

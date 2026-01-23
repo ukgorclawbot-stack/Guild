@@ -1,6 +1,7 @@
 """
 Async Command Handler - Handle commands asynchronously.
 """
+
 from typing import Dict, List, Optional, Callable, Any, Awaitable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -11,6 +12,7 @@ import uuid
 
 class CommandStatus(Enum):
     """Status of command execution."""
+
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -21,6 +23,7 @@ class CommandStatus(Enum):
 @dataclass
 class CommandResult:
     """Result of command execution."""
+
     command_id: str
     status: CommandStatus
     output: Optional[Any] = None
@@ -39,6 +42,7 @@ class CommandResult:
 @dataclass
 class AsyncCommand:
     """Asynchronous command."""
+
     command_id: str
     name: str
     handler: Callable[..., Awaitable[Any]]
@@ -64,7 +68,9 @@ class AsyncCommandHandler:
         self._semaphore = asyncio.Semaphore(max_concurrent)
         self._completion_callbacks: Dict[str, List[Callable]] = {}
 
-    def register_handler(self, name: str, handler: Callable[..., Awaitable[Any]]) -> None:
+    def register_handler(
+        self, name: str, handler: Callable[..., Awaitable[Any]]
+    ) -> None:
         """Register command handler."""
         self._handlers[name] = handler
 
@@ -178,9 +184,15 @@ class AsyncCommandHandler:
 
     def get_stats(self) -> Dict[str, Any]:
         """Get handler statistics."""
-        completed = sum(1 for r in self._results.values() if r.status == CommandStatus.COMPLETED)
-        failed = sum(1 for r in self._results.values() if r.status == CommandStatus.FAILED)
-        avg_duration = sum(r.duration for r in self._results.values() if r.duration > 0) / max(completed, 1)
+        completed = sum(
+            1 for r in self._results.values() if r.status == CommandStatus.COMPLETED
+        )
+        failed = sum(
+            1 for r in self._results.values() if r.status == CommandStatus.FAILED
+        )
+        avg_duration = sum(
+            r.duration for r in self._results.values() if r.duration > 0
+        ) / max(completed, 1)
 
         return {
             "queued": self.get_queue_size(),

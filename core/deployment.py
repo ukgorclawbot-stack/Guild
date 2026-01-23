@@ -1,6 +1,7 @@
 """
 Application Deployment - Deploy applications with versioning and rollback.
 """
+
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -10,6 +11,7 @@ import uuid
 
 class DeploymentStatus(Enum):
     """Status of deployment."""
+
     PENDING = "pending"
     IN_PROGRESS = "in_progress"
     SUCCESS = "success"
@@ -19,6 +21,7 @@ class DeploymentStatus(Enum):
 
 class HealthCheckStatus(Enum):
     """Health check result."""
+
     HEALTHY = "healthy"
     DEGRADED = "degraded"
     UNHEALTHY = "unhealthy"
@@ -27,6 +30,7 @@ class HealthCheckStatus(Enum):
 @dataclass
 class DeploymentConfig:
     """Configuration for deployment."""
+
     app_name: str
     version: str
     environment: str  # dev, staging, prod
@@ -41,6 +45,7 @@ class DeploymentConfig:
 @dataclass
 class HealthCheckResult:
     """Result of health check."""
+
     status: HealthCheckStatus
     timestamp: datetime
     response_time: float
@@ -51,6 +56,7 @@ class HealthCheckResult:
 @dataclass
 class DeploymentVersion:
     """Single deployment version."""
+
     version_id: str
     version: str
     timestamp: datetime
@@ -191,7 +197,7 @@ class DeploymentManager:
             "total_health_checks": len(health_checks),
             "healthy_checks": healthy_count,
             "avg_response_time": avg_response_time,
-            "uptime_percentage": (healthy_count / len(health_checks) * 100)
-            if health_checks
-            else 0,
+            "uptime_percentage": (
+                (healthy_count / len(health_checks) * 100) if health_checks else 0
+            ),
         }

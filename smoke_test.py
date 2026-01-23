@@ -7,9 +7,7 @@ import requests
 
 
 BASE_URL = os.getenv("AAS_SMOKE_TEST_BASE_URL")
-pytestmark = pytest.mark.skipif(
-    not BASE_URL, reason="AAS_SMOKE_TEST_BASE_URL not set"
-)
+pytestmark = pytest.mark.skipif(not BASE_URL, reason="AAS_SMOKE_TEST_BASE_URL not set")
 
 
 def _url(path: str) -> str:

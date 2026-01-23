@@ -4,6 +4,7 @@ Phase 1 goal: provide a stable interface so Merlin can call into the
 Unified Agent Orchestrator without changing existing Merlin code. The
 implementation is intentionally light to avoid breaking current flows.
 """
+
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional

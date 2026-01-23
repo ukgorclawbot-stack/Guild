@@ -4,8 +4,11 @@ import pytest
 import asyncio
 from datetime import datetime, timedelta
 from core.ipc_command_queue import (
-    CommandQueue, QueuedCommand, CommandPriority, AsyncCommandProcessor,
-    QueueStatistics
+    CommandQueue,
+    QueuedCommand,
+    CommandPriority,
+    AsyncCommandProcessor,
+    QueueStatistics,
 )
 
 
@@ -15,8 +18,7 @@ class TestQueuedCommand:
     def test_command_creation(self):
         """Test basic command creation."""
         cmd = QueuedCommand(
-            command_id="cmd_001",
-            command_data={"type": "execute", "payload": "test"}
+            command_id="cmd_001", command_data={"type": "execute", "payload": "test"}
         )
 
         assert cmd.command_id == "cmd_001"
@@ -25,11 +27,7 @@ class TestQueuedCommand:
 
     def test_command_is_expired(self):
         """Test command expiration."""
-        cmd = QueuedCommand(
-            command_id="cmd_001",
-            command_data={},
-            timeout_seconds=1
-        )
+        cmd = QueuedCommand(command_id="cmd_001", command_data={}, timeout_seconds=1)
 
         # Fresh command not expired
         assert not cmd.is_expired()
@@ -40,11 +38,7 @@ class TestQueuedCommand:
 
     def test_command_can_retry(self):
         """Test retry capability."""
-        cmd = QueuedCommand(
-            command_id="cmd_001",
-            command_data={},
-            max_retries=3
-        )
+        cmd = QueuedCommand(command_id="cmd_001", command_data={}, max_retries=3)
 
         # Can retry initially
         assert cmd.can_retry()
@@ -87,16 +81,12 @@ class TestCommandQueue:
     def test_priority_ordering(self, queue):
         """Test priority-based dequeuing."""
         # Add low priority
-        low_cmd = QueuedCommand(
-            "low", {"type": "test"},
-            priority=CommandPriority.LOW
-        )
+        low_cmd = QueuedCommand("low", {"type": "test"}, priority=CommandPriority.LOW)
         queue.enqueue(low_cmd)
 
         # Add critical priority
         crit_cmd = QueuedCommand(
-            "crit", {"type": "test"},
-            priority=CommandPriority.CRITICAL
+            "crit", {"type": "test"}, priority=CommandPriority.CRITICAL
         )
         queue.enqueue(crit_cmd)
 
@@ -111,10 +101,7 @@ class TestCommandQueue:
     def test_dequeue_expires_old_commands(self, queue):
         """Test that expired commands are skipped."""
         # Add expired command
-        expired = QueuedCommand(
-            "expired", {"type": "test"},
-            timeout_seconds=1
-        )
+        expired = QueuedCommand("expired", {"type": "test"}, timeout_seconds=1)
         expired.created_at = datetime.utcnow() - timedelta(seconds=2)
         queue.enqueue(expired)
 
@@ -129,10 +116,7 @@ class TestCommandQueue:
 
     def test_requeue(self, queue):
         """Test command requeue on failure."""
-        cmd = QueuedCommand(
-            "cmd_001", {"type": "test"},
-            max_retries=2
-        )
+        cmd = QueuedCommand("cmd_001", {"type": "test"}, max_retries=2)
         queue.enqueue(cmd)
         queue.dequeue()
 
@@ -148,10 +132,7 @@ class TestCommandQueue:
 
     def test_requeue_max_retries(self, queue):
         """Test requeue failure after max retries."""
-        cmd = QueuedCommand(
-            "cmd_001", {"type": "test"},
-            max_retries=1
-        )
+        cmd = QueuedCommand("cmd_001", {"type": "test"}, max_retries=1)
         cmd.retries = 1
 
         # Should fail to requeue
@@ -218,6 +199,7 @@ class TestAsyncCommandProcessor:
     @pytest.mark.asyncio
     async def test_handler_registration(self, processor):
         """Test handler registration."""
+
         async def test_handler(cmd):
             pass
 
@@ -245,14 +227,12 @@ class TestAsyncCommandProcessor:
     @pytest.mark.asyncio
     async def test_process_one_failure(self, processor, queue):
         """Test processing with handler failure."""
+
         async def failing_handler(cmd):
             raise ValueError("Test error")
 
         processor.register_handler("test", failing_handler)
-        cmd = QueuedCommand(
-            "cmd_001", {"type": "test"},
-            max_retries=1
-        )
+        cmd = QueuedCommand("cmd_001", {"type": "test"}, max_retries=1)
         queue.enqueue(cmd)
 
         success = await processor.process_one()

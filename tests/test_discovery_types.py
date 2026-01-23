@@ -70,7 +70,7 @@ def test_validation_status_enum():
 def test_emergent_behavior_default_instantiation():
     """Test EmergentBehavior can be created with defaults."""
     behavior = EmergentBehavior()
-    
+
     assert behavior.id != ""  # UUID generated
     assert behavior.behavior_type == BehaviorType.PERFORMANCE_ANOMALY
     assert behavior.description == ""
@@ -94,9 +94,9 @@ def test_emergent_behavior_with_values():
         source_strategies=["strategy_a", "strategy_b"],
         performance_delta=0.25,
         validation_status=ValidationStatus.VALIDATED,
-        metadata={"experiment": "test_001"}
+        metadata={"experiment": "test_001"},
     )
-    
+
     assert behavior.behavior_type == BehaviorType.NOVEL_PATTERN
     assert behavior.description == "Discovered novel optimization pattern"
     assert behavior.statistical_significance == 3.5
@@ -109,13 +109,10 @@ def test_emergent_behavior_with_values():
 
 def test_emergent_behavior_to_dict():
     """Test EmergentBehavior serialization to dict."""
-    behavior = EmergentBehavior(
-        description="Test behavior",
-        confidence_score=0.9
-    )
-    
+    behavior = EmergentBehavior(description="Test behavior", confidence_score=0.9)
+
     data = behavior.to_dict()
-    
+
     assert isinstance(data, dict)
     assert "id" in data
     assert data["behavior_type"] == "performance_anomaly"
@@ -129,7 +126,7 @@ def test_emergent_behavior_unique_ids():
     """Test that each EmergentBehavior gets a unique ID."""
     behavior1 = EmergentBehavior()
     behavior2 = EmergentBehavior()
-    
+
     assert behavior1.id != behavior2.id
 
 
@@ -141,7 +138,7 @@ def test_emergent_behavior_unique_ids():
 def test_capability_default_instantiation():
     """Test Capability can be created with defaults."""
     capability = Capability()
-    
+
     assert capability.id != ""
     assert capability.name == ""
     assert capability.capability_type == CapabilityType.EMERGENT
@@ -170,9 +167,9 @@ def test_capability_with_values():
         transferability_score=0.85,
         usage_count=10,
         success_rate=0.9,
-        tags=["optimization", "meta"]
+        tags=["optimization", "meta"],
     )
-    
+
     assert capability.name == "Advanced Optimization"
     assert capability.capability_type == CapabilityType.OPTIMIZATION
     assert capability.description == "Meta-optimization capability"
@@ -187,14 +184,10 @@ def test_capability_with_values():
 
 def test_capability_to_dict():
     """Test Capability serialization to dict."""
-    capability = Capability(
-        name="Test Capability",
-        usage_count=5,
-        success_rate=0.8
-    )
-    
+    capability = Capability(name="Test Capability", usage_count=5, success_rate=0.8)
+
     data = capability.to_dict()
-    
+
     assert isinstance(data, dict)
     assert data["name"] == "Test Capability"
     assert data["capability_type"] == "emergent"
@@ -208,7 +201,7 @@ def test_capability_unique_ids():
     """Test that each Capability gets a unique ID."""
     cap1 = Capability()
     cap2 = Capability()
-    
+
     assert cap1.id != cap2.id
 
 
@@ -220,7 +213,7 @@ def test_capability_unique_ids():
 def test_domain_pattern_default_instantiation():
     """Test DomainPattern can be created with defaults."""
     pattern = DomainPattern()
-    
+
     assert pattern.id != ""
     assert pattern.domain == ""
     assert pattern.pattern_type == ""
@@ -241,9 +234,9 @@ def test_domain_pattern_with_values():
         transferability_indicators=["high_generality", "low_coupling"],
         extraction_confidence=0.92,
         complexity_score=0.6,
-        generalization_potential=0.85
+        generalization_potential=0.85,
     )
-    
+
     assert pattern.domain == "game_ai"
     assert pattern.pattern_type == "resource_optimization"
     assert pattern.abstract_representation["nodes"] == 10
@@ -261,7 +254,7 @@ def test_domain_pattern_with_values():
 def test_transferable_element_default_instantiation():
     """Test TransferableElement can be created with defaults."""
     element = TransferableElement()
-    
+
     assert element.id != ""
     assert element.source_domain == ""
     assert element.target_domain == ""
@@ -283,9 +276,9 @@ def test_transferable_element_with_values():
         transfer_confidence=0.75,
         constraint_compatibility={"time": True, "space": False},
         adaptation_complexity=0.65,
-        expected_effectiveness=0.8
+        expected_effectiveness=0.8,
     )
-    
+
     assert element.source_domain == "chess"
     assert element.target_domain == "starcraft"
     assert element.element_type == "strategic_pattern"
@@ -304,7 +297,7 @@ def test_transferable_element_with_values():
 def test_transfer_result_default_instantiation():
     """Test TransferResult can be created with defaults."""
     result = TransferResult()
-    
+
     assert result.transfer_id != ""
     assert result.source_strategy_id == ""
     assert result.adapted_strategy_id == ""
@@ -330,9 +323,9 @@ def test_transfer_result_with_values():
         performance_improvement=0.15,
         adaptation_success=True,
         validation_metrics={"win_rate": 0.65, "avg_score": 120.5},
-        adaptation_effort=45.2
+        adaptation_effort=45.2,
     )
-    
+
     assert result.source_strategy_id == "strat_001"
     assert result.adapted_strategy_id == "strat_002"
     assert result.source_domain == "chess"
@@ -352,7 +345,7 @@ def test_transfer_result_with_values():
 def test_evolution_track_default_instantiation():
     """Test EvolutionTrack can be created with defaults."""
     track = EvolutionTrack()
-    
+
     assert track.capability_id == ""
     assert track.evolution_points == []
     assert track.performance_trajectory == []
@@ -366,13 +359,16 @@ def test_evolution_track_with_values():
     """Test EvolutionTrack with custom values."""
     track = EvolutionTrack(
         capability_id="cap_123",
-        evolution_points=[{"time": "2024-01", "score": 0.7}, {"time": "2024-02", "score": 0.8}],
+        evolution_points=[
+            {"time": "2024-01", "score": 0.7},
+            {"time": "2024-02", "score": 0.8},
+        ],
         performance_trajectory=[0.7, 0.75, 0.8, 0.82],
         usage_trajectory=[5, 10, 15, 20],
         improvement_rate=0.15,
-        stability_score=0.9
+        stability_score=0.9,
     )
-    
+
     assert track.capability_id == "cap_123"
     assert len(track.evolution_points) == 2
     assert len(track.performance_trajectory) == 4
@@ -390,7 +386,7 @@ def test_discovered_capability_default_instantiation():
     """Test DiscoveredCapability can be created with defaults."""
     capability = Capability(name="Test Cap")
     discovered = DiscoveredCapability(capability=capability)
-    
+
     assert discovered.capability == capability
     assert discovered.discovery_method == ""
     assert discovered.discovery_confidence == 0.0
@@ -408,9 +404,9 @@ def test_discovered_capability_with_values():
         discovery_confidence=0.95,
         validation_history=[{"date": "2024-01-15", "result": "passed"}],
         impact_score=0.88,
-        novelty_score=0.92
+        novelty_score=0.92,
     )
-    
+
     assert discovered.capability.name == "Advanced Pattern"
     assert discovered.discovery_method == "statistical_anomaly_detection"
     assert discovered.discovery_confidence == 0.95
@@ -427,7 +423,7 @@ def test_discovered_capability_with_values():
 def test_catalog_entry_default_instantiation():
     """Test CatalogEntry can be created with defaults."""
     entry = CatalogEntry()
-    
+
     assert entry.capability_id == ""
     assert entry.catalog_metadata == {}
     assert entry.search_keywords == []
@@ -445,9 +441,9 @@ def test_catalog_entry_with_values():
         search_keywords=["optimization", "meta", "transfer"],
         category_tags=["advanced", "verified"],
         popularity_score=0.87,
-        access_count=42
+        access_count=42,
     )
-    
+
     assert entry.capability_id == "cap_456"
     assert entry.catalog_metadata["version"] == "1.2"
     assert len(entry.search_keywords) == 3
@@ -464,7 +460,7 @@ def test_catalog_entry_with_values():
 def test_capability_recommendation_default_instantiation():
     """Test CapabilityRecommendation can be created with defaults."""
     rec = CapabilityRecommendation()
-    
+
     assert rec.capability_id == ""
     assert rec.task_id == ""
     assert rec.relevance_score == 0.0
@@ -484,9 +480,9 @@ def test_capability_recommendation_with_values():
         confidence=0.88,
         reasoning="High domain similarity and proven track record",
         expected_benefit=0.35,
-        implementation_complexity=0.4
+        implementation_complexity=0.4,
     )
-    
+
     assert rec.capability_id == "cap_789"
     assert rec.task_id == "task_001"
     assert rec.relevance_score == 0.92
@@ -513,10 +509,10 @@ def test_all_types_instantiate_with_defaults():
         CatalogEntry(),
         CapabilityRecommendation(),
     ]
-    
+
     # All should instantiate without errors
     assert len(types_to_test) == 8
-    
+
     # Check ID fields (different field names for different types)
     assert types_to_test[0].id != ""  # EmergentBehavior.id
     assert types_to_test[1].id != ""  # Capability.id
@@ -531,26 +527,22 @@ def test_all_types_instantiate_with_defaults():
 def test_serialization_roundtrip():
     """Test that key objects can be serialized and maintain data integrity."""
     behavior = EmergentBehavior(
-        description="Test behavior",
-        confidence_score=0.95,
-        source_strategies=["a", "b"]
+        description="Test behavior", confidence_score=0.95, source_strategies=["a", "b"]
     )
-    
+
     data = behavior.to_dict()
-    
+
     # Verify all key fields preserved
     assert data["description"] == "Test behavior"
     assert data["confidence_score"] == 0.95
     assert len(data["source_strategies"]) == 2
-    
+
     capability = Capability(
-        name="Test Capability",
-        usage_count=10,
-        tags=["test", "example"]
+        name="Test Capability", usage_count=10, tags=["test", "example"]
     )
-    
+
     data = capability.to_dict()
-    
+
     assert data["name"] == "Test Capability"
     assert data["usage_count"] == 10
     assert len(data["tags"]) == 2
@@ -560,12 +552,12 @@ def test_enum_compatibility():
     """Test that enums work correctly in data models."""
     behavior = EmergentBehavior(
         behavior_type=BehaviorType.SYNTHESIS_INNOVATION,
-        validation_status=ValidationStatus.VALIDATED
+        validation_status=ValidationStatus.VALIDATED,
     )
-    
+
     assert behavior.behavior_type == BehaviorType.SYNTHESIS_INNOVATION
     assert behavior.validation_status == ValidationStatus.VALIDATED
-    
+
     data = behavior.to_dict()
     assert data["behavior_type"] == "synthesis_innovation"
     assert data["validation_status"] == "validated"

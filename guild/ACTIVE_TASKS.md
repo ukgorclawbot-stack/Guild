@@ -1307,9 +1307,9 @@ Updated: 2026-01-19 03:03 UTC
  | AAS-044 | High | Analyze Requirements | - | queued | - | 2026-01-22 | 2026-01-22 |
  | AAS-045 | Medium | Implementation Phase | - | queued | - | 2026-01-22 | 2026-01-22 |
  | AAS-046 | Medium | Verification & Testing | - | queued | - | 2026-01-22 | 2026-01-22 |
- | AAS-047 | High | Analyze Requirements | - | queued | - | 2026-01-22 | 2026-01-22 | 
- | AAS-048 | Medium | Implementation Phase | - | queued | - | 2026-01-22 | 2026-01-22 | 
- | AAS-049 | Medium | Verification & Testing | - | queued | - | 2026-01-22 | 2026-01-22 | 
+ | AAS-047 | High | Analyze Requirements | - | queued | - | 2026-01-22 | 2026-01-22 |
+ | AAS-048 | Medium | Implementation Phase | - | queued | - | 2026-01-22 | 2026-01-22 |
+ | AAS-049 | Medium | Verification & Testing | - | queued | - | 2026-01-22 | 2026-01-22 |
 
 ## ID Collisions
 - AAS-001: Redo delegation process to FCFS (sources: AaroneousAutomationSuite/artifacts/handoff/COMPLETED_TASKS.md)

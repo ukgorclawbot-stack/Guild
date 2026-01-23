@@ -1,6 +1,7 @@
 """
 State Management - Persist and retrieve application state with versioning.
 """
+
 from typing import Any, Dict, List, Optional, Callable
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
@@ -11,6 +12,7 @@ from enum import Enum
 
 class StateChangeType(Enum):
     """Types of state changes."""
+
     SET = "set"
     UPDATE = "update"
     DELETE = "delete"
@@ -20,6 +22,7 @@ class StateChangeType(Enum):
 @dataclass
 class StateSnapshot:
     """Immutable snapshot of application state."""
+
     version: int
     timestamp: datetime
     data: Dict[str, Any]
@@ -40,6 +43,7 @@ class StateSnapshot:
 @dataclass
 class StateTransaction:
     """Atomic transaction for state changes."""
+
     transaction_id: str
     operations: List[Dict[str, Any]] = field(default_factory=list)
     timestamp: datetime = field(default_factory=datetime.now)
@@ -165,7 +169,9 @@ class StateManager:
                 return snapshot
         return None
 
-    def get_snapshots_range(self, start_version: int, end_version: int) -> List[StateSnapshot]:
+    def get_snapshots_range(
+        self, start_version: int, end_version: int
+    ) -> List[StateSnapshot]:
         """Get snapshots in version range."""
         return [s for s in self._snapshots if start_version <= s.version <= end_version]
 

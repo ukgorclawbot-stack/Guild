@@ -1,6 +1,7 @@
 """
 Error Recovery - Handle and recover from errors gracefully.
 """
+
 from typing import Dict, List, Optional, Callable, Any
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -10,6 +11,7 @@ import uuid
 
 class ErrorSeverity(Enum):
     """Severity level of error."""
+
     INFO = "info"
     WARNING = "warning"
     ERROR = "error"
@@ -18,6 +20,7 @@ class ErrorSeverity(Enum):
 
 class RecoveryStrategy(Enum):
     """Recovery strategy."""
+
     RETRY = "retry"
     FALLBACK = "fallback"
     GRACEFUL_DEGRADATION = "graceful_degradation"
@@ -28,6 +31,7 @@ class RecoveryStrategy(Enum):
 @dataclass
 class ErrorContext:
     """Context information about error."""
+
     error_id: str
     timestamp: datetime
     severity: ErrorSeverity
@@ -44,6 +48,7 @@ class ErrorContext:
 @dataclass
 class RecoveryRule:
     """Rule for error recovery."""
+
     rule_id: str
     error_pattern: str  # regex or exact match
     strategy: RecoveryStrategy
@@ -141,9 +146,7 @@ class ErrorRecoveryManager:
             return 0.0
         total_errors = len(errors)
         recent_errors = sum(
-            1
-            for e in errors
-            if e.timestamp > datetime.now() - timedelta(minutes=1)
+            1 for e in errors if e.timestamp > datetime.now() - timedelta(minutes=1)
         )
         return recent_errors / max(total_errors, 1)
 
@@ -165,7 +168,9 @@ class ErrorRecoveryManager:
         self._error_counts[component] += 1
         self._last_error_time[component] = datetime.now()
 
-    def _find_recovery_strategy(self, component: str, message: str) -> Optional[RecoveryStrategy]:
+    def _find_recovery_strategy(
+        self, component: str, message: str
+    ) -> Optional[RecoveryStrategy]:
         """Find applicable recovery strategy."""
         for rule in self._recovery_rules.values():
             if rule.enabled and rule.error_pattern in message:

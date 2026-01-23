@@ -18,19 +18,19 @@ from core.unified_plugin_system import (
     UnifiedPluginBase,
     PluginManifest,
     PluginType,
-    PluginStatus
+    PluginStatus,
 )
 from meta_learning.orchestration.core.plugin_communication_hub import (
     PluginCommunicationHub,
     CommunicationMessage,
     MessageType,
     MessagePriority,
-    TaskCoordinationRequest
+    TaskCoordinationRequest,
 )
 from meta_learning.orchestration.models.ecosystem_context import (
     PluginInfo,
     PluginStatus as EcosystemPluginStatus,
-    CapabilityType
+    CapabilityType,
 )
 
 
@@ -50,7 +50,7 @@ def plugin_manifest():
         plugin_type=PluginType.UTILITY,
         capabilities=["automation", "data_processing"],
         intelligence_enabled=True,
-        mesh_integration=True
+        mesh_integration=True,
     )
 
 
@@ -67,7 +67,7 @@ class TestManagerHubIntegration:
 
     def test_plugin_communication_hub_property(self, manager_hub):
         """Test that plugin_communication_hub property is accessible."""
-        assert hasattr(manager_hub, 'plugin_communication_hub')
+        assert hasattr(manager_hub, "plugin_communication_hub")
         hub = manager_hub.plugin_communication_hub
         assert isinstance(hub, PluginCommunicationHub)
 
@@ -107,9 +107,7 @@ class TestManagerHubIntegration:
 
         # Mock the shutdown method to verify it's called
         with patch.object(
-            manager_hub.plugin_communication_hub,
-            'shutdown',
-            new_callable=AsyncMock
+            manager_hub.plugin_communication_hub, "shutdown", new_callable=AsyncMock
         ) as mock_shutdown:
             await manager_hub.shutdown()
             mock_shutdown.assert_called_once()
@@ -135,19 +133,21 @@ class TestUnifiedPluginManagerIntegration:
             async def _plugin_stop(self):
                 pass
 
-            async def _execute_capability_impl(self, capability_name, data, context, workflow_id=None):
+            async def _execute_capability_impl(
+                self, capability_name, data, context, workflow_id=None
+            ):
                 return {"result": "success"}
 
         # Mock the register_plugin method
         with patch.object(
             manager_hub.plugin_communication_hub,
-            'register_plugin',
-            new_callable=AsyncMock
+            "register_plugin",
+            new_callable=AsyncMock,
         ) as mock_register:
             # Mock file system and module loading
-            with patch('pathlib.Path.exists', return_value=True), \
-                 patch('importlib.util.spec_from_file_location'), \
-                 patch('importlib.util.module_from_spec') as mock_module:
+            with patch("pathlib.Path.exists", return_value=True), patch(
+                "importlib.util.spec_from_file_location"
+            ), patch("importlib.util.module_from_spec") as mock_module:
 
                 mock_module.return_value.Plugin = MockPlugin
 
@@ -159,7 +159,7 @@ class TestUnifiedPluginManagerIntegration:
 
                 # Verify registration was attempted
                 # Note: This test validates the code path exists, actual registration happens in real scenario
-                assert hasattr(plugin_manager, '_register_plugin_with_hub')
+                assert hasattr(plugin_manager, "_register_plugin_with_hub")
 
     @pytest.mark.asyncio
     async def test_plugin_info_creation(self, manager_hub, plugin_manifest):
@@ -174,8 +174,8 @@ class TestUnifiedPluginManagerIntegration:
         # Test the registration method directly
         with patch.object(
             manager_hub.plugin_communication_hub,
-            'register_plugin',
-            new_callable=AsyncMock
+            "register_plugin",
+            new_callable=AsyncMock,
         ) as mock_register:
             await plugin_manager._register_plugin_with_hub("test_plugin", mock_plugin)
 
@@ -206,7 +206,7 @@ class TestCommunicationHubFeatures:
             performance_metrics={"success_rate": 1.0},
             resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
             last_updated=time.time(),
-            mystical_energy=100.0
+            mystical_energy=100.0,
         )
 
         await communication_hub.register_plugin(plugin_info)
@@ -225,7 +225,7 @@ class TestCommunicationHubFeatures:
             capabilities=[CapabilityType.AUTOMATION],
             performance_metrics={"success_rate": 1.0},
             resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
-            last_updated=time.time()
+            last_updated=time.time(),
         )
 
         await communication_hub.register_plugin(plugin_info)
@@ -244,7 +244,7 @@ class TestCommunicationHubFeatures:
             sender_plugin="test_sender",
             target_plugins=["test_receiver"],
             payload={"data": "test"},
-            timestamp=time.time()
+            timestamp=time.time(),
         )
 
         message_id = await communication_hub.send_message(message)
@@ -262,7 +262,7 @@ class TestCommunicationHubFeatures:
             capabilities=[CapabilityType.AUTOMATION],
             performance_metrics={"success_rate": 1.0},
             resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
-            last_updated=time.time()
+            last_updated=time.time(),
         )
 
         await communication_hub.register_plugin(plugin_info)
@@ -271,7 +271,9 @@ class TestCommunicationHubFeatures:
         stats = communication_hub.get_communication_stats()
 
         # Check for expected keys (based on actual implementation)
-        assert "message_statistics" in stats  # Key actually returned by get_communication_stats()
+        assert (
+            "message_statistics" in stats
+        )  # Key actually returned by get_communication_stats()
         assert "messages_processed" in stats["message_statistics"]
         assert "configuration" in stats
 
@@ -293,7 +295,7 @@ class TestIntegrationScenarios:
             capabilities=[CapabilityType.AUTOMATION],
             performance_metrics={"success_rate": 1.0},
             resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
-            last_updated=time.time()
+            last_updated=time.time(),
         )
 
         hub = manager_hub.plugin_communication_hub
@@ -326,7 +328,7 @@ class TestIntegrationScenarios:
                 capabilities=[CapabilityType.AUTOMATION],
                 performance_metrics={"success_rate": 1.0},
                 resource_usage={"cpu_percent": 0.0, "memory_mb": 0.0},
-                last_updated=time.time()
+                last_updated=time.time(),
             )
             await hub.register_plugin(plugin_info)
 
@@ -340,7 +342,7 @@ class TestIntegrationScenarios:
             required_capabilities=[CapabilityType.AUTOMATION.value],
             preferred_plugins=["plugin_0", "plugin_1"],
             performance_requirements={"max_response_time_ms": 1000},
-            fusion_enabled=True
+            fusion_enabled=True,
         )
 
         # Coordinate task

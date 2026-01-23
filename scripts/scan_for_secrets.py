@@ -85,9 +85,7 @@ def scan_file(path: Path, max_matches: int) -> List[str]:
     for line_number, line in iter_lines(path):
         for label, pattern in API_KEY_PATTERNS:
             if pattern.search(line):
-                issues.append(
-                    f"Potential {label} in {path}:{line_number}"
-                )
+                issues.append(f"Potential {label} in {path}:{line_number}")
                 if len(issues) >= max_matches:
                     return issues
 
@@ -101,9 +99,7 @@ def scan_file(path: Path, max_matches: int) -> List[str]:
         if not skip_creds:
             for label, pattern in CREDENTIAL_PATTERNS:
                 if pattern.search(line):
-                    issues.append(
-                        f"Potential {label} in {path}:{line_number}"
-                    )
+                    issues.append(f"Potential {label} in {path}:{line_number}")
                     if len(issues) >= max_matches:
                         return issues
 

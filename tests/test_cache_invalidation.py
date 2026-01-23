@@ -1,4 +1,5 @@
 """Tests for Cache Invalidation."""
+
 import pytest
 from core.cache_invalidation import CacheInvalidator, InvalidationStrategy
 
@@ -19,6 +20,7 @@ def test_nonexistent_key():
 def test_ttl_expiration():
     """Test TTL expiration."""
     import time
+
     cache = CacheInvalidator()
     cache.set("key1", "value1", ttl_seconds=1)
     assert cache.get("key1") == "value1"

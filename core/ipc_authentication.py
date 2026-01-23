@@ -11,6 +11,7 @@ import json
 
 class AuthenticationMethod(Enum):
     """IPC authentication methods."""
+
     HMAC_SHA256 = "hmac_sha256"
     API_KEY = "api_key"
     TOKEN_BEARER = "bearer_token"
@@ -20,6 +21,7 @@ class AuthenticationMethod(Enum):
 @dataclass
 class CommandSignature:
     """Signature for authenticated command."""
+
     command_id: str
     timestamp: float
     signature: str  # HMAC or hash
@@ -33,6 +35,7 @@ class CommandSignature:
 @dataclass
 class AuthContext:
     """Authentication context for a command."""
+
     agent_id: str
     method: AuthenticationMethod
     authenticated: bool = False
@@ -58,17 +61,13 @@ class CommandAuthenticator:
 
         # Sign: timestamp + command_data + nonce
         message = f"{timestamp}:{command_data}:{nonce}".encode()
-        signature = hmac.new(
-            secret.encode(),
-            message,
-            hashlib.sha256
-        ).hexdigest()
+        signature = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
 
         return CommandSignature(
             command_id=command_data[:20],
             timestamp=timestamp,
             signature=signature,
-            nonce=nonce
+            nonce=nonce,
         )
 
     def verify_signature(
@@ -86,11 +85,7 @@ class CommandAuthenticator:
         # Verify HMAC
         secret = self.shared_secrets.get(agent_id, "")
         message = f"{sig.timestamp}:{command_data}:{sig.nonce}".encode()
-        expected_sig = hmac.new(
-            secret.encode(),
-            message,
-            hashlib.sha256
-        ).hexdigest()
+        expected_sig = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
 
         if hmac.compare_digest(sig.signature, expected_sig):
             self.seen_nonces.add(sig.nonce)
@@ -111,7 +106,7 @@ class CommandAuthenticator:
             method=AuthenticationMethod.HMAC_SHA256,
             authenticated=is_valid,
             authenticated_at=time.time() if is_valid else None,
-            metadata={"command_id": signature.command_id}
+            metadata={"command_id": signature.command_id},
         )
 
 
@@ -131,7 +126,7 @@ class APIKeyAuthenticator:
             method=AuthenticationMethod.API_KEY,
             authenticated=authenticated,
             permissions=self.valid_keys.get(api_key, []),
-            authenticated_at=time.time() if authenticated else None
+            authenticated_at=time.time() if authenticated else None,
         )
 
 
@@ -143,7 +138,7 @@ class CommandAuthorizationManager:
         "query": ["query_state", "view_logs"],
         "update": ["update_config", "manage_system"],
         "delete": ["delete_data", "manage_system"],
-        "admin": ["admin_all"]
+        "admin": ["admin_all"],
     }
 
     def check_permission(self, context: AuthContext, command_type: str) -> bool:

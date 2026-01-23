@@ -1,6 +1,7 @@
 """
 Request Validation - Validate API requests against schemas.
 """
+
 from typing import Dict, Any, Optional, List, Type
 from dataclasses import dataclass
 from enum import Enum
@@ -9,6 +10,7 @@ import re
 
 class ValidationRule(Enum):
     """Validation rule types."""
+
     REQUIRED = "required"
     TYPE = "type"
     MIN_LENGTH = "min_length"
@@ -23,6 +25,7 @@ class ValidationRule(Enum):
 @dataclass
 class ValidationError:
     """Single validation error."""
+
     field: str
     rule: ValidationRule
     message: str
@@ -45,21 +48,31 @@ class RequestValidator:
         """Register custom validator."""
         self._custom_validators[name] = validator
 
-    def validate(self, request: Dict[str, Any], schema_name: str) -> tuple[bool, List[ValidationError]]:
+    def validate(
+        self, request: Dict[str, Any], schema_name: str
+    ) -> tuple[bool, List[ValidationError]]:
         """Validate request against schema."""
         if schema_name not in self._schemas:
-            return False, [ValidationError("schema", ValidationRule.REQUIRED, f"Schema {schema_name} not found")]
+            return False, [
+                ValidationError(
+                    "schema", ValidationRule.REQUIRED, f"Schema {schema_name} not found"
+                )
+            ]
 
         schema = self._schemas[schema_name]
         errors = []
 
         for field_name, field_schema in schema.items():
-            field_errors = self._validate_field(field_name, request.get(field_name), field_schema)
+            field_errors = self._validate_field(
+                field_name, request.get(field_name), field_schema
+            )
             errors.extend(field_errors)
 
         return len(errors) == 0, errors
 
-    def _validate_field(self, field_name: str, value: Any, schema: Dict[str, Any]) -> List[ValidationError]:
+    def _validate_field(
+        self, field_name: str, value: Any, schema: Dict[str, Any]
+    ) -> List[ValidationError]:
         """Validate single field."""
         errors = []
 

@@ -6,9 +6,7 @@ from app.integration import integration_function_1, integration_function_2
 
 
 BASE_URL = os.getenv("AAS_SMOKE_TEST_BASE_URL")
-pytestmark = pytest.mark.skipif(
-    not BASE_URL, reason="AAS_SMOKE_TEST_BASE_URL not set"
-)
+pytestmark = pytest.mark.skipif(not BASE_URL, reason="AAS_SMOKE_TEST_BASE_URL not set")
 
 
 def test_pipeline_smoke_status() -> None:

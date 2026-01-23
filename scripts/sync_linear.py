@@ -22,7 +22,11 @@ from dotenv import load_dotenv
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core.config import load_config
-from core.linear_api_client import LinearAPIClient, LinearSyncManager, ConflictResolution
+from core.linear_api_client import (
+    LinearAPIClient,
+    LinearSyncManager,
+    ConflictResolution,
+)
 from core.linear_webhook import LinearWebhookHandler, setup_webhook_server
 from meta_learning.orchestration.utils.guild_checkin_system import GuildCheckInSystem
 
@@ -36,7 +40,7 @@ async def sync_once(config):
         linear_client = LinearAPIClient(
             api_key=config.linear_api_key,
             team_id=config.linear_team_id,
-            rate_limit_per_minute=50
+            rate_limit_per_minute=50,
         )
 
         # Initialize Guild system
@@ -46,7 +50,7 @@ async def sync_once(config):
         sync_manager = LinearSyncManager(
             linear_client=linear_client,
             guild_system=guild_system,
-            conflict_strategy=ConflictResolution.NEWEST_WINS
+            conflict_strategy=ConflictResolution.NEWEST_WINS,
         )
 
         # Perform sync
@@ -57,12 +61,12 @@ async def sync_once(config):
         logger.info(f"Linear → AAS: {results['linear_to_aas']}")
         logger.info(f"AAS → Linear: {results['aas_to_linear']}")
 
-        if results['conflicts'] > 0:
+        if results["conflicts"] > 0:
             logger.warning(f"⚠️  {results['conflicts']} conflicts detected")
 
-        if results['errors']:
+        if results["errors"]:
             logger.error(f"❌ {len(results['errors'])} errors occurred")
-            for error in results['errors'][:5]:  # Show first 5 errors
+            for error in results["errors"][:5]:  # Show first 5 errors
                 logger.error(f"  - {error}")
 
         # Display metrics
@@ -97,8 +101,7 @@ async def webhook_mode(config, host: str = "0.0.0.0", port: int = 8080):
     try:
         # Initialize Linear client
         linear_client = LinearAPIClient(
-            api_key=config.linear_api_key,
-            team_id=config.linear_team_id
+            api_key=config.linear_api_key, team_id=config.linear_team_id
         )
 
         # Initialize Guild system
@@ -108,14 +111,13 @@ async def webhook_mode(config, host: str = "0.0.0.0", port: int = 8080):
         sync_manager = LinearSyncManager(
             linear_client=linear_client,
             guild_system=guild_system,
-            conflict_strategy=ConflictResolution.NEWEST_WINS
+            conflict_strategy=ConflictResolution.NEWEST_WINS,
         )
 
         # Initialize webhook handler
-        webhook_secret = getattr(config, 'linear_webhook_secret', None)
+        webhook_secret = getattr(config, "linear_webhook_secret", None)
         webhook_handler = LinearWebhookHandler(
-            sync_manager=sync_manager,
-            webhook_secret=webhook_secret
+            sync_manager=sync_manager, webhook_secret=webhook_secret
         )
 
         # Start webhook server
@@ -129,32 +131,25 @@ def main():
     """Main entry point"""
     parser = argparse.ArgumentParser(description="Linear Bi-directional Sync Tool")
     parser.add_argument(
-        "--webhook",
-        action="store_true",
-        help="Start webhook server for real-time sync"
+        "--webhook", action="store_true", help="Start webhook server for real-time sync"
     )
     parser.add_argument(
-        "--watch",
-        action="store_true",
-        help="Continuous sync mode (every 5 minutes)"
+        "--watch", action="store_true", help="Continuous sync mode (every 5 minutes)"
     )
     parser.add_argument(
         "--interval",
         type=int,
         default=300,
-        help="Sync interval in seconds (default: 300)"
+        help="Sync interval in seconds (default: 300)",
     )
     parser.add_argument(
         "--host",
         type=str,
         default="0.0.0.0",
-        help="Webhook server host (default: 0.0.0.0)"
+        help="Webhook server host (default: 0.0.0.0)",
     )
     parser.add_argument(
-        "--port",
-        type=int,
-        default=8080,
-        help="Webhook server port (default: 8080)"
+        "--port", type=int, default=8080, help="Webhook server port (default: 8080)"
     )
 
     args = parser.parse_args()

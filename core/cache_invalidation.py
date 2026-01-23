@@ -1,6 +1,7 @@
 """
 Cache Invalidation - Manage cache lifecycle and invalidation.
 """
+
 from typing import Dict, List, Optional, Callable, Set
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -10,6 +11,7 @@ import re
 
 class InvalidationStrategy(Enum):
     """Cache invalidation strategy."""
+
     TTL = "ttl"
     LRU = "lru"
     LFU = "lfu"
@@ -20,6 +22,7 @@ class InvalidationStrategy(Enum):
 @dataclass
 class CacheEntry:
     """Single cache entry."""
+
     key: str
     value: any
     created_at: datetime = field(default_factory=datetime.now)
@@ -39,7 +42,11 @@ class CacheEntry:
 class CacheInvalidator:
     """Manage cache invalidation."""
 
-    def __init__(self, strategy: InvalidationStrategy = InvalidationStrategy.TTL, max_size: int = 1000):
+    def __init__(
+        self,
+        strategy: InvalidationStrategy = InvalidationStrategy.TTL,
+        max_size: int = 1000,
+    ):
         """Initialize cache invalidator."""
         self.strategy = strategy
         self.max_size = max_size
@@ -47,7 +54,13 @@ class CacheInvalidator:
         self._dependency_graph: Dict[str, Set[str]] = {}
         self._invalidation_listeners: Dict[str, List[Callable]] = {}
 
-    def set(self, key: str, value: any, ttl_seconds: int = 3600, dependencies: Optional[List[str]] = None) -> None:
+    def set(
+        self,
+        key: str,
+        value: any,
+        ttl_seconds: int = 3600,
+        dependencies: Optional[List[str]] = None,
+    ) -> None:
         """Set cache entry."""
         entry = CacheEntry(key=key, value=value, ttl_seconds=ttl_seconds)
         if dependencies:
@@ -119,7 +132,11 @@ class CacheInvalidator:
     def get_stats(self) -> Dict[str, any]:
         """Get cache statistics."""
         total_accesses = sum(e.access_count for e in self._cache.values())
-        avg_ttl = sum(e.ttl_seconds for e in self._cache.values()) / len(self._cache) if self._cache else 0
+        avg_ttl = (
+            sum(e.ttl_seconds for e in self._cache.values()) / len(self._cache)
+            if self._cache
+            else 0
+        )
 
         return {
             "size": len(self._cache),
@@ -138,7 +155,10 @@ class CacheInvalidator:
 
     def unsubscribe_from_invalidation(self, key: str, callback: Callable) -> bool:
         """Unsubscribe from invalidation events."""
-        if key in self._invalidation_listeners and callback in self._invalidation_listeners[key]:
+        if (
+            key in self._invalidation_listeners
+            and callback in self._invalidation_listeners[key]
+        ):
             self._invalidation_listeners[key].remove(callback)
             return True
         return False

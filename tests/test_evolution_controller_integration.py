@@ -102,7 +102,9 @@ class TestManagerHubIntegration:
         result = await manager_hub.initialize_evolution_controller()
         assert result is False
 
-    @pytest.mark.skip(reason="Hub-based cycle start occasionally hangs - direct controller tests verify functionality")
+    @pytest.mark.skip(
+        reason="Hub-based cycle start occasionally hangs - direct controller tests verify functionality"
+    )
     @pytest.mark.asyncio
     async def test_start_evolution_cycle_via_hub(self, manager_hub):
         """Test starting evolution cycle through ManagerHub."""
@@ -113,7 +115,10 @@ class TestManagerHubIntegration:
         # Allow None (error case) or valid cycle ID
         if cycle_id is not None:
             assert isinstance(cycle_id, str)
-            assert cycle_id.startswith("evolution_cycle_") or cycle_id == "evolution_disabled"
+            assert (
+                cycle_id.startswith("evolution_cycle_")
+                or cycle_id == "evolution_disabled"
+            )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -323,9 +328,7 @@ class TestIntegrationScenarios:
     async def test_concurrent_evolution_cycles(self, evolution_controller):
         """Test running multiple evolution cycles concurrently."""
         # Start multiple cycles concurrently
-        tasks = [
-            evolution_controller.start_evolution_cycle() for _ in range(3)
-        ]
+        tasks = [evolution_controller.start_evolution_cycle() for _ in range(3)]
 
         cycle_ids = await asyncio.gather(*tasks)
 

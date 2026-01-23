@@ -15,9 +15,13 @@ from .meta_learning_plugin_optimizer import (
     MetaLearningPluginOptimizer,
     OptimizationResult,
     CapabilityFusionEngine,
-    FusionOpportunity
+    FusionOpportunity,
 )
-from .web_intelligence_wrapper import WebIntelligenceWrapper, WebSource, IntelligenceLevel
+from .web_intelligence_wrapper import (
+    WebIntelligenceWrapper,
+    WebSource,
+    IntelligenceLevel,
+)
 from .strategy_evolution_tracker import StrategyEvolutionTracker, EvolutionMetrics
 from .integration_utils import (
     IntegrationStatus,

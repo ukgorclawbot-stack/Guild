@@ -1,6 +1,7 @@
 """
 IPC Rate Limiting - Apply rate limiting to IPC commands.
 """
+
 from typing import Dict, Optional
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -10,6 +11,7 @@ import time
 
 class RateLimitStrategy(Enum):
     """Rate limiting strategy."""
+
     TOKEN_BUCKET = "token_bucket"
     SLIDING_WINDOW = "sliding_window"
     FIXED_WINDOW = "fixed_window"
@@ -18,6 +20,7 @@ class RateLimitStrategy(Enum):
 @dataclass
 class RateLimitConfig:
     """Configuration for rate limiting."""
+
     commands_per_second: float = 10.0
     burst_size: int = 20
     strategy: RateLimitStrategy = RateLimitStrategy.TOKEN_BUCKET
@@ -27,6 +30,7 @@ class RateLimitConfig:
 @dataclass
 class RateLimitMetrics:
     """Metrics for rate limiting."""
+
     total_requests: int = 0
     allowed_requests: int = 0
     rejected_requests: int = 0
@@ -43,6 +47,7 @@ class RateLimitMetrics:
 @dataclass
 class TokenBucket:
     """Token bucket for rate limiting."""
+
     capacity: int
     refill_rate: float
     tokens: float
@@ -103,7 +108,9 @@ class IPCRateLimiter:
     def reset_client(self, client_id: str) -> None:
         """Reset rate limit for client."""
         if client_id in self._token_buckets:
-            self._token_buckets[client_id].tokens = self._token_buckets[client_id].capacity
+            self._token_buckets[client_id].tokens = self._token_buckets[
+                client_id
+            ].capacity
         if client_id in self._sliding_windows:
             self._sliding_windows[client_id].clear()
         if client_id in self._metrics:
@@ -134,7 +141,9 @@ class IPCRateLimiter:
         # Remove old entries
         self._sliding_windows[client_id] = [t for t in window if t > cutoff]
 
-        max_requests = int(self.config.commands_per_second * self.config.window_size_seconds)
+        max_requests = int(
+            self.config.commands_per_second * self.config.window_size_seconds
+        )
         if len(self._sliding_windows[client_id]) < max_requests:
             self._sliding_windows[client_id].append(now)
             return True
@@ -147,13 +156,17 @@ class IPCRateLimiter:
 
         window = self._sliding_windows[client_id]
         now = time.time()
-        window_start = (int(now / self.config.window_size_seconds)) * self.config.window_size_seconds
+        window_start = (
+            int(now / self.config.window_size_seconds)
+        ) * self.config.window_size_seconds
 
         # Reset window if needed
         if window and window[0] < window_start:
             self._sliding_windows[client_id] = []
 
-        max_requests = int(self.config.commands_per_second * self.config.window_size_seconds)
+        max_requests = int(
+            self.config.commands_per_second * self.config.window_size_seconds
+        )
         if len(self._sliding_windows[client_id]) < max_requests:
             self._sliding_windows[client_id].append(now)
             return True

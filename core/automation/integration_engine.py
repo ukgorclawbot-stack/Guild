@@ -505,6 +505,139 @@ class IntegrationEngine:
         )
         return run
 
+    async def resume_pipeline(
+        self, run_id: str, *, force: bool = False
+    ) -> Optional[PipelineRun]:
+        run = self.get_pipeline_run(run_id)
+        if not run:
+            return None
+
+        if run.status == PipelineStatus.COMPLETED and not force:
+            return run
+
+        if run.status == PipelineStatus.FAILED and not force:
+            return run
+
+        run.completed_at = None
+        metadata = run.metadata or {}
+        total_steps = self._total_steps_from_metadata(metadata)
+
+        stage_plan = [
+            ("decompose", PipelineStatus.DECOMPOSING),
+            ("batch", PipelineStatus.BATCHING),
+        ]
+        if metadata.get("wait_for_batch"):
+            stage_plan.append(("wait", PipelineStatus.WAITING))
+        if metadata.get("implement"):
+            stage_plan.append(("implement", PipelineStatus.IMPLEMENTING))
+        if metadata.get("validate"):
+            stage_plan.append(("validate", PipelineStatus.VALIDATING))
+        if metadata.get("deploy"):
+            stage_plan.append(("deploy", PipelineStatus.DEPLOYING))
+        if metadata.get("notify"):
+            stage_plan.append(("notify", PipelineStatus.NOTIFYING))
+
+        for stage, status in stage_plan:
+            if stage == "decompose" and run.quest_id and run.task_ids and not force:
+                continue
+            if stage == "batch" and run.batch_ids and not force:
+                continue
+            existing = self._stage_by_name(run, stage)
+            if existing and existing.status == "success" and not force:
+                continue
+
+            run.status = status
+            run.current_stage = stage
+
+            if stage == "decompose":
+                result = await self._run_decompose_stage(run)
+            elif stage == "batch":
+                result = await self._run_batch_stage(run)
+            elif stage == "wait":
+                result = await self._invoke_stage_handler(stage, run)
+                if result is None:
+                    result = await self._run_wait_stage(run)
+            elif stage == "implement":
+                result = await self._invoke_stage_handler(stage, run)
+                if result is None:
+                    result = await self._run_implement_stage(run)
+            elif stage == "validate":
+                result = await self._invoke_stage_handler(stage, run)
+                if result is None:
+                    result = StageResult(stage=stage, status="skipped")
+                    result.warnings.append("No validate handler registered.")
+            elif stage == "deploy":
+                result = await self._invoke_stage_handler(stage, run)
+                if result is None:
+                    result = StageResult(stage=stage, status="skipped")
+                    result.warnings.append("No deploy handler registered.")
+            elif stage == "notify":
+                result = await self._invoke_stage_handler(stage, run)
+                if result is None:
+                    result = StageResult(stage=stage, status="skipped")
+                    result.warnings.append("No notify handler registered.")
+            else:
+                result = StageResult(stage=stage, status="skipped")
+                result.warnings.append("Unknown stage; skipped.")
+
+            self._upsert_stage_result(run, result)
+            self._update_progress(run, len(run.stage_results), total_steps)
+            self._persist_pipeline_run(run)
+            await self._emit_event(
+                "integration.pipeline.stage.completed",
+                {
+                    "run_id": run.run_id,
+                    "stage": stage,
+                    "status": result.status,
+                },
+            )
+
+            if result.status == "failed":
+                run.status = PipelineStatus.FAILED
+                run.current_stage = "failed"
+                if result.errors:
+                    self._append_run_errors(run, result.errors)
+                run.completed_at = time.time()
+                self._persist_pipeline_run(run)
+                await self._emit_event(
+                    "integration.pipeline.completed",
+                    {"run_id": run.run_id, "status": run.status.value},
+                )
+                return run
+
+        run.status = PipelineStatus.COMPLETED
+        run.current_stage = "completed"
+        run.completed_at = time.time()
+        self._update_progress(run, len(run.stage_results), total_steps)
+        self._persist_pipeline_run(run)
+        await self._emit_event(
+            "integration.pipeline.completed",
+            {"run_id": run.run_id, "status": run.status.value},
+        )
+        return run
+
+    async def pause_pipeline(
+        self, run_id: str, *, reason: Optional[str] = None
+    ) -> Optional[PipelineRun]:
+        run = self.get_pipeline_run(run_id)
+        if not run:
+            return None
+
+        if run.status in {PipelineStatus.COMPLETED, PipelineStatus.FAILED}:
+            return run
+
+        run.status = PipelineStatus.PAUSED
+        run.current_stage = "paused"
+        if reason:
+            run.metadata["paused_reason"] = reason
+        run.metadata["paused_at"] = time.time()
+        self._persist_pipeline_run(run)
+        await self._emit_event(
+            "integration.pipeline.paused",
+            {"run_id": run.run_id, "reason": reason},
+        )
+        return run
+
     def register_stage_handler(
         self, stage: str, handler: Callable[[PipelineRun], Any]
     ) -> None:
@@ -667,6 +800,10 @@ class IntegrationEngine:
                     "run_id": payload.get("run_id"),
                     "status": payload.get("status"),
                     "goal": payload.get("goal"),
+                    "current_stage": payload.get("current_stage"),
+                    "progress": payload.get("progress"),
+                    "started_at": payload.get("started_at"),
+                    "completed_at": payload.get("completed_at"),
                     "path": str(path),
                 }
             )
@@ -1335,6 +1472,29 @@ class IntegrationEngine:
                     run.error = message
                     break
 
+    def _stage_by_name(self, run: PipelineRun, stage: str) -> Optional[StageResult]:
+        for result in run.stage_results:
+            if result.stage == stage:
+                return result
+        return None
+
+    def _upsert_stage_result(self, run: PipelineRun, result: StageResult) -> None:
+        for index, existing in enumerate(run.stage_results):
+            if existing.stage == result.stage:
+                run.stage_results[index] = result
+                return
+        run.stage_results.append(result)
+
+    def _total_steps_from_metadata(self, metadata: Dict[str, Any]) -> int:
+        return (
+            2
+            + (1 if metadata.get("wait_for_batch") else 0)
+            + (1 if metadata.get("implement") else 0)
+            + (1 if metadata.get("validate") else 0)
+            + (1 if metadata.get("deploy") else 0)
+            + (1 if metadata.get("notify") else 0)
+        )
+
     def _update_progress(self, run: PipelineRun, completed: int, total: int) -> None:
         if total <= 0:
             run.progress = 0.0
@@ -1495,16 +1655,16 @@ class IntegrationEngine:
     def _batch_processed_path(self, batch_id: str) -> Path:
         return Path("artifacts/batch/results") / f"{batch_id}_processed.json"
 
-    def _extract_batch_responses(
-        self, results: List[Dict[str, Any]]
-    ) -> Dict[str, str]:
+    def _extract_batch_responses(self, results: List[Dict[str, Any]]) -> Dict[str, str]:
         responses: Dict[str, str] = {}
         for result in results:
             custom_id = result.get("custom_id") or result.get("id")
             if not custom_id:
                 continue
             response_data = result.get("response", {})
-            body = response_data.get("body", {}) if isinstance(response_data, dict) else {}
+            body = (
+                response_data.get("body", {}) if isinstance(response_data, dict) else {}
+            )
             choices = body.get("choices") if isinstance(body, dict) else None
             if not choices:
                 continue

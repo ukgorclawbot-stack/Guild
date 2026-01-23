@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 class DatabaseType(Enum):
     """Supported database types."""
+
     POSTGRESQL = "postgresql"
     MYSQL = "mysql"
     SQLITE = "sqlite"
@@ -26,6 +27,7 @@ class DatabaseType(Enum):
 @dataclass
 class PoolConfig:
     """Database pool configuration."""
+
     min_size: int = 5
     max_size: int = 20
     timeout: float = 30.0
@@ -38,6 +40,7 @@ class PoolConfig:
 @dataclass
 class PoolStatistics:
     """Statistics for connection pool."""
+
     total_connections: int = 0
     active_connections: int = 0
     idle_connections: int = 0
@@ -51,7 +54,7 @@ class PoolStatistics:
 class PooledConnection:
     """Wrapper for pooled database connection."""
 
-    def __init__(self, connection: Any, pool: 'ConnectionPool'):
+    def __init__(self, connection: Any, pool: "ConnectionPool"):
         self.connection = connection
         self.pool = pool
         self.created_at = datetime.now()
@@ -60,7 +63,7 @@ class PooledConnection:
 
     async def close(self):
         """Close underlying connection."""
-        if hasattr(self.connection, 'close'):
+        if hasattr(self.connection, "close"):
             if asyncio.iscoroutinefunction(self.connection.close):
                 await self.connection.close()
             else:
@@ -131,14 +134,15 @@ class ConnectionPool:
         self.statistics.waiting_requests += 1
         try:
             conn = await asyncio.wait_for(
-                self.waiting_queue.get(),
-                timeout=self.config.timeout
+                self.waiting_queue.get(), timeout=self.config.timeout
             )
             self.statistics.waiting_requests -= 1
             return conn
         except asyncio.TimeoutError:
             self.statistics.waiting_requests -= 1
-            raise TimeoutError(f"Connection pool exhausted after {self.config.timeout}s")
+            raise TimeoutError(
+                f"Connection pool exhausted after {self.config.timeout}s"
+            )
 
     async def release(self, connection: Any):
         """Release connection back to pool."""

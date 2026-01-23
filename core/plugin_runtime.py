@@ -162,7 +162,9 @@ class PluginProcess:
                 "payload": payload or {},
                 "metadata": metadata or {},
             }
-            await gateway.receive_from_agent(data, transport="plugin", agent_id=source_id)
+            await gateway.receive_from_agent(
+                data, transport="plugin", agent_id=source_id
+            )
             return {"ok": True}
 
         async def hub_config_get(key: Optional[str] = None) -> Dict[str, Any]:

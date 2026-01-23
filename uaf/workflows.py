@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 class WorkflowStatus(Enum):
     """Workflow execution status."""
+
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -27,6 +28,7 @@ class WorkflowStatus(Enum):
 
 class TaskStatus(Enum):
     """Individual task status."""
+
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -37,11 +39,14 @@ class TaskStatus(Enum):
 @dataclass
 class WorkflowTask:
     """Single task in a workflow."""
+
     id: str
     description: str
     task_type: str
     depends_on: List[str] = field(default_factory=list)  # Task IDs this depends on
-    condition: Optional[Callable[[Dict[str, Any]], bool]] = None  # Conditional execution
+    condition: Optional[Callable[[Dict[str, Any]], bool]] = (
+        None  # Conditional execution
+    )
     metadata: Dict[str, Any] = field(default_factory=dict)
 
     # Runtime state
@@ -62,6 +67,7 @@ class WorkflowTask:
 @dataclass
 class WorkflowConfig:
     """Workflow configuration."""
+
     max_parallel: int = 3  # Max parallel tasks
     timeout_seconds: float = 300.0  # 5 minutes default
     fail_fast: bool = False  # Stop on first failure
@@ -72,6 +78,7 @@ class WorkflowConfig:
 @dataclass
 class WorkflowResult:
     """Workflow execution result."""
+
     status: WorkflowStatus
     tasks: List[WorkflowTask]
     results: Dict[str, Any] = field(default_factory=dict)  # Task ID → Result
@@ -105,9 +112,7 @@ class WorkflowEngine:
         self.executor = ThreadPoolExecutor(max_workers=self.config.max_parallel)
 
     def execute_sequential(
-        self,
-        tasks: List[WorkflowTask],
-        pass_results: bool = True
+        self, tasks: List[WorkflowTask], pass_results: bool = True
     ) -> WorkflowResult:
         """Execute tasks sequentially (A → B → C).
 
@@ -194,7 +199,7 @@ class WorkflowEngine:
     def execute_parallel(
         self,
         tasks: List[WorkflowTask],
-        aggregator: Optional[Callable[[List[Any]], Any]] = None
+        aggregator: Optional[Callable[[List[Any]], Any]] = None,
     ) -> WorkflowResult:
         """Execute tasks in parallel with optional aggregation.
 
@@ -302,14 +307,17 @@ class WorkflowEngine:
         ready_tasks = [t for t in tasks if not t.depends_on]
         completed_ids = set()
 
-        while ready_tasks or (len(completed_ids) < len(tasks) and
-                             any(t.status == TaskStatus.PENDING for t in tasks)):
+        while ready_tasks or (
+            len(completed_ids) < len(tasks)
+            and any(t.status == TaskStatus.PENDING for t in tasks)
+        ):
 
             if not ready_tasks:
                 # Check for newly ready tasks
                 for task in tasks:
-                    if (task.status == TaskStatus.PENDING and
-                        all(dep_id in completed_ids for dep_id in task.depends_on)):
+                    if task.status == TaskStatus.PENDING and all(
+                        dep_id in completed_ids for dep_id in task.depends_on
+                    ):
 
                         # Check condition if present
                         if task.condition and not task.condition(results):
@@ -323,11 +331,12 @@ class WorkflowEngine:
                 break
 
             # Execute ready tasks in parallel (up to max_parallel)
-            batch = ready_tasks[:self.config.max_parallel]
-            ready_tasks = ready_tasks[self.config.max_parallel:]
+            batch = ready_tasks[: self.config.max_parallel]
+            ready_tasks = ready_tasks[self.config.max_parallel :]
 
             futures = {}
             for task in batch:
+
                 def execute_dag_task(t: WorkflowTask):
                     t.status = TaskStatus.RUNNING
                     t.start_time = time.time()
@@ -336,7 +345,9 @@ class WorkflowEngine:
                         from .orchestrator import AgentRequest
 
                         # Gather results from dependencies
-                        dep_results = {dep_id: results.get(dep_id) for dep_id in t.depends_on}
+                        dep_results = {
+                            dep_id: results.get(dep_id) for dep_id in t.depends_on
+                        }
                         context = t.metadata.get("context", {})
                         context["dependencies"] = dep_results
 
@@ -448,6 +459,7 @@ class WorkflowEngine:
 
 
 # Helper functions for common workflow patterns
+
 
 def create_research_workflow(topics: List[str]) -> List[WorkflowTask]:
     """Create a parallel research workflow."""

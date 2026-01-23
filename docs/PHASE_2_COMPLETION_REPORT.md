@@ -17,7 +17,7 @@ A bridge adapter that connects Merlin's existing LLM backends with the UAF orche
   - `chat_completion()`: Chat interface compatible with existing Merlin backends
   - `get_metrics()`: Access UAF orchestrator metrics
   - `add_custom_delegate()`: Extend with custom agent delegates
-  
+
 - **Graceful degradation**: Works with or without UAF available
 - **Backwards compatibility**: Existing Merlin code continues to work
 
@@ -197,7 +197,7 @@ if adapter.is_available():
         prefer_local=True  # Use free local models first
     )
     print(result)
-    
+
     # Get metrics
     metrics = adapter.get_metrics()
     print(f"Requests: {metrics['requests']}")

@@ -132,6 +132,9 @@ class EnhancedGameAutomationPlugin(EnhancedPluginBase):
         self.game_state_history: List[GameState] = []
         self.learned_strategies: Dict[str, List[GameStrategy]] = {}
         self.performance_metrics = GamePerformanceMetrics()
+        self._last_action_time: Optional[float] = None
+        self._total_actions: int = 0
+        self._successful_actions: int = 0
 
         # Mystical gaming powers
         self.gaming_mastery = 100.0
@@ -419,7 +422,7 @@ class EnhancedGameAutomationPlugin(EnhancedPluginBase):
 
         # Update actions per minute (simplified)
         current_time = time.time()
-        if hasattr(self, "_last_action_time"):
+        if self._last_action_time is not None:
             time_diff = current_time - self._last_action_time
             if time_diff > 0:
                 apm = 60.0 / time_diff
@@ -429,10 +432,10 @@ class EnhancedGameAutomationPlugin(EnhancedPluginBase):
         self._last_action_time = current_time
 
         # Update success rate
-        if hasattr(self, "_total_actions"):
+        if self._total_actions:
             self._total_actions += 1
             if success:
-                self._successful_actions = getattr(self, "_successful_actions", 0) + 1
+                self._successful_actions += 1
             self.performance_metrics.success_rate = (
                 self._successful_actions / self._total_actions
             )

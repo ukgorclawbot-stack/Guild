@@ -1,6 +1,11 @@
 """Tests for Response Formatting."""
+
 import pytest
-from core.response_formatting import ResponseFormatter, ResponseFormat, FormattedResponse
+from core.response_formatting import (
+    ResponseFormatter,
+    ResponseFormat,
+    FormattedResponse,
+)
 
 
 def test_format_success():
@@ -14,7 +19,9 @@ def test_format_success():
 def test_format_error():
     """Test formatting error response."""
     formatter = ResponseFormatter()
-    response = formatter.format_error("VALIDATION_ERROR", "Email is invalid", status=400)
+    response = formatter.format_error(
+        "VALIDATION_ERROR", "Email is invalid", status=400
+    )
     assert response.status == 400
     assert response.error.code == "VALIDATION_ERROR"
 

@@ -99,7 +99,9 @@ class BatchManager(ManagerProtocol):
         tags = task.get("tags") or []
         artifacts_path = task.get("artifacts_path") or ""
 
-        deps_display = dependencies if isinstance(dependencies, list) else [dependencies]
+        deps_display = (
+            dependencies if isinstance(dependencies, list) else [dependencies]
+        )
         deps_text = ", ".join([str(dep) for dep in deps_display if dep]) or "none"
         tags_text = ", ".join([str(tag) for tag in tags if tag]) or "none"
         quest_text = quest_id or "none"

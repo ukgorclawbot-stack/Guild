@@ -22,18 +22,15 @@ from core.linear_api_client import (
     LinearIssue,
     SyncDirection,
     ConflictResolution,
-    SyncConflict
+    SyncConflict,
 )
-from core.linear_webhook import (
-    LinearWebhookHandler,
-    WebhookEvent,
-    WebhookEventType
-)
+from core.linear_webhook import LinearWebhookHandler, WebhookEvent, WebhookEventType
 
 
 # ============================================================================
 # Fixtures
 # ============================================================================
+
 
 @pytest.fixture
 def mock_api_key():
@@ -51,9 +48,7 @@ def mock_team_id():
 def linear_client(mock_api_key, mock_team_id):
     """LinearAPIClient instance"""
     return LinearAPIClient(
-        api_key=mock_api_key,
-        team_id=mock_team_id,
-        rate_limit_per_minute=60
+        api_key=mock_api_key, team_id=mock_team_id, rate_limit_per_minute=60
     )
 
 
@@ -72,7 +67,7 @@ def sync_manager(linear_client, mock_guild_system):
     return LinearSyncManager(
         linear_client=linear_client,
         guild_system=mock_guild_system,
-        conflict_strategy=ConflictResolution.NEWEST_WINS
+        conflict_strategy=ConflictResolution.NEWEST_WINS,
     )
 
 
@@ -91,13 +86,14 @@ def sample_linear_issue():
         priority=2,
         created_at=datetime.now() - timedelta(days=1),
         updated_at=datetime.now(),
-        url="https://linear.app/test/issue/AAS-123"
+        url="https://linear.app/test/issue/AAS-123",
     )
 
 
 # ============================================================================
 # LinearAPIClient Tests
 # ============================================================================
+
 
 class TestLinearAPIClient:
     """Tests for LinearAPIClient"""
@@ -132,13 +128,13 @@ class TestLinearAPIClient:
                 "states": {
                     "nodes": [
                         {"id": "state_1", "name": "Backlog"},
-                        {"id": "state_2", "name": "In Progress"}
+                        {"id": "state_2", "name": "In Progress"},
                     ]
                 }
             }
         }
 
-        with patch.object(linear_client, '_execute_query', return_value=mock_response):
+        with patch.object(linear_client, "_execute_query", return_value=mock_response):
             # First call
             states1 = await linear_client.get_workflow_states()
             # Second call (should use cache)
@@ -160,21 +156,25 @@ class TestLinearAPIClient:
                             "identifier": "AAS-001",
                             "title": "Test Issue 1",
                             "description": "Description 1",
-                            "state": {"id": "state_1", "name": "Todo", "type": "started"},
+                            "state": {
+                                "id": "state_1",
+                                "name": "Todo",
+                                "type": "started",
+                            },
                             "assignee": {"id": "user_1", "name": "User One"},
                             "priority": 1,
                             "createdAt": "2024-01-01T00:00:00.000Z",
                             "updatedAt": "2024-01-02T00:00:00.000Z",
                             "completedAt": None,
                             "labels": {"nodes": [{"name": "bug"}]},
-                            "url": "https://linear.app/test/issue/AAS-001"
+                            "url": "https://linear.app/test/issue/AAS-001",
                         }
                     ]
                 }
             }
         }
 
-        with patch.object(linear_client, '_execute_query', return_value=mock_response):
+        with patch.object(linear_client, "_execute_query", return_value=mock_response):
             issues = await linear_client.get_team_issues()
 
             assert len(issues) == 1
@@ -198,15 +198,14 @@ class TestLinearAPIClient:
                     "priority": 0,
                     "createdAt": "2024-01-03T00:00:00.000Z",
                     "updatedAt": "2024-01-03T00:00:00.000Z",
-                    "url": "https://linear.app/test/issue/AAS-999"
-                }
+                    "url": "https://linear.app/test/issue/AAS-999",
+                },
             }
         }
 
-        with patch.object(linear_client, '_execute_query', return_value=mock_response):
+        with patch.object(linear_client, "_execute_query", return_value=mock_response):
             issue = await linear_client.create_issue(
-                title="New Issue",
-                description="New description"
+                title="New Issue", description="New description"
             )
 
             assert issue is not None
@@ -216,16 +215,11 @@ class TestLinearAPIClient:
     @pytest.mark.asyncio
     async def test_update_issue(self, linear_client):
         """Test updating an existing issue"""
-        mock_response = {
-            "issueUpdate": {
-                "success": True
-            }
-        }
+        mock_response = {"issueUpdate": {"success": True}}
 
-        with patch.object(linear_client, '_execute_query', return_value=mock_response):
+        with patch.object(linear_client, "_execute_query", return_value=mock_response):
             success = await linear_client.update_issue(
-                issue_id="issue_123",
-                title="Updated Title"
+                issue_id="issue_123", title="Updated Title"
             )
 
             assert success is True
@@ -233,16 +227,11 @@ class TestLinearAPIClient:
     @pytest.mark.asyncio
     async def test_add_comment(self, linear_client):
         """Test adding a comment to an issue"""
-        mock_response = {
-            "commentCreate": {
-                "success": True
-            }
-        }
+        mock_response = {"commentCreate": {"success": True}}
 
-        with patch.object(linear_client, '_execute_query', return_value=mock_response):
+        with patch.object(linear_client, "_execute_query", return_value=mock_response):
             success = await linear_client.add_comment(
-                issue_id="issue_123",
-                body="Test comment"
+                issue_id="issue_123", body="Test comment"
             )
 
             assert success is True
@@ -251,6 +240,7 @@ class TestLinearAPIClient:
 # ============================================================================
 # LinearSyncManager Tests
 # ============================================================================
+
 
 class TestLinearSyncManager:
     """Tests for LinearSyncManager"""
@@ -263,7 +253,9 @@ class TestLinearSyncManager:
         assert len(sync_manager.conflicts) == 0
 
     @pytest.mark.asyncio
-    async def test_sync_linear_to_aas_creates_task(self, sync_manager, sample_linear_issue):
+    async def test_sync_linear_to_aas_creates_task(
+        self, sync_manager, sample_linear_issue
+    ):
         """Test syncing Linear issue to AAS creates new task"""
         # Ensure task doesn't exist
         assert sample_linear_issue.identifier not in sync_manager.guild.tasks
@@ -280,9 +272,14 @@ class TestLinearSyncManager:
         assert task.title == sample_linear_issue.title
 
     @pytest.mark.asyncio
-    async def test_sync_aas_to_linear_creates_issue(self, sync_manager, mock_guild_system):
+    async def test_sync_aas_to_linear_creates_issue(
+        self, sync_manager, mock_guild_system
+    ):
         """Test syncing AAS task to Linear creates new issue"""
-        from meta_learning.orchestration.utils.guild_checkin_system import TaskInfo, TaskStatus
+        from meta_learning.orchestration.utils.guild_checkin_system import (
+            TaskInfo,
+            TaskStatus,
+        )
 
         # Create AAS task
         task = TaskInfo(
@@ -290,12 +287,14 @@ class TestLinearSyncManager:
             title="New AAS Task",
             status=TaskStatus.AVAILABLE,
             priority=1,
-            description="Test task description"
+            description="Test task description",
         )
         mock_guild_system.tasks["AAS-456"] = task
 
         # Mock Linear client
-        with patch.object(sync_manager.linear, 'get_issue_by_identifier', return_value=None):
+        with patch.object(
+            sync_manager.linear, "get_issue_by_identifier", return_value=None
+        ):
             mock_issue = LinearIssue(
                 id="new_issue",
                 identifier="AAS-456",
@@ -305,9 +304,11 @@ class TestLinearSyncManager:
                 state_name="Backlog",
                 priority=1,
                 created_at=datetime.now(),
-                updated_at=datetime.now()
+                updated_at=datetime.now(),
             )
-            with patch.object(sync_manager.linear, 'create_issue', return_value=mock_issue):
+            with patch.object(
+                sync_manager.linear, "create_issue", return_value=mock_issue
+            ):
                 result = await sync_manager._sync_aas_to_linear("AAS-456", task)
 
                 assert result == "created"
@@ -326,11 +327,13 @@ class TestLinearSyncManager:
                 state_name="In Progress",
                 priority=1,
                 created_at=datetime.now(),
-                updated_at=datetime.now()
+                updated_at=datetime.now(),
             )
         ]
 
-        with patch.object(sync_manager.linear, 'get_team_issues', return_value=linear_issues):
+        with patch.object(
+            sync_manager.linear, "get_team_issues", return_value=linear_issues
+        ):
             results = await sync_manager.sync_bidirectional()
 
             assert "linear_to_aas" in results
@@ -341,14 +344,17 @@ class TestLinearSyncManager:
     @pytest.mark.asyncio
     async def test_conflict_detection(self, sync_manager, sample_linear_issue):
         """Test conflict detection between Linear and AAS"""
-        from meta_learning.orchestration.utils.guild_checkin_system import TaskInfo, TaskStatus
+        from meta_learning.orchestration.utils.guild_checkin_system import (
+            TaskInfo,
+            TaskStatus,
+        )
 
         # Create conflicting AAS task
         aas_task = TaskInfo(
             task_id=sample_linear_issue.identifier,
             title="Different Title",  # Conflict
             status=TaskStatus.COMPLETED,  # Conflict with Linear state
-            priority=sample_linear_issue.priority
+            priority=sample_linear_issue.priority,
         )
         sync_manager.guild.tasks[sample_linear_issue.identifier] = aas_task
 
@@ -373,6 +379,7 @@ class TestLinearSyncManager:
 # LinearWebhookHandler Tests
 # ============================================================================
 
+
 class TestLinearWebhookHandler:
     """Tests for LinearWebhookHandler"""
 
@@ -395,11 +402,11 @@ class TestLinearWebhookHandler:
             "data": {
                 "id": "issue_new",
                 "identifier": "AAS-789",
-                "title": "Webhook Created Issue"
+                "title": "Webhook Created Issue",
             },
             "createdAt": datetime.now().isoformat(),
             "organizationId": "org_123",
-            "webhookId": "webhook_123"
+            "webhookId": "webhook_123",
         }
 
         # Mock the sync operation
@@ -412,11 +419,15 @@ class TestLinearWebhookHandler:
             state_name="Backlog",
             priority=0,
             created_at=datetime.now(),
-            updated_at=datetime.now()
+            updated_at=datetime.now(),
         )
 
-        with patch.object(sync_manager.linear, 'get_issue_by_identifier', return_value=mock_issue):
-            with patch.object(sync_manager, '_sync_linear_to_aas', return_value="created"):
+        with patch.object(
+            sync_manager.linear, "get_issue_by_identifier", return_value=mock_issue
+        ):
+            with patch.object(
+                sync_manager, "_sync_linear_to_aas", return_value="created"
+            ):
                 result = await handler.handle_webhook(payload)
 
                 assert result["status"] == "success"
@@ -431,10 +442,9 @@ class TestLinearWebhookHandler:
         # Generate correct signature
         import hmac
         import hashlib
+
         correct_signature = hmac.new(
-            b"test_secret",
-            payload,
-            hashlib.sha256
+            b"test_secret", payload, hashlib.sha256
         ).hexdigest()
 
         assert handler.verify_signature(payload, correct_signature) is True
@@ -455,27 +465,28 @@ class TestLinearWebhookHandler:
 # Integration Tests
 # ============================================================================
 
+
 class TestIntegration:
     """Integration tests for complete workflows"""
 
     @pytest.mark.asyncio
     async def test_full_sync_workflow(self, linear_client, mock_guild_system):
         """Test complete sync workflow end-to-end"""
-        from meta_learning.orchestration.utils.guild_checkin_system import TaskInfo, TaskStatus
+        from meta_learning.orchestration.utils.guild_checkin_system import (
+            TaskInfo,
+            TaskStatus,
+        )
 
         # Setup
         sync_manager = LinearSyncManager(
             linear_client=linear_client,
             guild_system=mock_guild_system,
-            conflict_strategy=ConflictResolution.NEWEST_WINS
+            conflict_strategy=ConflictResolution.NEWEST_WINS,
         )
 
         # Add AAS task
         mock_guild_system.tasks["AAS-111"] = TaskInfo(
-            task_id="AAS-111",
-            title="AAS Task",
-            status=TaskStatus.AVAILABLE,
-            priority=1
+            task_id="AAS-111", title="AAS Task", status=TaskStatus.AVAILABLE, priority=1
         )
 
         # Mock Linear responses
@@ -489,15 +500,22 @@ class TestIntegration:
                 state_name="Backlog",
                 priority=1,
                 created_at=datetime.now() - timedelta(hours=1),
-                updated_at=datetime.now() - timedelta(hours=1)
+                updated_at=datetime.now() - timedelta(hours=1),
             )
         ]
 
-        with patch.object(linear_client, 'get_team_issues', return_value=linear_issues):
-            with patch.object(linear_client, 'get_issue_by_identifier', return_value=linear_issues[0]):
+        with patch.object(linear_client, "get_team_issues", return_value=linear_issues):
+            with patch.object(
+                linear_client, "get_issue_by_identifier", return_value=linear_issues[0]
+            ):
                 results = await sync_manager.sync_bidirectional()
 
-                assert results["linear_to_aas"]["created"] + results["linear_to_aas"]["updated"] + results["linear_to_aas"]["skipped"] > 0
+                assert (
+                    results["linear_to_aas"]["created"]
+                    + results["linear_to_aas"]["updated"]
+                    + results["linear_to_aas"]["skipped"]
+                    > 0
+                )
 
     @pytest.mark.asyncio
     async def test_webhook_triggered_sync(self, sync_manager):
@@ -511,11 +529,11 @@ class TestIntegration:
             "data": {
                 "id": "issue_updated",
                 "identifier": "AAS-222",
-                "title": "Updated Issue"
+                "title": "Updated Issue",
             },
             "createdAt": datetime.now().isoformat(),
             "organizationId": "org_123",
-            "webhookId": "webhook_123"
+            "webhookId": "webhook_123",
         }
 
         # Mock the issue fetch
@@ -528,10 +546,12 @@ class TestIntegration:
             state_name="In Progress",
             priority=2,
             created_at=datetime.now() - timedelta(days=1),
-            updated_at=datetime.now()
+            updated_at=datetime.now(),
         )
 
-        with patch.object(sync_manager.linear, 'get_issue_by_identifier', return_value=mock_issue):
+        with patch.object(
+            sync_manager.linear, "get_issue_by_identifier", return_value=mock_issue
+        ):
             result = await handler.handle_webhook(payload)
 
             assert result["status"] == "success"

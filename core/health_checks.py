@@ -12,6 +12,7 @@ import asyncio
 
 class HealthStatus(Enum):
     """Health status enumeration."""
+
     HEALTHY = "healthy"
     DEGRADED = "degraded"
     UNHEALTHY = "unhealthy"
@@ -21,6 +22,7 @@ class HealthStatus(Enum):
 @dataclass
 class HealthMetrics:
     """Metrics for system health."""
+
     uptime_seconds: float = 0.0
     memory_mb: float = 0.0
     cpu_percent: float = 0.0
@@ -36,6 +38,7 @@ class HealthMetrics:
 @dataclass
 class HealthCheckResult:
     """Result of a health check."""
+
     status: HealthStatus = HealthStatus.UNKNOWN
     timestamp: datetime = field(default_factory=datetime.now)
     metrics: HealthMetrics = field(default_factory=HealthMetrics)
@@ -89,8 +92,7 @@ class HealthChecker:
         memory_mb = process.memory_info().rss / 1024 / 1024
         cpu_percent = process.cpu_percent(interval=0.1)
         error_rate = (
-            self.error_count / self.request_count
-            if self.request_count > 0 else 0.0
+            self.error_count / self.request_count if self.request_count > 0 else 0.0
         )
 
         return HealthMetrics(
@@ -103,7 +105,7 @@ class HealthChecker:
             error_count=self.error_count,
             error_rate=error_rate,
             last_error=self.last_error,
-            last_error_time=self.last_error_time
+            last_error_time=self.last_error_time,
         )
 
     def _determine_status(self) -> HealthStatus:
@@ -137,15 +139,19 @@ class HealthChecker:
                 "memory_mb": round(metrics.memory_mb, 1),
                 "cpu_percent": round(metrics.cpu_percent, 1),
                 "error_rate": round(metrics.error_rate * 100, 2),
-                "healthy_components": sum(1 for v in self.components_status.values() if v),
-                "total_components": len(self.components_status)
-            }
+                "healthy_components": sum(
+                    1 for v in self.components_status.values() if v
+                ),
+                "total_components": len(self.components_status),
+            },
         )
 
     async def get_ready(self) -> HealthCheckResult:
         """Get readiness status."""
         # Check if all critical components are ready
-        ready = all(self.components_status.values()) if self.components_status else False
+        ready = (
+            all(self.components_status.values()) if self.components_status else False
+        )
 
         status = HealthStatus.HEALTHY if ready else HealthStatus.UNHEALTHY
 
@@ -153,7 +159,7 @@ class HealthChecker:
             status=status,
             timestamp=datetime.now(),
             message="Ready to serve requests" if ready else "Not ready",
-            components=self.components_status
+            components=self.components_status,
         )
 
     async def get_live(self) -> HealthCheckResult:
@@ -162,7 +168,9 @@ class HealthChecker:
             status=HealthStatus.HEALTHY,
             timestamp=datetime.now(),
             message="Process is alive",
-            details={"uptime": round((datetime.now() - self.start_time).total_seconds())}
+            details={
+                "uptime": round((datetime.now() - self.start_time).total_seconds())
+            },
         )
 
 
@@ -184,7 +192,7 @@ class HealthEndpoints:
             "cpu_percent": result.details.get("cpu_percent", 0),
             "error_rate": f"{result.details.get('error_rate', 0)}%",
             "healthy_components": result.details.get("healthy_components", 0),
-            "total_components": result.details.get("total_components", 0)
+            "total_components": result.details.get("total_components", 0),
         }
 
     async def readiness(self) -> Dict[str, Any]:
@@ -194,7 +202,7 @@ class HealthEndpoints:
             "status": result.status.value,
             "ready": result.status == HealthStatus.HEALTHY,
             "message": result.message,
-            "components": result.components
+            "components": result.components,
         }
 
     async def liveness(self) -> Dict[str, Any]:
@@ -203,7 +211,7 @@ class HealthEndpoints:
         return {
             "status": result.status.value,
             "alive": True,
-            "uptime": result.details.get("uptime", 0)
+            "uptime": result.details.get("uptime", 0),
         }
 
 

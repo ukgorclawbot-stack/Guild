@@ -357,4 +357,4 @@ def register():
 # For direct instantiation
 def create_plugin(hub=None):
     """Create and return a demo intelligent plugin instance."""
-    return DemoIntelligentPl
+    return DemoIntelligentPlugin(hub=hub)

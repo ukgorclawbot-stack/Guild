@@ -1899,6 +1899,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
             from core.integrations.docker_registry import docker_configured
             from core.presets import mcp_bundle
         except Exception:
+
             def datadog_configured() -> bool:
                 return False
 

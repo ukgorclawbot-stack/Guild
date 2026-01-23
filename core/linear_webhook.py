@@ -23,6 +23,7 @@ from loguru import logger
 
 class WebhookEventType(Enum):
     """Linear webhook event types"""
+
     ISSUE_CREATE = "Issue.create"
     ISSUE_UPDATE = "Issue.update"
     ISSUE_REMOVE = "Issue.remove"
@@ -35,6 +36,7 @@ class WebhookEventType(Enum):
 @dataclass
 class WebhookEvent:
     """Represents a Linear webhook event"""
+
     event_type: WebhookEventType
     action: str
     data: Dict[str, Any]
@@ -59,7 +61,7 @@ class LinearWebhookHandler:
     def __init__(
         self,
         sync_manager: Any,  # LinearSyncManager
-        webhook_secret: Optional[str] = None
+        webhook_secret: Optional[str] = None,
     ):
         self.sync_manager = sync_manager
         self.webhook_secret = webhook_secret
@@ -96,9 +98,7 @@ class LinearWebhookHandler:
             return True
 
         expected_signature = hmac.new(
-            self.webhook_secret.encode(),
-            payload,
-            hashlib.sha256
+            self.webhook_secret.encode(), payload, hashlib.sha256
         ).hexdigest()
 
         is_valid = hmac.compare_digest(signature, expected_signature)
@@ -109,9 +109,7 @@ class LinearWebhookHandler:
         return is_valid
 
     async def handle_webhook(
-        self,
-        payload: Dict[str, Any],
-        signature: Optional[str] = None
+        self, payload: Dict[str, Any], signature: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Process incoming webhook event.
@@ -142,18 +140,26 @@ class LinearWebhookHandler:
 
             # Trim history if needed
             if len(self.event_history) > self.max_history:
-                self.event_history = self.event_history[-self.max_history:]
+                self.event_history = self.event_history[-self.max_history :]
 
-            logger.info(f"📨 Webhook received: {event.event_type.value} ({event.action})")
+            logger.info(
+                f"📨 Webhook received: {event.event_type.value} ({event.action})"
+            )
 
             # Route to appropriate handler
             handler = self.handlers.get(event.event_type)
             if handler:
                 await handler(event)
-                return {"status": "success", "message": f"Processed {event.event_type.value}"}
+                return {
+                    "status": "success",
+                    "message": f"Processed {event.event_type.value}",
+                }
             else:
                 logger.debug(f"No handler for event type: {event.event_type.value}")
-                return {"status": "ignored", "message": f"No handler for {event.event_type.value}"}
+                return {
+                    "status": "ignored",
+                    "message": f"No handler for {event.event_type.value}",
+                }
 
         except Exception as e:
             logger.error(f"Webhook handling error: {e}")
@@ -182,10 +188,14 @@ class LinearWebhookHandler:
                 event_type=event_type,
                 action=action,
                 data=data,
-                created_at=datetime.fromisoformat(created_at.replace("Z", "+00:00")) if created_at else datetime.now(),
+                created_at=(
+                    datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+                    if created_at
+                    else datetime.now()
+                ),
                 organization_id=org_id or "",
                 webhook_id=webhook_id or "",
-                raw_payload=payload
+                raw_payload=payload,
             )
 
         except Exception as e:
@@ -248,19 +258,21 @@ class LinearWebhookHandler:
         """Get webhook handler metrics"""
         return {
             "event_count": self.event_count,
-            "last_event_time": self.last_event_time.isoformat() if self.last_event_time else None,
+            "last_event_time": (
+                self.last_event_time.isoformat() if self.last_event_time else None
+            ),
             "history_size": len(self.event_history),
             "event_types": {
-                event_type.value: sum(1 for e in self.event_history if e.event_type == event_type)
+                event_type.value: sum(
+                    1 for e in self.event_history if e.event_type == event_type
+                )
                 for event_type in WebhookEventType
-            }
+            },
         }
 
 
 async def setup_webhook_server(
-    handler: LinearWebhookHandler,
-    host: str = "0.0.0.0",
-    port: int = 8080
+    handler: LinearWebhookHandler, host: str = "0.0.0.0", port: int = 8080
 ):
     """
     Set up webhook HTTP server (requires aiohttp).
@@ -292,10 +304,7 @@ async def setup_webhook_server(
 
         except Exception as e:
             logger.error(f"Webhook endpoint error: {e}")
-            return web.json_response(
-                {"status": "error", "message": str(e)},
-                status=500
-            )
+            return web.json_response({"status": "error", "message": str(e)}, status=500)
 
     # Create app
     app = web.Application()
@@ -303,10 +312,9 @@ async def setup_webhook_server(
 
     # Health check endpoint
     async def health_check(request):
-        return web.json_response({
-            "status": "healthy",
-            "metrics": handler.get_metrics()
-        })
+        return web.json_response(
+            {"status": "healthy", "metrics": handler.get_metrics()}
+        )
 
     app.router.add_get("/health", health_check)
 

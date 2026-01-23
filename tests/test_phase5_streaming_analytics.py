@@ -5,12 +5,15 @@ Tests for Phase 5.2 (Streaming) and Phase 5.3 (Analytics)
 import pytest
 from datetime import datetime, timedelta
 from uaf.streaming import (
-    StreamEventType, StreamEvent, StreamConfig, StreamBuffer,
-    TaskStream, WorkflowStream, StreamingOrchestrator
+    StreamEventType,
+    StreamEvent,
+    StreamConfig,
+    StreamBuffer,
+    TaskStream,
+    WorkflowStream,
+    StreamingOrchestrator,
 )
-from uaf.analytics import (
-    ExecutionMetric, ExecutionStats, TimeRange, AnalyticsEngine
-)
+from uaf.analytics import ExecutionMetric, ExecutionStats, TimeRange, AnalyticsEngine
 
 
 class TestStreaming:
@@ -21,7 +24,7 @@ class TestStreaming:
         event = StreamEvent(
             event_type=StreamEventType.TASK_STARTED,
             task_id="task1",
-            data={"status": "started"}
+            data={"status": "started"},
         )
 
         assert event.task_id == "task1"
@@ -33,7 +36,7 @@ class TestStreaming:
         event = StreamEvent(
             event_type=StreamEventType.TASK_OUTPUT,
             task_id="task1",
-            data={"output": "test output"}
+            data={"output": "test output"},
         )
 
         json_str = event.to_json()
@@ -45,7 +48,7 @@ class TestStreaming:
         event = StreamEvent(
             event_type=StreamEventType.TASK_PROGRESS,
             task_id="task1",
-            data={"progress": 50.0}
+            data={"progress": 50.0},
         )
 
         sse = event.to_sse()
@@ -87,7 +90,7 @@ class TestStreaming:
         event = StreamEvent(
             event_type=StreamEventType.TASK_OUTPUT,
             task_id="task1",
-            data={"output": "test"}
+            data={"output": "test"},
         )
 
         assert buffer.add_event(event)
@@ -99,6 +102,7 @@ class TestStreaming:
         buffer.events.put(event)
 
         import time
+
         time.sleep(0.2)
         buffer.stop()
 
@@ -150,7 +154,7 @@ class TestAnalytics:
             end_time=now + timedelta(seconds=1),
             status="completed",
             duration_ms=1000.0,
-            cost_usd=0.01
+            cost_usd=0.01,
         )
 
         assert metric.workflow_id == "wf1"
@@ -181,7 +185,7 @@ class TestAnalytics:
             start_time=now,
             end_time=now + timedelta(seconds=1),
             status="completed",
-            duration_ms=1000.0
+            duration_ms=1000.0,
         )
 
         engine.record_execution(metric)
@@ -199,7 +203,7 @@ class TestAnalytics:
                 start_time=now,
                 end_time=now + timedelta(milliseconds=100 * (i + 1)),
                 status="completed",
-                duration_ms=100.0 * (i + 1)
+                duration_ms=100.0 * (i + 1),
             )
             engine.record_execution(metric)
 
@@ -221,7 +225,7 @@ class TestAnalytics:
                 end_time=now + timedelta(seconds=1),
                 status="completed",
                 duration_ms=1000.0,
-                cost_usd=0.01 * (i + 1)
+                cost_usd=0.01 * (i + 1),
             )
             engine.record_execution(metric)
 
@@ -242,7 +246,7 @@ class TestAnalytics:
                 start_time=now + timedelta(seconds=i),
                 end_time=now + timedelta(seconds=i, milliseconds=500),
                 status="completed",
-                duration_ms=500.0 + (i * 10)
+                duration_ms=500.0 + (i * 10),
             )
             engine.record_execution(metric)
 
@@ -262,7 +266,7 @@ class TestAnalytics:
                 start_time=now + timedelta(seconds=i),
                 end_time=now + timedelta(seconds=i, milliseconds=100),
                 status="completed",
-                duration_ms=100.0
+                duration_ms=100.0,
             )
             engine.record_execution(metric)
 
@@ -273,7 +277,7 @@ class TestAnalytics:
             start_time=now + timedelta(seconds=10),
             end_time=now + timedelta(seconds=10, milliseconds=5000),
             status="completed",
-            duration_ms=5000.0
+            duration_ms=5000.0,
         )
         engine.record_execution(metric)
 
@@ -292,7 +296,7 @@ class TestAnalytics:
             start_time=now - timedelta(minutes=1),
             end_time=now,
             status="completed",
-            duration_ms=1000.0
+            duration_ms=1000.0,
         )
         engine.record_execution(metric1)
 
@@ -303,7 +307,7 @@ class TestAnalytics:
             start_time=now - timedelta(days=2),
             end_time=now - timedelta(days=2, seconds=1),
             status="completed",
-            duration_ms=1000.0
+            duration_ms=1000.0,
         )
         engine.record_execution(metric2)
 
@@ -342,7 +346,7 @@ class TestIntegration:
             start_time=now,
             end_time=now + timedelta(seconds=1),
             status="completed",
-            duration_ms=1000.0
+            duration_ms=1000.0,
         )
         engine.record_execution(metric)
 

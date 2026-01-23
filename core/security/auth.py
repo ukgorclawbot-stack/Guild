@@ -160,9 +160,8 @@ class AuthGate:
         auth_header = headers.get("Authorization") or headers.get("authorization") or ""
         if auth_header.lower().startswith("bearer "):
             return auth_header.split(" ", 1)[1].strip()
-        cf_header = (
-            headers.get("CF-Access-Jwt-Assertion")
-            or headers.get("cf-access-jwt-assertion")
+        cf_header = headers.get("CF-Access-Jwt-Assertion") or headers.get(
+            "cf-access-jwt-assertion"
         )
         if cf_header:
             return cf_header.strip()

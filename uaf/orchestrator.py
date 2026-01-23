@@ -5,6 +5,7 @@ This module provides a thin wrapper around existing agent adapters (e.g.,
 breaking current workflows. All methods are intentionally minimal and
 non-invasive until full integration is completed.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -64,14 +65,20 @@ class UnifiedAgentOrchestrator:
         self._delegates: List[Callable[[AgentRequest], AgentResult]] = delegates or []
 
         # Observability (optional)
-        self.observability: Optional[ObservabilityManager] = ObservabilityManager() if enable_observability else None
-        
+        self.observability: Optional[ObservabilityManager] = (
+            ObservabilityManager() if enable_observability else None
+        )
+
         # Initialize semantic cache
-        self.cache = SemanticCache(
-            max_entries=cache_max_entries,
-            default_ttl_seconds=cache_ttl_seconds,
-        ) if enable_caching else None
-        
+        self.cache = (
+            SemanticCache(
+                max_entries=cache_max_entries,
+                default_ttl_seconds=cache_ttl_seconds,
+            )
+            if enable_caching
+            else None
+        )
+
         # Load local delegates
         if enable_lmstudio:
             lmstudio_delegate = self._maybe_load_lmstudio_delegate()
@@ -81,7 +88,7 @@ class UnifiedAgentOrchestrator:
             opencode_delegate = self._maybe_load_opencode_delegate()
             if opencode_delegate:
                 self._delegates.append(opencode_delegate)
-        
+
         # Load cloud delegates
         if enable_cloud:
             cloud_delegates = self._maybe_load_cloud_delegates(cloud_config or {})
@@ -98,10 +105,16 @@ class UnifiedAgentOrchestrator:
         if self.cache:
             cached = self.cache.get(request.description, request.task_type)
             if cached:
-                logger.debug(f"Cache hit for {request.task_type}: {request.description[:50]}")
+                logger.debug(
+                    f"Cache hit for {request.task_type}: {request.description[:50]}"
+                )
                 if self.observability:
-                    self.observability.metrics.increment_counter("orchestrator_cache_hits")
-                    cache_span = self.observability.traces.start_span("cache_hit", "UAO")
+                    self.observability.metrics.increment_counter(
+                        "orchestrator_cache_hits"
+                    )
+                    cache_span = self.observability.traces.start_span(
+                        "cache_hit", "UAO"
+                    )
                     self.observability.traces.finish_span(cache_span.span_id, "success")
                 return AgentResult(
                     ok=True,
@@ -137,7 +150,7 @@ class UnifiedAgentOrchestrator:
                         "delegate_duration_ms",
                         result.elapsed_ms,
                         MetricType.HISTOGRAM,
-                        labels={"delegate": getattr(delegate, '__name__', 'unknown')},
+                        labels={"delegate": getattr(delegate, "__name__", "unknown")},
                     )
 
                 if result.ok:
@@ -146,7 +159,9 @@ class UnifiedAgentOrchestrator:
                     # Store in cache
                     if self.cache:
                         cost = result.metadata.get("cost_usd", 0.0)
-                        source = result.metadata.get("source", getattr(delegate, '__name__', 'unknown'))
+                        source = result.metadata.get(
+                            "source", getattr(delegate, "__name__", "unknown")
+                        )
                         self.cache.put(
                             prompt=request.description,
                             response=result.output,
@@ -178,7 +193,9 @@ class UnifiedAgentOrchestrator:
         elapsed_ms = (time.perf_counter() - start) * 1000
         self._record_metrics(True, elapsed_ms)
         if self.observability:
-            self.observability.metrics.record_metric("orchestrator_execute_duration_ms", elapsed_ms, MetricType.HISTOGRAM)
+            self.observability.metrics.record_metric(
+                "orchestrator_execute_duration_ms", elapsed_ms, MetricType.HISTOGRAM
+            )
             self.observability.traces.finish_span(overall_span.span_id, "success")
         return AgentResult(ok=True, output=output, elapsed_ms=elapsed_ms)
 
@@ -187,81 +204,94 @@ class UnifiedAgentOrchestrator:
         if not ok:
             self.metrics["failures"] += 1
         self.metrics["latency_ms"].append(elapsed_ms)
-    
+
     def get_metrics(self) -> Dict[str, Any]:
         """
         Get orchestrator metrics.
-        
+
         Returns:
             Dictionary with request counts, failure counts, and latency stats
         """
         latencies = self.metrics["latency_ms"]
         avg_latency = sum(latencies) / len(latencies) if latencies else 0.0
-        
+
         return {
             "requests": self.metrics["requests"],
             "failures": self.metrics["failures"],
             "success_count": self.metrics["requests"] - self.metrics["failures"],
             "success_rate_percent": round(
-                (self.metrics["requests"] - self.metrics["failures"]) / self.metrics["requests"] * 100
-                if self.metrics["requests"] > 0 else 100.0,
-                2
+                (
+                    (self.metrics["requests"] - self.metrics["failures"])
+                    / self.metrics["requests"]
+                    * 100
+                    if self.metrics["requests"] > 0
+                    else 100.0
+                ),
+                2,
             ),
             "average_latency_ms": round(avg_latency, 2),
-            "delegates_count": len(self._delegates)
+            "delegates_count": len(self._delegates),
         }
-    
-    def add_delegate(self, name: str, delegate_func: Callable[[AgentRequest], AgentResult]):
+
+    def add_delegate(
+        self, name: str, delegate_func: Callable[[AgentRequest], AgentResult]
+    ):
         """
         Add a custom delegate to the orchestrator.
-        
+
         Args:
             name: Name of the delegate (for logging purposes, not currently tracked)
             delegate_func: Function that takes AgentRequest and returns AgentResult
         """
         self._delegates.append(delegate_func)
-    
-    def _maybe_load_cloud_delegates(self, cloud_config: Dict[str, Any]) -> List[Callable[[AgentRequest], AgentResult]]:
+
+    def _maybe_load_cloud_delegates(
+        self, cloud_config: Dict[str, Any]
+    ) -> List[Callable[[AgentRequest], AgentResult]]:
         """Load cloud API delegates if credentials are available."""
         delegates = []
-        
+
         try:
             from .cloud_delegates import (
                 create_openai_delegate,
                 create_anthropic_delegate,
-                create_gemini_delegate
+                create_gemini_delegate,
             )
-            
+
             # Try OpenAI
             if cloud_config.get("openai", {}).get("enabled", True):
                 openai_delegate = create_openai_delegate(
                     api_key=cloud_config.get("openai", {}).get("api_key"),
-                    model=cloud_config.get("openai", {}).get("model", "gpt-4o-mini")
+                    model=cloud_config.get("openai", {}).get("model", "gpt-4o-mini"),
                 )
                 if openai_delegate:
                     delegates.append(openai_delegate)
-            
+
             # Try Anthropic
             if cloud_config.get("anthropic", {}).get("enabled", True):
                 anthropic_delegate = create_anthropic_delegate(
                     api_key=cloud_config.get("anthropic", {}).get("api_key"),
-                    model=cloud_config.get("anthropic", {}).get("model", "claude-3-5-sonnet-20241022")
+                    model=cloud_config.get("anthropic", {}).get(
+                        "model", "claude-3-5-sonnet-20241022"
+                    ),
                 )
                 if anthropic_delegate:
                     delegates.append(anthropic_delegate)
-            
+
             # Try Gemini
             if cloud_config.get("gemini", {}).get("enabled", True):
                 gemini_delegate = create_gemini_delegate(
                     api_key=cloud_config.get("gemini", {}).get("api_key"),
-                    model=cloud_config.get("gemini", {}).get("model", "gemini-1.5-flash")
+                    model=cloud_config.get("gemini", {}).get(
+                        "model", "gemini-1.5-flash"
+                    ),
                 )
                 if gemini_delegate:
                     delegates.append(gemini_delegate)
-            
+
         except Exception as e:  # noqa: BLE001
             logger.debug(f"Cloud delegates unavailable: {e}")
-        
+
         return delegates
 
     def get_cache_stats(self) -> Optional[Dict[str, Any]]:
@@ -286,11 +316,15 @@ class UnifiedAgentOrchestrator:
         if self.cache:
             self.cache.reset_stats()
 
-    def _maybe_load_lmstudio_delegate(self) -> Optional[Callable[[AgentRequest], AgentResult]]:
+    def _maybe_load_lmstudio_delegate(
+        self,
+    ) -> Optional[Callable[[AgentRequest], AgentResult]]:
         """Load LM Studio bridge if available; otherwise return None."""
 
         try:
-            module = importlib.import_module("lm_studio_parallel_agents.opencode_lmstudio_bridge")
+            module = importlib.import_module(
+                "lm_studio_parallel_agents.opencode_lmstudio_bridge"
+            )
             bridge_cls = getattr(module, "OpenCodeLMStudioBridge", None)
             if bridge_cls is None:
                 return None
@@ -313,7 +347,9 @@ class UnifiedAgentOrchestrator:
 
         return _delegate
 
-    def _maybe_load_opencode_delegate(self) -> Optional[Callable[[AgentRequest], AgentResult]]:
+    def _maybe_load_opencode_delegate(
+        self,
+    ) -> Optional[Callable[[AgentRequest], AgentResult]]:
         """Load OpenCode adapter if available; otherwise return None.
 
         This uses the existing tools/opencode_adapter to honor the current fallback
@@ -321,12 +357,19 @@ class UnifiedAgentOrchestrator:
         skip to preserve stability.
         """
 
-        adapter_path = Path(__file__).resolve().parent.parent / "tools" / "opencode_adapter" / "opencode_adapter.py"
+        adapter_path = (
+            Path(__file__).resolve().parent.parent
+            / "tools"
+            / "opencode_adapter"
+            / "opencode_adapter.py"
+        )
         if not adapter_path.exists():
             return None
 
         try:
-            spec = importlib.util.spec_from_file_location("uaf._opencode_adapter", adapter_path)
+            spec = importlib.util.spec_from_file_location(
+                "uaf._opencode_adapter", adapter_path
+            )
             if spec is None or spec.loader is None:
                 return None
             module = importlib.util.module_from_spec(spec)
@@ -335,7 +378,9 @@ class UnifiedAgentOrchestrator:
             return None
 
         run_with_fallback = getattr(module, "run_with_fallback", None)
-        validate_contract_multi_version = getattr(module, "validate_contract_multi_version", None)
+        validate_contract_multi_version = getattr(
+            module, "validate_contract_multi_version", None
+        )
 
         if run_with_fallback is None:
             return None
@@ -364,18 +409,34 @@ class UnifiedAgentOrchestrator:
             import tempfile
             import json
 
-            with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as tmp:
+            with tempfile.NamedTemporaryFile(
+                mode="w", suffix=".json", delete=False
+            ) as tmp:
                 json.dump(contract, tmp)
                 tmp_path = tmp.name
 
             try:
-                run_with_fallback(tmp_path, dry_run=False, log_file=None, notify_method="console")
-                return AgentResult(ok=True, output={"delegate": "opencode", "contract": contract}, elapsed_ms=0.0)
+                run_with_fallback(
+                    tmp_path, dry_run=False, log_file=None, notify_method="console"
+                )
+                return AgentResult(
+                    ok=True,
+                    output={"delegate": "opencode", "contract": contract},
+                    elapsed_ms=0.0,
+                )
             except SystemExit:
                 # run_with_fallback may call sys.exit; treat as failure here.
-                return AgentResult(ok=False, output={"delegate": "opencode", "error": "adapter exit"}, elapsed_ms=0.0)
+                return AgentResult(
+                    ok=False,
+                    output={"delegate": "opencode", "error": "adapter exit"},
+                    elapsed_ms=0.0,
+                )
             except Exception as exc:  # noqa: BLE001
-                return AgentResult(ok=False, output={"delegate": "opencode", "error": str(exc)}, elapsed_ms=0.0)
+                return AgentResult(
+                    ok=False,
+                    output={"delegate": "opencode", "error": str(exc)},
+                    elapsed_ms=0.0,
+                )
 
         return _delegate
 
