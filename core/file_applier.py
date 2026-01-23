@@ -4,14 +4,13 @@ Handles safe file operations with backup, rollback, and validation.
 Part of AAS-235 infrastructure enhancement.
 """
 
-import os
 import shutil
 import hashlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 from loguru import logger
 
 
@@ -101,9 +100,10 @@ class FileApplier:
 
             # Ensure parent directory exists
             path.parent.mkdir(parents=True, exist_ok=True)
+            path_exists = path.exists()
 
             # Check strategy
-            if change.strategy == ApplyStrategy.SKIP_EXISTING and path.exists():
+            if change.strategy == ApplyStrategy.SKIP_EXISTING and path_exists:
                 return ApplyResult(
                     success=True,
                     path=change.path,
@@ -113,7 +113,7 @@ class FileApplier:
 
             # Create backup if needed
             backup_path = None
-            if path.exists() and change.strategy in [
+            if path_exists and change.strategy in [
                 ApplyStrategy.BACKUP_THEN_OVERWRITE,
                 ApplyStrategy.MERGE,
             ]:
@@ -121,11 +121,12 @@ class FileApplier:
 
             # Apply changes
             if dry_run:
-                action = "created" if not path.exists() else "modified"
+                action = "created" if not path_exists else "modified"
+                bytes_written = 0
             else:
                 # Read existing content for merge
                 existing_content = ""
-                if path.exists():
+                if path_exists:
                     with open(path, "r", encoding=change.encoding) as f:
                         existing_content = f.read()
 
@@ -141,7 +142,7 @@ class FileApplier:
                 with open(path, "w", encoding=change.encoding) as f:
                     bytes_written = f.write(final_content)
 
-                action = "created" if not path.exists() else "modified"
+                action = "created" if not path_exists else "modified"
 
                 # Update hash
                 self._file_hashes[change.path] = self._hash_file(path)
@@ -151,7 +152,7 @@ class FileApplier:
                 path=change.path,
                 action=action,
                 backup_path=backup_path,
-                bytes_written=len(change.content),
+                bytes_written=bytes_written,
                 duration_ms=(datetime.now() - start_time).total_seconds() * 1000,
             )
 
