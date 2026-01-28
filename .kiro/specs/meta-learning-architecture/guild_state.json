@@ -1678,13 +1678,13 @@
     {
       "task_id": "AAS-322",
       "title": "Add Code Quality Gates",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "assigned",
+      "assigned_agent": "agent-codex-001",
       "priority": 2,
       "dependencies": [
         "AAS-319"
       ],
-      "started_at": null,
+      "started_at": 1769606840.8311205,
       "completed_at": null,
       "description": "[TESTING] Add Code Quality Gates",
       "codex_file": null
@@ -1730,14 +1730,14 @@
     {
       "task_id": "AAS-327",
       "title": "Write Plugin Development Guide",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AAS-269"
       ],
-      "started_at": null,
-      "completed_at": null,
+      "started_at": 1769606900.0597808,
+      "completed_at": 1769606956.3312426,
       "description": "[PLUGIN] Write Plugin Development Guide",
       "codex_file": null
     },
@@ -1780,14 +1780,14 @@
     {
       "task_id": "AAS-331",
       "title": "Add Audit Logging",
-      "status": "assigned",
+      "status": "completed",
       "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AAS-249"
       ],
       "started_at": 1769606518.1042433,
-      "completed_at": null,
+      "completed_at": 1769606887.631058,
       "description": "[SECURITY] Add Audit Logging",
       "codex_file": null
     },
@@ -2860,8 +2860,8 @@
     {
       "task_id": "AD-076",
       "title": "Add status history log (last 20 checks)",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-033"
@@ -2874,8 +2874,8 @@
     {
       "task_id": "AD-077",
       "title": "Persist status history locally",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-076"
@@ -3000,8 +3000,8 @@
     {
       "task_id": "AD-086",
       "title": "Add notifications for status changes",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-076"
@@ -3042,8 +3042,8 @@
     {
       "task_id": "AD-089",
       "title": "Add shareable status snapshot",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-076"
@@ -4059,10 +4059,10 @@
     },
     {
       "agent_id": "agent-codex-001",
-      "status": "available",
-      "current_task": null,
-      "started_at": 1769603275.4903045,
-      "last_update": 1769606539.7089107,
+      "status": "active",
+      "current_task": "AAS-322",
+      "started_at": 1769606840.8311207,
+      "last_update": 1769606840.8311207,
       "completed_tasks": [
         "AAS-249",
         "AAS-203",
@@ -4101,10 +4101,10 @@
     },
     {
       "agent_id": "GitHub Copilot",
-      "status": "active",
-      "current_task": "AAS-331",
-      "started_at": 1769606518.1042438,
-      "last_update": 1769606518.1042438,
+      "status": "available",
+      "current_task": null,
+      "started_at": 1769606900.0597813,
+      "last_update": 1769606956.3312438,
       "completed_tasks": [
         "AAS-007",
         "AAS-010",
@@ -4181,9 +4181,11 @@
         "AAS-308",
         "AAS-309",
         "AAS-310",
-        "AAS-316"
+        "AAS-316",
+        "AAS-331",
+        "AAS-327"
       ]
     }
   ],
-  "last_updated": 1769606539.7089858
+  "last_updated": 1769606956.3313773
 }
