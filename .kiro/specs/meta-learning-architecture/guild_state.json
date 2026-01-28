@@ -1678,14 +1678,14 @@
     {
       "task_id": "AAS-322",
       "title": "Add Code Quality Gates",
-      "status": "assigned",
+      "status": "completed",
       "assigned_agent": "agent-codex-001",
       "priority": 2,
       "dependencies": [
         "AAS-319"
       ],
       "started_at": 1769606840.8311205,
-      "completed_at": null,
+      "completed_at": 1769607066.9495046,
       "description": "[TESTING] Add Code Quality Gates",
       "codex_file": null
     },
@@ -2552,14 +2552,14 @@
     {
       "task_id": "AD-054",
       "title": "Add paste-from-clipboard shortcut for inputs",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-029"
       ],
-      "started_at": null,
-      "completed_at": null,
+      "started_at": 1769606964.7012596,
+      "completed_at": 1769607054.6455615,
       "description": "[CORE] Add paste-from-clipboard shortcut for inputs",
       "codex_file": null
     },
@@ -2594,13 +2594,13 @@
     {
       "task_id": "AD-057",
       "title": "Add settings screen for URLs and refresh options",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-029"
       ],
-      "started_at": null,
+      "started_at": 1769607061.59206,
       "completed_at": null,
       "description": "[CORE] Add settings screen for URLs and refresh options",
       "codex_file": null
@@ -2608,8 +2608,8 @@
     {
       "task_id": "AD-058",
       "title": "Add navigation to settings from main screen",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 3,
       "dependencies": [
         "AD-057"
@@ -3658,8 +3658,8 @@
     {
       "task_id": "AD-134",
       "title": "Add analytics opt-in toggle",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-057"
@@ -3756,8 +3756,8 @@
     {
       "task_id": "AD-141",
       "title": "Add configuration import/export",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-057"
@@ -4059,17 +4059,18 @@
     },
     {
       "agent_id": "agent-codex-001",
-      "status": "active",
-      "current_task": "AAS-322",
+      "status": "available",
+      "current_task": null,
       "started_at": 1769606840.8311207,
-      "last_update": 1769606840.8311207,
+      "last_update": 1769607066.9495063,
       "completed_tasks": [
         "AAS-249",
         "AAS-203",
         "AAS-326",
         "AAS-329",
         "AAS-323",
-        "AAS-330"
+        "AAS-330",
+        "AAS-322"
       ]
     },
     {
@@ -4101,10 +4102,10 @@
     },
     {
       "agent_id": "GitHub Copilot",
-      "status": "available",
-      "current_task": null,
-      "started_at": 1769606900.0597813,
-      "last_update": 1769606956.3312438,
+      "status": "active",
+      "current_task": "AD-057",
+      "started_at": 1769607061.592061,
+      "last_update": 1769607061.5920613,
       "completed_tasks": [
         "AAS-007",
         "AAS-010",
@@ -4183,9 +4184,10 @@
         "AAS-310",
         "AAS-316",
         "AAS-331",
-        "AAS-327"
+        "AAS-327",
+        "AD-054"
       ]
     }
   ],
-  "last_updated": 1769606956.3313773
+  "last_updated": 1769607066.949641
 }
