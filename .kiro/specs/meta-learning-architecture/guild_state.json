@@ -1505,43 +1505,43 @@
     {
       "task_id": "AAS-308",
       "title": "Create Workflow Templates",
-      "status": "assigned",
+      "status": "completed",
       "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AAS-306"
       ],
       "started_at": 1769605753.5969903,
-      "completed_at": null,
+      "completed_at": 1769606000.7782547,
       "description": "[CORE] Create Workflow Templates",
       "codex_file": null
     },
     {
       "task_id": "AAS-309",
       "title": "Implement Workflow Sharing",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AAS-272",
         "AAS-306"
       ],
-      "started_at": null,
-      "completed_at": null,
+      "started_at": 1769606001.4531813,
+      "completed_at": 1769606064.841164,
       "description": "[CORE] Implement Workflow Sharing",
       "codex_file": null
     },
     {
       "task_id": "AAS-310",
       "title": "Add Workflow Version Control",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AAS-306"
       ],
-      "started_at": null,
-      "completed_at": null,
+      "started_at": 1769606065.5573325,
+      "completed_at": 1769606137.3425567,
       "description": "[CORE] Add Workflow Version Control",
       "codex_file": null
     },
@@ -1616,14 +1616,14 @@
     {
       "task_id": "AAS-316",
       "title": "Create Training Dashboard",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AAS-313"
       ],
-      "started_at": null,
-      "completed_at": null,
+      "started_at": 1769606138.090539,
+      "completed_at": 1769606510.184085,
       "description": "[UI] Create Training Dashboard",
       "codex_file": null
     },
@@ -1768,25 +1768,25 @@
     {
       "task_id": "AAS-330",
       "title": "Implement Secret Rotation",
-      "status": "assigned",
+      "status": "completed",
       "assigned_agent": "agent-codex-001",
       "priority": 2,
       "dependencies": [],
       "started_at": 1769603275.4903042,
-      "completed_at": null,
+      "completed_at": 1769606539.7089095,
       "description": "[SECURITY] Implement Secret Rotation",
       "codex_file": null
     },
     {
       "task_id": "AAS-331",
       "title": "Add Audit Logging",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "assigned",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AAS-249"
       ],
-      "started_at": null,
+      "started_at": 1769606518.1042433,
       "completed_at": null,
       "description": "[SECURITY] Add Audit Logging",
       "codex_file": null
@@ -3350,8 +3350,8 @@
     {
       "task_id": "AD-111",
       "title": "Add versioning strategy for release builds",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-004"
@@ -3364,8 +3364,8 @@
     {
       "task_id": "AD-112",
       "title": "Add release signing config template",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-111"
@@ -3378,8 +3378,8 @@
     {
       "task_id": "AD-113",
       "title": "Add product flavors (dev/stage/prod)",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-111"
@@ -3434,8 +3434,8 @@
     {
       "task_id": "AD-117",
       "title": "Customize APK output naming",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-111"
@@ -3476,8 +3476,8 @@
     {
       "task_id": "AD-120",
       "title": "Add release checklist documentation",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 3,
       "dependencies": [
         "AD-111"
@@ -3518,8 +3518,8 @@
     {
       "task_id": "AD-124",
       "title": "Add reproducible build config",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-111"
@@ -3602,8 +3602,8 @@
     {
       "task_id": "AD-130",
       "title": "Add About dialog with version info",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "GitHub Copilot",
       "priority": 2,
       "dependencies": [
         "AD-111"
@@ -4059,16 +4059,17 @@
     },
     {
       "agent_id": "agent-codex-001",
-      "status": "active",
-      "current_task": "AAS-330",
+      "status": "available",
+      "current_task": null,
       "started_at": 1769603275.4903045,
-      "last_update": 1769604595.7963798,
+      "last_update": 1769606539.7089107,
       "completed_tasks": [
         "AAS-249",
         "AAS-203",
         "AAS-326",
         "AAS-329",
-        "AAS-323"
+        "AAS-323",
+        "AAS-330"
       ]
     },
     {
@@ -4101,9 +4102,9 @@
     {
       "agent_id": "GitHub Copilot",
       "status": "active",
-      "current_task": "AAS-308",
-      "started_at": 1769605753.596991,
-      "last_update": 1769605753.596991,
+      "current_task": "AAS-331",
+      "started_at": 1769606518.1042438,
+      "last_update": 1769606518.1042438,
       "completed_tasks": [
         "AAS-007",
         "AAS-010",
@@ -4176,9 +4177,13 @@
         "AAS-298",
         "AAS-299",
         "AAS-300",
-        "AAS-307"
+        "AAS-307",
+        "AAS-308",
+        "AAS-309",
+        "AAS-310",
+        "AAS-316"
       ]
     }
   ],
-  "last_updated": 1769605753.5971274
+  "last_updated": 1769606539.7089858
 }
