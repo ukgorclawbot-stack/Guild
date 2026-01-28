@@ -4,7 +4,6 @@ Test script for the RAG Pipeline web endpoints (AAS-007).
 """
 
 import asyncio
-import json
 import aiohttp
 from core.managers import ManagerHub
 from core.web_server import create_app
@@ -39,17 +38,19 @@ async def test_rag_endpoints():
                 if resp.status == 200:
                     data = await resp.json()
                     print(
-                        f"   ✅ Stats: {data['total_nodes']} total nodes, {data['has_embeddings']} with embeddings"
+                        f"   [OK] Stats: {data['total_nodes']} total nodes, "
+                        f"{data['has_embeddings']} with embeddings"
                     )
                 else:
-                    print(f"   ❌ Stats endpoint failed: {resp.status}")
+                    print(f"   [FAIL] Stats endpoint failed: {resp.status}")
         except Exception as e:
-            print(f"   ❌ Stats endpoint error: {e}")
+            print(f"   [FAIL] Stats endpoint error: {e}")
 
         # Test 2: Document Ingestion
         print("\n2. Testing Document Ingestion Endpoint...")
         test_doc = {
-            "content": "AAS-007 implements a comprehensive RAG pipeline with document chunking, vector embeddings, and semantic search capabilities for enhanced AI responses.",
+            "content": "AAS-007 implements a RAG pipeline with chunking, "
+            "embeddings, and search capabilities.",
             "doc_id": "aas_007_test",
             "doc_type": "test_document",
             "metadata": {"test": True, "task": "AAS-007"},
@@ -62,12 +63,12 @@ async def test_rag_endpoints():
                 if resp.status == 200:
                     data = await resp.json()
                     print(
-                        f"   ✅ Ingested document: {data['chunks_created']} chunks created"
+                        f"   [OK] Ingested: {data['chunks_created']} chunks"
                     )
                 else:
-                    print(f"   ❌ Ingestion failed: {resp.status}")
+                    print(f"   [FAIL] Ingestion failed: {resp.status}")
         except Exception as e:
-            print(f"   ❌ Ingestion error: {e}")
+            print(f"   [FAIL] Ingestion error: {e}")
 
         # Test 3: Semantic Search
         print("\n3. Testing Semantic Search Endpoint...")

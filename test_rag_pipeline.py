@@ -4,7 +4,6 @@ Test script for the RAG Pipeline implementation (AAS-007).
 """
 
 import asyncio
-import json
 from core.knowledge_manager import KnowledgeManager
 from core.config import load_config
 from core.db_manager import get_db_manager
@@ -53,7 +52,7 @@ async def test_rag_pipeline():
         nodes = km.ingest_document(
             doc["content"], doc["doc_id"], doc["doc_type"], doc["metadata"]
         )
-        print(f"   ✅ Ingested '{doc['doc_id']}': {len(nodes)} chunks created")
+        print(f"   [OK] Ingested '{doc['doc_id']}': {len(nodes)} chunks")
 
     # Test 2: Semantic Search
     print("\n2. Testing Semantic Search...")
@@ -66,11 +65,12 @@ async def test_rag_pipeline():
 
     for query in search_queries:
         results = km.semantic_search(query, limit=3)
-        print(f"   🔍 Query: '{query}' -> {len(results)} results")
+        print(f"   [S] Query: '{query}' -> {len(results)} results")
         if results:
             best_result = results[0]
             print(
-                f"      Best match (similarity: {best_result['similarity']:.3f}): {best_result['content'][:100]}..."
+                f"      Best match (sim: {best_result['similarity']:.3f}): "
+                f"{best_result['content'][:100]}..."
             )
 
     # Test 3: RAG Query
@@ -82,12 +82,13 @@ async def test_rag_pipeline():
 
     for query in rag_queries:
         rag_result = km.retrieve_and_generate(query, context_limit=2)
-        print(f"   🤖 RAG Query: '{query}'")
+        print(f"   [R] RAG Query: '{query}'")
         print(
-            f"      Retrieved {rag_result['retrieved_chunks']} chunks from sources: {rag_result['sources']}"
+            f"      Retrieved {rag_result['retrieved_chunks']} chunks from "
+            f"sources: {rag_result['sources']}"
         )
-        print(f"      Context length: {rag_result['context_length']} characters")
-        print(f"      Context preview: {rag_result['context'][:150]}...")
+        print(f"      Context length: {rag_result['context_length']} chars")
+        print(f"      Context: {rag_result['context'][:150]}...")
 
     # Test 4: Knowledge Base Stats
     print("\n4. Knowledge Base Statistics...")
@@ -95,7 +96,7 @@ async def test_rag_pipeline():
         from core.db_models import KnowledgeNode
 
         total_nodes = session.query(KnowledgeNode).count()
-        print(f"   📊 Total knowledge nodes: {total_nodes}")
+        print(f"   [D] Total knowledge nodes: {total_nodes}")
 
         # Count by type
         type_counts = {}
@@ -106,8 +107,8 @@ async def test_rag_pipeline():
         for node_type, count in type_counts.items():
             print(f"      {node_type}: {count} nodes")
 
-    print("\n✅ RAG Pipeline Test Complete!")
-    print("🎯 AAS-007 Implementation Status: FUNCTIONAL")
+    print("\n[OK] RAG Pipeline Test Complete!")
+    print("[STATUS] AAS-007 Implementation Status: FUNCTIONAL")
 
     return True
 

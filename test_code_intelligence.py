@@ -158,7 +158,7 @@ def test_code_intelligence():
             }
         )
 
-    print("\n📈 PHASE 4: WORKSPACE CONTEXT TESTING")
+    print("\n[*] PHASE 4: WORKSPACE CONTEXT TESTING")
     print("-" * 40)
 
     # Test workspace context detection

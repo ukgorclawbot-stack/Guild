@@ -223,7 +223,11 @@ class CodeIntelligence:
 
         for file_path in root_path.rglob("*"):
             # Skip directories and non-files
-            if not file_path.is_file():
+            try:
+                if not file_path.is_file():
+                    continue
+            except (OSError, PermissionError):
+                # Skip files we can't access
                 continue
 
             # Skip files in excluded directories
@@ -832,3 +836,4 @@ class CodeIntelligence:
                 )
 
         return results[:limit]
+
