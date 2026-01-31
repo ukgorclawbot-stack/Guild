@@ -4,7 +4,7 @@ aiohappyeyeballs==2.6.1
     # via
     #   -c requirements/common-constraints.txt
     #   aiohttp
-aiohttp==3.13.2
+aiohttp==3.13.3
     # via
     #   -c requirements/common-constraints.txt
     #   huggingface-hub
@@ -65,7 +65,7 @@ dirtyjson==1.0.8
     # via
     #   -c requirements/common-constraints.txt
     #   llama-index-core
-filelock==3.20.1
+filelock==3.20.3
     # via
     #   -c requirements/common-constraints.txt
     #   huggingface-hub
@@ -154,7 +154,7 @@ markupsafe==3.0.3
     # via
     #   -c requirements/common-constraints.txt
     #   jinja2
-marshmallow==3.26.1
+marshmallow==3.26.2
     # via
     #   -c requirements/common-constraints.txt
     #   dataclasses-json
@@ -328,7 +328,7 @@ typing-inspection==0.4.2
     # via
     #   -c requirements/common-constraints.txt
     #   pydantic
-urllib3==2.6.2
+urllib3==2.6.3
     # via
     #   -c requirements/common-constraints.txt
     #   requests

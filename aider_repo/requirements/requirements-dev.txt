@@ -45,7 +45,7 @@ distlib==0.4.0
     # via
     #   -c requirements/common-constraints.txt
     #   virtualenv
-filelock==3.20.1
+filelock==3.20.3
     # via
     #   -c requirements/common-constraints.txt
     #   virtualenv
@@ -179,14 +179,14 @@ proto-plus==1.27.0
     # via
     #   -c requirements/common-constraints.txt
     #   google-api-core
-protobuf==5.29.5
+protobuf==6.33.5
     # via
     #   -c requirements/common-constraints.txt
     #   google-api-core
     #   googleapis-common-protos
     #   grpcio-status
     #   proto-plus
-pyasn1==0.6.1
+pyasn1==0.6.2
     # via
     #   -c requirements/common-constraints.txt
     #   pyasn1-modules
@@ -273,7 +273,7 @@ tzdata==2025.3
     # via
     #   -c requirements/common-constraints.txt
     #   pandas
-urllib3==2.6.2
+urllib3==2.6.3
     # via
     #   -c requirements/common-constraints.txt
     #   requests
@@ -281,11 +281,11 @@ uv==0.9.18
     # via
     #   -c requirements/common-constraints.txt
     #   -r requirements/requirements-dev.in
-virtualenv==20.35.4
+virtualenv==20.36.1
     # via
     #   -c requirements/common-constraints.txt
     #   pre-commit
-wheel==0.45.1
+wheel==0.46.2
     # via
     #   -c requirements/common-constraints.txt
     #   pip-tools
