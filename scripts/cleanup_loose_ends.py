@@ -32,8 +32,24 @@ class LooseEndsCleanup:
         self.docs_directory = Path("docs")
         self.scripts_directory = Path("scripts")
         self.backup_directory = Path("backups")
+        self._protected_prefixes = {
+            "guild",
+            "artifacts/guild",
+            "secrets",
+        }
+        self._protected_files = {".env", ".env.backup"}
 
         logger.info("🧹 Loose Ends Cleanup initialized")
+
+    def _is_protected(self, path: Path) -> bool:
+        try:
+            rel = path.resolve().relative_to(Path(".").resolve())
+        except ValueError:
+            return False
+        rel_str = rel.as_posix()
+        if rel_str in self._protected_files:
+            return True
+        return any(rel_str == prefix or rel_str.startswith(f"{prefix}/") for prefix in self._protected_prefixes)
 
     async def cleanup_all_loose_ends(self) -> Dict[str, Any]:
         """Clean up all identified loose ends."""
@@ -203,6 +219,9 @@ class LooseEndsCleanup:
                 # Sort by modification time, keep the latest
                 files.sort(key=lambda f: f.stat().st_mtime, reverse=True)
                 for old_file in files[1:]:  # Remove all but the latest
+                    if self._is_protected(old_file):
+                        logger.info(f"🛡️ Skipped protected file: {old_file}")
+                        continue
                     old_file.unlink()
                     cleaned_files.append(str(old_file))
                     logger.info(f"🗑️ Removed old result file: {old_file}")
@@ -228,6 +247,9 @@ class LooseEndsCleanup:
         pycache_dirs = list(Path(".").rglob("__pycache__"))
         for pycache_dir in pycache_dirs:
             try:
+                if self._is_protected(pycache_dir):
+                    logger.info(f"🛡️ Skipped protected path: {pycache_dir}")
+                    continue
                 shutil.rmtree(pycache_dir)
                 cleaned_files.append(str(pycache_dir))
                 logger.info(f"🗑️ Removed __pycache__: {pycache_dir}")
