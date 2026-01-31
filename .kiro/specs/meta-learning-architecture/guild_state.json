@@ -3070,28 +3070,28 @@
     {
       "task_id": "AD-091",
       "title": "Add MockWebServer tests for HttpStatusRepository",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893246.4508271,
       "description": "[INFRA] Add MockWebServer tests for HttpStatusRepository",
       "codex_file": null
     },
     {
       "task_id": "AD-092",
       "title": "Add unit tests for offline status builder",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-031"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893246.4508271,
       "description": "[UI] Add unit tests for offline status builder",
       "codex_file": null
     },
@@ -3126,42 +3126,42 @@
     {
       "task_id": "AD-095",
       "title": "Add UI test for editing URLs + refresh flow",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-029"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893246.4508271,
       "description": "[UI] Add UI test for editing URLs + refresh flow",
       "codex_file": null
     },
     {
       "task_id": "AD-096",
       "title": "Add UI test for error detail text",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-032"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893246.4508271,
       "description": "[UI] Add UI test for error detail text",
       "codex_file": null
     },
     {
       "task_id": "AD-097",
       "title": "Add instrumentation test for offline banner",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-084"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893246.4508271,
       "description": "[TESTING] Add instrumentation test for offline banner",
       "codex_file": null
     },
@@ -3588,14 +3588,14 @@
     {
       "task_id": "AD-129",
       "title": "Add onboarding setup screen",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-029"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893246.4508271,
       "description": "[CORE] Add onboarding setup screen",
       "codex_file": null
     },
