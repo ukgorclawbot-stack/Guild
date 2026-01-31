@@ -4581,6 +4581,7 @@ jobs:
 - [ ] Performance metrics within bounds
 - [ ] Documentation updated
 - [ ] Dependencies checked for vulnerabilities
+- [ ] GTK3/glib vulnerability mitigation tracked and reviewed (Issue #116)
 
 #### Monthly/Quarterly Reviews
 - [ ] Architecture review completed
