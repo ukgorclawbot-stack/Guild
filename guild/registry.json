@@ -489,11 +489,11 @@
       "id": "AAS-228",
       "priority": "High",
       "title": "Build Integration Engine",
-      "status": "In Progress",
+      "status": "Done",
       "assignee": "Codex",
       "dependencies": [],
       "created": null,
-      "updated": "2026-01-18"
+      "updated": "2026-01-31"
     },
     "AAS-229": {
       "id": "AAS-229",
@@ -634,25 +634,25 @@
       "id": "AAS-241",
       "priority": "Urgent",
       "title": "Build Pipeline State Machine",
-      "status": "In Progress",
+      "status": "Done",
       "assignee": null,
       "dependencies": [
         "AAS-228"
       ],
       "created": null,
-      "updated": null
+      "updated": "2026-01-31"
     },
     "AAS-242": {
       "id": "AAS-242",
       "priority": "High",
       "title": "Create Pipeline Stages Module",
-      "status": "Unknown",
+      "status": "Done",
       "assignee": null,
       "dependencies": [
         "AAS-241"
       ],
       "created": null,
-      "updated": null
+      "updated": "2026-01-31"
     },
     "AAS-243": {
       "id": "AAS-243",
