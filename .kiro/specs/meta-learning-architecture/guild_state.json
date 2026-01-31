@@ -2622,14 +2622,14 @@
     {
       "task_id": "AD-059",
       "title": "Tune light theme status colors for accessibility",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-030"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Tune light theme status colors for accessibility",
       "codex_file": null
     },
@@ -2692,14 +2692,14 @@
     {
       "task_id": "AD-064",
       "title": "Add per-endpoint timeout configuration",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add per-endpoint timeout configuration",
       "codex_file": null
     },
@@ -2748,56 +2748,56 @@
     {
       "task_id": "AD-068",
       "title": "Add gzip accept header for requests",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add gzip accept header for requests",
       "codex_file": null
     },
     {
       "task_id": "AD-069",
       "title": "Add optional TLS pinning configuration",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add optional TLS pinning configuration",
       "codex_file": null
     },
     {
       "task_id": "AD-070",
       "title": "Enforce HTTPS-only for release builds",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[UI] Enforce HTTPS-only for release builds",
       "codex_file": null
     },
     {
       "task_id": "AD-071",
       "title": "Allow cleartext traffic only in debug builds",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-070"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[UI] Allow cleartext traffic only in debug builds",
       "codex_file": null
     },
@@ -2818,14 +2818,14 @@
     {
       "task_id": "AD-073",
       "title": "Detect captive portal/network without internet",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-031"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Detect captive portal/network without internet",
       "codex_file": null
     },
@@ -2846,14 +2846,14 @@
     {
       "task_id": "AD-075",
       "title": "Add mock server support for dev builds",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[UI] Add mock server support for dev builds",
       "codex_file": null
     },
@@ -2888,42 +2888,42 @@
     {
       "task_id": "AD-078",
       "title": "Add simple success/failure chart",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-077"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[AI] Add simple success/failure chart",
       "codex_file": null
     },
     {
       "task_id": "AD-079",
       "title": "Track per-endpoint last checked timestamp",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-033"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Track per-endpoint last checked timestamp",
       "codex_file": null
     },
     {
       "task_id": "AD-080",
       "title": "Track last error timestamp per endpoint",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-032"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Track last error timestamp per endpoint",
       "codex_file": null
     },
@@ -2944,14 +2944,14 @@
     {
       "task_id": "AD-082",
       "title": "Add expandable detail section",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 3,
       "dependencies": [
         "AD-081"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[AI] Add expandable detail section",
       "codex_file": null
     },
@@ -2986,14 +2986,14 @@
     {
       "task_id": "AD-085",
       "title": "Add pause auto-refresh toggle",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-050"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add pause auto-refresh toggle",
       "codex_file": null
     },
@@ -3014,28 +3014,28 @@
     {
       "task_id": "AD-087",
       "title": "Add WorkManager for periodic checks",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-086"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add WorkManager for periodic checks",
       "codex_file": null
     },
     {
       "task_id": "AD-088",
       "title": "Add quick tile or widget for status",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-087"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[UI] Add quick tile or widget for status",
       "codex_file": null
     },
@@ -3238,14 +3238,14 @@
     {
       "task_id": "AD-103",
       "title": "Add contract smoke test against local services",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[AI] Add contract smoke test against local services",
       "codex_file": null
     },
@@ -3280,14 +3280,14 @@
     {
       "task_id": "AD-106",
       "title": "Add concurrency test to prevent double refresh",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-033"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[TESTING] Add concurrency test to prevent double refresh",
       "codex_file": null
     },
@@ -3308,14 +3308,14 @@
     {
       "task_id": "AD-108",
       "title": "Add tests for StatusDisplayMapper defaults",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-035"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[MOBILE] Add tests for StatusDisplayMapper defaults",
       "codex_file": null
     },
@@ -3392,42 +3392,42 @@
     {
       "task_id": "AD-114",
       "title": "Add BuildConfig fields for base URLs",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-113"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[UI] Add BuildConfig fields for base URLs",
       "codex_file": null
     },
     {
       "task_id": "AD-115",
       "title": "Review proguard rules for networking",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Review proguard rules for networking",
       "codex_file": null
     },
     {
       "task_id": "AD-116",
       "title": "Enable shrink/obfuscation for release",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-112"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Enable shrink/obfuscation for release",
       "codex_file": null
     },
@@ -3504,14 +3504,14 @@
     {
       "task_id": "AD-123",
       "title": "Add optional build scan config",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-004"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[UI] Add optional build scan config",
       "codex_file": null
     },
@@ -3532,14 +3532,14 @@
     {
       "task_id": "AD-125",
       "title": "Add dependency update automation",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-004"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[GAME] Add dependency update automation",
       "codex_file": null
     },
@@ -3616,42 +3616,42 @@
     {
       "task_id": "AD-131",
       "title": "Update app icon for AAS branding",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 3,
       "dependencies": [
         "AD-008"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[MOBILE] Update app icon for AAS branding",
       "codex_file": null
     },
     {
       "task_id": "AD-132",
       "title": "Add localization scaffolding",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-038"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add localization scaffolding",
       "codex_file": null
     },
     {
       "task_id": "AD-133",
       "title": "Add string lint for hardcoded text",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-100"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add string lint for hardcoded text",
       "codex_file": null
     },
@@ -3672,14 +3672,14 @@
     {
       "task_id": "AD-135",
       "title": "Add privacy policy placeholder",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-134"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add privacy policy placeholder",
       "codex_file": null
     },
@@ -3714,14 +3714,14 @@
     {
       "task_id": "AD-138",
       "title": "Add /snapshot summary view",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-061"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add /snapshot summary view",
       "codex_file": null
     },
@@ -3770,42 +3770,42 @@
     {
       "task_id": "AD-142",
       "title": "Add QA runbook for release validation",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-120"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[TESTING] Add QA runbook for release validation",
       "codex_file": null
     },
     {
       "task_id": "AD-143",
       "title": "Add demo mode with seeded status data",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 2,
       "dependencies": [
         "AD-021"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[CORE] Add demo mode with seeded status data",
       "codex_file": null
     },
     {
       "task_id": "AD-144",
       "title": "Add status color legend in UI",
-      "status": "available",
-      "assigned_agent": null,
+      "status": "completed",
+      "assigned_agent": "Codex",
       "priority": 3,
       "dependencies": [
         "AD-030"
       ],
       "started_at": null,
-      "completed_at": null,
+      "completed_at": 1769893072.7210777,
       "description": "[UI] Add status color legend in UI",
       "codex_file": null
     },
