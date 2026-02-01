@@ -690,6 +690,7 @@ async def main():
                 print("\nUsage: python hub.py task <command> [args]")
                 print("\nCommands:")
                 print("  quest <goal> [--priority High] - Accept a high-level goal")
+                print("  decompose <goal> [--priority High] - Alias for quest")
                 print(
                     "  create <title> [--priority High] [--depends AAS-001,AAS-002] [--description 'text']"
                 )
@@ -705,10 +706,10 @@ async def main():
 
             subcmd = sys.argv[2].lower()
 
-            if subcmd == "quest":
+            if subcmd in {"quest", "decompose"}:
                 if len(sys.argv) < 4:
                     print(
-                        "\nUsage: python hub.py task quest <goal> [--priority High]\n"
+                        "\nUsage: python hub.py task decompose <goal> [--priority High]\n"
                     )
                     return
                 goal = sys.argv[3]
