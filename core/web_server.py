@@ -306,6 +306,107 @@ def create_app(hub: ManagerHub) -> FastAPI:
             logger.error(f"Web: Failed to list quests: {e}")
             return []
 
+    @app.get("/automation/pipelines")
+    async def list_pipelines():
+        try:
+            engine = hub.integration_engine
+            if not engine:
+                return []
+            return engine.list_pipeline_runs()
+        except Exception as e:
+            logger.error(f"Web: Failed to list pipelines: {e}")
+            raise HTTPException(status_code=500, detail="Failed to retrieve pipelines")
+
+    @app.get("/automation/pipelines/{run_id}")
+    async def get_pipeline(run_id: str):
+        try:
+            engine = hub.integration_engine
+            if not engine:
+                raise HTTPException(status_code=404, detail="No pipeline engine")
+            run = engine.get_pipeline_run(run_id)
+            if not run:
+                raise HTTPException(status_code=404, detail="Pipeline not found")
+            return run.as_dict()
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to load pipeline {run_id}: {e}")
+            raise HTTPException(status_code=500, detail="Failed to retrieve pipeline")
+
+    @app.get("/automation/dashboard", include_in_schema=False)
+    async def automation_dashboard():
+        html = """<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AAS Automation Dashboard</title>
+  <style>
+    body { font-family: "Segoe UI", sans-serif; margin: 24px; background: #f7f7f9; }
+    h1 { margin: 0 0 16px; }
+    table { width: 100%; border-collapse: collapse; background: white; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #e6e6e6; text-align: left; }
+    th { background: #f0f0f3; }
+    .status { font-weight: 600; }
+    .status.completed { color: #0a7a30; }
+    .status.failed { color: #b00020; }
+    .status.waiting { color: #a15c00; }
+    .meta { color: #666; font-size: 12px; }
+    .empty { padding: 16px; background: #fff; border: 1px dashed #ddd; }
+  </style>
+</head>
+<body>
+  <h1>Automation Pipeline Runs</h1>
+  <div id="content" class="empty">Loading pipeline runs...</div>
+  <script>
+    const statusClass = (status) => {
+      if (!status) return "";
+      const value = status.toLowerCase();
+      if (value.includes("complete")) return "completed";
+      if (value.includes("fail")) return "failed";
+      if (value.includes("wait")) return "waiting";
+      return "";
+    };
+
+    fetch("/automation/pipelines")
+      .then((res) => res.json())
+      .then((runs) => {
+        if (!Array.isArray(runs) || runs.length === 0) {
+          document.getElementById("content").textContent = "No pipeline runs found.";
+          return;
+        }
+        const rows = runs.map((run) => `
+          <tr>
+            <td><code>${run.run_id || "-"}</code></td>
+            <td>${run.goal || "-"}</td>
+            <td class="status ${statusClass(run.status)}">${run.status || "-"}</td>
+            <td>${run.current_stage || "-"}</td>
+            <td class="meta">${run.started_at || "-"}</td>
+          </tr>
+        `).join("");
+        document.getElementById("content").innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Goal</th>
+                <th>Status</th>
+                <th>Stage</th>
+                <th>Started</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      })
+      .catch((err) => {
+        document.getElementById("content").textContent = "Failed to load runs: " + err;
+      });
+  </script>
+</body>
+</html>
+"""
+        return HTMLResponse(html)
+
     @app.post("/quests/accept")
     async def accept_quest(request: Request):
         try:

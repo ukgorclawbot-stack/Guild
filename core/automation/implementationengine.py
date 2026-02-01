@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -152,6 +153,7 @@ class ImplementationResult:
     summary: str
     files: List[Dict[str, Any]] = field(default_factory=list)
     apply_results: List[Dict[str, Any]] = field(default_factory=list)
+    rollback: Optional[Dict[str, Any]] = None
     warnings: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
     raw_response: Optional[str] = None
@@ -195,6 +197,8 @@ class ImplementationEngine:
     ) -> None:
         if request.dry_run or not request.apply_changes:
             return
+        if any(not result.success for result in apply_results):
+            return
         paths = [
             result.path
             for result in apply_results
@@ -205,6 +209,38 @@ class ImplementationEngine:
         if not self.git_safety.stage_files(paths):
             return
         self.git_safety.commit_changes(self._commit_message(request))
+
+    def _rollback_apply_results(
+        self, apply_results: List[ApplyResult]
+    ) -> Dict[str, Any]:
+        restored: List[str] = []
+        removed: List[str] = []
+        errors: List[str] = []
+
+        for result in apply_results:
+            if not result.success:
+                continue
+            path = Path(result.path)
+            if result.backup_path:
+                backup_path = Path(result.backup_path)
+                if not backup_path.exists():
+                    errors.append(f"Missing backup for {result.path}")
+                    continue
+                try:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(backup_path, path)
+                    restored.append(result.path)
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(f"Failed to restore {result.path}: {exc}")
+            elif result.action == "created":
+                try:
+                    if path.exists():
+                        path.unlink()
+                        removed.append(result.path)
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(f"Failed to remove {result.path}: {exc}")
+
+        return {"restored": restored, "removed": removed, "errors": errors}
 
     def implement_request(self, request: ImplementationRequest) -> ImplementationResult:
         logger.info(
@@ -240,6 +276,7 @@ class ImplementationEngine:
         ]
 
         apply_results: List[ApplyResult] = []
+        rollback_summary = None
         if request.apply_changes:
             if not request.dry_run:
                 self.git_safety.ensure_branch(request.task_id, request.title)
@@ -254,7 +291,19 @@ class ImplementationEngine:
             apply_results = self.file_applier.apply_changes(
                 changes, dry_run=request.dry_run
             )
-            self._maybe_commit(request, apply_results)
+            if (
+                not request.dry_run
+                and _env_flag("AAS_IMPLEMENT_ROLLBACK_ON_FAIL", False)
+                and any(not result.success for result in apply_results)
+            ):
+                rollback_summary = self._rollback_apply_results(apply_results)
+                if rollback_summary.get("errors"):
+                    logger.warning(
+                        "Rollback completed with errors: "
+                        f"{rollback_summary['errors']}"
+                    )
+            if not rollback_summary:
+                self._maybe_commit(request, apply_results)
         else:
             logger.info("ImplementationEngine apply disabled; skipping file writes.")
 
@@ -264,6 +313,7 @@ class ImplementationEngine:
             summary=generated.summary,
             files=files,
             apply_results=[result.__dict__ for result in apply_results],
+            rollback=rollback_summary,
             warnings=list(generated.notes),
             raw_response=generated.raw_response,
         )

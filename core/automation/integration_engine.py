@@ -758,6 +758,28 @@ class IntegrationEngine:
             warnings.append("Discord webhook not configured.")
             output["discord"] = {"skipped": "not_configured"}
 
+        webhook_url = self._pipeline_webhook_url()
+        if webhook_url:
+            payload = {
+                "run_id": run.run_id,
+                "status": run.status.value
+                if hasattr(run.status, "value")
+                else str(run.status),
+                "goal": run.goal,
+                "quest_id": run.quest_id,
+                "task_ids": list(run.task_ids),
+                "batch_ids": list(run.batch_ids),
+                "summary": summary,
+                "text": text,
+            }
+            try:
+                output["webhook"] = self._notify_webhook(webhook_url, payload)
+            except Exception as exc:  # noqa: BLE001
+                warnings.append(f"Webhook notification failed: {exc}")
+                output["webhook"] = {"error": str(exc)}
+        else:
+            output["webhook"] = {"skipped": "not_configured"}
+
         linear_result = self._notify_linear(run, text)
         output["linear"] = linear_result
         if linear_result.get("skipped"):
@@ -1330,6 +1352,13 @@ class IntegrationEngine:
         url = url.strip()
         return url or None
 
+    def _pipeline_webhook_url(self) -> Optional[str]:
+        url = os.getenv("AAS_PIPELINE_WEBHOOK_URL") or os.getenv("AAS_WEBHOOK_URL")
+        if not url:
+            return None
+        url = url.strip()
+        return url or None
+
     def _build_notification_lines(self, run: PipelineRun) -> List[str]:
         status_value = (
             run.status.value if hasattr(run.status, "value") else str(run.status)
@@ -1357,6 +1386,15 @@ class IntegrationEngine:
         if len(content) > max_len:
             content = f"{content[:max_len]}... (truncated)"
         payload = {"content": content}
+        data = json.dumps(payload, ensure_ascii=True).encode("utf-8")
+        request = urllib.request.Request(
+            webhook_url, data=data, headers={"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            status = getattr(response, "status", response.getcode())
+        return {"delivered": True, "status_code": status}
+
+    def _notify_webhook(self, webhook_url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         data = json.dumps(payload, ensure_ascii=True).encode("utf-8")
         request = urllib.request.Request(
             webhook_url, data=data, headers={"Content-Type": "application/json"}
