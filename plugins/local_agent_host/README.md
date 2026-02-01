@@ -1,0 +1,127 @@
+# Local Agent Host
+
+FastAPI HTTP + WebSocket host that exposes a local agent with shell execution, file ops, LM Studio proxying, and optional tunneling. Can run under the AAS hub or standalone via CLI.
+
+## Features
+- HTTP + WS API (`/health`, `/system/info`)
+- Shell/tool execution (`/tool`, `/shell/run`)
+- Filesystem ops (`/fs/*`) + stream read/write
+- Queue-based command runner (`/queue/*`)
+- LM Studio proxying (native v1 + OpenAI/Anthropic compat) with streaming support
+- Generic LM Studio proxy (`/lmstudio/proxy`) over HTTP + WS
+- Tunnel providers: ngrok, cloudflared, tailscale
+
+## Run
+
+### With AAS Hub
+Start the hub normally. The plugin auto-loads if `aiohttp`, `fastapi`, and `uvicorn` are available.
+
+### Standalone
+```bash
+python -m plugins.local_agent_host.cli serve --host 127.0.0.1 --port 8031
+```
+
+## Quick Use
+```bash
+python -m plugins.local_agent_host.cli chat "hello" --stream
+python -m plugins.local_agent_host.cli chat "hello" --ws --stream
+python -m plugins.local_agent_host.cli tool "dir"
+python -m plugins.local_agent_host.cli tool "dir" --ws
+```
+
+### LM Studio Compat CLI
+```bash
+python -m plugins.local_agent_host.cli openai-responses '{"model":"your-model","input":"hi"}'
+python -m plugins.local_agent_host.cli openai-chat '{"model":"your-model","messages":[{"role":"user","content":"hi"}]}'
+python -m plugins.local_agent_host.cli anthropic-messages '{"model":"your-model","messages":[{"role":"user","content":"hi"}]}'
+```
+
+Streaming + WS:
+```bash
+python -m plugins.local_agent_host.cli openai-responses '{"model":"your-model","input":"hi","stream":true}' --ws
+python -m plugins.local_agent_host.cli anthropic-messages '{"model":"your-model","messages":[{"role":"user","content":"hi"}],"stream":true}' --stream
+```
+
+### Tunnel control
+```bash
+python -m plugins.local_agent_host.cli tunnel-start --provider ngrok
+python -m plugins.local_agent_host.cli tunnel-status
+python -m plugins.local_agent_host.cli tunnel-stop
+```
+
+WS tunnel control:
+```bash
+python -m plugins.local_agent_host.cli tunnel-start --provider ngrok --ws
+python -m plugins.local_agent_host.cli tunnel-status --ws
+python -m plugins.local_agent_host.cli tunnel-stop --ws
+```
+
+### Generic LM Studio proxy
+```bash
+python -m plugins.local_agent_host.cli proxy /models --method GET
+python -m plugins.local_agent_host.cli proxy /chat --json '{"model":"your-model","messages":[{"role":"user","content":"hi"}]}' --stream
+```
+
+## WebSocket Types
+Supported `type` values on `/ws`:
+- `chat`
+- `tool`
+- `openai_responses` / `openai-responses`
+- `openai_chat` / `openai-chat`
+- `anthropic_messages` / `anthropic-messages`
+- `proxy`
+- `fs_read`, `fs_write`, `fs_list`, `fs_stat`, `fs_delete`, `fs_mkdir`
+- `tunnel_start`, `tunnel_stop`, `tunnel_status`
+
+## Config
+
+### Core
+- `AAS_LOCAL_AGENT_HOST` (default `127.0.0.1`)
+- `AAS_LOCAL_AGENT_PORT` (default `8031`)
+- `AAS_LOCAL_AGENT_TOKEN` (optional auth token)
+- `AAS_LOCAL_AGENT_ALLOW_SHELL` (default `true`)
+- `AAS_LOCAL_AGENT_READ_ONLY` (default `false`)
+- `AAS_LOCAL_AGENT_MAX_OUTPUT_CHARS` (default `200000`)
+- `AAS_LOCAL_AGENT_MAX_READ_BYTES` (default `5000000`)
+- `AAS_LOCAL_AGENT_MAX_WRITE_BYTES` (default `5000000`)
+- `AAS_LOCAL_AGENT_MAX_LIST_ENTRIES` (default `5000`)
+- `AAS_LOCAL_AGENT_ROOTS` (default `cwd`, comma-separated allowlist)
+- `AAS_LOCAL_AGENT_ALLOWED_EXTENSIONS` (optional allowlist)
+- `AAS_LOCAL_AGENT_DENIED_EXTENSIONS` (optional denylist)
+
+### Queue
+- `AAS_LOCAL_AGENT_QUEUE_ENABLED` (default `true`)
+- `AAS_LOCAL_AGENT_QUEUE_DIR` (default `artifacts/local_agent/queue`)
+- `AAS_LOCAL_AGENT_QUEUE_RESULTS_DIR` (default `artifacts/local_agent/results`)
+- `AAS_LOCAL_AGENT_QUEUE_PROCESSED_DIR` (default `artifacts/local_agent/processed`)
+- `AAS_LOCAL_AGENT_QUEUE_POLL_SEC` (default `1.0`)
+
+### LM Studio
+- `LMSTUDIO_BASE_URL` (default `http://localhost:1234/api/v1`)
+- `LMSTUDIO_API_MODE` (`native_v1`, `openai_compat`, or `auto`)
+- `LMSTUDIO_MODEL` (optional default model)
+- `LMSTUDIO_API_KEY` (optional)
+- `LMSTUDIO_OPENAI_BASE_URL` (default `http://localhost:1234/v1`)
+- `LMSTUDIO_ANTHROPIC_BASE_URL` (default `http://localhost:1234/v1`)
+
+Legacy env names `LM_STUDIO_*` are also accepted.
+
+### Tunnel
+- `AAS_LOCAL_AGENT_TUNNEL_ENABLED` (default `true`)
+- `AAS_LOCAL_AGENT_TUNNEL_PROVIDER` (`ngrok`, `cloudflared`, `tailscale`)
+- `AAS_LOCAL_AGENT_TUNNEL_REGION`
+- `AAS_LOCAL_AGENT_TUNNEL_SUBDOMAIN`
+- `AAS_LOCAL_AGENT_TUNNEL_DOMAIN`
+- `AAS_LOCAL_AGENT_TUNNEL_AUTH_TOKEN`
+- `AAS_LOCAL_AGENT_TUNNEL_API_ADDR` (default `http://127.0.0.1:4040`)
+- `AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_BIN` (default `cloudflared`)
+- `AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_HOSTNAME`
+- `AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_QUICK` (default `true`)
+- `AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_URL` (optional override)
+- `AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_BIN` (default `tailscale`)
+- `AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_HOSTNAME`
+- `AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_FUNNEL` (default `false`)
+- `AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_URL` (optional override)
+
+## Security Notes
+This host can execute shell commands and access the filesystem. Set `AAS_LOCAL_AGENT_TOKEN` in any environment with an exposed tunnel, and restrict `AAS_LOCAL_AGENT_ROOTS` to the minimum required paths.

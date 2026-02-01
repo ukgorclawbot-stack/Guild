@@ -1,0 +1,691 @@
+"""CLI for local agent host."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+import aiohttp
+import uvicorn
+
+from .server import DEFAULT_HOST, DEFAULT_PORT, create_app, load_config
+
+DEFAULT_HOST_ENV = os.getenv("AAS_LOCAL_AGENT_HOST", DEFAULT_HOST)
+DEFAULT_PORT_ENV = int(os.getenv("AAS_LOCAL_AGENT_PORT", str(DEFAULT_PORT)))
+
+
+def _token_from_args_or_env(token: Optional[str]) -> Optional[str]:
+    if token:
+        return token
+    env_token = os.getenv("AAS_LOCAL_AGENT_TOKEN")
+    if env_token:
+        return env_token
+    return None
+
+
+def _ensure_token(token: Optional[str]) -> Optional[str]:
+    if token:
+        return token
+    env_token = os.getenv("AAS_LOCAL_AGENT_TOKEN")
+    if env_token:
+        return env_token
+    try:
+        return input("Enter AAS_LOCAL_AGENT_TOKEN: ").strip() or None
+    except EOFError:
+        return None
+
+
+def _auth_headers(token: Optional[str]) -> Dict[str, str]:
+    if not token:
+        return {}
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _base_url(host: str, port: int) -> str:
+    return f"http://{host}:{port}"
+
+
+def _ws_url(base_url: str) -> str:
+    if base_url.startswith("https://"):
+        ws = "wss://" + base_url[len("https://") :]
+    elif base_url.startswith("http://"):
+        ws = "ws://" + base_url[len("http://") :]
+    else:
+        ws = "ws://" + base_url
+    return ws.rstrip("/") + "/ws"
+
+
+def _parse_json_arg(value: Optional[str], label: str) -> Optional[Dict[str, Any]]:
+    if value is None:
+        return None
+    try:
+        return json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"Invalid JSON for {label}: {exc}") from exc
+
+
+async def _simple_get(base_url: str, token: Optional[str], path: str) -> Dict[str, Any]:
+    async with aiohttp.ClientSession() as session:
+        async with session.get(f"{base_url}{path}", headers=_auth_headers(token)) as resp:
+            resp.raise_for_status()
+            return await resp.json()
+
+
+async def _simple_post(
+    base_url: str, token: Optional[str], path: str, payload: Dict[str, Any]
+) -> Dict[str, Any]:
+    async with aiohttp.ClientSession() as session:
+        async with session.post(
+            f"{base_url}{path}", json=payload, headers=_auth_headers(token)
+        ) as resp:
+            resp.raise_for_status()
+            return await resp.json()
+
+
+async def _simple_post_stream(
+    base_url: str, token: Optional[str], path: str, payload: Dict[str, Any]
+) -> None:
+    async with aiohttp.ClientSession() as session:
+        async with session.post(
+            f"{base_url}{path}", json=payload, headers=_auth_headers(token)
+        ) as resp:
+            resp.raise_for_status()
+            async for chunk in resp.content.iter_any():
+                if chunk:
+                    sys.stdout.write(chunk.decode("utf-8", errors="ignore"))
+                    sys.stdout.flush()
+
+
+async def _simple_proxy_stream(
+    url: str,
+    token: Optional[str],
+    payload: Optional[Dict[str, Any]] = None,
+    params: Optional[Dict[str, Any]] = None,
+    method: str = "POST",
+) -> None:
+    async with aiohttp.ClientSession() as session:
+        async with session.request(
+            method,
+            url,
+            json=payload,
+            params=params,
+            headers=_auth_headers(token),
+        ) as resp:
+            resp.raise_for_status()
+            async for chunk in resp.content.iter_any():
+                if chunk:
+                    sys.stdout.write(chunk.decode("utf-8", errors="ignore"))
+                    sys.stdout.flush()
+
+
+async def _ws_request(base_url: str, token: Optional[str], payload: Dict[str, Any], stream: bool) -> Any:
+    ws_url = _ws_url(base_url)
+    async with aiohttp.ClientSession() as session:
+        async with session.ws_connect(ws_url, headers=_auth_headers(token)) as ws:
+            await ws.send_json(payload)
+            if stream:
+                async for msg in ws:
+                    if msg.type == aiohttp.WSMsgType.TEXT:
+                        data = json.loads(msg.data)
+                        msg_type = data.get("type")
+                        if msg_type == "stream":
+                            sys.stdout.write(data.get("data", ""))
+                            sys.stdout.flush()
+                        elif msg_type == "done":
+                            break
+                        elif msg_type == "response":
+                            print_json(data.get("data"))
+                            break
+                        elif msg_type == "error":
+                            raise RuntimeError(data.get("error") or "WebSocket error")
+                    elif msg.type in {aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.ERROR}:
+                        break
+                return None
+            while True:
+                msg = await ws.receive()
+                if msg.type == aiohttp.WSMsgType.TEXT:
+                    data = json.loads(msg.data)
+                    msg_type = data.get("type")
+                    if msg_type == "response":
+                        return data.get("data")
+                    if msg_type == "error":
+                        raise RuntimeError(data.get("error") or "WebSocket error")
+                if msg.type in {aiohttp.WSMsgType.CLOSE, aiohttp.WSMsgType.ERROR}:
+                    raise RuntimeError("WebSocket closed before response")
+
+
+def _cmd_serve(args: argparse.Namespace) -> None:
+    config = load_config()
+    host = args.host or config.host or DEFAULT_HOST
+    port = args.port or config.port or DEFAULT_PORT
+    uvicorn.run(create_app(), host=host, port=port)
+
+
+def _cmd_info(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/system/info"))
+    print_json(data)
+
+
+def _cmd_tunnel_start(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    if args.ws:
+        payload = {"type": "tunnel_start", "provider": args.provider}
+        data = asyncio.run(_ws_request(base_url, token, payload, stream=False))
+        print_json(data)
+        return
+    payload = {"provider": args.provider}
+    data = asyncio.run(_simple_post(base_url, token, "/tunnel/start", payload))
+    print_json(data)
+
+
+def _cmd_tunnel_stop(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    if args.ws:
+        payload = {"type": "tunnel_stop"}
+        data = asyncio.run(_ws_request(base_url, token, payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/tunnel/stop", {}))
+    print_json(data)
+
+
+def _cmd_tunnel_status(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    if args.ws:
+        payload = {"type": "tunnel_status"}
+        data = asyncio.run(_ws_request(base_url, token, payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_get(base_url, token, "/tunnel/status"))
+    print_json(data)
+
+
+def _cmd_queue_enqueue(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = {
+        "command": args.command,
+        "timeout_sec": args.timeout,
+        "task_id": args.task_id,
+    }
+    data = asyncio.run(_simple_post(base_url, token, "/queue/enqueue", payload))
+    print_json(data)
+
+
+def _cmd_queue_status(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/queue/status"))
+    print_json(data)
+
+
+def _cmd_shell(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = {"command": args.command, "timeout_sec": args.timeout}
+    if args.ws:
+        ws_payload = {"type": "tool", "command": args.command, "timeout_sec": args.timeout}
+        data = asyncio.run(_ws_request(base_url, token, ws_payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/tool", payload))
+    print_json(data)
+
+
+def _cmd_chat(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = _parse_json_arg(args.payload, "payload") if args.payload else None
+    if payload is None:
+        if not args.message:
+            raise SystemExit("chat requires a message or --payload JSON")
+        payload = {"message": args.message}
+        if args.system:
+            payload["system"] = args.system
+        if args.model:
+            payload["model"] = args.model
+    if args.stream:
+        payload["stream"] = True
+    if args.ws:
+        ws_payload = {"type": "chat", "payload": payload}
+        asyncio.run(_ws_request(base_url, token, ws_payload, stream=args.stream))
+        return
+    if args.stream:
+        asyncio.run(_simple_post_stream(base_url, token, "/chat", payload))
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/chat", payload))
+    print_json(data)
+
+
+def _cmd_openai_responses(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = _parse_json_arg(args.payload, "payload") or {}
+    if args.stream and "stream" not in payload:
+        payload["stream"] = True
+    if args.ws:
+        ws_payload = {"type": "openai_responses", "payload": payload}
+        asyncio.run(_ws_request(base_url, token, ws_payload, stream=payload.get("stream", False)))
+        return
+    if payload.get("stream"):
+        asyncio.run(_simple_post_stream(base_url, token, "/lmstudio/openai/responses", payload))
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/lmstudio/openai/responses", payload))
+    print_json(data)
+
+
+def _cmd_openai_chat(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = _parse_json_arg(args.payload, "payload") or {}
+    if args.stream and "stream" not in payload:
+        payload["stream"] = True
+    if args.ws:
+        ws_payload = {"type": "openai_chat", "payload": payload}
+        asyncio.run(_ws_request(base_url, token, ws_payload, stream=payload.get("stream", False)))
+        return
+    if payload.get("stream"):
+        asyncio.run(_simple_post_stream(base_url, token, "/lmstudio/openai/chat-completions", payload))
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/lmstudio/openai/chat-completions", payload))
+    print_json(data)
+
+
+def _cmd_anthropic_messages(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = _parse_json_arg(args.payload, "payload") or {}
+    if args.stream and "stream" not in payload:
+        payload["stream"] = True
+    if args.ws:
+        ws_payload = {"type": "anthropic_messages", "payload": payload}
+        asyncio.run(_ws_request(base_url, token, ws_payload, stream=payload.get("stream", False)))
+        return
+    if payload.get("stream"):
+        asyncio.run(_simple_post_stream(base_url, token, "/lmstudio/anthropic/messages", payload))
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/lmstudio/anthropic/messages", payload))
+    print_json(data)
+
+
+def _cmd_proxy(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    params = _parse_json_arg(args.params, "params") if args.params else None
+    json_body = _parse_json_arg(args.json, "json") if args.json else None
+    if args.ws:
+        payload = {
+            "type": "proxy",
+            "payload": {
+                "path": args.path,
+                "method": args.method,
+                "params": params,
+                "json": json_body,
+                "headers": None,
+                "stream": args.stream,
+                "base_url": args.base_url,
+            },
+        }
+        asyncio.run(_ws_request(base_url, token, payload, stream=args.stream))
+        return
+    req_payload = {
+        "path": args.path,
+        "method": args.method,
+        "params": params,
+        "json": json_body,
+        "headers": None,
+        "stream": args.stream,
+        "base_url": args.base_url,
+    }
+    if args.stream:
+        url = f"{base_url}/lmstudio/proxy"
+        asyncio.run(_simple_proxy_stream(url, token, payload=req_payload))
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/lmstudio/proxy", req_payload))
+    print_json(data)
+
+
+def _cmd_fs_list(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = {
+        "path": args.path,
+        "recursive": args.recursive,
+        "max_depth": args.max_depth,
+        "max_entries": args.max_entries,
+    }
+    if args.ws:
+        ws_payload = {"type": "fs_list", **payload}
+        data = asyncio.run(_ws_request(base_url, token, ws_payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/fs/list", payload))
+    print_json(data)
+
+
+def _cmd_fs_read(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = {"path": args.path, "encoding": args.encoding}
+    if args.ws:
+        ws_payload = {"type": "fs_read", **payload}
+        data = asyncio.run(_ws_request(base_url, token, ws_payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/fs/read", payload))
+    print_json(data)
+
+
+def _cmd_fs_write(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = {
+        "path": args.path,
+        "content": args.content,
+        "encoding": args.encoding,
+        "overwrite": args.overwrite,
+    }
+    if args.ws:
+        ws_payload = {"type": "fs_write", **payload}
+        data = asyncio.run(_ws_request(base_url, token, ws_payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/fs/write", payload))
+    print_json(data)
+
+
+def _cmd_fs_delete(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = {"path": args.path}
+    if args.ws:
+        ws_payload = {"type": "fs_delete", **payload}
+        data = asyncio.run(_ws_request(base_url, token, ws_payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/fs/delete", payload))
+    print_json(data)
+
+
+def _cmd_fs_stat(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = {"path": args.path}
+    if args.ws:
+        ws_payload = {"type": "fs_stat", **payload}
+        data = asyncio.run(_ws_request(base_url, token, ws_payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/fs/stat", payload))
+    print_json(data)
+
+
+def _cmd_fs_mkdir(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload = {"path": args.path, "parents": args.parents, "exist_ok": args.exist_ok}
+    if args.ws:
+        ws_payload = {"type": "fs_mkdir", **payload}
+        data = asyncio.run(_ws_request(base_url, token, ws_payload, stream=False))
+        print_json(data)
+        return
+    data = asyncio.run(_simple_post(base_url, token, "/fs/mkdir", payload))
+    print_json(data)
+
+
+def _cmd_fs_read_stream(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    url = f"{base_url}/fs/read-stream?path={args.path}"
+    headers = _auth_headers(token)
+    if args.range:
+        headers["Range"] = args.range
+
+    async def _download() -> bytes:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url, headers=headers) as resp:
+                resp.raise_for_status()
+                return await resp.read()
+
+    data = asyncio.run(_download())
+    if args.out:
+        Path(args.out).write_bytes(data)
+    else:
+        sys.stdout.buffer.write(data)
+
+
+def _cmd_fs_write_stream(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    url = f"{base_url}/fs/write-stream"
+    headers = _auth_headers(token)
+    headers["X-Path"] = args.path
+    headers["X-Overwrite"] = "true" if args.overwrite else "false"
+    payload = Path(args.input).read_bytes()
+
+    async def _upload() -> Dict[str, Any]:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(url, data=payload, headers=headers) as resp:
+                resp.raise_for_status()
+                return await resp.json()
+
+    data = asyncio.run(_upload())
+    print_json(data)
+
+
+def print_json(data: Any) -> None:
+    print(json.dumps(data, indent=2))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Local agent host CLI")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    serve = sub.add_parser("serve", help="Start local agent host")
+    serve.add_argument("--host", default=None)
+    serve.add_argument("--port", type=int, default=None)
+    serve.set_defaults(func=_cmd_serve)
+
+    info = sub.add_parser("info", help="Get system info")
+    info.add_argument("--host", default=DEFAULT_HOST_ENV)
+    info.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    info.add_argument("--token", default=None)
+    info.set_defaults(func=_cmd_info)
+
+    t_start = sub.add_parser("tunnel-start", help="Start tunnel")
+    t_start.add_argument("--host", default=DEFAULT_HOST_ENV)
+    t_start.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    t_start.add_argument("--provider", default=None)
+    t_start.add_argument("--token", default=None)
+    t_start.add_argument("--ws", action="store_true", default=False)
+    t_start.set_defaults(func=_cmd_tunnel_start)
+
+    t_stop = sub.add_parser("tunnel-stop", help="Stop tunnel")
+    t_stop.add_argument("--host", default=DEFAULT_HOST_ENV)
+    t_stop.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    t_stop.add_argument("--token", default=None)
+    t_stop.add_argument("--ws", action="store_true", default=False)
+    t_stop.set_defaults(func=_cmd_tunnel_stop)
+
+    t_status = sub.add_parser("tunnel-status", help="Get tunnel status")
+    t_status.add_argument("--host", default=DEFAULT_HOST_ENV)
+    t_status.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    t_status.add_argument("--token", default=None)
+    t_status.add_argument("--ws", action="store_true", default=False)
+    t_status.set_defaults(func=_cmd_tunnel_status)
+
+    q_enqueue = sub.add_parser("queue-enqueue", help="Enqueue a command")
+    q_enqueue.add_argument("command")
+    q_enqueue.add_argument("--timeout", type=int, default=120)
+    q_enqueue.add_argument("--task-id", default=None)
+    q_enqueue.add_argument("--host", default=DEFAULT_HOST_ENV)
+    q_enqueue.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    q_enqueue.add_argument("--token", default=None)
+    q_enqueue.set_defaults(func=_cmd_queue_enqueue)
+
+    q_status = sub.add_parser("queue-status", help="Queue status")
+    q_status.add_argument("--host", default=DEFAULT_HOST_ENV)
+    q_status.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    q_status.add_argument("--token", default=None)
+    q_status.set_defaults(func=_cmd_queue_status)
+
+    tool = sub.add_parser("tool", help="Run a shell command")
+    tool.add_argument("command")
+    tool.add_argument("--timeout", type=int, default=120)
+    tool.add_argument("--host", default=DEFAULT_HOST_ENV)
+    tool.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    tool.add_argument("--token", default=None)
+    tool.add_argument("--ws", action="store_true", default=False)
+    tool.set_defaults(func=_cmd_shell)
+
+    chat = sub.add_parser("chat", help="Send chat to LM Studio")
+    chat.add_argument("message", nargs="?")
+    chat.add_argument("--payload", default=None)
+    chat.add_argument("--system", default=None)
+    chat.add_argument("--model", default=None)
+    chat.add_argument("--stream", action="store_true", default=False)
+    chat.add_argument("--ws", action="store_true", default=False)
+    chat.add_argument("--host", default=DEFAULT_HOST_ENV)
+    chat.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    chat.add_argument("--token", default=None)
+    chat.set_defaults(func=_cmd_chat)
+
+    openai_responses = sub.add_parser("openai-responses", help="Proxy OpenAI /v1/responses")
+    openai_responses.add_argument("payload")
+    openai_responses.add_argument("--stream", action="store_true", default=False)
+    openai_responses.add_argument("--ws", action="store_true", default=False)
+    openai_responses.add_argument("--host", default=DEFAULT_HOST_ENV)
+    openai_responses.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    openai_responses.add_argument("--token", default=None)
+    openai_responses.set_defaults(func=_cmd_openai_responses)
+
+    openai_chat = sub.add_parser("openai-chat", help="Proxy OpenAI /v1/chat/completions")
+    openai_chat.add_argument("payload")
+    openai_chat.add_argument("--stream", action="store_true", default=False)
+    openai_chat.add_argument("--ws", action="store_true", default=False)
+    openai_chat.add_argument("--host", default=DEFAULT_HOST_ENV)
+    openai_chat.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    openai_chat.add_argument("--token", default=None)
+    openai_chat.set_defaults(func=_cmd_openai_chat)
+
+    anthropic = sub.add_parser("anthropic-messages", help="Proxy Anthropic /v1/messages")
+    anthropic.add_argument("payload")
+    anthropic.add_argument("--stream", action="store_true", default=False)
+    anthropic.add_argument("--ws", action="store_true", default=False)
+    anthropic.add_argument("--host", default=DEFAULT_HOST_ENV)
+    anthropic.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    anthropic.add_argument("--token", default=None)
+    anthropic.set_defaults(func=_cmd_anthropic_messages)
+
+    proxy = sub.add_parser("proxy", help="Proxy arbitrary LM Studio path")
+    proxy.add_argument("path")
+    proxy.add_argument("--method", default="POST")
+    proxy.add_argument("--params", default=None)
+    proxy.add_argument("--json", default=None)
+    proxy.add_argument("--base-url", dest="base_url", default=None)
+    proxy.add_argument("--stream", action="store_true", default=False)
+    proxy.add_argument("--ws", action="store_true", default=False)
+    proxy.add_argument("--host", default=DEFAULT_HOST_ENV)
+    proxy.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    proxy.add_argument("--token", default=None)
+    proxy.set_defaults(func=_cmd_proxy)
+
+    fs_list = sub.add_parser("fs-list", help="List directory entries")
+    fs_list.add_argument("path")
+    fs_list.add_argument("--recursive", action="store_true", default=False)
+    fs_list.add_argument("--max-depth", type=int, default=3)
+    fs_list.add_argument("--max-entries", type=int, default=None)
+    fs_list.add_argument("--host", default=DEFAULT_HOST_ENV)
+    fs_list.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    fs_list.add_argument("--token", default=None)
+    fs_list.add_argument("--ws", action="store_true", default=False)
+    fs_list.set_defaults(func=_cmd_fs_list)
+
+    fs_read = sub.add_parser("fs-read", help="Read file contents")
+    fs_read.add_argument("path")
+    fs_read.add_argument("--encoding", default="utf-8")
+    fs_read.add_argument("--host", default=DEFAULT_HOST_ENV)
+    fs_read.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    fs_read.add_argument("--token", default=None)
+    fs_read.add_argument("--ws", action="store_true", default=False)
+    fs_read.set_defaults(func=_cmd_fs_read)
+
+    fs_write = sub.add_parser("fs-write", help="Write file contents")
+    fs_write.add_argument("path")
+    fs_write.add_argument("content")
+    fs_write.add_argument("--encoding", default="utf-8")
+    fs_write.add_argument("--no-overwrite", action="store_false", dest="overwrite")
+    fs_write.set_defaults(overwrite=True)
+    fs_write.add_argument("--host", default=DEFAULT_HOST_ENV)
+    fs_write.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    fs_write.add_argument("--token", default=None)
+    fs_write.add_argument("--ws", action="store_true", default=False)
+    fs_write.set_defaults(func=_cmd_fs_write)
+
+    fs_delete = sub.add_parser("fs-delete", help="Delete a file")
+    fs_delete.add_argument("path")
+    fs_delete.add_argument("--host", default=DEFAULT_HOST_ENV)
+    fs_delete.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    fs_delete.add_argument("--token", default=None)
+    fs_delete.add_argument("--ws", action="store_true", default=False)
+    fs_delete.set_defaults(func=_cmd_fs_delete)
+
+    fs_stat = sub.add_parser("fs-stat", help="Stat a path")
+    fs_stat.add_argument("path")
+    fs_stat.add_argument("--host", default=DEFAULT_HOST_ENV)
+    fs_stat.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    fs_stat.add_argument("--token", default=None)
+    fs_stat.add_argument("--ws", action="store_true", default=False)
+    fs_stat.set_defaults(func=_cmd_fs_stat)
+
+    fs_mkdir = sub.add_parser("fs-mkdir", help="Create a directory")
+    fs_mkdir.add_argument("path")
+    fs_mkdir.add_argument("--parents", action="store_true", default=True)
+    fs_mkdir.add_argument("--no-parents", dest="parents", action="store_false")
+    fs_mkdir.add_argument("--no-exist-ok", dest="exist_ok", action="store_false", default=True)
+    fs_mkdir.add_argument("--host", default=DEFAULT_HOST_ENV)
+    fs_mkdir.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    fs_mkdir.add_argument("--token", default=None)
+    fs_mkdir.add_argument("--ws", action="store_true", default=False)
+    fs_mkdir.set_defaults(func=_cmd_fs_mkdir)
+
+    fs_read_stream = sub.add_parser("fs-read-stream", help="Stream file contents")
+    fs_read_stream.add_argument("path")
+    fs_read_stream.add_argument("--range", default=None)
+    fs_read_stream.add_argument("--out", default=None)
+    fs_read_stream.add_argument("--host", default=DEFAULT_HOST_ENV)
+    fs_read_stream.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    fs_read_stream.add_argument("--token", default=None)
+    fs_read_stream.set_defaults(func=_cmd_fs_read_stream)
+
+    fs_write_stream = sub.add_parser("fs-write-stream", help="Stream file upload")
+    fs_write_stream.add_argument("path")
+    fs_write_stream.add_argument("input")
+    fs_write_stream.add_argument("--no-overwrite", action="store_false", dest="overwrite")
+    fs_write_stream.set_defaults(overwrite=True)
+    fs_write_stream.add_argument("--host", default=DEFAULT_HOST_ENV)
+    fs_write_stream.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    fs_write_stream.add_argument("--token", default=None)
+    fs_write_stream.set_defaults(func=_cmd_fs_write_stream)
+
+    return parser
+
+
+def main(argv: Optional[list[str]] = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
