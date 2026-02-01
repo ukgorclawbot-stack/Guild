@@ -1,0 +1,15 @@
+{
+  "host": {
+    "base_url": "http://127.0.0.1:8031",
+    "token": "your-strong-token",
+    "max_concurrency": 4
+  },
+  "agents": [
+    { "id": "lmstudio", "kind": "chat", "model": "liquid/lfm2.5-1.2b" },
+    { "id": "shell", "kind": "tool" }
+  ],
+  "tasks": [
+    { "id": "t1", "type": "chat", "agent": "lmstudio", "message": "Hello from agent 1" },
+    { "id": "t2", "type": "tool", "agent": "shell", "command": "git status -sb" }
+  ]
+}

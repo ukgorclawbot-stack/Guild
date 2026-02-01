@@ -29,6 +29,14 @@ python -m plugins.local_agent_host.cli tool "dir"
 python -m plugins.local_agent_host.cli tool "dir" --ws
 ```
 
+## Parallel agents (single-host + multi-host)
+Use the parallel runner to fan out tasks across one host or many:
+
+```bash
+python tools/parallel_agents/parallel_runner.py --config tools/parallel_agents/sample_single.json
+python tools/parallel_agents/parallel_runner.py --config tools/parallel_agents/sample_multi.json
+```
+
 ### LM Studio Compat CLI
 ```bash
 python -m plugins.local_agent_host.cli openai-responses '{"model":"your-model","input":"hi"}'

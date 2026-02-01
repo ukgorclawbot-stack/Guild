@@ -1,0 +1,14 @@
+{
+  "hosts": [
+    { "id": "host_a", "base_url": "http://127.0.0.1:8031", "token": "token-a", "max_concurrency": 4 },
+    { "id": "host_b", "base_url": "http://127.0.0.1:8032", "token": "token-b", "max_concurrency": 4 }
+  ],
+  "agents": [
+    { "id": "lm_a", "kind": "chat", "host": "host_a", "model": "liquid/lfm2.5-1.2b" },
+    { "id": "lm_b", "kind": "chat", "host": "host_b", "model": "zai-org/glm-4.7-flash" }
+  ],
+  "tasks": [
+    { "id": "a1", "type": "chat", "agent": "lm_a", "message": "Host A task" },
+    { "id": "b1", "type": "chat", "agent": "lm_b", "message": "Host B task" }
+  ]
+}
