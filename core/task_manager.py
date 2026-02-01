@@ -932,6 +932,51 @@ class TaskManager(ManagerProtocol):
         except Exception as e:
             logger.warning(f"Failed to update roadmap: {e}")
 
+    async def _decompose_with_argo(
+        self, goal: str, priority: str, task_type: str
+    ) -> Dict[str, Any]:
+        from core.guild_argo_client import ARGOClient
+
+        endpoint = os.getenv("AAS_ARGO_ENDPOINT", "http://localhost:11434")
+        memory_path = os.getenv("AAS_ARGO_MEMORY_PATH", "artifacts/argo/memory")
+        max_iterations = int(os.getenv("AAS_ARGO_MAX_ITERATIONS", "10"))
+
+        client = ARGOClient(
+            model_endpoint=endpoint,
+            memory_path=memory_path,
+            max_iterations=max_iterations,
+        )
+        subtasks = await client.decompose_task(
+            goal, constraints={"priority": priority, "task_type": task_type}
+        )
+        if not subtasks:
+            raise ValueError("ARGO returned no subtasks")
+
+        tasks: List[Dict[str, Any]] = []
+        id_to_title: Dict[str, str] = {}
+        for subtask in subtasks:
+            title = subtask.title
+            id_to_title[subtask.id] = title
+            tasks.append(
+                {
+                    "title": title,
+                    "description": subtask.description,
+                    "priority": priority,
+                    "type": task_type,
+                }
+            )
+
+        dependencies: List[Dict[str, str]] = []
+        for subtask in subtasks:
+            for dep_id in subtask.dependencies or []:
+                dep_title = id_to_title.get(dep_id)
+                if dep_title:
+                    dependencies.append(
+                        {"task_title": subtask.title, "depends_on_title": dep_title}
+                    )
+
+        return {"subtasks": tasks, "dependencies": dependencies}
+
     async def accept_quest(
         self, goal: str, priority: str = "medium", task_type: str = "feature"
     ) -> str:
@@ -1007,9 +1052,19 @@ class TaskManager(ManagerProtocol):
             logger.debug(f"Quest correlation failed: {e}")
 
         # 2. Decompose goal
-        decomposer = TaskDecomposer()
-        logger.info(f"Decomposing Quest {quest_id}...")
-        result = await decomposer.decompose(goal)
+        result: Optional[Dict[str, Any]] = None
+        decomposer_mode = os.getenv("AAS_DECOMPOSER", "langgraph").lower()
+        if decomposer_mode in {"argo", "argo_client", "argo-client", "auto"}:
+            try:
+                logger.info(f"Decomposing Quest {quest_id} with ARGO...")
+                result = await self._decompose_with_argo(goal, priority, task_type)
+            except Exception as e:
+                logger.warning(f"ARGO decomposition failed, falling back: {e}")
+
+        if result is None:
+            decomposer = TaskDecomposer()
+            logger.info(f"Decomposing Quest {quest_id}...")
+            result = await decomposer.decompose(goal)
 
         subtasks = result["subtasks"]
         dependencies = result["dependencies"]

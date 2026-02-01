@@ -37,6 +37,10 @@ from core.batch_gen import TaskGenerator
 from scripts.auto_batch import AutoBatcher
 
 
+def _truthy(value: str) -> bool:
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
 class BatchMonitor:
     """Continuous batch monitoring and submission service"""
 
@@ -64,6 +68,8 @@ class BatchMonitor:
         self.linear = self.guild.linear
         self.team_id = getattr(config, "linear_team_id", None)
         self.task_generator = TaskGenerator(self.guild, self.linear, config)
+        self.auto_implement = _truthy(os.getenv("AAS_BATCH_AUTO_IMPLEMENT", "0"))
+        self._implementation_engine = None
 
         # Tracking state
         self.state_file = Path("artifacts/batch/monitor_state.json")
@@ -382,6 +388,28 @@ Results will be automatically posted when processing completes."""
                 )
 
             logger.success(f"Saved processed results to {results_file}")
+
+            if self.auto_implement and not self.dry_run:
+                try:
+                    if self._implementation_engine is None:
+                        from core.managers import ManagerHub
+                        from core.automation.implementationengine import (
+                            ImplementationEngine,
+                        )
+
+                        hub = ManagerHub.create(config=self.config)
+                        self._implementation_engine = ImplementationEngine(hub)
+
+                    report = self._implementation_engine.process_batch(
+                        batch_id, responses=task_responses
+                    )
+                    logger.success(
+                        "Auto-implementation complete: "
+                        f"{report.get('success_count', 0)} succeeded, "
+                        f"{report.get('failure_count', 0)} failed."
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    logger.error(f"Auto-implementation failed: {exc}")
 
             # Update Linear tasks
             if self.linear and self.team_id:

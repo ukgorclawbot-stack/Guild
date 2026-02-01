@@ -7,7 +7,7 @@ Updated: 2026-02-01 02:28 UTC
 - Tasks with IDs: 1425
 - Tasks without IDs: 0
 - ID collisions: 151
-- Status counts: Done 270 | In Progress 0 | Blocked 0 | Queued 1155 | Unknown 0
+- Status counts: Done 273 | In Progress 0 | Blocked 0 | Queued 1152 | Unknown 0
 - Official board: guild/ACTIVE_TASKS.md (mirrored to artifacts/guild and artifacts/handoff)
 - Notes: Unknown priority/status defaulted to Medium/Queued and assignee defaulted to Unassigned on 2026-02-01. No-ID tasks were assigned IDs by source prefix and roadmap placeholders removed on 2026-02-01. Trainer prioritization applied 2026-02-01 (P0→Urgent, P1→High, P2→Medium).
 
@@ -57,9 +57,9 @@ Updated: 2026-02-01 02:28 UTC
 | AAS-814 | Medium | 12: Add monitoring dashboard | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
 | AAS-815 | Medium | 1: Create core/automation/implementationengine.py | - | Done | Codex | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
 | AAS-816 | Medium | 2: Create core/automation/codegenerator.py | - | Done | Codex | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
-| AAS-817 | Medium | 3: Integrate with batchmonitor.py | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
-| AAS-818 | Medium | 4: Add git safety (branch creation, commits) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
-| AAS-819 | Medium | 5: Integrate argoclient.py with HandoffManager | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
+| AAS-817 | Medium | 3: Integrate with batchmonitor.py | - | Done | Codex | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
+| AAS-818 | Medium | 4: Add git safety (branch creation, commits) | - | Done | Codex | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
+| AAS-819 | Medium | 5: Integrate argoclient.py with HandoffManager | - | Done | Codex | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
 | AAS-820 | Medium | 6: Add decomposetask() method | - | Done | Codex | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
 | AAS-821 | Medium | 7: Create CLI command aas task decompose | - | Done | Codex | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
 | AAS-822 | Medium | 8: Add dependency graph validation | - | Done | Codex | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/AUTOMATION_ROADMAP.md |
