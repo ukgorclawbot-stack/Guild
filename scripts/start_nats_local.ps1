@@ -8,9 +8,68 @@ $TmpDir = Join-Path $Root "nats\.tmp"
 $PidFile = Join-Path $Root "nats\nats.pid"
 $LogDir = Join-Path $Root "logs"
 $LogFile = Join-Path $LogDir "nats.log"
+$ErrFile = Join-Path $LogDir "nats.err.log"
 $ConfigFile = Join-Path $Root "nats\nats.local.conf"
 $DataDir = Join-Path $Root "nats\data\jetstream"
 $EnvFile = Join-Path $Root ".env"
+
+function Get-WorkspaceEnvPath {
+    param([string]$StartDir)
+    $current = Get-Item -LiteralPath $StartDir
+    $found = @()
+    while ($current) {
+        $candidate = Join-Path $current.FullName ".env"
+        if (Test-Path $candidate) {
+            $found += $candidate
+        }
+        $current = $current.Parent
+    }
+    if ($found.Count -gt 0) {
+        return $found[$found.Count - 1]
+    }
+    return Join-Path $StartDir ".env"
+}
+
+function Test-PortExcluded {
+    param([int]$Port)
+    try {
+        $ranges = netsh interface ipv4 show excludedportrange protocol=tcp 2>$null
+    } catch {
+        return $false
+    }
+    foreach ($line in $ranges) {
+        if ($line -match '^\s*(\d+)\s+(\d+)\s*$') {
+            $start = [int]$matches[1]
+            $end = [int]$matches[2]
+            if ($Port -ge $start -and $Port -le $end) { return $true }
+        }
+    }
+    return $false
+}
+
+function Test-PortInUse {
+    param([int]$Port)
+    try {
+        $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+        return $null -ne $conn
+    } catch {
+        return $false
+    }
+}
+
+function Resolve-NatsPort {
+    param([int]$DesiredPort)
+    if (-not (Test-PortExcluded $DesiredPort) -and -not (Test-PortInUse $DesiredPort)) {
+        return $DesiredPort
+    }
+    $fallbacks = @(4230, 4231, 4232, 4233, 4240)
+    foreach ($port in $fallbacks) {
+        if (-not (Test-PortExcluded $port) -and -not (Test-PortInUse $port)) {
+            return $port
+        }
+    }
+    return $DesiredPort
+}
 
 function Get-NatsTokenFromEnvFile {
     param([string]$Path)
@@ -60,6 +119,43 @@ if (-not $env:NATS_AUTH_TOKEN) {
     exit 1
 }
 
+if (-not $env:NATS_PORT) {
+    $env:NATS_PORT = "4222"
+}
+$desiredPort = [int]$env:NATS_PORT
+$port = Resolve-NatsPort -DesiredPort $desiredPort
+if ($port -ne $desiredPort) {
+    $env:NATS_PORT = "$port"
+    if (-not $env:NATS_HTTP_PORT) {
+        $env:NATS_HTTP_PORT = "" + ($port + 4000)
+    }
+    $envPath = Get-WorkspaceEnvPath -StartDir $Root
+    if (Test-Path $envPath) {
+        $content = Get-Content $envPath
+        $updated = $false
+        $out = @()
+        foreach ($line in $content) {
+            if ($line -match '^AGENT_BUS_URL=') {
+                $out += "AGENT_BUS_URL=nats://127.0.0.1:$port"
+                $updated = $true
+            } else {
+                $out += $line
+            }
+        }
+        if (-not $updated) {
+            $out += "AGENT_BUS_URL=nats://127.0.0.1:$port"
+        }
+        Set-Content -Path $envPath -Value $out
+        Write-Host "Updated AGENT_BUS_URL in $envPath to port $port"
+    } else {
+        Write-Host "Using fallback NATS port $port (update AGENT_BUS_URL if needed)."
+    }
+}
+
+if (-not $env:NATS_HTTP_PORT) {
+    $env:NATS_HTTP_PORT = "" + ($port + 4000)
+}
+
 if (-not (Test-Path $BinPath)) {
     $version = $env:NATS_VERSION
     if (-not $version) { $version = "2.10.22" }
@@ -81,7 +177,7 @@ if (-not (Test-Path $BinPath)) {
 }
 
 New-Item -ItemType Directory -Force -Path $LogDir, $DataDir | Out-Null
-$proc = Start-Process -FilePath $BinPath -ArgumentList "-c `"$ConfigFile`"" -WorkingDirectory $Root -PassThru -RedirectStandardOutput $LogFile -RedirectStandardError $LogFile
+$proc = Start-Process -FilePath $BinPath -ArgumentList "-c `"$ConfigFile`" -p $env:NATS_PORT -m $env:NATS_HTTP_PORT" -WorkingDirectory $Root -PassThru -RedirectStandardOutput $LogFile -RedirectStandardError $ErrFile
 $proc.Id | Set-Content -Path $PidFile -Encoding ascii
 Write-Host "NATS started (pid $($proc.Id))"
 Write-Host "Logs: $LogFile"

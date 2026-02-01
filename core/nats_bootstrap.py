@@ -39,6 +39,26 @@ def _can_connect(host: str, port: int, timeout: float = 0.5) -> bool:
         return False
 
 
+def _can_bind(host: str, port: int) -> bool:
+    family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    try:
+        with socket.socket(family, socket.SOCK_STREAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind((host, port))
+        return True
+    except OSError:
+        return False
+
+
+def _select_local_port(host: str, preferred: int) -> Optional[int]:
+    fallback = int(os.getenv("AAS_NATS_FALLBACK_PORT", "4230"))
+    if _can_bind(host, preferred):
+        return preferred
+    if fallback != preferred and _can_bind(host, fallback):
+        return fallback
+    return None
+
+
 def _resolve_nats_url(config) -> Optional[str]:
     return (
         os.getenv("AAS_NATS_URL")
@@ -85,6 +105,20 @@ def ensure_nats_running(config, workspace_root: Path) -> bool:
         )
         return False
 
+    bind_host = "127.0.0.1" if host in _LOCAL_HOSTS else host
+    selected_port = _select_local_port(bind_host, port)
+    if selected_port is None:
+        logger.warning(f"NATS port {port} unavailable and fallback not usable.")
+        return False
+    if selected_port != port:
+        new_url = f"nats://{host}:{selected_port}"
+        try:
+            config.agent_bus_url = new_url
+        except Exception:
+            pass
+        os.environ["AGENT_BUS_URL"] = new_url
+        logger.info(f"NATS port {port} unavailable; using fallback {selected_port}.")
+
     script = (
         workspace_root / "scripts" / "start_nats_local.ps1"
         if os.name == "nt"
@@ -99,6 +133,8 @@ def ensure_nats_running(config, workspace_root: Path) -> bool:
     token = _resolve_token(config)
     if token:
         env["NATS_AUTH_TOKEN"] = token
+    env["NATS_PORT"] = str(selected_port)
+    env.setdefault("NATS_HTTP_PORT", str(selected_port + 4000))
 
     try:
         if os.name == "nt":
