@@ -54,6 +54,32 @@ AAS acts as an integration hub, orchestrating multiple agents and adapters via s
 - **AAS Dev Studio:** Internal code editor and terminal for self-building capabilities.
 - **IPC System:** Schema-validated messaging for reliable inter-component communication.
 
+## Automation Pipeline (Quick Start)
+
+Enable automation helpers via `.env`:
+
+```bash
+# Optional pipeline webhook (JSON payload)
+AAS_PIPELINE_WEBHOOK_URL=https://your-webhook.example
+
+# Auto-implement batch results
+AAS_BATCH_AUTO_IMPLEMENT=true
+
+# Roll back failed implementation writes
+AAS_IMPLEMENT_ROLLBACK_ON_FAIL=true
+
+# Git safety (branch + optional commit)
+AAS_GIT_SAFETY_ENABLED=true
+AAS_GIT_SAFETY_CREATE_BRANCH=true
+AAS_GIT_SAFETY_COMMIT=false
+```
+
+Pipeline dashboard endpoints:
+
+- `GET /automation/pipelines`
+- `GET /automation/pipelines/{run_id}`
+- `GET /automation/dashboard`
+
 ## Plugin System
 
 AAS features a robust plugin ecosystem with automatic discovery and lifecycle management.
