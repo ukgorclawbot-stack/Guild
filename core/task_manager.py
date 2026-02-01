@@ -1069,6 +1069,143 @@ class TaskManager(ManagerProtocol):
         """
         return await self.accept_quest(goal, priority, task_type)
 
+    async def decompose_task(
+        self,
+        goal: str,
+        priority: str = "medium",
+        task_type: str = "feature",
+        *,
+        include_tasks: bool = True,
+    ) -> Dict[str, Any]:
+        """
+        Decompose a goal into tasks and return the quest metadata.
+        """
+        quest_id = await self.accept_quest(goal, priority, task_type)
+        payload: Dict[str, Any] = {"quest_id": quest_id}
+        if include_tasks:
+            payload["tasks"] = self.get_tasks_for_quest(quest_id)
+        return payload
+
+    def get_tasks_for_quest(self, quest_id: Optional[str]) -> List[Dict[str, Any]]:
+        """Return tasks associated with a quest ID."""
+        if not quest_id:
+            return []
+        with self.db.get_session() as session:
+            rows = (
+                session.query(Task)
+                .filter(Task.quest_id == quest_id)
+                .order_by(Task.id)
+                .all()
+            )
+        tasks: List[Dict[str, Any]] = []
+        for row in rows:
+            tasks.append(
+                {
+                    "id": row.id,
+                    "quest_id": row.quest_id,
+                    "title": row.title,
+                    "description": row.description or "",
+                    "priority": getattr(row.priority, "value", str(row.priority)),
+                    "status": getattr(row.status, "value", str(row.status)),
+                    "dependencies": list(row.dependencies or []),
+                    "tags": list(row.tags or []),
+                    "artifacts_path": row.artifacts_path,
+                }
+            )
+        return tasks
+
+    def validate_dependency_graph(self) -> Dict[str, Any]:
+        """Validate the task dependency graph for missing references and cycles."""
+        with self.db.get_session() as session:
+            rows = session.query(Task).all()
+
+        task_map = {row.id: row for row in rows}
+        edges: Dict[str, List[str]] = {}
+        missing_dependencies: List[Dict[str, Any]] = []
+        duplicate_dependencies: List[Dict[str, Any]] = []
+        self_dependencies: List[str] = []
+
+        for task_id, row in task_map.items():
+            deps = list(row.dependencies or [])
+            edges[task_id] = deps
+            seen: set[str] = set()
+            missing: List[str] = []
+            duplicates: List[str] = []
+            for dep in deps:
+                if dep == task_id:
+                    self_dependencies.append(task_id)
+                    continue
+                if dep in seen:
+                    duplicates.append(dep)
+                seen.add(dep)
+                if dep not in task_map:
+                    missing.append(dep)
+            if missing:
+                missing_dependencies.append(
+                    {"task_id": task_id, "missing": sorted(set(missing))}
+                )
+            if duplicates:
+                duplicate_dependencies.append(
+                    {"task_id": task_id, "duplicates": sorted(set(duplicates))}
+                )
+
+        cycles: List[List[str]] = []
+        cycle_set: set[tuple[str, ...]] = set()
+        visiting: set[str] = set()
+        visited: set[str] = set()
+        stack: List[str] = []
+
+        def _normalize_cycle(cycle: List[str]) -> tuple[str, ...]:
+            if not cycle:
+                return tuple()
+            if cycle[0] == cycle[-1]:
+                cycle = cycle[:-1]
+            if not cycle:
+                return tuple()
+            rotations = [
+                tuple(cycle[i:] + cycle[:i]) for i in range(len(cycle))
+            ]
+            return min(rotations)
+
+        def _dfs(node: str) -> None:
+            visiting.add(node)
+            stack.append(node)
+            for dep in edges.get(node, []):
+                if dep == node:
+                    continue
+                if dep not in task_map:
+                    continue
+                if dep in visiting:
+                    try:
+                        start = stack.index(dep)
+                    except ValueError:
+                        continue
+                    cycle = stack[start:] + [dep]
+                    normalized = _normalize_cycle(cycle)
+                    if normalized and normalized not in cycle_set:
+                        cycle_set.add(normalized)
+                        cycles.append(list(normalized))
+                elif dep not in visited:
+                    _dfs(dep)
+            stack.pop()
+            visiting.remove(node)
+            visited.add(node)
+
+        for task_id in task_map:
+            if task_id not in visited:
+                _dfs(task_id)
+
+        ok = not (missing_dependencies or duplicate_dependencies or self_dependencies or cycles)
+        return {
+            "ok": ok,
+            "total_tasks": len(task_map),
+            "total_dependencies": sum(len(deps) for deps in edges.values()),
+            "missing_dependencies": missing_dependencies,
+            "duplicate_dependencies": duplicate_dependencies,
+            "self_dependencies": sorted(set(self_dependencies)),
+            "cycles": cycles,
+        }
+
     def add_task(
         self,
         priority: str,

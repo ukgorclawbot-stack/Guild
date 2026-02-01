@@ -98,6 +98,46 @@ class TaskCLI:
         print(f"     Artifacts: artifacts/guild/{task_id}/\n")
         return True
 
+    def validate_dependencies(self):
+        """Validate task dependency graph integrity."""
+        report = self.task_manager.validate_dependency_graph()
+        if report.get("ok"):
+            print("\n[OK] Dependency graph is valid.\n")
+            return True
+
+        print("\n[WARN] Dependency graph issues detected.")
+        print(f"Total tasks: {report.get('total_tasks', 0)}")
+        print(f"Total dependencies: {report.get('total_dependencies', 0)}")
+
+        missing = report.get("missing_dependencies", [])
+        if missing:
+            print("\nMissing dependencies:")
+            for entry in missing:
+                missing_list = ", ".join(entry.get("missing", []))
+                print(f"  - {entry.get('task_id')}: {missing_list}")
+
+        duplicates = report.get("duplicate_dependencies", [])
+        if duplicates:
+            print("\nDuplicate dependencies:")
+            for entry in duplicates:
+                dupes = ", ".join(entry.get("duplicates", []))
+                print(f"  - {entry.get('task_id')}: {dupes}")
+
+        self_deps = report.get("self_dependencies", [])
+        if self_deps:
+            print("\nSelf-referential dependencies:")
+            for task_id in self_deps:
+                print(f"  - {task_id}")
+
+        cycles = report.get("cycles", [])
+        if cycles:
+            print("\nCycles:")
+            for cycle in cycles:
+                print(f"  - {' -> '.join(cycle)}")
+
+        print("")
+        return False
+
 
 class PluginCLI:
     def __init__(self, hub):
@@ -699,6 +739,7 @@ async def main():
                 print("  list [--status queued] [--priority High] [--assignee Copilot]")
                 print("  show <task_id>")
                 print("  available")
+                print("  validate-deps - Validate task dependency graph")
                 print("  mission <context> - Trigger a Mimic's Mission")
                 print("  siphon-ui <exe_path> <target_name> - Mimic an app's UI")
                 print("\n")
@@ -795,6 +836,9 @@ async def main():
 
             elif subcmd == "available":
                 task_cli.available_tasks()
+
+            elif subcmd in {"validate-deps", "validate-dependencies", "deps"}:
+                task_cli.validate_dependencies()
 
             elif subcmd == "mission":
                 if len(sys.argv) < 4:
