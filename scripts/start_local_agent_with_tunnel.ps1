@@ -1,5 +1,11 @@
 param(
-  [string]$PythonExe = "python"
+  [string]$PythonExe = "python",
+  [string]$Provider,
+  [switch]$TailscaleFunnel,
+  [switch]$NoTailscaleFunnel,
+  [string]$TailscaleHostname,
+  [string]$TailscaleUrl,
+  [string]$TailscaleBin
 )
 
 $ErrorActionPreference = "Stop"
@@ -42,6 +48,24 @@ if (-not $env:AAS_LOCAL_AGENT_TOKEN) {
 $env:AAS_LOCAL_AGENT_HOST = $env:AAS_LOCAL_AGENT_HOST ?? "127.0.0.1"
 $env:AAS_LOCAL_AGENT_PORT = $env:AAS_LOCAL_AGENT_PORT ?? "8031"
 $env:AAS_LOCAL_AGENT_TUNNEL_PROVIDER = $env:AAS_LOCAL_AGENT_TUNNEL_PROVIDER ?? "ngrok"
+if ($Provider) {
+  $env:AAS_LOCAL_AGENT_TUNNEL_PROVIDER = $Provider
+}
+if ($TailscaleFunnel) {
+  $env:AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_FUNNEL = "true"
+}
+if ($NoTailscaleFunnel) {
+  $env:AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_FUNNEL = "false"
+}
+if ($TailscaleHostname) {
+  $env:AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_HOSTNAME = $TailscaleHostname
+}
+if ($TailscaleUrl) {
+  $env:AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_URL = $TailscaleUrl
+}
+if ($TailscaleBin) {
+  $env:AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_BIN = $TailscaleBin
+}
 
 if (-not (Test-Path (Join-Path $repoRoot "logs"))) {
   New-Item -ItemType Directory -Path (Join-Path $repoRoot "logs") | Out-Null
@@ -59,7 +83,23 @@ Start-Process -FilePath $venvPy `
   -RedirectStandardError (Join-Path $repoRoot "logs\local_agent_host.log") `
   -WindowStyle Hidden
 
-Start-Sleep -Seconds 2
+$ready = $false
+for ($i = 0; $i -lt 30; $i++) {
+  try {
+    & $venvPy -m plugins.local_agent_host.cli info --host $env:AAS_LOCAL_AGENT_HOST --port $env:AAS_LOCAL_AGENT_PORT --token $env:AAS_LOCAL_AGENT_TOKEN | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+      $ready = $true
+      break
+    }
+  } catch {
+  }
+  Start-Sleep -Seconds 1
+}
+if ($ready) {
+  Write-Host "Local agent is ready."
+} else {
+  Write-Warning "Local agent did not become ready in time. Tunnel start may fail."
+}
 
 Write-Host "Starting tunnel provider: $($env:AAS_LOCAL_AGENT_TUNNEL_PROVIDER)"
 & $venvPy -m plugins.local_agent_host.cli tunnel-start --provider $env:AAS_LOCAL_AGENT_TUNNEL_PROVIDER --host $env:AAS_LOCAL_AGENT_HOST --port $env:AAS_LOCAL_AGENT_PORT --token $env:AAS_LOCAL_AGENT_TOKEN | Out-File -FilePath (Join-Path $repoRoot "logs\local_agent_tunnel.log")

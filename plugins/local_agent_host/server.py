@@ -689,6 +689,36 @@ def _build_chat_payload(raw: Dict[str, Any]) -> Dict[str, Any]:
     return _apply_default_model(payload)
 
 
+def _messages_to_input(messages: list[dict[str, Any]]) -> str:
+    parts: list[str] = []
+    for message in messages:
+        role = (message or {}).get("role") or "user"
+        content = (message or {}).get("content") or ""
+        if role == "system":
+            parts.append(f"system: {content}")
+        else:
+            parts.append(f"{role}: {content}")
+    return "\n".join(parts).strip()
+
+
+def _build_native_chat_payload(raw: Dict[str, Any]) -> Dict[str, Any]:
+    payload = dict(raw)
+    if "input" in payload:
+        return _apply_default_model(payload)
+    if "message" in payload and "messages" not in payload:
+        message = payload.pop("message")
+        system = payload.pop("system", None)
+        if system:
+            payload["input"] = f"system: {system}\nuser: {message}"
+        else:
+            payload["input"] = message
+        return _apply_default_model(payload)
+    messages = payload.pop("messages", None)
+    if messages:
+        payload["input"] = _messages_to_input(messages)
+    return _apply_default_model(payload)
+
+
 def _ws_token(websocket: WebSocket) -> Optional[str]:
     token = websocket.query_params.get("token")
     if token:
@@ -703,11 +733,12 @@ def _ws_token(websocket: WebSocket) -> Optional[str]:
 
 async def _handle_chat(payload: Dict[str, Any]) -> Any:
     stream = bool(payload.get("stream"))
-    payload = _build_chat_payload(payload)
     if _state.config.lmstudio_api_mode == "native_v1":
+        payload = _build_native_chat_payload(payload)
         base_url = _state.config.lmstudio_base_url
         path = "/chat"
     else:
+        payload = _build_chat_payload(payload)
         base_url = _state.config.lmstudio_openai_base_url
         path = "/chat/completions"
     url = _join_url(base_url, path)
