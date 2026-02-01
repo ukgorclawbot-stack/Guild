@@ -18,6 +18,7 @@ from core.ipc_server import serve_ipc
 from core.web_server import create_app
 from core.preflight import run_preflight
 from core.grpc_service import serve_grpc
+from core.nats_bootstrap import ensure_nats_running
 
 try:
     from PIL import Image, ImageDraw
@@ -553,6 +554,9 @@ async def main():
     os.environ["AAS_WEB_HOST"] = str(web_host)
     os.environ["AAS_WEB_PORT"] = str(web_port)
     os.environ["AAS_IPC_PORT"] = str(preflight.ipc_port)
+
+    # Start local NATS if configured and reachable on localhost.
+    ensure_nats_running(config=config, workspace_root=Path.cwd())
 
     # 1c. Persist runtime metadata for discovery (tray/dashboard/tests)
     try:
