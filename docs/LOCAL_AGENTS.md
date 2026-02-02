@@ -4,6 +4,24 @@
 
 This guide covers the integration of privacy-focused, offline-capable AI agent frameworks within the Aaroneous Automation Suite. These frameworks enable autonomous task execution, knowledge management, and workflow automation without requiring cloud dependencies.
 
+## AAS Local Agent Host (function-assisted)
+
+AAS ships a local agent host (`plugins/local_agent_host`) that exposes HTTP/WS endpoints for shell execution, filesystem ops, and LM Studio proxying. This is the path used for function-assisted operations when AAS needs to run commands or read/write files on a local machine.
+
+Windows quick start (repo root):
+```powershell
+# Start the agent only
+.\scripts\start_local_agent.ps1 -PythonExe "C:\Path\To\python.exe"
+
+# Start a tunnel only when needed (on-demand)
+.\scripts\start_local_agent_tunnel.ps1 -Provider ngrok
+```
+
+Security notes:
+- Always set `AAS_LOCAL_AGENT_TOKEN`.
+- Keep tunnels off unless needed; start them on-demand.
+- Restrict `AAS_LOCAL_AGENT_ROOTS` to the minimum required paths.
+
 ## Architecture
 
 ```

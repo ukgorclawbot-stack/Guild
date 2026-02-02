@@ -21,6 +21,24 @@ Start the hub normally. The plugin auto-loads if `aiohttp`, `fastapi`, and `uvic
 python -m plugins.local_agent_host.cli serve --host 127.0.0.1 --port 8031
 ```
 
+### Windows helper scripts (on-demand tunnels)
+From repo root:
+```powershell
+# Start the agent only
+.\scripts\start_local_agent.ps1 -PythonExe "C:\Path\To\python.exe"
+
+# Start a tunnel only when needed
+.\scripts\start_local_agent_tunnel.ps1 -Provider ngrok
+```
+
+CMD equivalents:
+```cmd
+.\scripts\start_local_agent.cmd "C:\Path\To\python.exe"
+.\scripts\start_local_agent_tunnel.cmd "C:\Path\To\python.exe" --provider ngrok
+```
+
+Note: `start_local_agent_with_tunnel.*` now only starts the agent and points you to the on-demand tunnel script.
+
 ## Quick Use
 ```bash
 python -m plugins.local_agent_host.cli chat "hello" --stream
