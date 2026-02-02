@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Transcribe Audio
 
-TODO: Document Transcribe Audio capability
+TEMPLATE_TODO: Document Transcribe Audio capability
 
 ### Detect Language
 
-TODO: Document Detect Language capability
+TEMPLATE_TODO: Document Detect Language capability
 
 ### Export Transcript
 
-TODO: Document Export Transcript capability
+TEMPLATE_TODO: Document Export Transcript capability
 
 
 ## Development

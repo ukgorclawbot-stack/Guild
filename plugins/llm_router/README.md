@@ -36,19 +36,19 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Route LLM Request
 
-TODO: Document Route LLM Request capability
+TEMPLATE_TODO: Document Route LLM Request capability
 
 ### Select Model
 
-TODO: Document Select Model capability
+TEMPLATE_TODO: Document Select Model capability
 
 ### Failover Policy
 
-TODO: Document Failover Policy capability
+TEMPLATE_TODO: Document Failover Policy capability
 
 ### Route Metrics
 
-TODO: Document Route Metrics capability
+TEMPLATE_TODO: Document Route Metrics capability
 
 
 ## Development

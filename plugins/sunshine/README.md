@@ -36,19 +36,19 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Host Status
 
-TODO: Document Host Status capability
+TEMPLATE_TODO: Document Host Status capability
 
 ### Start Session
 
-TODO: Document Start Session capability
+TEMPLATE_TODO: Document Start Session capability
 
 ### Stop Session
 
-TODO: Document Stop Session capability
+TEMPLATE_TODO: Document Stop Session capability
 
 ### Session Status
 
-TODO: Document Session Status capability
+TEMPLATE_TODO: Document Session Status capability
 
 
 ## Development

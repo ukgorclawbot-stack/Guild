@@ -36,19 +36,19 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Run Browser Script
 
-TODO: Document Run Browser Script capability
+TEMPLATE_TODO: Document Run Browser Script capability
 
 ### Capture Screenshot
 
-TODO: Document Capture Screenshot capability
+TEMPLATE_TODO: Document Capture Screenshot capability
 
 ### Extract Content
 
-TODO: Document Extract Content capability
+TEMPLATE_TODO: Document Extract Content capability
 
 ### Run Scenario
 
-TODO: Document Run Scenario capability
+TEMPLATE_TODO: Document Run Scenario capability
 
 
 ## Development

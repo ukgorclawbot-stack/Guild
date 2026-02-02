@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Trigger Workflow
 
-TODO: Document Trigger Workflow capability
+TEMPLATE_TODO: Document Trigger Workflow capability
 
 ### List Workflows
 
-TODO: Document List Workflows capability
+TEMPLATE_TODO: Document List Workflows capability
 
 ### Get Execution Status
 
-TODO: Document Get Execution Status capability
+TEMPLATE_TODO: Document Get Execution Status capability
 
 
 ## Development

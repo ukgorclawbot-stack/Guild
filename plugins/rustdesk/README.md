@@ -36,19 +36,19 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### List Devices
 
-TODO: Document List Devices capability
+TEMPLATE_TODO: Document List Devices capability
 
 ### Start Session
 
-TODO: Document Start Session capability
+TEMPLATE_TODO: Document Start Session capability
 
 ### End Session
 
-TODO: Document End Session capability
+TEMPLATE_TODO: Document End Session capability
 
 ### Session Status
 
-TODO: Document Session Status capability
+TEMPLATE_TODO: Document Session Status capability
 
 
 ## Development

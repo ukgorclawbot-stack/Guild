@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### List Projects
 
-TODO: Document List Projects capability
+TEMPLATE_TODO: Document List Projects capability
 
 ### Create Issue
 
-TODO: Document Create Issue capability
+TEMPLATE_TODO: Document Create Issue capability
 
 ### Update Issue
 
-TODO: Document Update Issue capability
+TEMPLATE_TODO: Document Update Issue capability
 
 
 ## Development

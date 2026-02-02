@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Query Launcher
 
-TODO: Document Query Launcher capability
+TEMPLATE_TODO: Document Query Launcher capability
 
 ### Launch Item
 
-TODO: Document Launch Item capability
+TEMPLATE_TODO: Document Launch Item capability
 
 ### Refresh Index
 
-TODO: Document Refresh Index capability
+TEMPLATE_TODO: Document Refresh Index capability
 
 
 ## Development

@@ -36,19 +36,19 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### List Streams
 
-TODO: Document List Streams capability
+TEMPLATE_TODO: Document List Streams capability
 
 ### Start Stream
 
-TODO: Document Start Stream capability
+TEMPLATE_TODO: Document Start Stream capability
 
 ### Stop Stream
 
-TODO: Document Stop Stream capability
+TEMPLATE_TODO: Document Stop Stream capability
 
 ### Stream Status
 
-TODO: Document Stream Status capability
+TEMPLATE_TODO: Document Stream Status capability
 
 
 ## Development

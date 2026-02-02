@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Prepare Repo
 
-TODO: Document Prepare Repo capability
+TEMPLATE_TODO: Document Prepare Repo capability
 
 ### Apply Patch Set
 
-TODO: Document Apply Patch Set capability
+TEMPLATE_TODO: Document Apply Patch Set capability
 
 ### Run Validation
 
-TODO: Document Run Validation capability
+TEMPLATE_TODO: Document Run Validation capability
 
 
 ## Development

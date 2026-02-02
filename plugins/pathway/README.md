@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Create Pipeline
 
-TODO: Document Create Pipeline capability
+TEMPLATE_TODO: Document Create Pipeline capability
 
 ### Run Pipeline
 
-TODO: Document Run Pipeline capability
+TEMPLATE_TODO: Document Run Pipeline capability
 
 ### Stream Updates
 
-TODO: Document Stream Updates capability
+TEMPLATE_TODO: Document Stream Updates capability
 
 
 ## Development

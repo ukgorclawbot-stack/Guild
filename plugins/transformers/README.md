@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Load Model
 
-TODO: Document Load Model capability
+TEMPLATE_TODO: Document Load Model capability
 
 ### Run Inference
 
-TODO: Document Run Inference capability
+TEMPLATE_TODO: Document Run Inference capability
 
 ### List Models
 
-TODO: Document List Models capability
+TEMPLATE_TODO: Document List Models capability
 
 
 ## Development

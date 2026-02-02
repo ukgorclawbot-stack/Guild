@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Extract Strings
 
-TODO: Document Extract Strings capability
+TEMPLATE_TODO: Document Extract Strings capability
 
 ### Sync Localization
 
-TODO: Document Sync Localization capability
+TEMPLATE_TODO: Document Sync Localization capability
 
 ### Apply Translations
 
-TODO: Document Apply Translations capability
+TEMPLATE_TODO: Document Apply Translations capability
 
 
 ## Development
