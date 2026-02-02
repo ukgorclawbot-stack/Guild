@@ -13,7 +13,7 @@ import mimetypes
 import os
 import sys
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, UTC
 from typing import Any, Dict, List, Optional
 
 from loguru import logger
@@ -318,7 +318,7 @@ async def build_report(
         sources=sources,
         images_analyzed=len(image_analyses),
         code_results=code_results,
-        generated_at=datetime.utcnow(),
+        generated_at=datetime.now(UTC),
         confidence=confidence,
         metadata={
             "source_count": len(sources),

@@ -29,6 +29,10 @@ import json
 from uaf.audit_logging import AuditLogger, AuditEventType
 
 
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
 class MetricType(Enum):
     """Metric types."""
 
@@ -132,7 +136,7 @@ class HealthCheckResult:
 
     component: str
     status: HealthStatus
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=_utc_now)
     message: str = ""
     metrics: Dict[str, Any] = field(default_factory=dict)
 
@@ -156,7 +160,7 @@ class Alert:
     severity: AlertSeverity
     threshold: float
     current_value: float
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=_utc_now)
     message: str = ""
     acknowledged: bool = False
     acknowledged_by: Optional[str] = None

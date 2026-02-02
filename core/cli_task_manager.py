@@ -3,7 +3,17 @@
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 from enum import Enum
-from datetime import datetime
+from datetime import datetime, UTC
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _ensure_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 class TaskStatus(Enum):
@@ -25,8 +35,8 @@ class CLITask:
     description: str = ""
     status: TaskStatus = TaskStatus.PENDING
     priority: int = 5  # 1-10, lower is higher priority
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=_utc_now)
+    updated_at: datetime = field(default_factory=_utc_now)
     tags: List[str] = field(default_factory=list)
     metadata: Dict[str, str] = field(default_factory=dict)
 
@@ -53,11 +63,15 @@ class CLITask:
             description=data.get("description", ""),
             status=TaskStatus(data.get("status", "pending")),
             priority=data.get("priority", 5),
-            created_at=datetime.fromisoformat(
-                data.get("created_at", datetime.utcnow().isoformat())
+            created_at=_ensure_utc(
+                datetime.fromisoformat(data["created_at"])
+                if data.get("created_at")
+                else _utc_now()
             ),
-            updated_at=datetime.fromisoformat(
-                data.get("updated_at", datetime.utcnow().isoformat())
+            updated_at=_ensure_utc(
+                datetime.fromisoformat(data["updated_at"])
+                if data.get("updated_at")
+                else _utc_now()
             ),
             tags=data.get("tags", []),
             metadata=data.get("metadata", {}),
@@ -114,7 +128,7 @@ class CLITaskManager:
 
         task = self.tasks[task_id]
         task.status = status
-        task.updated_at = datetime.utcnow()
+        task.updated_at = _utc_now()
         return True
 
     def list_tasks(self, filter_criteria: Optional[TaskFilter] = None) -> List[CLITask]:
@@ -192,7 +206,7 @@ class CLITaskManager:
         task = self.tasks[task_id]
         if tag not in task.tags:
             task.tags.append(tag)
-            task.updated_at = datetime.utcnow()
+            task.updated_at = _utc_now()
         return True
 
     def remove_tag(self, task_id: str, tag: str) -> bool:
@@ -203,7 +217,7 @@ class CLITaskManager:
         task = self.tasks[task_id]
         if tag in task.tags:
             task.tags.remove(tag)
-            task.updated_at = datetime.utcnow()
+            task.updated_at = _utc_now()
             return True
         return False
 
@@ -214,5 +228,5 @@ class CLITaskManager:
 
         task = self.tasks[task_id]
         task.metadata[key] = value
-        task.updated_at = datetime.utcnow()
+        task.updated_at = _utc_now()
         return True

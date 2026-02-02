@@ -17,7 +17,6 @@ Dependencies: AAS-012 (AutoWizard101 Migration), AAS-013 (Deimos-Wizard101 Port)
 Original Source: https://github.com/kennyhngo/Wizard101_DanceBot
 """
 
-import warnings
 from typing import Dict, Any, Optional
 from loguru import logger
 import asyncio
@@ -25,14 +24,6 @@ import asyncio
 from core.plugin_base import PluginBase  # type: ignore[import-not-found]
 from core.config import AASConfig  # type: ignore[import-not-found]
 from plugins.game_automation.minigames.dance_game import parse_dance_state  # type: ignore[import-not-found]
-
-# Emit deprecation warning on import
-warnings.warn(
-    "dance_bot plugin is deprecated. Use game_automation.minigames.DanceGameTrainer instead.",
-    DeprecationWarning,
-    stacklevel=2,
-)
-
 
 class DanceBotPlugin(PluginBase):
     """

@@ -25,8 +25,8 @@ import hashlib
 from loguru import logger
 
 # WebSocket and networking
-import websockets
-from websockets.client import WebSocketClientProtocol
+from websockets.asyncio.client import connect
+from websockets.client import ClientConnection
 
 # Config
 from core.config import load_config
@@ -143,7 +143,7 @@ class HomeAssistantWebSocketManager:
             self.ws_url = self.ws_url.rstrip("/") + "/api/websocket"
 
         # Connection state
-        self.ws: Optional[WebSocketClientProtocol] = None
+        self.ws: Optional[ClientConnection] = None
         self.connected = False
         self.authenticated = False
         self.connection_task: Optional[asyncio.Task] = None
@@ -188,7 +188,7 @@ class HomeAssistantWebSocketManager:
             logger.info(f"🔌 Connecting to Home Assistant: {self.ws_url}")
 
             # Connect
-            self.ws = await websockets.connect(
+            self.ws = await connect(
                 self.ws_url,
                 ping_interval=20,
                 ping_timeout=10,

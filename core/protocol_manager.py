@@ -1,6 +1,6 @@
 from typing import Optional, Any, Dict, List
 from pydantic import BaseModel, Field
-from datetime import datetime
+from datetime import datetime, UTC
 from loguru import logger
 
 
@@ -40,7 +40,7 @@ class HandoffObject(BaseModel):
     technical_details: Dict[str, Any] = Field(default_factory=dict)
     relevant_files: List[str] = Field(default_factory=list)
     pending_actions: List[str] = Field(default_factory=list)
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class AgentHandoffProtocol:

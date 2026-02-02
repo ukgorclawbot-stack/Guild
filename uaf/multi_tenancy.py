@@ -18,13 +18,17 @@ Components:
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, List, Optional, Any, Set
-from datetime import datetime
+from datetime import datetime, UTC
 import threading
 import json
 from functools import wraps
 from uuid import uuid4
 
 from uaf.audit_logging import AuditLogger, AuditEventType, AuditSeverity
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 class TenantStatus(Enum):
@@ -68,8 +72,8 @@ class TenantConfig:
     name: str
     owner_id: str
     status: TenantStatus = TenantStatus.ACTIVE
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=_utc_now)
+    updated_at: datetime = field(default_factory=_utc_now)
     quota: TenantQuota = field(default_factory=TenantQuota)
     metadata: Dict[str, Any] = field(default_factory=dict)
     allowed_users: Set[str] = field(default_factory=set)
@@ -100,7 +104,7 @@ class TenantContext:
     tenant_id: str
     user_id: str
     request_id: str
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=_utc_now)
     ip_address: str = "127.0.0.1"
     user_roles: Set[str] = field(default_factory=set)
     metadata: Dict[str, Any] = field(default_factory=dict)
@@ -161,7 +165,7 @@ class TenantDataStore:
             {
                 "operation": operation,
                 "key": key,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": _utc_now().isoformat(),
             }
         )
         # Keep last 1000 accesses
@@ -359,7 +363,7 @@ class TenantManager:
             elif metric == "api_calls_today":
                 metrics.api_calls_today += amount
 
-            metrics.last_activity = datetime.utcnow()
+            metrics.last_activity = _utc_now()
 
     def add_storage(self, tenant_id: str, bytes_added: int) -> None:
         """Add to storage metric."""
@@ -367,7 +371,7 @@ class TenantManager:
             metrics = self._metrics.get(tenant_id)
             if metrics:
                 metrics.storage_used_bytes += bytes_added
-                metrics.last_activity = datetime.utcnow()
+                metrics.last_activity = _utc_now()
 
     def suspend_tenant(self, tenant_id: str, reason: str, suspended_by: str) -> bool:
         """Suspend tenant."""
@@ -377,7 +381,7 @@ class TenantManager:
                 return False
 
             tenant.status = TenantStatus.SUSPENDED
-            tenant.updated_at = datetime.utcnow()
+            tenant.updated_at = _utc_now()
 
         self._logger.log_event(
             AuditEventType.CONFIGURATION_CHANGED,
@@ -400,7 +404,7 @@ class TenantManager:
                 return False
 
             tenant.status = TenantStatus.ACTIVE
-            tenant.updated_at = datetime.utcnow()
+            tenant.updated_at = _utc_now()
 
         self._logger.log_event(
             AuditEventType.CONFIGURATION_CHANGED,

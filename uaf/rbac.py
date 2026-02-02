@@ -4,12 +4,16 @@ Integrates with versioning, approvals, and audit logging
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, UTC
 from enum import Enum
 from typing import Dict, List, Set, Optional, Callable
 from threading import RLock
 import functools
 from uaf.audit_logging import AuditLogger, AuditEventType
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 class Permission(Enum):
@@ -59,7 +63,7 @@ class Role:
     name: str
     description: str = ""
     permissions: Set[Permission] = field(default_factory=set)
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=_utc_now)
     created_by: str = ""
 
     def has_permission(self, permission: Permission) -> bool:
@@ -84,7 +88,7 @@ class User:
     roles: Set[str] = field(default_factory=set)
     permissions: Set[Permission] = field(default_factory=set)
     active: bool = True
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=_utc_now)
     created_by: str = ""
     metadata: Dict = field(default_factory=dict)
 

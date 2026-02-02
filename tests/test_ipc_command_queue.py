@@ -2,7 +2,7 @@
 
 import pytest
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from core.ipc_command_queue import (
     CommandQueue,
     QueuedCommand,
@@ -33,7 +33,7 @@ class TestQueuedCommand:
         assert not cmd.is_expired()
 
         # Simulate old timestamp
-        cmd.created_at = datetime.utcnow() - timedelta(seconds=2)
+        cmd.created_at = datetime.now(UTC) - timedelta(seconds=2)
         assert cmd.is_expired()
 
     def test_command_can_retry(self):
@@ -49,7 +49,7 @@ class TestQueuedCommand:
 
         # After expiry
         cmd.retries = 0
-        cmd.created_at = datetime.utcnow() - timedelta(seconds=100)
+        cmd.created_at = datetime.now(UTC) - timedelta(seconds=100)
         assert not cmd.can_retry()
 
 
@@ -102,7 +102,7 @@ class TestCommandQueue:
         """Test that expired commands are skipped."""
         # Add expired command
         expired = QueuedCommand("expired", {"type": "test"}, timeout_seconds=1)
-        expired.created_at = datetime.utcnow() - timedelta(seconds=2)
+        expired.created_at = datetime.now(UTC) - timedelta(seconds=2)
         queue.enqueue(expired)
 
         # Add fresh command

@@ -3,7 +3,11 @@
 from dataclasses import dataclass, field
 from typing import Dict, Any, Optional, List
 from enum import Enum
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 class HTTPMethod(Enum):
@@ -36,7 +40,7 @@ class APIResponse:
     data: Any = None
     headers: Dict[str, str] = field(default_factory=dict)
     error: Optional[str] = None
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=_utc_now)
 
     @property
     def is_success(self) -> bool:
@@ -77,7 +81,7 @@ class APICallMetrics:
                 self.response_times
             )
 
-        self.last_call_time = datetime.utcnow()
+        self.last_call_time = _utc_now()
 
 
 class APIIntegrationManager:
@@ -105,7 +109,7 @@ class APIIntegrationManager:
 
     def cache_response(self, key: str, data: Any):
         """Cache API response."""
-        expiry_time = datetime.utcnow() + timedelta(seconds=self.cache_ttl_seconds)
+        expiry_time = _utc_now() + timedelta(seconds=self.cache_ttl_seconds)
         self.cache[key] = (data, expiry_time)
 
     def get_cached_response(self, key: str) -> Optional[Any]:
@@ -114,7 +118,7 @@ class APIIntegrationManager:
             return None
 
         data, expiry_time = self.cache[key]
-        if datetime.utcnow() > expiry_time:
+        if _utc_now() > expiry_time:
             del self.cache[key]
             return None
 
@@ -160,7 +164,7 @@ class APIIntegrationManager:
     ) -> APIResponse:
         """Create API response object."""
         return APIResponse(
-            status_code=status_code, data=data, error=error, timestamp=datetime.utcnow()
+            status_code=status_code, data=data, error=error, timestamp=_utc_now()
         )
 
     def get_metrics(self, endpoint_name: str) -> Optional[APICallMetrics]:

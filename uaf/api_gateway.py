@@ -14,7 +14,7 @@ Components:
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable, Dict, List, Optional, Any
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 import threading
 import time
 from functools import wraps
@@ -22,6 +22,10 @@ import json
 import logging
 
 from uaf.audit_logging import AuditLogger, AuditEventType
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 class HTTPMethod(Enum):
@@ -69,7 +73,7 @@ class RequestContext:
     path: str
     method: HTTPMethod
     user_id: Optional[str] = None
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=_utc_now)
     headers: Dict[str, str] = field(default_factory=dict)
     query_params: Dict[str, str] = field(default_factory=dict)
     body: Optional[str] = None
@@ -128,7 +132,7 @@ class RateLimiter:
         self.refill_rate = refill_rate
         self.strategy = strategy
         self._tokens = capacity
-        self._last_refill = datetime.utcnow()
+        self._last_refill = _utc_now()
         self._lock = threading.RLock()
 
     def allow_request(self, tokens_required: int = 1) -> bool:
@@ -143,7 +147,7 @@ class RateLimiter:
 
     def _check_token_bucket(self, tokens_required: int) -> bool:
         """Token bucket algorithm."""
-        now = datetime.utcnow()
+        now = _utc_now()
         elapsed = (now - self._last_refill).total_seconds()
 
         # Add tokens based on elapsed time
@@ -158,7 +162,7 @@ class RateLimiter:
 
     def _check_sliding_window(self, tokens_required: int) -> bool:
         """Sliding window algorithm (simplified)."""
-        now = datetime.utcnow()
+        now = _utc_now()
         elapsed = (now - self._last_refill).total_seconds()
 
         if elapsed >= 1.0:  # Window is 1 second
@@ -172,7 +176,7 @@ class RateLimiter:
 
     def _check_fixed_window(self, tokens_required: int) -> bool:
         """Fixed window algorithm."""
-        now = datetime.utcnow()
+        now = _utc_now()
         window_seconds = int(now.timestamp()) // 60  # 60-second window
 
         if not hasattr(self, "_window") or self._window != window_seconds:
@@ -187,7 +191,7 @@ class RateLimiter:
     def get_remaining_tokens(self) -> float:
         """Get remaining tokens."""
         with self._lock:
-            now = datetime.utcnow()
+            now = _utc_now()
             elapsed = (now - self._last_refill).total_seconds()
             return min(self.capacity, self._tokens + (elapsed * self.refill_rate))
 
@@ -464,7 +468,7 @@ class APIGateway:
                 route_handler.metrics.total_requests += 1
                 route_handler.metrics.successful_requests += 1
                 route_handler.metrics.total_latency_ms += latency_ms
-                route_handler.metrics.last_accessed = datetime.utcnow()
+                route_handler.metrics.last_accessed = _utc_now()
 
             response.latency_ms = latency_ms
 

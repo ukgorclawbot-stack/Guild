@@ -16,7 +16,7 @@ from typing import Optional, Dict, List, Any, Callable
 from dataclasses import dataclass, field
 from enum import Enum
 import uuid
-from datetime import datetime
+from datetime import datetime, UTC
 from loguru import logger
 
 # LangGraph core types
@@ -61,8 +61,8 @@ class WorkflowState:
     tools_used: List[str] = field(default_factory=list)
     decisions_made: List[Dict[str, Any]] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
-    updated_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    updated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def add_message(self, role: str, content: str, metadata: Optional[Dict] = None):
         """Add a message to the workflow state."""
@@ -70,16 +70,16 @@ class WorkflowState:
             {
                 "role": role,
                 "content": content,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "metadata": metadata or {},
             }
         )
-        self.updated_at = datetime.utcnow().isoformat()
+        self.updated_at = datetime.now(UTC).isoformat()
 
     def add_context(self, key: str, value: Any):
         """Add context to the workflow."""
         self.context[key] = value
-        self.updated_at = datetime.utcnow().isoformat()
+        self.updated_at = datetime.now(UTC).isoformat()
 
     def record_decision(self, decision: str, reason: str, options: List[str]):
         """Record a decision point in the workflow."""
@@ -89,7 +89,7 @@ class WorkflowState:
                 "decision": decision,
                 "reason": reason,
                 "options_considered": options,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             }
         )
 
@@ -99,7 +99,7 @@ class WorkflowState:
             {
                 "step": self.step,
                 "error": error,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
             }
         )
 
@@ -304,7 +304,7 @@ class AgentWorkflowExecutor:
                 {
                     "workflow": workflow_name,
                     "state": final_state.to_dict(),
-                    "timestamp": datetime.utcnow().isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                 }
             )
 

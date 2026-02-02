@@ -14,7 +14,7 @@ from typing import Optional, Dict, List, Any, Union
 from dataclasses import dataclass, field
 from enum import Enum
 import uuid
-from datetime import datetime
+from datetime import datetime, UTC
 import base64
 from pathlib import Path
 import io
@@ -104,7 +104,7 @@ class AnalysisResult:
     text_content: Optional[str] = None
     features: Dict[str, Any] = field(default_factory=dict)
     metadata: Dict[str, Any] = field(default_factory=dict)
-    timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     processing_time_ms: float = 0.0
 
     def to_dict(self) -> Dict[str, Any]:
@@ -340,7 +340,7 @@ class MultiModalAnalyzer:
         """
         results = {
             "analysis_id": str(uuid.uuid4()),
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "visual_analysis": {},
             "text_extraction": {},
             "cross_modal_insights": {},

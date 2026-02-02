@@ -3,9 +3,13 @@
 from dataclasses import dataclass, field
 from typing import Dict, Any, Optional, List, Callable
 from enum import Enum
-from datetime import datetime
+from datetime import datetime, UTC
 import asyncio
 from collections import deque
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 class CommandPriority(Enum):
@@ -24,7 +28,7 @@ class QueuedCommand:
     command_id: str
     command_data: Dict[str, Any]
     priority: CommandPriority = CommandPriority.NORMAL
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=_utc_now)
     retries: int = 0
     max_retries: int = 3
     timeout_seconds: int = 30
@@ -32,7 +36,7 @@ class QueuedCommand:
 
     def is_expired(self) -> bool:
         """Check if command has exceeded timeout."""
-        elapsed = (datetime.utcnow() - self.created_at).total_seconds()
+        elapsed = (_utc_now() - self.created_at).total_seconds()
         return elapsed > self.timeout_seconds
 
     def can_retry(self) -> bool:
@@ -117,7 +121,7 @@ class CommandQueue:
             queue = self.queues[priority]
             if queue:
                 oldest = queue[0]
-                age = (datetime.utcnow() - oldest.created_at).total_seconds()
+                age = (_utc_now() - oldest.created_at).total_seconds()
                 self.stats.oldest_command_age_seconds = age
                 return age
 
@@ -178,7 +182,7 @@ class AsyncCommandProcessor:
                 continue
 
             try:
-                start_time = datetime.utcnow()
+                start_time = _utc_now()
 
                 # Get handler for command type
                 cmd_type = command.command_data.get("type", "unknown")
@@ -193,7 +197,7 @@ class AsyncCommandProcessor:
                     raise ValueError(f"No handler for command type: {cmd_type}")
 
                 # Record processing time
-                elapsed_ms = (datetime.utcnow() - start_time).total_seconds() * 1000
+                elapsed_ms = (_utc_now() - start_time).total_seconds() * 1000
                 self.queue.record_processing_time(elapsed_ms)
                 self.queue.stats.total_processed += 1
 

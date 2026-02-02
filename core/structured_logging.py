@@ -19,7 +19,7 @@ import os
 import sys
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, UTC
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, Optional, Union
@@ -111,6 +111,10 @@ def _resolve_json_format(value: Optional[bool]) -> bool:
     return True
 
 
+def _utc_now_iso() -> str:
+    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+
+
 @dataclass
 class AgentContext:
     """Agent context information for structured logging"""
@@ -140,7 +144,7 @@ class WorkflowContext:
 
     def to_dict(self) -> Dict[str, Any]:
         data = asdict(self)
-        data["stage"] = self.stage.value
+        data["stage"] = self.stage.name
         return data
 
 
@@ -161,6 +165,40 @@ class LogEntry:
     performance_metrics: Optional[Dict[str, Any]] = None
     custom_fields: Dict[str, Any] = field(default_factory=dict)
 
+    def __init__(
+        self,
+        timestamp: str,
+        level: LogLevel,
+        message: str,
+        agent_context: Optional[AgentContext] = None,
+        workflow_context: Optional[WorkflowContext] = None,
+        correlation_id: Optional[str] = None,
+        trace_id: Optional[str] = None,
+        span_id: Optional[str] = None,
+        duration_ms: Optional[float] = None,
+        error_details: Optional[Dict[str, Any]] = None,
+        performance_metrics: Optional[Dict[str, Any]] = None,
+        custom_fields: Optional[Dict[str, Any]] = None,
+        **kwargs,
+    ):
+        self.timestamp = timestamp
+        self.level = level
+        self.message = message
+        self.agent_context = agent_context
+        self.workflow_context = workflow_context
+        self.correlation_id = correlation_id
+        self.trace_id = trace_id
+        self.span_id = span_id
+        self.duration_ms = duration_ms
+        self.error_details = error_details
+        self.performance_metrics = performance_metrics
+        merged_fields: Dict[str, Any] = {}
+        if custom_fields:
+            merged_fields.update(custom_fields)
+        if kwargs:
+            merged_fields.update(kwargs)
+        self.custom_fields = merged_fields
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert log entry to dictionary for JSON serialization"""
         data = asdict(self)
@@ -169,6 +207,8 @@ class LogEntry:
             data["agent_context"] = self.agent_context.to_dict()
         if self.workflow_context:
             data["workflow_context"] = self.workflow_context.to_dict()
+        custom_fields = data.pop("custom_fields", {}) or {}
+        data.update(custom_fields)
         return data
 
 
@@ -266,8 +306,17 @@ class StructuredLogger:
         self.logger = logging.getLogger("aas_structured")
         self.logger.setLevel(self.log_level)
 
-        # Clear existing handlers
-        self.logger.handlers.clear()
+        # Clear existing handlers (close them first to avoid ResourceWarnings)
+        for handler in list(self.logger.handlers):
+            try:
+                handler.flush()
+            except Exception:
+                pass
+            try:
+                handler.close()
+            except Exception:
+                pass
+            self.logger.removeHandler(handler)
 
         # Create formatter
         if self.json_format:
@@ -322,7 +371,7 @@ class StructuredLogger:
             workflow_context = self._active_workflows[workflow_id]
 
         return LogEntry(
-            timestamp=datetime.utcnow().isoformat() + "Z",
+            timestamp=_utc_now_iso(),
             level=level,
             message=message,
             agent_context=agent_context,
