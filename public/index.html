@@ -27,6 +27,9 @@
         --success: #1a7f72;
         --error: #e4572e;
         --bg: radial-gradient(circle at 20% 15%, #ffead0, #f5f4ef 38%, #eef3f6 100%);
+        --btn-primary-bg: var(--ink);
+        --btn-primary-text: #ffffff;
+        --btn-outline-hover: rgba(0, 0, 0, 0.05);
         --merlin-emerald: #0f6b52;
         --merlin-teal: #2a9d8f;
         --merlin-gold: #d4a648;
@@ -39,12 +42,15 @@
 
       [data-theme="dark"] {
         --ink: #f4f2ec;
-        --muted: #a1a1aa;
+        --muted: #cbd5e1;
         --paper: #18181b;
         --card: rgba(24, 24, 27, 0.8);
         --stroke: rgba(255, 255, 255, 0.1);
         --shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
         --bg: radial-gradient(circle at 20% 15%, #1e1b4b, #09090b 38%, #020617 100%);
+        --btn-primary-bg: var(--accent-3);
+        --btn-primary-text: #f8fafc;
+        --btn-outline-hover: rgba(255, 255, 255, 0.08);
       }
 
       * { box-sizing: border-box; }
@@ -191,7 +197,7 @@
       }
 
       .metric-card {
-        background: rgba(255, 255, 255, 0.5);
+        background: var(--card);
         padding: 12px;
         border-radius: 12px;
         border: 1px solid var(--stroke);
@@ -214,7 +220,7 @@
         align-items: center;
         justify-content: space-between;
         padding: 10px 14px;
-        background: rgba(255, 255, 255, 0.4);
+        background: var(--card);
         border-radius: 12px;
         border: 1px solid var(--stroke);
         font-size: 0.9rem;
@@ -233,10 +239,10 @@
         font-size: 0.85rem;
       }
 
-      .btn-primary { background: var(--ink); color: white; }
+      .btn-primary { background: var(--btn-primary-bg); color: var(--btn-primary-text); }
       .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
       .btn-outline { background: transparent; border: 1px solid var(--stroke); color: var(--ink); }
-      .btn-outline:hover { background: rgba(0,0,0,0.05); }
+      .btn-outline:hover { background: var(--btn-outline-hover); }
 
       .toggle-switch {
         position: relative;
@@ -834,11 +840,119 @@
           <button class="btn btn-outline" onclick="refreshScripts()">Refresh Library</button>
         </div>
 
+        <!-- LM Studio Control -->
+        <div class="panel" style="grid-column: span 2;">
+          <div class="panel-header">
+            <span class="panel-title">LM Studio Control</span>
+            <span id="lmstudio-pill" class="status-pill status--offline">Unknown</span>
+          </div>
+          <details class="signal" style="margin-top: 6px;">
+            <summary class="btn btn-outline">Local Agent Overrides</summary>
+            <div class="signal" style="margin-top: 10px;">
+              <input type="text" id="local-agent-host" placeholder="Local agent host (optional)" class="btn btn-outline" style="text-align: left; cursor: text;">
+              <input type="text" id="local-agent-port" placeholder="Port (optional)" class="btn btn-outline" style="max-width: 140px; text-align: left; cursor: text;">
+              <input type="password" id="local-agent-token" placeholder="Token (optional)" class="btn btn-outline" style="text-align: left; cursor: text;">
+            </div>
+            <div class="list-item-meta" style="margin-top: 6px;">Shared across LM Studio + Docker.</div>
+          </details>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-label">Provider</span>
+              <span id="lmstudio-provider" class="metric-value">auto</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Models</span>
+              <span id="lmstudio-model-count" class="metric-value">0</span>
+            </div>
+          </div>
+          <div class="signal">
+            <select id="lmstudio-via" class="btn btn-outline">
+              <option value="auto">auto</option>
+              <option value="local_agent">local_agent</option>
+              <option value="direct">direct</option>
+            </select>
+            <button class="btn btn-outline" onclick="refreshLmStudioStatus()">Status</button>
+            <button class="btn btn-outline" onclick="refreshLmStudioModels()">Models</button>
+          </div>
+          <div class="signal">
+            <input type="text" id="lmstudio-model" placeholder="Model ID (for load/unload/download)" class="btn btn-outline" style="text-align: left; cursor: text;">
+            <button class="btn btn-outline" onclick="lmstudioModelAction('load')">Load</button>
+            <button class="btn btn-outline" onclick="lmstudioModelAction('unload')">Unload</button>
+            <button class="btn btn-outline" onclick="lmstudioModelAction('download')">Download</button>
+          </div>
+          <div id="lmstudio-model-list" class="list">
+            <div class="list-item-meta">No models loaded</div>
+          </div>
+          <div class="list-item-meta" style="margin-top: 10px;">Chat via Merlin Neural Link (select LM Studio).</div>
+        </div>
+
+        <!-- Docker Control -->
+        <div class="panel" style="grid-column: span 2;">
+          <div class="panel-header">
+            <span class="panel-title">Docker Control</span>
+            <span id="docker-pill" class="status-pill status--offline">Unknown</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <span class="metric-label">Engine</span>
+              <span id="docker-engine" class="metric-value">-</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Containers</span>
+              <span id="docker-count" class="metric-value">0</span>
+            </div>
+          </div>
+          <div class="signal">
+            <select id="docker-via" class="btn btn-outline">
+              <option value="auto">auto</option>
+              <option value="local_agent">local_agent</option>
+            </select>
+            <button class="btn btn-outline" onclick="refreshDockerStatus()">Status</button>
+            <button class="btn btn-outline" onclick="refreshDockerPs()">Containers</button>
+            <button class="btn btn-outline" onclick="refreshDockerImages()">Images</button>
+          </div>
+          <div id="docker-list" class="list">
+            <div class="list-item-meta">No containers loaded</div>
+          </div>
+          <div class="signal">
+            <input type="text" id="docker-container" placeholder="Container name/id for logs" class="btn btn-outline" style="text-align: left; cursor: text;">
+            <input type="text" id="docker-tail" placeholder="Tail (default 200)" class="btn btn-outline" style="max-width: 140px; text-align: left; cursor: text;">
+            <button class="btn btn-outline" onclick="fetchDockerLogs()">Logs</button>
+            <button class="btn btn-outline" onclick="streamDockerLogs()">Stream</button>
+            <button class="btn btn-outline" onclick="stopDockerStream()">Stop</button>
+          </div>
+          <div class="signal">
+            <input type="text" id="docker-exec-container" placeholder="Container for exec" class="btn btn-outline" style="text-align: left; cursor: text;">
+            <input type="text" id="docker-exec-cmd" placeholder="Command (e.g. ls -la)" class="btn btn-outline" style="text-align: left; cursor: text;">
+            <button class="btn btn-outline" onclick="runDockerExec()">Exec</button>
+          </div>
+          <div class="signal">
+            <input type="text" id="docker-compose-file" placeholder="Compose file (optional)" class="btn btn-outline" style="text-align: left; cursor: text;">
+            <input type="text" id="docker-compose-services" placeholder="Services (comma separated)" class="btn btn-outline" style="text-align: left; cursor: text;">
+            <button class="btn btn-outline" onclick="dockerCompose('up')">Up</button>
+            <button class="btn btn-outline" onclick="dockerCompose('down')">Down</button>
+            <button class="btn btn-outline" onclick="dockerCompose('build')">Build</button>
+            <button class="btn btn-outline" onclick="dockerCompose('pull')">Pull</button>
+          </div>
+          <pre id="docker-output" class="list-item-meta" style="white-space: pre-wrap; min-height: 40px;"></pre>
+        </div>
+
         <!-- Merlin Chat -->
         <div class="panel" style="grid-column: span 2;">
           <div class="panel-header">
             <span class="panel-title">Merlin Neural Link</span>
             <span class="status-pill status--active">Brain Active</span>
+          </div>
+          <div class="signal" style="flex-direction: row; align-items: center;">
+            <select id="chat-provider" class="btn btn-outline">
+              <option value="merlin">Merlin</option>
+              <option value="lmstudio">LM Studio</option>
+            </select>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.75rem;">
+              <input type="checkbox" id="chat-stream">
+              Stream (LM Studio)
+            </label>
+            <input type="text" id="chat-model" placeholder="LM Studio model (optional)" class="btn btn-outline" style="flex: 1; text-align: left; cursor: text;">
           </div>
           <div id="chat-container" class="list" style="height: 300px; background: rgba(0,0,0,0.05); padding: 15px; border-radius: 12px;">
             <div class="list-item-meta">System: Merlin is ready for input.</div>
@@ -956,6 +1070,7 @@
 
     <script>
       let ws;
+      let dockerLogStream = null;
       const logContainer = document.getElementById('log-container');
       const connStatus = document.getElementById('connection-status');
 
@@ -1059,22 +1174,50 @@
       async function refreshTasks() {
         try {
           const resp = await fetch('/tasks');
-          const tasks = await resp.json();
+          if (!resp.ok) {
+            const list = document.getElementById('task-list');
+            if (resp.status === 404) {
+              list.innerHTML = '<div class="list-item-meta">Tasks endpoint unavailable</div>';
+              document.getElementById('task-count').textContent = '—';
+              return;
+            }
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const payload = await resp.json();
+          const tasks = Array.isArray(payload)
+            ? payload
+            : (payload && Array.isArray(payload.tasks) ? payload.tasks : []);
           const list = document.getElementById('task-list');
           list.innerHTML = '';
-          const active = tasks.filter(t => t.status === 'In Progress');
+          const active = tasks.filter(t => {
+            const status = (t.status || '').toString().toLowerCase();
+            return status && status !== 'done' && status !== 'completed';
+          });
           if (active.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No active tasks</div>';
           } else {
             active.forEach(t => {
+              const statusText = t.status || 'Queued';
+              const approvalsText = t.approvals || '-';
+              const modeText = t.execution_mode || '-';
+              const roleText = t.preferred_role || '-';
+              const domainText = t.domain || '-';
+              const hasPendingApproval = approvalsText.toLowerCase().includes('pending');
               const item = document.createElement('div');
               item.className = 'list-item';
               item.innerHTML = `
                 <div style="display: flex; flex-direction: column;">
                   <span>${t.title}</span>
                   <small class="list-item-meta">${t.id}</small>
+                  <small class="list-item-meta">Mode: ${modeText} | Approvals: ${approvalsText}</small>
+                  <small class="list-item-meta">Role: ${roleText} | Domain: ${domainText}</small>
                 </div>
-                <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" onclick="completeTask('${t.id}')">DONE</button>
+                <span class="status-pill status--active" style="font-size: 0.6rem;">${statusText}</span>
+                <div style="display: flex; gap: 6px;">
+                  <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" onclick="startTask('${t.id}')">START</button>
+                  ${hasPendingApproval ? `<button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" onclick="approveTask('${t.id}')">APPROVE</button>` : ''}
+                  <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" onclick="completeTask('${t.id}')">DONE</button>
+                </div>
               `;
               list.appendChild(item);
             });
@@ -1091,6 +1234,45 @@
           addLog(`Task ${id} complete: ${res.ok ? 'Success' : 'Failed'}`);
           refreshTasks();
         } catch (e) { addLog('Task completion error', 'error'); }
+      }
+
+      async function startTask(id) {
+        addLog(`Starting task ${id}...`);
+        try {
+          const resp = await fetch(`/tasks/${id}/start?actor=Dashboard`, { method: 'POST' });
+          const res = await resp.json();
+          if (!res.ok) {
+            addLog(`Task ${id} start blocked: ${res.error || 'Not approved'}`, 'warn');
+            return;
+          }
+          addLog(`Task ${id} started`);
+          refreshTasks();
+        } catch (e) { addLog('Task start error', 'error'); }
+      }
+
+      async function approveTask(id) {
+        addLog(`Approving task ${id}...`);
+        try {
+          const resp = await fetch(`/approvals?task_id=${encodeURIComponent(id)}&status=pending`);
+          if (!resp.ok) {
+            addLog('Approval lookup failed', 'error');
+            return;
+          }
+          const data = await resp.json();
+          const approval = (data.approvals || [])[0];
+          if (!approval) {
+            addLog(`No pending approvals for ${id}`, 'warn');
+            return;
+          }
+          const approveResp = await fetch(`/approvals/${approval.approval_id}/approve`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ decided_by: 'Dashboard' })
+          });
+          const approveRes = await approveResp.json();
+          addLog(`Approval ${approval.approval_id}: ${approveRes.ok ? 'Approved' : 'Failed'}`);
+          refreshTasks();
+        } catch (e) { addLog('Approval error', 'error'); }
       }
 
       async function claimTask() {
@@ -1170,7 +1352,7 @@
 
       async function refreshPlugins() {
         try {
-          const resp = await fetch('/plugins/list');
+          const resp = await fetch('/plugins/inventory');
           const data = await resp.json();
           const list = document.getElementById('plugin-list');
           list.innerHTML = '';
@@ -1180,13 +1362,18 @@
             list.innerHTML = '<div class="list-item-meta">No plugins installed</div>';
           } else {
             plugins.forEach(p => {
+              const isRuntime = p.source === 'runtime';
+              const isService = p.source === 'service';
+              const actionLabel = isRuntime ? (p.running ? 'STOP' : 'START') : (isService ? 'SERVICE' : 'LOCAL');
+              const actionDisabled = !isRuntime;
+              const statusLabel = p.running ? 'RUN' : (isRuntime ? 'STOP' : (p.source || 'LOCAL').toUpperCase());
               const item = document.createElement('div');
               item.className = 'list-item';
               item.innerHTML = `
                 <span>${p.id} <small class="list-item-meta">v${p.version}</small></span>
                 <div style="display: flex; gap: 5px;">
-                  <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" onclick="pluginAction('${p.id}', '${p.running ? 'stop' : 'start'}')">${p.running ? 'STOP' : 'START'}</button>
-                  <span class="status-pill ${p.running ? 'status--online' : 'status--offline'}">${p.running ? 'RUN' : 'STOP'}</span>
+                  <button class="btn btn-outline" style="padding: 2px 6px; font-size: 0.6rem;" ${actionDisabled ? 'disabled' : ''} onclick="${actionDisabled ? '' : `pluginAction('${p.id}', '${p.running ? 'stop' : 'start'}')`}">${actionLabel}</button>
+                  <span class="status-pill ${p.running ? 'status--online' : 'status--offline'}">${statusLabel}</span>
                 </div>
               `;
               list.appendChild(item);
@@ -1544,24 +1731,57 @@
 
       async function sendChat() {
         const input = document.getElementById('chat-input');
-        const text = input.value;
+        const text = (input.value || '').trim();
         if (!text) return;
+
+        const provider = _chatProvider();
+        const stream = _chatStream();
+        const model = _chatModel();
+        const via = _lmstudioVia();
+        const overrides = _localAgentOverrides();
 
         addChatMessage('User', text);
         input.value = '';
 
+        if (provider === 'merlin') {
+          try {
+            const resp = await fetch('/merlin/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message: text })
+            });
+            const res = await resp.json();
+            addChatMessage('Merlin', res.response);
+          } catch (e) { addChatMessage('System', 'Failed to reach Merlin', 'error'); }
+          return;
+        }
+
+        if (stream && via === 'direct') {
+          addChatMessage('System', 'LM Studio streaming requires local_agent');
+          return;
+        }
+
+        if (stream) {
+          await streamLmStudioChat(text, model, overrides);
+          return;
+        }
+
         try {
-          const resp = await fetch('/merlin/chat', {
+          const resp = await fetch('/integrations/lmstudio/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: text })
+            body: JSON.stringify({ prompt: text, model, via, ...overrides })
           });
-          const res = await resp.json();
-          addChatMessage('Merlin', res.response);
-        } catch (e) { addChatMessage('System', 'Failed to reach Merlin', 'error'); }
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const content = result.content || result.data || result.error || 'No response';
+          addChatMessage('LM Studio', typeof content === 'string' ? content : JSON.stringify(content));
+        } catch (e) {
+          addChatMessage('System', 'LM Studio chat failed');
+        }
       }
 
-      function addChatMessage(sender, msg, type = '') {
+      function addChatBubble(sender) {
         const container = document.getElementById('chat-container');
         const entry = document.createElement('div');
         entry.className = 'list-item';
@@ -1569,27 +1789,414 @@
         entry.style.alignItems = sender === 'User' ? 'flex-end' : 'flex-start';
         entry.innerHTML = `
           <strong style="font-size: 0.7rem; color: var(--muted);">${sender}</strong>
-          <div style="background: ${sender === 'User' ? 'var(--accent-3)' : 'var(--card)'}; color: ${sender === 'User' ? 'white' : 'var(--ink)'}; padding: 8px 12px; border-radius: 12px; font-size: 0.9rem; margin-top: 4px;">${msg}</div>
+          <div class="chat-bubble" style="background: ${sender === 'User' ? 'var(--accent-3)' : 'var(--card)'}; color: ${sender === 'User' ? 'white' : 'var(--ink)'}; padding: 8px 12px; border-radius: 12px; font-size: 0.9rem; margin-top: 4px; white-space: pre-wrap;"></div>
         `;
         container.appendChild(entry);
         container.scrollTop = container.scrollHeight;
+        return entry.querySelector('.chat-bubble');
+      }
+
+      function addChatMessage(sender, msg, type = '') {
+        const bubble = addChatBubble(sender);
+        if (bubble) bubble.textContent = msg;
+      }
+
+      function _unwrapIntegration(payload) {
+        if (!payload) return null;
+        return payload.result !== undefined ? payload.result : payload;
+      }
+
+      function _appendQuery(url, params) {
+        const search = new URLSearchParams();
+        Object.entries(params || {}).forEach(([key, value]) => {
+          if (value === undefined || value === null || value === '') return;
+          search.append(key, String(value));
+        });
+        const suffix = search.toString();
+        return suffix ? `${url}?${suffix}` : url;
+      }
+
+      function _localAgentOverrides() {
+        const host = (document.getElementById('local-agent-host') || {}).value || '';
+        const port = (document.getElementById('local-agent-port') || {}).value || '';
+        const token = (document.getElementById('local-agent-token') || {}).value || '';
+        const overrides = {};
+        if (host.trim()) overrides.local_agent_host = host.trim();
+        if (port.trim()) overrides.local_agent_port = port.trim();
+        if (token.trim()) overrides.local_agent_token = token.trim();
+        return overrides;
+      }
+
+      function _lmstudioVia() {
+        const el = document.getElementById('lmstudio-via');
+        return el ? el.value : 'auto';
+      }
+
+      function _dockerVia() {
+        const el = document.getElementById('docker-via');
+        return el ? el.value : 'auto';
+      }
+
+      function _chatProvider() {
+        const el = document.getElementById('chat-provider');
+        return el ? el.value : 'merlin';
+      }
+
+      function _chatStream() {
+        const el = document.getElementById('chat-stream');
+        return !!(el && el.checked);
+      }
+
+      function _chatModel() {
+        const el = document.getElementById('chat-model');
+        const value = el ? el.value : '';
+        return value ? value.trim() : null;
+      }
+
+      function _setText(id, text) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+
+      async function refreshLmStudioStatus() {
+        try {
+          const overrides = _localAgentOverrides();
+          const resp = await fetch(_appendQuery('/integrations/lmstudio/status', overrides));
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const ok = !!result.ok;
+          const direct = !!result.direct_available;
+          const local = result.local_agent || {};
+          const reachable = !!local.reachable;
+          const pill = document.getElementById('lmstudio-pill');
+          if (pill) {
+            pill.className = `status-pill ${direct || reachable ? 'status--online' : 'status--offline'}`;
+            pill.textContent = direct || reachable ? 'Ready' : 'Offline';
+          }
+          _setText('lmstudio-provider', direct ? 'direct' : reachable ? 'local_agent' : 'auto');
+          addLog(`LM Studio status: direct=${direct} local_agent=${reachable}`);
+        } catch (e) {
+          addLog('LM Studio status failed', 'error');
+        }
+      }
+
+      async function refreshLmStudioModels() {
+        const via = _lmstudioVia();
+        const overrides = _localAgentOverrides();
+        const params = { ...overrides };
+        if (via) params.via = via;
+        const url = _appendQuery('/integrations/lmstudio/models', params);
+        try {
+          const resp = await fetch(url);
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const models = result.data || [];
+          const list = document.getElementById('lmstudio-model-list');
+          if (list) list.innerHTML = '';
+          if (!models.length) {
+            if (list) list.innerHTML = '<div class="list-item-meta">No models reported</div>';
+            _setText('lmstudio-model-count', '0');
+            return;
+          }
+          _setText('lmstudio-model-count', models.length);
+          models.forEach(m => {
+            const name = typeof m === 'string' ? m : (m.id || m.name || m.model || 'unknown');
+            const size = typeof m === 'object' ? (m.size || m.quantization || '') : '';
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            item.innerHTML = `
+              <span>${name}</span>
+              <span class="status-pill status--active">${size || 'ready'}</span>
+            `;
+            if (list) list.appendChild(item);
+          });
+        } catch (e) {
+          addLog('LM Studio models failed', 'error');
+        }
+      }
+
+      async function lmstudioModelAction(action) {
+        const model = (document.getElementById('lmstudio-model') || {}).value || '';
+        if (!model.trim()) return addLog('LM Studio model id required', 'warn');
+        const via = _lmstudioVia();
+        const overrides = _localAgentOverrides();
+        try {
+          const resp = await fetch(`/integrations/lmstudio/models/${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: model.trim(), via, ...overrides })
+          });
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          addLog(`LM Studio ${action}: ${result.ok ? 'ok' : 'failed'}`);
+          refreshLmStudioModels();
+        } catch (e) {
+          addLog(`LM Studio ${action} failed`, 'error');
+        }
+      }
+
+      async function streamLmStudioChat(text, model, overrides) {
+        const bubble = addChatBubble('LM Studio');
+        if (!bubble) return;
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/integrations/lmstudio/ws`;
+        const requestId = `lm_${Date.now()}`;
+        const ws = new WebSocket(wsUrl);
+        ws.onopen = () => {
+          ws.send(JSON.stringify({
+            type: 'openai_chat',
+            id: requestId,
+            payload: {
+              messages: [{ role: 'user', content: text }],
+              model: model || undefined,
+              stream: true,
+              ...overrides
+            }
+          }));
+        };
+        ws.onmessage = (event) => {
+          const msg = JSON.parse(event.data);
+          if (msg.id !== requestId) return;
+          if (msg.type === 'stream' && msg.data) {
+            bubble.textContent += msg.data;
+          }
+          if (msg.type === 'response' && msg.data) {
+            bubble.textContent += JSON.stringify(msg.data);
+          }
+          if (msg.type === 'error') {
+            bubble.textContent += `\n[error] ${msg.error}`;
+            ws.close();
+          }
+          if (msg.type === 'done') {
+            ws.close();
+          }
+        };
+        ws.onerror = () => {
+          bubble.textContent += '\n[error] stream failed';
+        };
+      }
+
+      async function refreshDockerStatus() {
+        const via = _dockerVia();
+        const overrides = _localAgentOverrides();
+        const params = { ...overrides };
+        if (via) params.via = via;
+        const url = _appendQuery('/integrations/docker/status', params);
+        try {
+          const resp = await fetch(url);
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const ok = !!result.ok;
+          const pill = document.getElementById('docker-pill');
+          if (pill) {
+            pill.className = `status-pill ${ok ? 'status--online' : 'status--offline'}`;
+            pill.textContent = ok ? 'Ready' : 'Offline';
+          }
+          const parsed = result.result ? result.result.parsed : null;
+          const version = parsed?.Server?.Version || parsed?.Client?.Version || '-';
+          _setText('docker-engine', version);
+        } catch (e) {
+          addLog('Docker status failed', 'error');
+        }
+      }
+
+      async function refreshDockerPs() {
+        const via = _dockerVia();
+        const overrides = _localAgentOverrides();
+        const params = { ...overrides, all: true };
+        if (via) params.via = via;
+        const url = _appendQuery('/integrations/docker/ps', params);
+        try {
+          const resp = await fetch(url);
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const parsed = result.result ? result.result.parsed : [];
+          const list = document.getElementById('docker-list');
+          if (list) list.innerHTML = '';
+          if (!parsed || !parsed.length) {
+            if (list) list.innerHTML = '<div class="list-item-meta">No containers found</div>';
+            _setText('docker-count', '0');
+            return;
+          }
+          _setText('docker-count', parsed.length);
+          parsed.forEach(c => {
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            item.innerHTML = `
+              <span>${c.Names || c.Name || c.ID || 'container'}</span>
+              <span class="status-pill ${c.State === 'running' || c.Status?.includes('Up') ? 'status--online' : 'status--offline'}">${c.Status || c.State || 'unknown'}</span>
+            `;
+            if (list) list.appendChild(item);
+          });
+        } catch (e) {
+          addLog('Docker containers failed', 'error');
+        }
+      }
+
+      async function refreshDockerImages() {
+        const via = _dockerVia();
+        const overrides = _localAgentOverrides();
+        const params = { ...overrides, all: true };
+        if (via) params.via = via;
+        const url = _appendQuery('/integrations/docker/images', params);
+        try {
+          const resp = await fetch(url);
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const parsed = result.result ? result.result.parsed : [];
+          const list = document.getElementById('docker-list');
+          if (list) list.innerHTML = '';
+          if (!parsed || !parsed.length) {
+            if (list) list.innerHTML = '<div class="list-item-meta">No images found</div>';
+            return;
+          }
+          parsed.forEach(img => {
+            const name = `${img.Repository || '<none>'}:${img.Tag || '<none>'}`;
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            item.innerHTML = `
+              <span>${name}</span>
+              <span class="status-pill status--active">${img.Size || 'image'}</span>
+            `;
+            if (list) list.appendChild(item);
+          });
+        } catch (e) {
+          addLog('Docker images failed', 'error');
+        }
+      }
+
+      async function fetchDockerLogs() {
+        const container = (document.getElementById('docker-container') || {}).value || '';
+        if (!container.trim()) return addLog('Docker logs needs container', 'warn');
+        const tail = (document.getElementById('docker-tail') || {}).value || '';
+        const via = _dockerVia();
+        const overrides = _localAgentOverrides();
+        try {
+          const resp = await fetch('/integrations/docker/logs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              container: container.trim(),
+              tail: tail || undefined,
+              via,
+              ...overrides
+            })
+          });
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const output = document.getElementById('docker-output');
+          if (output) output.textContent = result.result?.stdout || result.result?.stderr || JSON.stringify(result);
+        } catch (e) {
+          addLog('Docker logs failed', 'error');
+        }
+      }
+
+      function streamDockerLogs() {
+        const container = (document.getElementById('docker-container') || {}).value || '';
+        if (!container.trim()) return addLog('Docker logs needs container', 'warn');
+        const tail = (document.getElementById('docker-tail') || {}).value || '';
+        const via = _dockerVia();
+        if (via === 'local_agent') {
+          return addLog('Streaming logs requires direct docker access', 'warn');
+        }
+        stopDockerStream();
+        const params = { container: container.trim() };
+        if (tail) params.tail = tail;
+        const url = _appendQuery('/integrations/docker/logs/stream', params);
+        const output = document.getElementById('docker-output');
+        if (output) output.textContent = '';
+        dockerLogStream = new EventSource(url);
+        dockerLogStream.onmessage = (event) => {
+          if (output) {
+            output.textContent += `${event.data}\n`;
+            output.scrollTop = output.scrollHeight;
+          }
+        };
+        dockerLogStream.onerror = () => {
+          stopDockerStream(false);
+          addLog('Docker log stream ended', 'warn');
+        };
+      }
+
+      function stopDockerStream(notify = true) {
+        if (dockerLogStream) {
+          dockerLogStream.close();
+          dockerLogStream = null;
+          if (notify) addLog('Docker log stream stopped');
+        }
+      }
+
+      async function runDockerExec() {
+        const container = (document.getElementById('docker-exec-container') || {}).value || '';
+        const cmd = (document.getElementById('docker-exec-cmd') || {}).value || '';
+        if (!container.trim() || !cmd.trim()) return addLog('Docker exec needs container + cmd', 'warn');
+        const via = _dockerVia();
+        const overrides = _localAgentOverrides();
+        try {
+          const resp = await fetch('/integrations/docker/exec', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ container: container.trim(), cmd: cmd.trim(), via, ...overrides })
+          });
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const output = document.getElementById('docker-output');
+          if (output) output.textContent = result.result?.stdout || result.result?.stderr || JSON.stringify(result);
+        } catch (e) {
+          addLog('Docker exec failed', 'error');
+        }
+      }
+
+      async function dockerCompose(action) {
+        const file = (document.getElementById('docker-compose-file') || {}).value || '';
+        const servicesRaw = (document.getElementById('docker-compose-services') || {}).value || '';
+        const services = servicesRaw ? servicesRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+        const via = _dockerVia();
+        const overrides = _localAgentOverrides();
+        const payload = { via, ...overrides };
+        if (file) payload.file = file;
+        if (services.length) payload.services = services;
+        try {
+          const resp = await fetch(`/integrations/docker/compose/${action}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await resp.json();
+          const result = _unwrapIntegration(data) || {};
+          const output = document.getElementById('docker-output');
+          if (output) output.textContent = result.result?.stdout || result.result?.stderr || JSON.stringify(result);
+        } catch (e) {
+          addLog(`Docker compose ${action} failed`, 'error');
+        }
       }
 
       async function refreshAutomations() {
         try {
           const resp = await fetch('/bot/api/automations');
-          const data = await resp.json();
           const list = document.getElementById('automation-list');
+          if (!resp.ok) {
+            if (resp.status === 404 || resp.status === 503) {
+              list.innerHTML = '<div class="list-item-meta">Automation service unavailable</div>';
+              return;
+            }
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const payload = await resp.json();
+          const data = Array.isArray(payload)
+            ? payload
+            : (payload && Array.isArray(payload.automations) ? payload.automations : []);
           list.innerHTML = '';
 
           if (!data || data.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No automations found</div>';
           } else {
             data.forEach(a => {
+              const label = a.label || a.name || a.id;
               const item = document.createElement('div');
               item.className = 'list-item';
               item.innerHTML = `
-                <span>${a.id}</span>
+                <span>${label}</span>
                 <label class="toggle-switch">
                   <input type="checkbox" ${a.enabled ? 'checked' : ''} onchange="toggleAutomation('${a.id}', this.checked)">
                   <span class="slider"></span>
@@ -1611,6 +2218,7 @@
           });
           const res = await resp.json();
           addLog(`Automation ${id}: ${res.ok ? 'Updated' : 'Failed'}`);
+          refreshAutomations();
         } catch (e) { addLog('Automation toggle error', 'error'); }
       }
 
@@ -1774,26 +2382,51 @@
       async function refreshSwarm() {
         try {
           const resp = await fetch('/swarm/proposals');
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const data = await resp.json();
           const list = document.getElementById('swarm-proposals');
           list.innerHTML = '';
 
-          const proposals = data.proposals || [];
+          const proposals = Array.isArray(data.proposals) ? data.proposals : [];
           if (proposals.length === 0) {
             list.innerHTML = '<div class="list-item-meta">No active evolution proposals</div>';
           } else {
             proposals.forEach(p => {
+              const status = (p.status || 'voting').toString().toLowerCase();
+              const votes = p.votes || {};
+              const yesVotes = votes.yes || 0;
+              const noVotes = votes.no || 0;
+              const statusLabel = status === 'accepted' ? 'Accepted' : status === 'rejected' ? 'Rejected' : 'Voting';
+              const statusClass = status === 'accepted'
+                ? 'status--online'
+                : status === 'rejected'
+                  ? 'status--offline'
+                  : 'status--active';
+              const taskLine = p.task_id
+                ? `<small class="list-item-meta">Task created: ${p.task_id}</small>`
+                : '';
+              const taskErrorLine = p.task_error
+                ? `<small class="list-item-meta" style="color: var(--error);">Task error: ${p.task_error}</small>`
+                : '';
+              const actions = status === 'voting'
+                ? `
+                  <div style="display: flex; gap: 5px;">
+                    <button class="btn btn-primary" style="padding: 4px 8px; font-size: 0.7rem;" onclick="voteSwarm('${p.id}', 'yes')">YES</button>
+                    <button class="btn btn-outline" style="padding: 4px 8px; font-size: 0.7rem;" onclick="voteSwarm('${p.id}', 'no')">NO</button>
+                  </div>
+                `
+                : `<span class="status-pill ${statusClass}">${statusLabel}</span>`;
               const item = document.createElement('div');
               item.className = 'list-item';
               item.innerHTML = `
                 <div style="display: flex; flex-direction: column;">
-                  <span>${p.title}</span>
-                  <small class="list-item-meta">${p.description}</small>
+                  <span>${p.title || 'Untitled proposal'}</span>
+                  <small class="list-item-meta">${p.description || ''}</small>
+                  <small class="list-item-meta">Votes: ✅ ${yesVotes} / ❌ ${noVotes}</small>
+                  ${taskLine}
+                  ${taskErrorLine}
                 </div>
-                <div style="display: flex; gap: 5px;">
-                  <button class="btn btn-primary" style="padding: 4px 8px; font-size: 0.7rem;" onclick="voteSwarm('${p.id}', 'yes')">YES</button>
-                  <button class="btn btn-outline" style="padding: 4px 8px; font-size: 0.7rem;" onclick="voteSwarm('${p.id}', 'no')">NO</button>
-                </div>
+                ${actions}
               `;
               list.appendChild(item);
             });
@@ -1809,8 +2442,13 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id, vote })
           });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const res = await resp.json();
-          addLog(res.message);
+          addLog(res.message || 'Vote recorded');
+          if (res.task_id) {
+            addLog(`Proposal ${id} applied as task ${res.task_id}`);
+          }
+          refreshTasks();
           refreshSwarm();
         } catch (e) { addLog('Swarm vote error', 'error'); }
       }
@@ -1824,6 +2462,10 @@
         refreshMemory();
         refreshBatch();
         refreshScripts();
+        refreshLmStudioStatus();
+        refreshLmStudioModels();
+        refreshDockerStatus();
+        refreshDockerPs();
         refreshAutomations();
         refreshJobs();
         refreshHealing();
