@@ -148,6 +148,9 @@ nul
 backups/
 temp/
 
+# Local data dumps (may contain credentials/keys)
+data/
+
 # Logs (generally not source-of-truth)
 logs/
 *.log.*.gz
