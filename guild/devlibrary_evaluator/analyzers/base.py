@@ -9,7 +9,9 @@ from typing import List, Dict, Any, Optional
 from dataclasses import dataclass
 from datetime import datetime
 
-from core.managers.base import ManagerHub
+from loguru import logger
+
+from core.managers import ManagerHub
 from ..models.project import Project
 
 
@@ -38,9 +40,11 @@ class BaseAnalyzer(ABC):
     def __init__(self, manager_hub: ManagerHub):
         """Initialize analyzer with AAS integration"""
         self.manager_hub = manager_hub
-        self.config = manager_hub.config
-        self.logger = manager_hub.logger
-        self.health_manager = manager_hub.health
+        self.config = getattr(manager_hub, "config", {})
+        self.logger = getattr(manager_hub, "logger", logger)
+        self.health_manager = getattr(
+            manager_hub, "health", getattr(manager_hub, "health_aggregator", None)
+        )
 
         # Analyzer-specific configuration
         self.analyzer_config = self._load_analyzer_config()

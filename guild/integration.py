@@ -179,9 +179,10 @@ class GuildIntegration:
     async def _forward_task_event_to_guild(self, event_data: Dict[str, Any]) -> None:
         """Forward task events from existing system to Guild"""
         try:
+            enriched = self._infer_task_context(event_data)
             await self.guild_core.communication_hub.emit_event(
                 event_type=f"legacy.{event_data.get('type', 'task_event')}",
-                data=event_data,
+                data=enriched,
                 channel=CommunicationChannel.TASK_UPDATES,
                 priority=MessagePriority.NORMAL,
             )
@@ -192,13 +193,49 @@ class GuildIntegration:
         """Forward Guild task events to existing system"""
         try:
             if self.hub and hasattr(self.hub, "events"):
+                payload = dict(message.payload or {})
+                payload = self._infer_task_context(payload)
                 await self.hub.events.emit(
                     event_type=f"guild.{message.event_type}",
-                    data=message.payload,
+                    data=payload,
                     source="guild_integration",
                 )
         except Exception as e:
             logger.error(f"Failed to forward Guild task event: {e}")
+
+    def _infer_task_context(self, event_data: Dict[str, Any]) -> Dict[str, Any]:
+        data = dict(event_data)
+        title = str(data.get("title", "")).lower()
+        assignee = str(data.get("assignee", "")).lower()
+        preferred_role = data.get("preferred_role")
+        domain = data.get("domain")
+
+        hints = f"{title} {assignee}"
+        if not domain:
+            if "home" in hints or "fortress" in hints:
+                domain = "home"
+            elif "android" in hints or "mobile" in hints:
+                domain = "mobile"
+            elif "desktop" in hints or "ui" in hints:
+                domain = "desktop"
+            elif "merlin" in hints:
+                domain = "research"
+
+        if not preferred_role:
+            if "home" in hints or "fortress" in hints:
+                preferred_role = "fortress"
+            elif "android" in hints or "mobile" in hints:
+                preferred_role = "androidapp"
+            elif "desktop" in hints or "ui" in hints:
+                preferred_role = "desktop"
+            elif "merlin" in hints or "research" in hints:
+                preferred_role = "merlin"
+
+        if domain:
+            data["domain"] = domain
+        if preferred_role:
+            data["preferred_role"] = preferred_role
+        return data
 
     async def _forward_guild_batch_event(self, message) -> None:
         """Forward Guild batch events to existing system"""
@@ -336,9 +373,9 @@ class GuildIntegration:
 
             # Get Guild system health
             if self.guild_core:
-                health_status["guild_system"] = (
-                    await self.guild_core.get_health_status()
-                )
+                health_status[
+                    "guild_system"
+                ] = await self.guild_core.get_health_status()
 
             # Get legacy system health
             if self.hub:

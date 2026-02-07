@@ -174,8 +174,7 @@ class NeuralOrchestrator:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
         with sqlite3.connect(self.db_path) as conn:
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS model_moods (
                     model_id TEXT PRIMARY KEY,
                     energy_level REAL,
@@ -184,11 +183,9 @@ class NeuralOrchestrator:
                     cooperation_willingness REAL,
                     last_updated TEXT
                 )
-            """
-            )
+            """)
 
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS task_complexity (
                     task_id TEXT PRIMARY KEY,
                     cognitive_load REAL,
@@ -199,11 +196,9 @@ class NeuralOrchestrator:
                     domain_specificity REAL,
                     actual_performance REAL
                 )
-            """
-            )
+            """)
 
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE IF NOT EXISTS orchestration_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     timestamp TEXT,
@@ -213,8 +208,7 @@ class NeuralOrchestrator:
                     outcome_score REAL,
                     metadata TEXT
                 )
-            """
-            )
+            """)
 
     async def start(self):
         """Start the neural orchestrator"""
@@ -875,9 +869,7 @@ class NeuralOrchestrator:
         Current Mood: {mood.get_mood_description()}
 
         Recommendations:
-        """ + "\n".join(
-            f"- {advice}" for advice in therapy_advice
-        )
+        """ + "\n".join(f"- {advice}" for advice in therapy_advice)
 
         logger.info(f"Provided therapy session for {model_id}")
         return therapy_session

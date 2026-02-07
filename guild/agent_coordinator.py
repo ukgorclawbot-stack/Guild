@@ -3,7 +3,7 @@ Guild Agent Coordinator - Multi-agent coordination and cooperation system
 """
 
 import asyncio
-from typing import Dict, Any, List, Optional, Set, Tuple
+from typing import Dict, Any, List, Optional, Set, Tuple, Callable
 from dataclasses import dataclass, field
 from enum import Enum
 from loguru import logger
@@ -11,35 +11,15 @@ from datetime import datetime, timezone, timedelta
 import json
 
 from .communication_hub import CommunicationChannel, MessagePriority
-
-
-class AgentStatus(Enum):
-    OFFLINE = "offline"
-    IDLE = "idle"
-    BUSY = "busy"
-    OVERLOADED = "overloaded"
-    ERROR = "error"
-
-
-class AgentCapability(Enum):
-    # Core capabilities
-    TASK_EXECUTION = "task_execution"
-    CODE_GENERATION = "code_generation"
-    CODE_REVIEW = "code_review"
-    TESTING = "testing"
-    DOCUMENTATION = "documentation"
-
-    # Specialized capabilities
-    GAME_AUTOMATION = "game_automation"
-    HOME_AUTOMATION = "home_automation"
-    AI_ASSISTANCE = "ai_assistance"
-    DATA_ANALYSIS = "data_analysis"
-    SYSTEM_ADMINISTRATION = "system_administration"
-
-    # Communication capabilities
-    IPC_BRIDGE = "ipc_bridge"
-    BATCH_PROCESSING = "batch_processing"
-    WORKFLOW_ORCHESTRATION = "workflow_orchestration"
+from .schema import (
+    AgentStatus,
+    AgentCapability,
+    AgentRole,
+    TaskPriority,
+    normalize_agent_capability,
+    normalize_agent_role,
+    normalize_task_priority,
+)
 
 
 @dataclass
@@ -56,6 +36,8 @@ class Agent:
     last_activity: Optional[str] = None
     performance_metrics: Dict[str, Any] = field(default_factory=dict)
     metadata: Dict[str, Any] = field(default_factory=dict)
+    role: AgentRole = AgentRole.GENERAL
+    domain_affinity: List[str] = field(default_factory=list)
     created_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
@@ -72,6 +54,8 @@ class Agent:
             "last_activity": self.last_activity,
             "performance_metrics": self.performance_metrics,
             "metadata": self.metadata,
+            "role": self.role.value,
+            "domain_affinity": self.domain_affinity,
             "created_at": self.created_at,
         }
 
@@ -123,7 +107,7 @@ class AgentCoordinator:
 
         # Cooperation system
         self._cooperation_requests: Dict[str, CooperationRequest] = {}
-        self._cooperation_handlers: Dict[str, callable] = {}
+        self._cooperation_handlers: Dict[str, Callable[[Dict[str, Any]], Any]] = {}
 
         # Monitoring
         self._heartbeat_timeout = timedelta(minutes=5)
@@ -182,21 +166,39 @@ class AgentCoordinator:
     async def register_agent(
         self,
         agent_id: str,
-        name: str = None,
-        capabilities: List[str] = None,
+        name: Optional[str] = None,
+        capabilities: Optional[List[str]] = None,
         max_concurrent_tasks: int = 3,
-        metadata: Dict[str, Any] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+        role: Optional[str] = None,
+        domain_affinity: Optional[List[str]] = None,
     ) -> bool:
         """Register a new agent"""
         try:
             # Convert string capabilities to enum
-            agent_capabilities = []
+            agent_capabilities: List[AgentCapability] = []
             if capabilities:
                 for cap_str in capabilities:
-                    try:
-                        agent_capabilities.append(AgentCapability(cap_str))
-                    except ValueError:
+                    normalized = normalize_agent_capability(cap_str)
+                    if normalized:
+                        agent_capabilities.append(normalized)
+                    else:
                         logger.warning(f"Unknown capability: {cap_str}")
+
+            resolved_role = normalize_agent_role(role or (metadata or {}).get("role"))
+            if resolved_role == AgentRole.GENERAL and name:
+                inferred_role = self._infer_role_from_name(name)
+                if inferred_role:
+                    resolved_role = inferred_role
+            resolved_domains = (
+                domain_affinity
+                if domain_affinity is not None
+                else (metadata or {}).get("domain_affinity", [])
+            )
+            if resolved_domains:
+                resolved_domains = [
+                    str(d).strip().lower() for d in resolved_domains if d
+                ]
 
             agent = Agent(
                 id=agent_id,
@@ -206,6 +208,8 @@ class AgentCoordinator:
                 max_concurrent_tasks=max_concurrent_tasks,
                 last_heartbeat=datetime.now(timezone.utc).isoformat(),
                 metadata=metadata or {},
+                role=resolved_role,
+                domain_affinity=list(resolved_domains) if resolved_domains else [],
             )
 
             # Add to registry
@@ -269,7 +273,7 @@ class AgentCoordinator:
             return False
 
     async def update_agent_status(
-        self, agent_id: str = None, status: AgentStatus = None
+        self, agent_id: Optional[str] = None, status: Optional[AgentStatus] = None
     ) -> None:
         """Update agent status (or all agents if no specific agent)"""
         try:
@@ -356,7 +360,9 @@ class AgentCoordinator:
         self._status_index[old_status].discard(agent_id)
         self._status_index[status].add(agent_id)
 
-    async def heartbeat(self, agent_id: str, metadata: Dict[str, Any] = None) -> bool:
+    async def heartbeat(
+        self, agent_id: str, metadata: Optional[Dict[str, Any]] = None
+    ) -> bool:
         """Record agent heartbeat"""
         try:
             if agent_id not in self._agents:
@@ -425,9 +431,10 @@ class AgentCoordinator:
             # Convert string capabilities to enum
             required_caps = []
             for cap_str in required_capabilities:
-                try:
-                    required_caps.append(AgentCapability(cap_str))
-                except ValueError:
+                normalized = normalize_agent_capability(cap_str)
+                if normalized:
+                    required_caps.append(normalized)
+                else:
                     logger.warning(f"Unknown capability: {cap_str}")
                     continue
 
@@ -455,7 +462,10 @@ class AgentCoordinator:
             return []
 
     async def get_best_agent_for_task(
-        self, required_capabilities: List[str], task_priority: str = "medium"
+        self,
+        required_capabilities: List[str],
+        task_priority: str = "medium",
+        task_metadata: Optional[Dict[str, Any]] = None,
     ) -> Optional[str]:
         """Get the best agent for a specific task based on capabilities and load"""
         try:
@@ -463,6 +473,14 @@ class AgentCoordinator:
 
             if not capable_agents:
                 return None
+
+            normalized_priority = normalize_task_priority(task_priority)
+            preferred_roles = self._infer_preferred_roles(
+                required_capabilities, task_metadata or {}
+            )
+            preferred_domains = self._infer_preferred_domains(
+                required_capabilities, task_metadata or {}
+            )
 
             # Score agents based on availability and performance
             agent_scores = []
@@ -487,14 +505,24 @@ class AgentCoordinator:
                 # Priority bonus for urgent tasks
                 priority_bonus = (
                     20
-                    if task_priority == "urgent" and agent.status == AgentStatus.IDLE
+                    if normalized_priority == TaskPriority.URGENT
+                    and agent.status == AgentStatus.IDLE
                     else 0
                 )
+
+                # Role and domain affinity
+                role_bonus = 15 if agent.role in preferred_roles else 0
+                domain_bonus = 0
+                if preferred_domains and agent.domain_affinity:
+                    overlap = set(preferred_domains) & set(agent.domain_affinity)
+                    domain_bonus = min(10, len(overlap) * 3)
 
                 total_score = (
                     availability_score * 0.6
                     + performance_score * 0.3
                     + priority_bonus * 0.1
+                    + role_bonus
+                    + domain_bonus
                 )
                 agent_scores.append((agent_id, total_score))
 
@@ -511,7 +539,7 @@ class AgentCoordinator:
         requesting_agent: str,
         request_type: str,
         payload: Dict[str, Any],
-        target_agent: str = None,
+        target_agent: Optional[str] = None,
         priority: MessagePriority = MessagePriority.NORMAL,
         timeout_minutes: int = 30,
     ) -> str:
@@ -619,6 +647,14 @@ class AgentCoordinator:
         agent = self._agents[agent_id]
         return [cap.value for cap in agent.capabilities]
 
+    def get_agent(self, agent_id: str) -> Optional[Agent]:
+        """Get agent by ID"""
+        return self._agents.get(agent_id)
+
+    def list_agents(self) -> List[Agent]:
+        """List all agents"""
+        return list(self._agents.values())
+
     async def get_active_count(self) -> int:
         """Get count of active agents"""
         return len(self._status_index[AgentStatus.IDLE]) + len(
@@ -672,6 +708,60 @@ class AgentCoordinator:
 
         except Exception as e:
             logger.error(f"Failed to process cooperation request: {e}")
+
+    def _infer_preferred_roles(
+        self, required_capabilities: List[str], metadata: Dict[str, Any]
+    ) -> List[AgentRole]:
+        preferred = []
+        preferred_role = metadata.get("preferred_role")
+        if preferred_role:
+            preferred.append(normalize_agent_role(preferred_role))
+
+        caps = {cap.lower() for cap in required_capabilities}
+        if {"research", "analysis", "planning"} & caps:
+            preferred.append(AgentRole.MERLIN)
+        if {"home_automation", "home"} & caps:
+            preferred.append(AgentRole.FORTRESS)
+        if {"mobile_extension", "mobile", "android"} & caps:
+            preferred.append(AgentRole.ANDROID_APP)
+        if {"user_engagement", "ui", "desktop"} & caps:
+            preferred.append(AgentRole.DESKTOP)
+
+        if not preferred:
+            preferred.append(AgentRole.GENERAL)
+        return preferred
+
+    def _infer_preferred_domains(
+        self, required_capabilities: List[str], metadata: Dict[str, Any]
+    ) -> List[str]:
+        domains = []
+        domain = metadata.get("domain")
+        if domain:
+            if isinstance(domain, str):
+                domains.extend([d.strip() for d in domain.split(",") if d.strip()])
+            elif isinstance(domain, list):
+                domains.extend([str(d) for d in domain if d])
+
+        caps = {cap.lower() for cap in required_capabilities}
+        if "home_automation" in caps:
+            domains.append("home")
+        if "game_automation" in caps:
+            domains.append("game")
+        if "system_administration" in caps:
+            domains.append("sysadmin")
+        return list(dict.fromkeys(domains))
+
+    def _infer_role_from_name(self, name: str) -> Optional[AgentRole]:
+        normalized = name.strip().lower()
+        if "merlin" in normalized:
+            return AgentRole.MERLIN
+        if "fortress" in normalized or "home" in normalized:
+            return AgentRole.FORTRESS
+        if "android" in normalized or "mobile" in normalized:
+            return AgentRole.ANDROID_APP
+        if "desktop" in normalized or "ui" in normalized:
+            return AgentRole.DESKTOP
+        return None
 
     # Built-in cooperation handlers
 

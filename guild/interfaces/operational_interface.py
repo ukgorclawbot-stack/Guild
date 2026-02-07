@@ -18,35 +18,23 @@ from datetime import datetime, timezone
 # Import core systems
 from ..core import GuildCore
 from ..advanced.resource_aware_model_manager import ResourceAwareModelManager
+from ..schema import (
+    TaskPriority,
+    TaskStatus,
+    AgentCapability,
+    AgentStatus,
+    ExecutionMode,
+    normalize_task_priority,
+    normalize_task_status,
+    normalize_agent_capability,
+    normalize_execution_mode,
+)
 from ..advanced.mystical_guild import (
     MysticalGuild,
     MagicalElement,
     SpellType,
     MagicalRank,
 )
-
-
-class TaskPriority(Enum):
-    """Simple task priority levels"""
-
-    LOW = "low"
-    NORMAL = "normal"
-    HIGH = "high"
-    URGENT = "urgent"
-    CRITICAL = "critical"
-
-
-class AgentCapability(Enum):
-    """Agent capability types"""
-
-    CODE_GENERATION = "code_generation"
-    CODE_REVIEW = "code_review"
-    TESTING = "testing"
-    DEBUGGING = "debugging"
-    OPTIMIZATION = "optimization"
-    DOCUMENTATION = "documentation"
-    ANALYSIS = "analysis"
-    RESEARCH = "research"
 
 
 @dataclass
@@ -56,13 +44,13 @@ class SimpleTask:
     id: str
     title: str
     description: str
-    priority: TaskPriority = TaskPriority.NORMAL
+    priority: TaskPriority = TaskPriority.MEDIUM
     assigned_agent: Optional[str] = None
-    status: str = "pending"
+    status: TaskStatus = TaskStatus.QUEUED
     created_at: str = ""
     completed_at: Optional[str] = None
     estimated_duration: int = 60  # minutes
-    required_capabilities: List[AgentCapability] = None
+    required_capabilities: Optional[List[AgentCapability]] = None
 
     def __post_init__(self):
         if not self.created_at:
@@ -82,6 +70,7 @@ class SimpleAgent:
     performance_rating: float = 0.8  # 0.0 to 1.0
     specialization: Optional[str] = None
     available: bool = True
+    mystical_id: Optional[str] = None
 
 
 class GuildOperationalInterface:
@@ -102,16 +91,15 @@ class GuildOperationalInterface:
     def __init__(self, enable_mystical_features: bool = True):
         # Core systems
         self.guild_core = GuildCore()
-        self.resource_manager = ResourceAwareModelManager()
+        self.resource_manager = self.guild_core.model_manager
+        if not self.resource_manager:
+            self.resource_manager = ResourceAwareModelManager(
+                self.guild_core.config, self.guild_core
+            )
 
         # Optional mystical enhancement
         self.mystical_guild = MysticalGuild() if enable_mystical_features else None
         self.mystical_enabled = enable_mystical_features
-
-        # Operational state
-        self.tasks: Dict[str, SimpleTask] = {}
-        self.agents: Dict[str, SimpleAgent] = {}
-        self.task_queue: List[str] = []
 
         # Performance tracking
         self.completion_stats: Dict[str, Any] = {
@@ -136,7 +124,11 @@ class GuildOperationalInterface:
 
         # Start core systems
         await self.guild_core.start()
-        await self.resource_manager.start()
+        if (
+            self.resource_manager
+            and self.resource_manager is not self.guild_core.model_manager
+        ):
+            await self.resource_manager.start()
 
         # Start mystical enhancement if enabled
         if self.mystical_guild:
@@ -167,7 +159,11 @@ class GuildOperationalInterface:
         if self.mystical_guild:
             await self.mystical_guild.stop()
 
-        await self.resource_manager.stop()
+        if (
+            self.resource_manager
+            and self.resource_manager is not self.guild_core.model_manager
+        ):
+            await self.resource_manager.stop()
         await self.guild_core.stop()
 
         logger.info("✅ Guild Operational Interface stopped")
@@ -178,56 +174,42 @@ class GuildOperationalInterface:
         self,
         title: str,
         description: str,
-        priority: TaskPriority = TaskPriority.NORMAL,
-        required_capabilities: List[AgentCapability] = None,
+        priority: TaskPriority = TaskPriority.MEDIUM,
+        required_capabilities: Optional[List[AgentCapability]] = None,
         estimated_duration: int = 60,
+        execution_mode: ExecutionMode | str = ExecutionMode.AUTOMATIC,
+        execute_gate: bool = False,
     ) -> str:
         """Create a new task"""
+        normalized_priority = normalize_task_priority(priority)
+        capabilities = [cap.value for cap in (required_capabilities or [])]
+        mode = normalize_execution_mode(execution_mode)
 
-        task_id = f"task_{len(self.tasks) + 1:04d}"
-
-        task = SimpleTask(
-            id=task_id,
+        task_id = await self.guild_core.task_director.create_task(
             title=title,
             description=description,
-            priority=priority,
-            required_capabilities=required_capabilities or [],
-            estimated_duration=estimated_duration,
+            priority=normalized_priority,
+            capabilities_required=capabilities,
+            metadata={
+                "estimated_duration": estimated_duration,
+                "execution_mode": mode.value,
+                "execution_gate": execute_gate,
+            },
         )
-
-        self.tasks[task_id] = task
-        self.task_queue.append(task_id)
-
-        # Sort queue by priority
-        self._sort_task_queue()
 
         # Mystical enhancement: Convert to quest if enabled
         if self.mystical_guild:
-            await self._enhance_task_mystically(task_id)
+            await self._enhance_task_mystically(task_id, required_capabilities or [])
 
         logger.info(f"📝 Task created: {title} (ID: {task_id})")
         return task_id
 
-    def _sort_task_queue(self):
-        """Sort task queue by priority"""
-        priority_order = {
-            TaskPriority.CRITICAL: 0,
-            TaskPriority.URGENT: 1,
-            TaskPriority.HIGH: 2,
-            TaskPriority.NORMAL: 3,
-            TaskPriority.LOW: 4,
-        }
-
-        self.task_queue.sort(
-            key=lambda tid: priority_order.get(self.tasks[tid].priority, 3)
-        )
-
-    async def _enhance_task_mystically(self, task_id: str):
+    async def _enhance_task_mystically(
+        self, task_id: str, required_capabilities: List[AgentCapability]
+    ):
         """Enhance task with mystical elements (background)"""
         if not self.mystical_guild:
             return
-
-        task = self.tasks[task_id]
 
         # Convert capabilities to magical elements
         capability_elements = {
@@ -239,9 +221,7 @@ class GuildOperationalInterface:
         }
 
         # Apply mystical enhancement based on task type
-        if any(
-            cap in task.required_capabilities for cap in [AgentCapability.OPTIMIZATION]
-        ):
+        if any(cap in required_capabilities for cap in [AgentCapability.OPTIMIZATION]):
             # Performance-critical task gets acceleration spell
             if self.mystical_guild.magical_agents:
                 agent_id = list(self.mystical_guild.magical_agents.keys())[0]
@@ -249,31 +229,52 @@ class GuildOperationalInterface:
                     task_id, SpellType.ACCELERATION, agent_id
                 )
 
+    def _to_simple_task(self, task) -> SimpleTask:
+        caps = []
+        for cap in task.capabilities_required:
+            normalized = normalize_agent_capability(cap)
+            if normalized:
+                caps.append(normalized)
+        return SimpleTask(
+            id=task.id,
+            title=task.title,
+            description=task.description,
+            priority=task.priority,
+            assigned_agent=task.assignee,
+            status=task.status,
+            created_at=task.created_at,
+            completed_at=task.completed_at,
+            estimated_duration=task.metadata.get("estimated_duration", 60),
+            required_capabilities=caps,
+        )
+
     async def get_task(self, task_id: str) -> Optional[SimpleTask]:
         """Get task by ID"""
-        return self.tasks.get(task_id)
+        task = await self.guild_core.task_director.get_task(task_id)
+        if not task:
+            return None
+        return self._to_simple_task(task)
 
     async def update_task_status(
         self, task_id: str, status: str, completion_notes: str = ""
     ) -> bool:
         """Update task status"""
-        if task_id not in self.tasks:
-            return False
+        resolved_status = normalize_task_status(status)
+        metadata = {"completion_notes": completion_notes} if completion_notes else {}
 
-        task = self.tasks[task_id]
-        old_status = task.status
-        task.status = status
-
-        if status == "completed":
-            task.completed_at = datetime.now(timezone.utc).isoformat()
+        updated = await self.guild_core.task_director.set_task_status(
+            task_id, resolved_status, metadata=metadata
+        )
+        if updated and resolved_status == TaskStatus.DONE:
             await self._record_task_completion(task_id)
 
-        logger.info(f"📊 Task {task_id} status: {old_status} → {status}")
-        return True
+        return updated
 
     async def _record_task_completion(self, task_id: str):
         """Record task completion for performance tracking"""
-        task = self.tasks[task_id]
+        task = await self.guild_core.task_director.get_task(task_id)
+        if not task:
+            return
 
         # Update completion stats
         self.completion_stats["total_completed"] += 1
@@ -292,48 +293,54 @@ class GuildOperationalInterface:
             ) / total
 
         # Update agent performance if assigned
-        if task.assigned_agent:
+        if task.assignee:
             agent_stats = self.completion_stats["agent_performance"].get(
-                task.assigned_agent, {"completed": 0, "avg_time": 0.0}
+                task.assignee, {"completed": 0, "avg_time": 0.0}
             )
             agent_stats["completed"] += 1
-            self.completion_stats["agent_performance"][
-                task.assigned_agent
-            ] = agent_stats
+            self.completion_stats["agent_performance"][task.assignee] = agent_stats
 
     # === AGENT MANAGEMENT ===
 
     async def register_agent(
-        self, name: str, capabilities: List[AgentCapability], specialization: str = None
+        self,
+        name: str,
+        capabilities: List[AgentCapability],
+        specialization: Optional[str] = None,
+        role: Optional[str] = None,
+        domain_affinity: Optional[List[str]] = None,
+        agent_id: Optional[str] = None,
     ) -> str:
         """Register a new agent"""
+        import uuid
 
-        agent_id = f"agent_{len(self.agents) + 1:04d}"
+        agent_id = agent_id or f"agent_{uuid.uuid4().hex[:8]}"
+        metadata = {"specialization": specialization} if specialization else {}
 
-        agent = SimpleAgent(
-            id=agent_id,
+        await self.guild_core.agent_coordinator.register_agent(
+            agent_id=agent_id,
             name=name,
-            capabilities=capabilities,
-            specialization=specialization,
+            capabilities=[cap.value for cap in capabilities],
+            metadata=metadata,
+            role=role,
+            domain_affinity=domain_affinity,
         )
-
-        self.agents[agent_id] = agent
 
         # Mystical enhancement: Create magical agent if enabled
         if self.mystical_guild:
-            await self._create_mystical_agent(agent_id, capabilities)
+            mystical_id = await self._create_mystical_agent(name, capabilities)
+            if mystical_id:
+                metadata["mystical_id"] = mystical_id
 
         logger.info(f"👤 Agent registered: {name} (ID: {agent_id})")
         return agent_id
 
     async def _create_mystical_agent(
-        self, agent_id: str, capabilities: List[AgentCapability]
-    ):
+        self, agent_name: str, capabilities: List[AgentCapability]
+    ) -> Optional[str]:
         """Create corresponding mystical agent (background)"""
         if not self.mystical_guild:
-            return
-
-        agent = self.agents[agent_id]
+            return None
 
         # Map capabilities to magical elements
         element_mapping = {
@@ -353,128 +360,106 @@ class GuildOperationalInterface:
 
         # Create mystical agent
         mystical_agent_id = await self.mystical_guild.create_magical_agent(
-            agent.name, primary_element, MagicalRank.ADEPT
+            agent_name, primary_element, MagicalRank.ADEPT
         )
-
-        # Store mapping
-        agent.mystical_id = mystical_agent_id
+        return mystical_agent_id
 
     async def get_available_agents(
-        self, required_capabilities: List[AgentCapability] = None
+        self, required_capabilities: Optional[List[AgentCapability]] = None
     ) -> List[SimpleAgent]:
         """Get available agents, optionally filtered by capabilities"""
-
-        available = [agent for agent in self.agents.values() if agent.available]
-
+        agents = await self.list_agents()
         if required_capabilities:
-            # Filter by capability match
-            filtered = []
-            for agent in available:
-                if any(cap in agent.capabilities for cap in required_capabilities):
-                    filtered.append(agent)
-            available = filtered
+            agents = [
+                agent
+                for agent in agents
+                if any(cap in agent.capabilities for cap in required_capabilities)
+            ]
+        agents.sort(key=lambda a: (a.current_load, -a.performance_rating))
+        return agents
 
-        # Sort by current load and performance
-        available.sort(key=lambda a: (a.current_load, -a.performance_rating))
+    async def list_agents(self, available_only: bool = False) -> List[SimpleAgent]:
+        """List all agents in the system."""
+        agents = self.guild_core.agent_coordinator.list_agents()
+        simple_agents = []
+        for agent in agents:
+            caps = list(agent.capabilities)
+            current_load = 0.0
+            if agent.max_concurrent_tasks:
+                current_load = len(agent.current_tasks) / agent.max_concurrent_tasks
+            available = agent.status in {AgentStatus.IDLE, AgentStatus.BUSY}
+            if available_only and not available:
+                continue
+            simple_agents.append(
+                SimpleAgent(
+                    id=agent.id,
+                    name=agent.name,
+                    capabilities=caps,
+                    current_load=current_load,
+                    performance_rating=agent.performance_metrics.get(
+                        "success_rate", 0.8
+                    ),
+                    specialization=agent.metadata.get("specialization"),
+                    available=available,
+                    mystical_id=agent.metadata.get("mystical_id"),
+                )
+            )
+        return simple_agents
 
-        return available
+    async def list_tasks(self, status: Optional[str] = None) -> List[SimpleTask]:
+        """List tasks with optional status filter."""
+        task_status = normalize_task_status(status) if status else None
+        tasks = await self.guild_core.task_director.list_tasks(status=task_status)
+        return [self._to_simple_task(task) for task in tasks]
 
     async def assign_task_to_agent(self, task_id: str, agent_id: str) -> bool:
         """Assign a task to a specific agent"""
-
-        if task_id not in self.tasks or agent_id not in self.agents:
+        task = await self.guild_core.task_director.get_task(task_id)
+        if not task:
             return False
 
-        task = self.tasks[task_id]
-        agent = self.agents[agent_id]
-
-        if not agent.available:
-            logger.warning(f"Agent {agent.name} is not available")
+        claimed = await self.guild_core.task_director.claim_task(agent_id, task_id)
+        if not claimed:
             return False
 
-        # Assign task
-        task.assigned_agent = agent_id
-        task.status = "assigned"
-
-        # Update agent load (simplified)
-        estimated_load = min(0.8, task.estimated_duration / 120.0)  # 2 hours = 0.8 load
-        agent.current_load = min(1.0, agent.current_load + estimated_load)
-
-        logger.info(f"🎯 Task {task_id} assigned to {agent.name}")
+        await self.guild_core.agent_coordinator.assign_task(agent_id, task_id)
+        logger.info(f"🎯 Task {task_id} assigned to {agent_id}")
         return True
+
+    async def start_execution(self, task_id: str, agent_id: str) -> bool:
+        """Start execution after execute gate approval."""
+        return await self.guild_core.task_director.start_execution(task_id, agent_id)
 
     # === INTELLIGENT ROUTING ===
 
     async def auto_assign_task(self, task_id: str) -> bool:
         """Automatically assign task to best available agent"""
-
-        if task_id not in self.tasks:
+        task = await self.guild_core.task_director.get_task(task_id)
+        if not task:
             return False
 
-        task = self.tasks[task_id]
+        mode = normalize_execution_mode(task.metadata.get("execution_mode"))
+        if mode in {ExecutionMode.MANUAL, ExecutionMode.SEMI_AUTOMATIC}:
+            logger.info(f"Skipping auto-assign for {task_id} (mode={mode.value})")
+            return False
+        if mode == ExecutionMode.AGENT_ASSISTED and not task.metadata.get(
+            "preferred_role"
+        ):
+            task.metadata["preferred_role"] = "merlin"
 
-        # Get suitable agents
-        available_agents = await self.get_available_agents(task.required_capabilities)
+        if not task.capabilities_required:
+            logger.warning(f"Task {task_id} has no required capabilities")
 
-        if not available_agents:
+        best_agent = await self.guild_core.agent_coordinator.get_best_agent_for_task(
+            task.capabilities_required,
+            task.priority.value,
+            task.metadata,
+        )
+        if not best_agent:
             logger.warning(f"No available agents for task {task_id}")
             return False
 
-        # Use resource-aware routing for model selection
-        best_agent = await self._select_best_agent(task, available_agents)
-
-        if best_agent:
-            return await self.assign_task_to_agent(task_id, best_agent.id)
-
-        return False
-
-    async def _select_best_agent(
-        self, task: SimpleTask, agents: List[SimpleAgent]
-    ) -> Optional[SimpleAgent]:
-        """Select the best agent for a task using intelligent routing"""
-
-        # Check system resources for local vs remote preference
-        resource_status = await self.resource_manager.get_resource_status()
-        prefer_local = (
-            resource_status["cpu_usage"] < 70 and resource_status["memory_usage"] < 75
-        )
-
-        # Score agents based on multiple factors
-        scored_agents = []
-        for agent in agents:
-            score = 0.0
-
-            # Capability match score
-            capability_match = len(
-                set(task.required_capabilities) & set(agent.capabilities)
-            )
-            score += capability_match * 10
-
-            # Performance rating
-            score += agent.performance_rating * 5
-
-            # Load penalty
-            score -= agent.current_load * 3
-
-            # Specialization bonus
-            if agent.specialization and any(
-                cap.value in agent.specialization.lower()
-                for cap in task.required_capabilities
-            ):
-                score += 5
-
-            # Resource preference (local agents get bonus if resources available)
-            if prefer_local and "local" in agent.name.lower():
-                score += 2
-
-            scored_agents.append((score, agent))
-
-        # Return highest scoring agent
-        if scored_agents:
-            scored_agents.sort(key=lambda x: x[0], reverse=True)
-            return scored_agents[0][1]
-
-        return None
+        return await self.assign_task_to_agent(task_id, best_agent)
 
     # === TASK PROCESSING ===
 
@@ -482,19 +467,19 @@ class GuildOperationalInterface:
         """Process the task queue continuously"""
         while self._running:
             try:
-                if self.task_queue:
-                    # Process next task
-                    task_id = self.task_queue[0]
-                    task = self.tasks.get(task_id)
-
-                    if task and task.status == "pending":
-                        # Try to auto-assign
-                        assigned = await self.auto_assign_task(task_id)
-                        if assigned:
-                            self.task_queue.pop(0)  # Remove from queue
-                        else:
-                            # Move to end of queue if can't assign
-                            self.task_queue.append(self.task_queue.pop(0))
+                queued_tasks = await self.guild_core.task_director.list_tasks(
+                    status=TaskStatus.QUEUED
+                )
+                if queued_tasks:
+                    priority_order = {
+                        TaskPriority.CRITICAL: 0,
+                        TaskPriority.URGENT: 1,
+                        TaskPriority.HIGH: 2,
+                        TaskPriority.MEDIUM: 3,
+                        TaskPriority.LOW: 4,
+                    }
+                    queued_tasks.sort(key=lambda t: priority_order.get(t.priority, 3))
+                    await self.auto_assign_task(queued_tasks[0].id)
 
                 await asyncio.sleep(5)  # Check every 5 seconds
 
@@ -508,24 +493,34 @@ class GuildOperationalInterface:
 
     async def get_system_status(self) -> Dict[str, Any]:
         """Get comprehensive system status"""
+        tasks = await self.guild_core.task_director.list_tasks()
+        by_status = {status: 0 for status in TaskStatus}
+        for task in tasks:
+            by_status[task.status] += 1
 
-        # Basic stats
-        total_tasks = len(self.tasks)
-        pending_tasks = len([t for t in self.tasks.values() if t.status == "pending"])
-        active_tasks = len(
-            [t for t in self.tasks.values() if t.status in ["assigned", "in_progress"]]
+        total_tasks = len(tasks)
+        pending_tasks = by_status[TaskStatus.QUEUED] + by_status[TaskStatus.BLOCKED]
+        active_tasks = by_status[TaskStatus.IN_PROGRESS]
+        completed_tasks = by_status[TaskStatus.DONE]
+
+        agents = self.guild_core.agent_coordinator.list_agents()
+        total_agents = len(agents)
+        available_agents = len(
+            [a for a in agents if a.status in {AgentStatus.IDLE, AgentStatus.BUSY}]
         )
-        completed_tasks = len(
-            [t for t in self.tasks.values() if t.status == "completed"]
+        busy_agents = len([a for a in agents if a.status == AgentStatus.BUSY])
+
+        resource_status = (
+            self.resource_manager.get_resource_aware_status()
+            if self.resource_manager
+            else {}
         )
-
-        # Agent stats
-        total_agents = len(self.agents)
-        available_agents = len([a for a in self.agents.values() if a.available])
-        busy_agents = total_agents - available_agents
-
-        # Resource status
-        resource_status = await self.resource_manager.get_resource_status()
+        if resource_status and "current_metrics" in resource_status:
+            metrics = resource_status.get("current_metrics") or {}
+            resource_status.setdefault("cpu_usage", metrics.get("cpu_percent", 0.0))
+            resource_status.setdefault(
+                "memory_usage", metrics.get("memory_percent", 0.0)
+            )
 
         status = {
             "system_running": self._running,
@@ -536,7 +531,7 @@ class GuildOperationalInterface:
                 "pending": pending_tasks,
                 "active": active_tasks,
                 "completed": completed_tasks,
-                "queue_length": len(self.task_queue),
+                "queue_length": by_status[TaskStatus.QUEUED],
             },
             # Agent statistics
             "agents": {
@@ -566,29 +561,35 @@ class GuildOperationalInterface:
 
     async def get_task_recommendations(self, agent_id: str) -> List[str]:
         """Get task recommendations for a specific agent"""
-
-        if agent_id not in self.agents:
+        agent = self.guild_core.agent_coordinator.get_agent(agent_id)
+        if not agent:
             return []
 
-        agent = self.agents[agent_id]
+        queued_tasks = await self.guild_core.task_director.list_tasks(
+            status=TaskStatus.QUEUED
+        )
 
-        # Find tasks that match agent capabilities
         suitable_tasks = []
-        for task_id, task in self.tasks.items():
-            if task.status == "pending" and any(
-                cap in agent.capabilities for cap in task.required_capabilities
-            ):
-                suitable_tasks.append(task_id)
+        agent_caps = {cap.value for cap in agent.capabilities}
+        for task in queued_tasks:
+            if any(cap in agent_caps for cap in task.capabilities_required):
+                suitable_tasks.append(task)
 
-        # Sort by priority and estimated duration
+        priority_order = {
+            TaskPriority.CRITICAL: 0,
+            TaskPriority.URGENT: 1,
+            TaskPriority.HIGH: 2,
+            TaskPriority.MEDIUM: 3,
+            TaskPriority.LOW: 4,
+        }
         suitable_tasks.sort(
-            key=lambda tid: (
-                self.tasks[tid].priority.value,
-                self.tasks[tid].estimated_duration,
+            key=lambda t: (
+                priority_order.get(t.priority, 3),
+                t.metadata.get("estimated_duration", 60),
             )
         )
 
-        return suitable_tasks[:5]  # Return top 5 recommendations
+        return [task.id for task in suitable_tasks[:5]]
 
     # === SIMPLE API METHODS FOR EXTERNAL INTEGRATION ===
 
@@ -597,21 +598,13 @@ class GuildOperationalInterface:
         title: str,
         description: str,
         priority: str = "normal",
-        capabilities: List[str] = None,
+        capabilities: Optional[List[str]] = None,
         estimated_minutes: int = 60,
+        execution_mode: str | ExecutionMode = ExecutionMode.AUTOMATIC,
+        execute_gate: bool = False,
     ) -> Dict[str, Any]:
         """Simple API for submitting work requests"""
-
-        # Convert string priority to enum
-        priority_map = {
-            "low": TaskPriority.LOW,
-            "normal": TaskPriority.NORMAL,
-            "high": TaskPriority.HIGH,
-            "urgent": TaskPriority.URGENT,
-            "critical": TaskPriority.CRITICAL,
-        }
-
-        task_priority = priority_map.get(priority.lower(), TaskPriority.NORMAL)
+        task_priority = normalize_task_priority(priority)
 
         # Convert string capabilities to enums
         capability_map = {
@@ -638,13 +631,19 @@ class GuildOperationalInterface:
             priority=task_priority,
             required_capabilities=required_caps,
             estimated_duration=estimated_minutes,
+            execution_mode=execution_mode,
+            execute_gate=execute_gate,
+        )
+
+        queued_count = len(
+            await self.guild_core.task_director.list_tasks(status=TaskStatus.QUEUED)
         )
 
         return {
             "task_id": task_id,
             "status": "created",
             "estimated_completion": f"{estimated_minutes} minutes",
-            "queue_position": len(self.task_queue),
+            "queue_position": queued_count,
         }
 
     async def check_work_status(self, task_id: str) -> Dict[str, Any]:
@@ -657,7 +656,7 @@ class GuildOperationalInterface:
         result = {
             "task_id": task_id,
             "title": task.title,
-            "status": task.status,
+            "status": task.status.value,
             "created_at": task.created_at,
             "assigned_agent": task.assigned_agent,
         }
@@ -665,9 +664,10 @@ class GuildOperationalInterface:
         if task.completed_at:
             result["completed_at"] = task.completed_at
 
-        if task.assigned_agent and task.assigned_agent in self.agents:
-            agent = self.agents[task.assigned_agent]
-            result["agent_name"] = agent.name
+        if task.assigned_agent:
+            agent = self.guild_core.agent_coordinator.get_agent(task.assigned_agent)
+            if agent:
+                result["agent_name"] = agent.name
 
         return result
 
@@ -686,18 +686,59 @@ async def create_operational_guild(
         "Code Generator AI",
         [AgentCapability.CODE_GENERATION, AgentCapability.DOCUMENTATION],
         "Python and JavaScript development",
+        agent_id="codegen",
+    )
+
+    await guild.register_agent(
+        "Merlin",
+        [
+            AgentCapability.PLANNING,
+            AgentCapability.RESEARCH,
+            AgentCapability.ANALYSIS,
+            AgentCapability.DOCUMENTATION,
+            AgentCapability.AI_ASSISTANCE,
+        ],
+        "Planning, research, and user assistance",
+        role="merlin",
+        agent_id="merlin",
+    )
+
+    await guild.register_agent(
+        "Fortress",
+        [AgentCapability.HOME_AUTOMATION, AgentCapability.SYSTEM_ADMINISTRATION],
+        "Home-link sector",
+        role="fortress",
+        agent_id="fortress",
+    )
+
+    await guild.register_agent(
+        "AndroidApp",
+        [AgentCapability.MOBILE_EXTENSION, AgentCapability.USER_ENGAGEMENT],
+        "Mobile extension",
+        role="androidapp",
+        agent_id="androidapp",
+    )
+
+    await guild.register_agent(
+        "Desktop",
+        [AgentCapability.USER_ENGAGEMENT, AgentCapability.DOCUMENTATION],
+        "User engagement",
+        role="desktop",
+        agent_id="desktop",
     )
 
     await guild.register_agent(
         "Debug Specialist AI",
         [AgentCapability.DEBUGGING, AgentCapability.TESTING, AgentCapability.ANALYSIS],
         "Error detection and resolution",
+        agent_id="debugger",
     )
 
     await guild.register_agent(
         "Performance Optimizer AI",
         [AgentCapability.OPTIMIZATION, AgentCapability.ANALYSIS],
         "Performance tuning and optimization",
+        agent_id="optimizer",
     )
 
     logger.info("🎯 Operational Guild ready for use")

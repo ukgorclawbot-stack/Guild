@@ -1,13 +1,13 @@
 # AAS Master Task Board (Consolidated)
 
-Updated: 2026-02-01 02:28 UTC
+Updated: 2026-02-03 22:22 UTC
 
 ## Summary
 - Sources scanned: 41
 - Tasks with IDs: 1425
 - Tasks without IDs: 0
 - ID collisions: 151
-- Status counts: Done 276 | In Progress 0 | Blocked 0 | Queued 1149 | Unknown 0
+- Status counts: Done 277 | In Progress 2 | Blocked 0 | Queued 1146 | Unknown 0
 - Official board: guild/ACTIVE_TASKS.md (mirrored to artifacts/guild and artifacts/handoff)
 - Notes: Unknown priority/status defaulted to Medium/Queued and assignee defaulted to Unassigned on 2026-02-01. No-ID tasks were assigned IDs by source prefix and roadmap placeholders removed on 2026-02-01. Trainer prioritization applied 2026-02-01 (P0→Urgent, P1→High, P2→Medium).
 
@@ -676,7 +676,7 @@ Updated: 2026-02-01 02:28 UTC
 | IMP-001 | Medium | **Advanced Analytics** | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | _archive/ProjectMaelstrom/archive/tmp_master/mcp/mcp-windows-automation-master/IMPROVEMENT_PLAN.md |
 | MER-002 | Medium | **Advanced Memory Prototype**: `merlin_vector_memory.py` for semantic RAG. | - | Done | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/Merlin/MERLIN_ROADMAP.md |
 | IMP-002 | Medium | **Advanced Model Management** | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | _archive/ProjectMaelstrom/archive/tmp_master/mcp/mcp-windows-automation-master/IMPROVEMENT_PLAN.md |
-| ROA-001 | Urgent | **Advanced OCR:** Improve accuracy for non-standard fonts and overlapping UI elements. | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/Maelstrom/docs/ROADMAP.md |
+| ROA-001 | Urgent | **Advanced OCR:** Improve accuracy for non-standard fonts and overlapping UI elements. | - | Done | Codex | 2026-02-01 | 2026-02-04 | AaroneousAutomationSuite/Maelstrom/docs/ROADMAP.md |
 | MER-003 | Medium | **Advanced TTS**: Integration with ElevenLabs and local Coqui TTS. | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/Merlin/MERLIN_ROADMAP.md |
 | MIP-001 | Medium | **Analysis:** [docs/MANAGER_IMPROVEMENTS.md](../docs/MANAGER_IMPROVEMENTS.md) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MANAGER_IMPLEMENTATION_PLAN.md |
 | MIP-002 | Medium | **Approve Phase 1** for implementation | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MANAGER_IMPLEMENTATION_PLAN.md |
@@ -726,7 +726,7 @@ Updated: 2026-02-01 02:28 UTC
 | IMP-007 | Medium | **Improved Logging System** | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | _archive/ProjectMaelstrom/archive/tmp_master/mcp/mcp-windows-automation-master/IMPROVEMENT_PLAN.md |
 | MIP-007 | Medium | **Inconsistent initialization patterns** across 7 different managers | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MANAGER_IMPLEMENTATION_PLAN.md |
 | TOD-003 | Medium | **Input Bridge Hardening:** Eliminate race conditions in focus-loss detection | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/Maelstrom/docs/TODO.md |
-| ROA-006 | Urgent | **Input Guardrails:** Harden the focus-loss detection to prevent unintended clicks. | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/Maelstrom/docs/ROADMAP.md |
+| ROA-006 | Urgent | **Input Guardrails:** Harden the focus-loss detection to prevent unintended clicks. | - | Done | Codex | 2026-02-01 | 2026-02-04 | AaroneousAutomationSuite/Maelstrom/docs/ROADMAP.md |
 | IMP-008 | Medium | **Integration Enhancements** | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | _archive/ProjectMaelstrom/archive/tmp_master/mcp/mcp-windows-automation-master/IMPROVEMENT_PLAN.md |
 | RIC-003 | Medium | **Integration Phase** (2-4 weeks) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/ROADMAP_INTEGRATION_COMPREHENSIVE.md |
 | PPT-001 | Medium | **Integration Tests**: Update `IntegrationRunner` to test: | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | lm-studio-parallel-agents/PARALLEL_PROCESSING_TASKS.md |
@@ -811,7 +811,7 @@ Updated: 2026-02-01 02:28 UTC
 | MAS-005 | Medium | **Track A**: Architecture & Strategic Alignment analyzers | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
 | MAS-006 | Medium | **Track B**: Feature Gaps & Integration analyzers | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
 | MAS-007 | Medium | **Track C**: Technical Debt & Synergy analyzers | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
-| GAR-013 | Urgent | **UI Actions** | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/GAME_AUTOMATION_ROADMAP.md |
+| GAR-013 | Urgent | **UI Actions** | - | Done | Codex | 2026-02-01 | 2026-02-04 | AaroneousAutomationSuite/docs/GAME_AUTOMATION_ROADMAP.md |
 | N1T-004 | Medium | **Unblock automation pipeline** (AAS-227, AAS-228 dependencies) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/artifacts/handoff/NEXT_100_TASKS.md |
 | MER-020 | Medium | **Unified Launcher & Diagnostics**: `merlin_launcher.py` and `merlin_doctor.py`. | - | Done | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/Merlin/MERLIN_ROADMAP.md |
 | PPT-002 | Medium | **Unit Tests**: Create `AsyncBotExecutorTests.cs` to verify: | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | lm-studio-parallel-agents/PARALLEL_PROCESSING_TASKS.md |
@@ -841,7 +841,7 @@ Updated: 2026-02-01 02:28 UTC
 | TAS-002 | Medium | 1.1 Create plugin directory structure | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/guild/devlibrary_evaluator/TASKS.md |
 | TAS-003 | Medium | 1.1 Write property test for project discovery | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | .kiro/specs/devlibrary-evaluation/tasks.md |
 | TAS-004 | Medium | 1.2 Implement BasePlugin integration | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/guild/devlibrary_evaluator/TASKS.md |
-| TAS-005 | Medium | 1.3 Create AAS CLI integration | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/guild/devlibrary_evaluator/TASKS.md |
+| TAS-005 | Medium | 1.3 Create AAS CLI integration | - | Done | Codex | 2026-02-01 | 2026-02-03 | AaroneousAutomationSuite/guild/devlibrary_evaluator/TASKS.md |
 | TAS-006 | Medium | 1.4 Set up AAS logging integration | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/guild/devlibrary_evaluator/TASKS.md |
 | TAS-007 | Medium | 1.5 Write property test for AAS integration | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/guild/devlibrary_evaluator/TASKS.md |
 | TAS-008 | Medium | 10. Implement Synergy and Workflow Analyzers | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | .kiro/specs/devlibrary-evaluation/tasks.md |
@@ -1064,7 +1064,7 @@ Updated: 2026-02-01 02:28 UTC
 | DGR-015 | Medium | `tauri.conf.json` configured | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/DESKTOP_GUI_ROADMAP.md |
 | DGR-016 | Medium | Acquire code signing certificate (Windows) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/DESKTOP_GUI_ROADMAP.md |
 | GAR-014 | Medium | Action affordance prediction | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/GAME_AUTOMATION_ROADMAP.md |
-| GAR-015 | Urgent | Action classification system | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/GAME_AUTOMATION_ROADMAP.md |
+| GAR-015 | Urgent | Action classification system | - | Done | Codex | 2026-02-01 | 2026-02-04 | AaroneousAutomationSuite/docs/GAME_AUTOMATION_ROADMAP.md |
 | GAR-016 | High | Action logging and replay functionality | - | Done | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/GAME_AUTOMATION_ROADMAP.md |
 | MAS-031 | Medium | Action prediction from state | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
 | MAS-032 | Medium | Action taxonomy definition | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
@@ -1184,8 +1184,8 @@ Updated: 2026-02-01 02:28 UTC
 | MAS-050 | Medium | Edge latency: <10ms response time | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
 | MIP-029 | Medium | Enhanced error messages in AASConfig | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MANAGER_IMPLEMENTATION_PLAN.md |
 | IMP-026 | Medium | Enhanced error recovery mechanisms | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | _archive/ProjectMaelstrom/archive/tmp_master/mcp/mcp-windows-automation-master/IMPROVEMENT_PLAN.md |
-| MAS-051 | Urgent | Enhanced state capture (full game state + screenshots) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
-| GAR-024 | Urgent | Enhanced state capture system | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/GAME_AUTOMATION_ROADMAP.md |
+| MAS-051 | Urgent | Enhanced state capture (full game state + screenshots) | - | Done | Codex | 2026-02-01 | 2026-02-04 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
+| GAR-024 | Urgent | Enhanced state capture system | - | Done | Codex | 2026-02-01 | 2026-02-04 | AaroneousAutomationSuite/docs/GAME_AUTOMATION_ROADMAP.md |
 | MAS-052 | Medium | Enterprise customers: 100+ organizations | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
 | RIC-024 | Medium | Enterprise security and compliance certified (SOC 2) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/ROADMAP_INTEGRATION_COMPREHENSIVE.md |
 | DGR-040 | Medium | Enterprise security features (RBAC, audit logs) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/DESKTOP_GUI_ROADMAP.md |
@@ -1439,6 +1439,12 @@ Updated: 2026-02-01 02:28 UTC
 | DGR-099 | Medium | Window state persistence | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/DESKTOP_GUI_ROADMAP.md |
 | DGR-100 | Medium | Windows installer configs | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/DESKTOP_GUI_ROADMAP.md |
 | MAS-089 | Medium | Zero config-related crashes | - | Done | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
+ | AAS-107 | Low | Test Task for CLI | - | queued | - | 2026-02-03 | 2026-02-03 | 
+ | AAS-107 | Low | Test Task for CLI | - | queued | - | 2026-02-03 | 2026-02-03 | 
+ | AAS-107 | Low | Test Task for CLI | - | queued | - | 2026-02-03 | 2026-02-03 | 
+ | AAS-107 | Low | Test Task for CLI | - | queued | - | 2026-02-03 | 2026-02-03 | 
+ | AAS-050 | Medium | Swarm Proposal: Optimize IPC Latency | - | queued | - | 2026-02-05 | 2026-02-05 | 
+ | AAS-051 | Medium | Swarm Proposal: Auto-Scale Plugin Workers | - | queued | - | 2026-02-05 | 2026-02-05 | 
 
 ## ID Collisions
 ### Collision Remaps (2026-02-01)
@@ -1990,5 +1996,45 @@ Updated: 2026-02-01 02:28 UTC
 ### AAS-049: Verification & Testing
 - **Description**: Verify the implementation of: Pipeline integration smoke test
 - **Type**: testing
+- **Acceptance Criteria**:
+    - [ ] Initial implementation
+
+### AAS-107: Test Task for CLI
+- **Description**: This is a test task
+- **Type**: feature
+- **Acceptance Criteria**:
+    - [ ] Initial implementation
+
+### AAS-107: Test Task for CLI
+- **Description**: This is a test task
+- **Type**: feature
+- **Acceptance Criteria**:
+    - [ ] Initial implementation
+
+### AAS-107: Test Task for CLI
+- **Description**: This is a test task
+- **Type**: feature
+- **Acceptance Criteria**:
+    - [ ] Initial implementation
+
+### AAS-107: Test Task for CLI
+- **Description**: This is a test task
+- **Type**: feature
+- **Acceptance Criteria**:
+    - [ ] Initial implementation
+
+### AAS-050: Swarm Proposal: Optimize IPC Latency
+- **Description**: Merlin detected 15ms overhead in gRPC calls. Proposing buffer optimization.
+
+Source proposal: PROP-001
+- **Type**: feature
+- **Acceptance Criteria**:
+    - [ ] Initial implementation
+
+### AAS-051: Swarm Proposal: Auto-Scale Plugin Workers
+- **Description**: High task volume detected. Proposing 2 additional worker threads.
+
+Source proposal: PROP-002
+- **Type**: feature
 - **Acceptance Criteria**:
     - [ ] Initial implementation

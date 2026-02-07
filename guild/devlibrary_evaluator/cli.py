@@ -88,12 +88,12 @@ class DevLibraryEvaluatorCLI:
 
         # Executive summary
         if "summary" in results:
-            print(f"\nSUMMARY:")
+            print("\nSUMMARY:")
             print(results["summary"])
 
         # Strategic alignment
         if "strategic_alignment" in results and not summary_only:
-            print(f"\nSTRATEGIC ALIGNMENT:")
+            print("\nSTRATEGIC ALIGNMENT:")
             alignment = results["strategic_alignment"]
             if alignment:
                 print(f"  Overall Score: {alignment.get('overall_score', 'N/A')}")
@@ -103,7 +103,7 @@ class DevLibraryEvaluatorCLI:
 
         # Top recommendations
         if "top_recommendations" in results:
-            print(f"\nTOP RECOMMENDATIONS:")
+            print("\nTOP RECOMMENDATIONS:")
             for i, rec in enumerate(results["top_recommendations"], 1):
                 print(
                     f"  {i}. {rec.title} ({rec.priority} priority, {rec.effort} effort)"
@@ -113,7 +113,7 @@ class DevLibraryEvaluatorCLI:
 
         # Quick wins
         if "quick_wins" in results and results["quick_wins"]:
-            print(f"\nQUICK WINS:")
+            print("\nQUICK WINS:")
             for i, rec in enumerate(results["quick_wins"], 1):
                 print(f"  {i}. {rec.title}")
                 if not summary_only:
@@ -128,7 +128,7 @@ class DevLibraryEvaluatorCLI:
         print("=" * 60)
 
         # Executive summary
-        print(f"\nEXECUTIVE SUMMARY:")
+        print("\nEXECUTIVE SUMMARY:")
         print(report.executive_summary)
 
         if not summary_only:
@@ -140,7 +140,7 @@ class DevLibraryEvaluatorCLI:
                 print(f"    Priority: {project.get_strategic_priority()}")
 
             # Key findings by analyzer
-            print(f"\nKEY FINDINGS:")
+            print("\nKEY FINDINGS:")
             self._print_analyzer_findings(report.analysis_results)
 
         # Recommendations
@@ -331,3 +331,20 @@ def register_cli_commands(cli_group, manager_hub: ManagerHub):
         )
 
         sys.exit(exit_code)
+
+
+def main():
+    """Entrypoint for direct CLI usage via plugin manifest."""
+    manager_hub = ManagerHub.create()
+
+    @click.group()
+    def cli_group():
+        """DevLibrary evaluator commands."""
+        pass
+
+    register_cli_commands(cli_group, manager_hub)
+    cli_group()
+
+
+if __name__ == "__main__":
+    main()

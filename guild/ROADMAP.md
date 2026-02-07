@@ -213,7 +213,7 @@ MASTER_ROADMAP.md (this file)
 
 **Phase 1: Data Collection (Months 1-2)** - 🔄 In Progress
 - [x] Basic state-action recording
-- [ ] Enhanced state capture (full game state + screenshots)
+- [x] Enhanced state capture (full game state + screenshots)
 - [ ] Action taxonomy definition
 - [ ] Dataset management (DVC, validation, replay viewer)
 - **Target**: 10+ hours expert gameplay, 5 complete quests at 2 FPS
@@ -2495,10 +2495,10 @@ class GameStateCapture:
 ```
 
 **Deliverables**:
-- [ ] Enhanced state capture system
-- [ ] Multi-threaded recording pipeline
-- [ ] Performance-optimized capture (minimal game impact)
-- [ ] Session management and metadata
+- [x] Enhanced state capture system
+- [x] Multi-threaded recording pipeline
+- [x] Performance-optimized capture (minimal game impact)
+- [x] Session management and metadata
 
 #### 1.2 Action Taxonomy Definition
 **Duration**: 1 week
@@ -2549,10 +2549,10 @@ class ActionEvent:
 ```
 
 **Deliverables**:
-- [ ] Comprehensive action taxonomy
-- [ ] Action classification system
-- [ ] Context-aware action logging
-- [ ] Action validation framework
+- [x] Comprehensive action taxonomy
+- [x] Action classification system
+- [x] Context-aware action logging
+- [x] Action validation framework
 
 #### 1.3 Dataset Management System
 **Duration**: 2 weeks
@@ -4779,7 +4779,7 @@ Goal: Finalize the radical UI redesign and ensure high-performance game state pr
 - [x] **Wizard101 Palette:** Apply high-contrast magical terminal aesthetic.
 - [ ] **High-DPI Verification:** Audit layout at 125%, 150%, and 175% scaling.
 - [ ] **Performance Audit:** Ensure OCR and ImageRec loops don't impact game frame rates.
-- [ ] **Input Guardrails:** Harden the focus-loss detection to prevent unintended clicks.
+- [x] **Input Guardrails:** Harden the focus-loss detection to prevent unintended clicks.
 
 ## Milestone 2 — AAS Hub Integration (Guild Phase)
 Goal: Fully transition management logic to the Hub agents.
@@ -4793,7 +4793,7 @@ Goal: Fully transition management logic to the Hub agents.
 Goal: Expand the capabilities of the Maelstrom engine.
 
 - [ ] **Audio Cues:** Integrate NAudio for real-time sound-based triggers.
-- [ ] **Advanced OCR:** Improve accuracy for non-standard fonts and overlapping UI elements.
+- [x] **Advanced OCR:** Improve accuracy for non-standard fonts and overlapping UI elements.
 - [ ] **Script Hot-Reloading:** Allow script updates without restarting the Maelstrom engine.
 - [ ] **Overlay HUD:** Modernize the in-game overlay to match the new Dashboard aesthetic.
 

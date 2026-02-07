@@ -24,7 +24,7 @@ from .models.project import (
     StrategicValue,
 )
 from .models.analysis import AnalysisResults, EvaluationReport
-from .models.recommendation import Recommendation, PrioritizedRecommendation
+from .models.recommendation import PrioritizedRecommendation
 from .analyzers import (
     ArchitectureAnalyzer,
     FeatureGapAnalyzer,
@@ -132,6 +132,13 @@ class DevLibraryEvaluatorPlugin:
         self.logger.info(f"Initialized {len(analyzers)} analyzers")
         return analyzers
 
+    async def _maybe_await(self, func, *args, **kwargs):
+        """Call sync/async functions uniformly."""
+        result = func(*args, **kwargs)
+        if asyncio.iscoroutine(result):
+            return await result
+        return result
+
     async def evaluate_workspace(self, config: EvaluationConfig) -> EvaluationReport:
         """
         Main evaluation method that orchestrates the complete analysis
@@ -144,48 +151,88 @@ class DevLibraryEvaluatorPlugin:
         """
         self.logger.info(f"Starting DevLibrary evaluation: {config.workspace_path}")
 
-        # Create task for progress tracking
+        # Create task for progress tracking (if supported)
         task_id = None
-        if self.task_manager:
-            task_id = await self.task_manager.create_task(
-                "devlibrary_evaluation",
-                "DevLibrary Workspace Evaluation",
-                {"workspace": str(config.workspace_path)},
-            )
+        task_tracking_enabled = False
+        if self.task_manager and all(
+            hasattr(self.task_manager, name)
+            for name in ("create_task", "update_progress", "complete_task", "fail_task")
+        ):
+            task_tracking_enabled = True
+            try:
+                task_id = await self._maybe_await(
+                    self.task_manager.create_task,
+                    "devlibrary_evaluation",
+                    "DevLibrary Workspace Evaluation",
+                    {"workspace": str(config.workspace_path)},
+                )
+            except Exception as e:
+                self.logger.warning(
+                    f"Task tracking unavailable; skipping progress updates: {e}"
+                )
+                task_tracking_enabled = False
 
         try:
             # Phase 1: Project Discovery
             self.logger.info("Phase 1: Discovering projects")
-            if task_id:
-                await self.task_manager.update_progress(
-                    task_id, 0.1, "Discovering projects"
-                )
+            if task_tracking_enabled and task_id:
+                try:
+                    await self._maybe_await(
+                        self.task_manager.update_progress,
+                        task_id,
+                        0.1,
+                        "Discovering projects",
+                    )
+                except Exception as e:
+                    self.logger.warning(f"Task progress update failed: {e}")
+                    task_tracking_enabled = False
             projects = await self._discover_projects(config.workspace_path)
 
             # Phase 2: Analysis
             self.logger.info("Phase 2: Running analysis")
-            if task_id:
-                await self.task_manager.update_progress(
-                    task_id, 0.2, "Running analysis"
-                )
+            if task_tracking_enabled and task_id:
+                try:
+                    await self._maybe_await(
+                        self.task_manager.update_progress,
+                        task_id,
+                        0.2,
+                        "Running analysis",
+                    )
+                except Exception as e:
+                    self.logger.warning(f"Task progress update failed: {e}")
+                    task_tracking_enabled = False
             analysis_results = await self._run_analysis(projects, config)
 
             # Phase 3: Recommendation Generation
             self.logger.info("Phase 3: Generating recommendations")
-            if task_id:
-                await self.task_manager.update_progress(
-                    task_id, 0.8, "Generating recommendations"
-                )
+            if task_tracking_enabled and task_id:
+                try:
+                    await self._maybe_await(
+                        self.task_manager.update_progress,
+                        task_id,
+                        0.8,
+                        "Generating recommendations",
+                    )
+                except Exception as e:
+                    self.logger.warning(f"Task progress update failed: {e}")
+                    task_tracking_enabled = False
             recommendations = await self.recommendation_engine.generate_recommendations(
                 analysis_results, config
             )
 
             # Phase 4: Report Generation
             self.logger.info("Phase 4: Generating report")
-            if task_id:
-                await self.task_manager.update_progress(
-                    task_id, 0.9, "Generating report"
-                )
+            if task_tracking_enabled and task_id:
+                try:
+                    await self._maybe_await(
+                        self.task_manager.update_progress,
+                        task_id,
+                        0.9,
+                        "Generating report",
+                    )
+                except Exception as e:
+                    self.logger.warning(f"Task progress update failed: {e}")
+                    task_tracking_enabled = False
             report = await self.report_generator.create_report(
                 analysis_results, recommendations, config
             )
@@ -195,19 +242,29 @@ class DevLibraryEvaluatorPlugin:
                 self.logger.info("Phase 5: Creating AAS tasks")
                 await self._create_aas_tasks(recommendations, task_id)
 
-            if task_id:
-                await self.task_manager.complete_task(
-                    task_id, "Evaluation completed successfully"
-                )
+            if task_tracking_enabled and task_id:
+                try:
+                    await self._maybe_await(
+                        self.task_manager.complete_task,
+                        task_id,
+                        "Evaluation completed successfully",
+                    )
+                except Exception as e:
+                    self.logger.warning(f"Task completion update failed: {e}")
             self.logger.info("DevLibrary evaluation completed successfully")
 
             return report
 
         except Exception as e:
-            if task_id:
-                await self.task_manager.fail_task(
-                    task_id, f"Evaluation failed: {str(e)}"
-                )
+            if task_tracking_enabled and task_id:
+                try:
+                    await self._maybe_await(
+                        self.task_manager.fail_task,
+                        task_id,
+                        f"Evaluation failed: {str(e)}",
+                    )
+                except Exception as fail_error:
+                    self.logger.warning(f"Task failure update failed: {fail_error}")
             self.logger.error(f"Evaluation failed: {str(e)}")
             raise
 
@@ -409,12 +466,15 @@ class DevLibraryEvaluatorPlugin:
         parent_task_id: Optional[str],
     ):
         """Create AAS tasks from recommendations"""
-        if not self.task_manager:
-            self.logger.warning("Task manager unavailable; skipping task creation")
+        if not self.task_manager or not hasattr(self.task_manager, "create_task"):
+            self.logger.warning(
+                "Task manager unavailable or missing create_task; skipping task creation"
+            )
             return
         for rec in recommendations[:10]:  # Limit to top 10 recommendations
             if rec.implementation_via_aas:
-                task_id = await self.task_manager.create_task(
+                task_id = await self._maybe_await(
+                    self.task_manager.create_task,
                     f"recommendation_{rec.id}",
                     rec.title,
                     {

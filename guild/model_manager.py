@@ -5,15 +5,19 @@ Guild Model Manager - Local LM Studio integration with parallel agent tasking
 import asyncio
 import aiohttp
 import json
-from typing import Dict, Any, List, Optional, Set, Tuple
+from typing import Dict, Any, List, Optional, Set
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from loguru import logger
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import uuid
 import psutil
-import GPUtil
+
+try:
+    import GPUtil
+except ImportError:  # pragma: no cover - optional GPU dependency
+    GPUtil = None
 
 from .communication_hub import CommunicationChannel, MessagePriority
 
@@ -526,16 +530,20 @@ class ModelManager:
             # Check GPU memory if required
             if model_spec.vram_required_gb > 0:
                 try:
-                    gpus = GPUtil.getGPUs()
-                    if gpus:
-                        max_free_vram = max(
-                            gpu.memoryFree / 1024 for gpu in gpus
-                        )  # Convert MB to GB
-                        if max_free_vram < model_spec.vram_required_gb:
-                            logger.warning(
-                                f"Insufficient VRAM: need {model_spec.vram_required_gb}GB, have {max_free_vram:.1f}GB"
-                            )
-                            return False
+                    if GPUtil is None:
+                        logger.debug("GPUtil not installed; skipping GPU memory check")
+                    else:
+                        gpus = GPUtil.getGPUs()
+                        if gpus:
+                            max_free_vram = max(
+                                gpu.memoryFree / 1024 for gpu in gpus
+                            )  # Convert MB to GB
+                            if max_free_vram < model_spec.vram_required_gb:
+                                logger.warning(
+                                    "Insufficient VRAM: need "
+                                    f"{model_spec.vram_required_gb}GB, have {max_free_vram:.1f}GB"
+                                )
+                                return False
                 except Exception:
                     logger.debug("Could not check GPU memory")
 
@@ -568,7 +576,7 @@ class ModelManager:
     async def _load_via_api(self, model_spec: ModelSpec, port: int) -> bool:
         """Load model via LM Studio API"""
         try:
-            async with aiohttp.ClientSession() as session:
+            async with aiohttp.ClientSession():
                 # This would depend on LM Studio's specific API
                 # For now, simulate successful loading
                 await asyncio.sleep(2)  # Simulate loading time
@@ -1306,6 +1314,10 @@ class ModelManager:
                     model_id: spec.to_dict()
                     for model_id, spec in self._available_models.items()
                 }
+                logger.debug(
+                    "Model list requested; %s models available",
+                    len(models_info),
+                )
                 # Send response (implementation depends on communication system)
 
         except Exception as e:
@@ -1330,6 +1342,7 @@ class ModelManager:
 
             # Send task ID back to requesting agent
             # (implementation depends on communication system)
+            logger.debug("Submitted parallel inference task %s", task_id)
 
         except Exception as e:
             logger.error(f"Failed to handle parallel inference request: {e}")

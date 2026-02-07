@@ -22,6 +22,32 @@ from .operational_interface import (
 )
 
 
+def _normalize_status_value(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    normalized = value.strip().lower().replace("-", "_")
+    return normalized
+
+
+def _format_priority(value: Any) -> str:
+    if hasattr(value, "value"):
+        return str(value.value)
+    return str(value)
+
+
+def _coerce_config_value(value: str, current_value: Any) -> Any:
+    if isinstance(current_value, bool):
+        lowered = value.strip().lower()
+        if lowered in {"true", "1", "yes", "on"}:
+            return True
+        if lowered in {"false", "0", "no", "off"}:
+            return False
+        raise ValueError("Expected boolean value")
+    if isinstance(current_value, int):
+        return int(value)
+    return value
+
+
 class DeveloperGuildInterface:
     """
     Developer-friendly interface for Guild system interaction.
@@ -96,15 +122,28 @@ class DeveloperGuildInterface:
         priority: Optional[str] = None,
         task_type: str = "general",
         estimated_minutes: Optional[int] = None,
+        execution_mode: Optional[str] = None,
+        execute_gate: bool = False,
     ) -> str:
         """Create a new development task"""
+
+        if not title or not title.strip():
+            raise ValueError("Task title cannot be empty")
 
         # Use config defaults if not specified
         if priority is None:
             priority = self.config["default_priority"]
-        priority = str(priority)
+        priority_value = str(priority)
+
+        allowed_priorities = {"low", "normal", "high", "urgent", "critical"}
+        if priority_value.lower() not in allowed_priorities:
+            logger.warning(f"Unknown priority '{priority_value}', using default")
+            priority_value = self.config["default_priority"]
 
         if estimated_minutes is None:
+            estimated_minutes = 60
+        if estimated_minutes <= 0:
+            logger.warning("Estimated minutes must be positive; using 60")
             estimated_minutes = 60
 
         # Map task type to capabilities
@@ -120,21 +159,29 @@ class DeveloperGuildInterface:
         }
 
         capabilities = type_capabilities.get(task_type, ["code"])
+        if task_type not in type_capabilities:
+            logger.warning(f"Unknown task type '{task_type}', defaulting to code")
 
         # Submit task
         result = await self.guild.submit_work_request(
             title=title,
             description=description,
-            priority=priority,
+            priority=priority_value,
             capabilities=capabilities,
             estimated_minutes=estimated_minutes,
+            execution_mode=execution_mode or "automatic",
+            execute_gate=execute_gate,
         )
 
         task_id = result["task_id"]
 
         print(f"✅ Task created: {title}")
         print(f"   Task ID: {task_id}")
-        print(f"   Priority: {priority}")
+        print(f"   Priority: {priority_value}")
+        if execution_mode:
+            print(f"   Mode: {execution_mode}")
+        if execute_gate:
+            print("   Execute gate: required")
         print(f"   Queue position: {result['queue_position']}")
         print(f"   Estimated completion: {result['estimated_completion']}")
 
@@ -144,18 +191,10 @@ class DeveloperGuildInterface:
         self, status_filter: Optional[str] = None
     ) -> List[Dict[str, Any]]:
         """List tasks with optional status filter"""
-
-        # Get all tasks from guild
-        all_tasks = []
-        for task_id, task in self.guild.tasks.items():
-            task_dict = asdict(task)
-            if status_filter is None or task.status == status_filter:
-                all_tasks.append(task_dict)
-
-        # Sort by creation time (newest first)
-        all_tasks.sort(key=lambda t: t["created_at"], reverse=True)
-
-        return all_tasks
+        tasks = await self.guild.list_tasks(status_filter)
+        task_dicts = [asdict(task) for task in tasks]
+        task_dicts.sort(key=lambda t: t["created_at"], reverse=True)
+        return task_dicts
 
     async def show_task(self, task_id: str):
         """Show detailed task information"""
@@ -185,29 +224,30 @@ class DeveloperGuildInterface:
             print(f"❌ Task {task_id} not found")
             return False
 
-        if task.status != "pending":
-            print(f"❌ Cannot cancel task in status: {task.status}")
+        if task.status.value not in {"queued", "blocked"}:
+            print(f"❌ Cannot cancel task in status: {task.status.value}")
             return False
-
-        # Remove from queue and mark as cancelled
-        if task_id in self.guild.task_queue:
-            self.guild.task_queue.remove(task_id)
 
         await self.guild.update_task_status(task_id, "cancelled")
 
         print(f"✅ Task {task_id} cancelled")
         return True
 
+    async def start_execution(self, task_id: str, agent_id: str) -> bool:
+        """Start execution for a task after execute approval."""
+        success = await self.guild.start_execution(task_id, agent_id)
+        if success:
+            print(f"✅ Execution started for {task_id} by {agent_id}")
+        else:
+            print(f"❌ Unable to start execution for {task_id}")
+        return success
+
     # === AGENT MANAGEMENT ===
 
     async def list_agents(self, available_only: bool = False):
         """List available agents"""
 
-        agents = (
-            await self.guild.get_available_agents()
-            if available_only
-            else list(self.guild.agents.values())
-        )
+        agents = await self.guild.list_agents(available_only=available_only)
 
         print(f"🤖 {'Available ' if available_only else ''}Agents:")
 
@@ -375,17 +415,23 @@ class DeveloperGuildInterface:
         print("-" * 60)
 
         for task in recent_tasks:
+            status_value = (
+                task["status"].value
+                if hasattr(task["status"], "value")
+                else task["status"]
+            )
             status_icon = {
-                "pending": "⏳",
-                "assigned": "🔄",
+                "queued": "⏳",
+                "blocked": "🚫",
                 "in_progress": "⚡",
-                "completed": "✅",
+                "done": "✅",
+                "failed": "❌",
                 "cancelled": "❌",
-            }.get(task["status"], "❓")
+            }.get(status_value, "❓")
 
             print(f"{status_icon} {task['title'][:50]}")
             print(
-                f"   ID: {task['id']} | Status: {task['status']} | Priority: {task['priority'].value}"
+                f"   ID: {task['id']} | Status: {status_value} | Priority: {_format_priority(task['priority'])}"
             )
             print()
 
@@ -396,6 +442,12 @@ class DeveloperGuildInterface:
 
         if key in self.config:
             old_value = self.config[key]
+            if isinstance(value, str):
+                try:
+                    value = _coerce_config_value(value, old_value)
+                except ValueError as exc:
+                    print(f"❌ Invalid value for {key}: {exc}")
+                    return
             self.config[key] = value
             self._save_config()
 
@@ -472,6 +524,8 @@ class GuildCLI:
                     priority=args.priority,
                     task_type=args.type,
                     estimated_minutes=args.time,
+                    execution_mode=args.mode,
+                    execute_gate=args.execute_gate,
                 )
 
             elif args.command == "list":
@@ -481,17 +535,23 @@ class GuildCLI:
                 print("-" * 60)
 
                 for task in tasks[:20]:  # Show last 20
+                    status_value = (
+                        task["status"].value
+                        if hasattr(task["status"], "value")
+                        else task["status"]
+                    )
                     status_icon = {
-                        "pending": "⏳",
-                        "assigned": "🔄",
+                        "queued": "⏳",
+                        "blocked": "🚫",
                         "in_progress": "⚡",
-                        "completed": "✅",
+                        "done": "✅",
+                        "failed": "❌",
                         "cancelled": "❌",
-                    }.get(task["status"], "❓")
+                    }.get(status_value, "❓")
 
                     print(f"{status_icon} {task['title'][:45]}")
                     print(
-                        f"   ID: {task['id']} | {task['status']} | {task['priority']}"
+                        f"   ID: {task['id']} | {status_value} | {_format_priority(task['priority'])}"
                     )
                     print()
 
@@ -500,6 +560,9 @@ class GuildCLI:
 
             elif args.command == "cancel":
                 await self.interface.cancel_task(args.task_id)
+
+            elif args.command == "execute":
+                await self.interface.start_execution(args.task_id, args.agent)
 
             elif args.command == "agents":
                 await self.interface.list_agents(args.available)
@@ -541,7 +604,11 @@ class GuildCLI:
                         args.description, args.priority
                     )
                 elif args.type == "review":
-                    await self.interface.quick_review_task(args.file, args.priority)
+                    file_path = args.file or args.description
+                    if not file_path:
+                        print("❌ File path required for review tasks")
+                        return
+                    await self.interface.quick_review_task(file_path, args.priority)
                 elif args.type == "debug":
                     await self.interface.quick_debug_task(
                         args.description, args.priority
@@ -574,6 +641,17 @@ def create_cli_parser():
         choices=["code", "review", "test", "debug", "optimize", "docs"],
     )
     create_parser.add_argument("--time", type=int, default=60, help="Estimated minutes")
+    create_parser.add_argument(
+        "--mode",
+        default="automatic",
+        choices=["automatic", "semi-automatic", "manual", "agent-assisted"],
+        help="Execution mode",
+    )
+    create_parser.add_argument(
+        "--execute-gate",
+        action="store_true",
+        help="Require execute approval gate",
+    )
 
     # List tasks
     list_parser = subparsers.add_parser("list", help="List tasks")
@@ -586,6 +664,15 @@ def create_cli_parser():
     # Cancel task
     cancel_parser = subparsers.add_parser("cancel", help="Cancel a task")
     cancel_parser.add_argument("task_id", help="Task ID")
+
+    # Execute task
+    execute_parser = subparsers.add_parser("execute", help="Start task execution")
+    execute_parser.add_argument("task_id", help="Task ID")
+    execute_parser.add_argument(
+        "--agent",
+        default="Developer",
+        help="Agent ID starting execution",
+    )
 
     # List agents
     agents_parser = subparsers.add_parser("agents", help="List agents")
@@ -613,7 +700,9 @@ def create_cli_parser():
     # Quick commands
     quick_parser = subparsers.add_parser("quick", help="Quick task creation")
     quick_parser.add_argument("type", choices=["code", "review", "debug"])
-    quick_parser.add_argument("description", help="Task description")
+    quick_parser.add_argument(
+        "description", help="Task description (or file path for review)"
+    )
     quick_parser.add_argument("-f", "--file", help="File path (for review)")
     quick_parser.add_argument("-p", "--priority", default="normal")
 
