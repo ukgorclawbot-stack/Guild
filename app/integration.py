@@ -4,7 +4,6 @@ from typing import Optional
 
 import requests
 
-
 BASE_URL = os.getenv("AAS_SMOKE_TEST_BASE_URL")
 
 
