@@ -1,0 +1,22 @@
+{
+  "id": "installer",
+  "name": "Installer",
+  "kernel": {
+    "type": "service",
+    "manager": "core.module_kernels.ProjectShellKernel"
+  },
+  "plugins": {
+    "paths": []
+  },
+  "hive": {
+    "swarm_enabled": true,
+    "verify_interval_sec": 90,
+    "repair_backoff_sec": 10,
+    "max_recursive_repairs": 1
+  },
+  "metadata": {
+    "owner": "AAS",
+    "description": "Installer scripts and tooling",
+    "tier": "support"
+  }
+}

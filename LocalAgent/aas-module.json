@@ -1,0 +1,24 @@
+{
+  "id": "local-agent",
+  "name": "Local Agent Host",
+  "kernel": {
+    "type": "process",
+    "manager": "core.module_kernels.LocalAgentKernel"
+  },
+  "plugins": {
+    "paths": [
+      "plugins/local_agent_host"
+    ]
+  },
+  "hive": {
+    "swarm_enabled": true,
+    "verify_interval_sec": 20,
+    "repair_backoff_sec": 5,
+    "max_recursive_repairs": 3
+  },
+  "metadata": {
+    "owner": "AAS",
+    "description": "Local Agent Host lifecycle + tunnel controls",
+    "tier": "core"
+  }
+}
