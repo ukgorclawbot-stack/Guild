@@ -185,8 +185,7 @@ def example_4_programmatic_usage():
         print("Note: This example requires the adapter modules to be importable.")
         print("Run from the AAS root directory or install the package.\n")
         print("Example code:")
-        print(
-            """
+        print("""
 from tools.opencode_adapter.plugins.multi_window import WindowManager, WindowConfig
 
 # Create window configurations
@@ -210,8 +209,7 @@ print(f"Created session: {session.session_id}")
 results = manager.spawn_all()
 for window_id, success in results.items():
     print(f"Window {window_id}: {'spawned' if success else 'failed'}")
-"""
-        )
+""")
         return
 
     # Create window configurations

@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-
 DEFAULT_TIMEOUT_SEC = 120
 
 
@@ -85,7 +84,9 @@ def _normalize_hosts(config: Dict[str, Any]) -> Dict[str, HostConfig]:
     return hosts
 
 
-def _normalize_agents(config: Dict[str, Any], hosts: Dict[str, HostConfig]) -> Dict[str, AgentConfig]:
+def _normalize_agents(
+    config: Dict[str, Any], hosts: Dict[str, HostConfig]
+) -> Dict[str, AgentConfig]:
     agents: Dict[str, AgentConfig] = {}
     for entry in config.get("agents", []):
         agent_id = entry.get("id") or entry.get("agent_id")
@@ -104,7 +105,9 @@ def _normalize_agents(config: Dict[str, Any], hosts: Dict[str, HostConfig]) -> D
     return agents
 
 
-def _prepare_payload(task: Dict[str, Any], agent: Optional[AgentConfig]) -> Dict[str, Any]:
+def _prepare_payload(
+    task: Dict[str, Any], agent: Optional[AgentConfig]
+) -> Dict[str, Any]:
     task_type = task.get("type")
     payload = dict(task.get("payload") or {})
 
@@ -131,7 +134,9 @@ def _prepare_payload(task: Dict[str, Any], agent: Optional[AgentConfig]) -> Dict
 
     if task_type == "tool":
         payload.setdefault("command", task.get("command"))
-        payload.setdefault("timeout_sec", int(task.get("timeout_sec", DEFAULT_TIMEOUT_SEC)))
+        payload.setdefault(
+            "timeout_sec", int(task.get("timeout_sec", DEFAULT_TIMEOUT_SEC))
+        )
         return payload
 
     if task_type == "opencode":
@@ -145,7 +150,9 @@ def _prepare_payload(task: Dict[str, Any], agent: Optional[AgentConfig]) -> Dict
             payload["command"] = (
                 f'python tools/opencode_adapter/opencode_adapter.py "{contract}" --retry --log "{log_file}"'
             )
-        payload.setdefault("timeout_sec", int(task.get("timeout_sec", DEFAULT_TIMEOUT_SEC)))
+        payload.setdefault(
+            "timeout_sec", int(task.get("timeout_sec", DEFAULT_TIMEOUT_SEC))
+        )
         return payload
 
     if task_type.startswith("fs_"):
@@ -153,7 +160,9 @@ def _prepare_payload(task: Dict[str, Any], agent: Optional[AgentConfig]) -> Dict
 
     if task_type == "plugin":
         payload.setdefault("command", task.get("command"))
-        payload.setdefault("timeout_sec", int(task.get("timeout_sec", DEFAULT_TIMEOUT_SEC)))
+        payload.setdefault(
+            "timeout_sec", int(task.get("timeout_sec", DEFAULT_TIMEOUT_SEC))
+        )
         return payload
 
     raise ValueError(f"Unknown task type: {task_type}")
@@ -181,7 +190,9 @@ def _endpoint_for_task(task_type: str) -> str:
     return mapping[task_type]
 
 
-def _request_json(method: str, url: str, token: Optional[str], payload: Optional[Dict[str, Any]]) -> tuple[int, Any]:
+def _request_json(
+    method: str, url: str, token: Optional[str], payload: Optional[Dict[str, Any]]
+) -> tuple[int, Any]:
     headers = {}
     if payload is not None:
         headers["Content-Type"] = "application/json"
@@ -249,13 +260,18 @@ async def _run_all(config: Dict[str, Any]) -> Dict[str, Any]:
     agents = _normalize_agents(config, hosts)
     tasks = config.get("tasks", [])
 
-    semaphores = {host_id: asyncio.Semaphore(host.max_concurrency) for host_id, host in hosts.items()}
+    semaphores = {
+        host_id: asyncio.Semaphore(host.max_concurrency)
+        for host_id, host in hosts.items()
+    }
     results: list[TaskResult] = []
 
     async def _resolve_and_run(task: Dict[str, Any]) -> None:
         agent_id = task.get("agent") or task.get("agent_id")
         agent = agents.get(agent_id) if agent_id else None
-        host_id = task.get("host") or (agent.host_id if agent else next(iter(hosts.keys())))
+        host_id = task.get("host") or (
+            agent.host_id if agent else next(iter(hosts.keys()))
+        )
         host = hosts[host_id]
         res = await _run_task(task, agent, host, semaphores[host_id])
         results.append(res)

@@ -46,16 +46,14 @@ def convert_plugin(plugin_name, plugin_config):
         os.path.dirname(__file__), "plugins", f"{plugin_name}_converted.py"
     )
     with open(converted_path, "w") as f:
-        f.write(
-            f"""
+        f.write(f"""
 def {plugin_name}_run(contract, log_file=None):
     # Converted logic for {plugin_name}
     return True
 
 def register_plugin():
     return "{plugin_name}", {plugin_name}_run
-"""
-        )
+""")
     plugin_config["converted"] = True
     return converted_path
 
