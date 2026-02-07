@@ -1,0 +1,99 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Run Browser Script",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Capture Screenshot",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Extract Content",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Run Scenario",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Browser automation plugin inspired by Playwright workflows.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "browser": {
+          "type": "string"
+        },
+        "headless": {
+          "type": "boolean"
+        },
+        "timeout_s": {
+          "type": "integer"
+        },
+        "viewport": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "mimic",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Run Browser Script",
+        "Capture Screenshot",
+        "Extract Content",
+        "Run Scenario"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "browser": {
+            "type": "string"
+          },
+          "headless": {
+            "type": "boolean"
+          },
+          "timeout_s": {
+            "type": "integer"
+          },
+          "viewport": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Browser automation plugin inspired by Playwright workflows.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/microsoft/playwright",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "playwright_automation",
+      "plugin_type": "mimic",
+      "version": "1.0.0"
+    }
+  },
+  "name": "playwright_automation",
+  "owner": "AAS",
+  "repository": "https://github.com/microsoft/playwright",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

@@ -1,0 +1,85 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Trigger Workflow",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "List Workflows",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get Execution Status",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Workflow automation plugin inspired by n8n.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "api_key_env": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "timeout_s": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "mimic",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Trigger Workflow",
+        "List Workflows",
+        "Get Execution Status"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "api_key_env": {
+            "type": "string"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "timeout_s": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Workflow automation plugin inspired by n8n.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/n8n-io/n8n",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "n8n",
+      "plugin_type": "mimic",
+      "version": "1.0.0"
+    }
+  },
+  "name": "n8n",
+  "owner": "AAS",
+  "repository": "https://github.com/n8n-io/n8n",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

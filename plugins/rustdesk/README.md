@@ -36,19 +36,19 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### List Devices
 
-TEMPLATE_TODO: Document List Devices capability
+List registered devices via configured RustDesk endpoint mappings.
 
 ### Start Session
 
-TEMPLATE_TODO: Document Start Session capability
+Start a remote session via configured RustDesk API endpoints.
 
 ### End Session
 
-TEMPLATE_TODO: Document End Session capability
+Terminate a remote session via configured RustDesk API endpoints.
 
 ### Session Status
 
-TEMPLATE_TODO: Document Session Status capability
+Query session status via configured RustDesk API endpoints.
 
 
 ## Development

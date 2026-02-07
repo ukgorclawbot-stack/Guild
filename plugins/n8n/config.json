@@ -2,8 +2,25 @@
   "enabled": true,
   "log_level": "INFO",
   "settings": {
-    "base_url": "",
+    "base_url": "http://localhost:5678",
     "api_key_env": "N8N_API_KEY",
-    "timeout_s": 30
+    "timeout_s": 30,
+    "endpoint_map": {
+      "List Workflows": {
+        "method": "GET",
+        "path": "/api/v1/workflows"
+      },
+      "Trigger Workflow": {
+        "method": "POST",
+        "path": "/api/v1/workflows/{workflow_id}/execute",
+        "path_params_from_data": true,
+        "body_from_data": true
+      },
+      "Get Execution Status": {
+        "method": "GET",
+        "path": "/api/v1/executions/{execution_id}",
+        "path_params_from_data": true
+      }
+    }
   }
 }

@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "plugin_runtime_bridge",
+  "version": "0.1.0",
+  "description": "Unified adapter for runtime-hosted plugins.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "runtime.list",
+      "version": "1.0.0",
+      "description": "List runtime-installed plugins." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "runtime.invoke",
+      "version": "1.0.0",
+      "description": "Invoke a runtime command." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "runtime.health",
+      "version": "1.0.0",
+      "description": "Get runtime status for a plugin." 
+    }
+  ],
+  "tags": ["runtime", "bridge", "adapter"]
+}

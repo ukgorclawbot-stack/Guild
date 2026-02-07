@@ -1,0 +1,48 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "capability_registry",
+  "version": "0.1.0",
+  "description": "Capability registry derived from plugin manifests.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.registry.list",
+      "version": "1.0.0",
+      "description": "List all registered capabilities with providers."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.registry.get",
+      "version": "1.0.0",
+      "description": "Get providers for a specific capability."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.registry.search",
+      "version": "1.0.0",
+      "description": "Search capabilities by name or description."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.registry.health",
+      "version": "1.0.0",
+      "description": "Get registry health status."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.registry.echo",
+      "version": "1.0.0",
+      "description": "Echo payload for testing command invocation."
+    }
+  ],
+  "tags": ["capability", "registry", "catalog"]
+}

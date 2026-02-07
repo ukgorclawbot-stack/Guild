@@ -1,0 +1,99 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "List Streams",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Start Stream",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Stop Stream",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Stream Status",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Streaming bridge integration for go2rtc.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "api_key_env": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "endpoint_map": {
+          "type": "object"
+        },
+        "timeout_s": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "integration",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "List Streams",
+        "Start Stream",
+        "Stop Stream",
+        "Stream Status"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "api_key_env": {
+            "type": "string"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "endpoint_map": {
+            "type": "object"
+          },
+          "timeout_s": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Streaming bridge integration for go2rtc.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/AlexxIT/go2rtc",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "go2rtc",
+      "plugin_type": "integration",
+      "version": "1.0.0"
+    }
+  },
+  "name": "go2rtc",
+  "owner": "AAS",
+  "repository": "https://github.com/AlexxIT/go2rtc",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

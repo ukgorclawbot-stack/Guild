@@ -1,0 +1,97 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "docker_control",
+  "version": "0.1.0",
+  "description": "Docker and docker-compose control with local agent proxy support.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.status",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.ps",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.logs",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.images",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.inspect",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.exec",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.stats",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.compose.up",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.compose.down",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.compose.ps",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.compose.logs",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.compose.build",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "docker.compose.pull",
+      "version": "1.0.0"
+    }
+  ],
+  "extensions": {
+    "aas": {
+      "hive": "aas",
+      "visibility": "global"
+    }
+  },
+  "tags": ["docker", "compose", "control"]
+}

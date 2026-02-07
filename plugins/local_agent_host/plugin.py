@@ -72,7 +72,9 @@ class Plugin(UnifiedPluginBase):
         config = load_config()
         self._host = config.host or DEFAULT_HOST
         self._port = config.port or DEFAULT_PORT
-        uv_config = uvicorn.Config(create_app(), host=self._host, port=self._port, log_level="info")
+        uv_config = uvicorn.Config(
+            create_app(), host=self._host, port=self._port, log_level="info"
+        )
         self._server = uvicorn.Server(uv_config)
         self._thread = threading.Thread(
             target=self._server.run,

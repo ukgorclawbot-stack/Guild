@@ -1,0 +1,27 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "resource_broker",
+  "version": "0.1.0",
+  "description": "Resource negotiation broker for distributed mesh workloads.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "resource.negotiate",
+      "version": "1.0.0",
+      "description": "Negotiate resource allocations across nodes."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "resource.health",
+      "version": "1.0.0",
+      "description": "Get resource broker health."
+    }
+  ],
+  "tags": ["resource", "broker", "negotiation"]
+}

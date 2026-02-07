@@ -39,9 +39,6 @@ class Plugin(UnifiedPluginBase):
         """Initialize plugin-specific resources."""
         logger.info(f"🚀 Initializing {self.name} plugin")
 
-        # TODO: Add initialization logic here
-        # Example: Connect to external services, load configuration, etc.
-
         # Load configuration if available
         await self._load_configuration()
 
@@ -51,17 +48,11 @@ class Plugin(UnifiedPluginBase):
         """Start plugin-specific services."""
         logger.info(f"▶️ Starting {self.name} plugin")
 
-        # TODO: Add startup logic here
-        # Example: Start background tasks, open connections, etc.
-
         logger.success(f"🚀 {self.name} plugin started")
 
     async def _plugin_stop(self) -> None:
         """Stop plugin-specific services."""
         logger.info(f"⏹️ Stopping {self.name} plugin")
-
-        # TODO: Add cleanup logic here
-        # Example: Close connections, stop background tasks, etc.
 
         logger.success(f"✅ {self.name} plugin stopped")
 
@@ -84,6 +75,13 @@ class Plugin(UnifiedPluginBase):
         handler = capability_handlers.get(capability_name)
         if not handler:
             raise ValueError(f"Unknown capability: {capability_name}")
+
+        if not self._is_configured():
+            return {
+                "capability": capability_name,
+                "status": "disabled",
+                "reason": "Configure settings.base_url in plugins/transformers/config.json to enable.",
+            }
 
         # Execute the capability
         return await handler(data, context)
@@ -110,6 +108,9 @@ class Plugin(UnifiedPluginBase):
     def _get_setting(self, key: str, default: Any = None) -> Any:
         settings = self.config.get("settings") or {}
         return settings.get(key, default)
+
+    def _is_configured(self) -> bool:
+        return bool((self._get_setting("base_url") or "").strip())
 
     def _resolve_api_token(self) -> Optional[str]:
         api_key_env = self._get_setting("api_key_env")

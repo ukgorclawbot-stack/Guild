@@ -1,0 +1,39 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "General",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "dance_bot plugin",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "legacy_plugin_type": "utility",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "General"
+      ],
+      "config_schema": {},
+      "dependencies": [],
+      "description": "dance_bot plugin",
+      "entry_point": "plugin.py",
+      "git_repository": null,
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "dance_bot",
+      "plugin_type": "utility",
+      "version": "1.0.0"
+    }
+  },
+  "name": "dance_bot",
+  "owner": "AAS",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

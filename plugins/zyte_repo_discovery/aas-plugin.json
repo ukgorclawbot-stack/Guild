@@ -1,16 +1,14 @@
 {
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
   "name": "zyte_repo_discovery",
   "display_name": "Zyte Repository Discovery",
   "version": "1.0.0",
   "description": "Discovers, analyzes, and scores GitHub repositories for AAS plugin expansion using Zyte API",
-  "author": "Aaroneous Automation Suite",
+  "owner": "Aaroneous Automation Suite",
   "license": "MIT",
   "homepage": "https://github.com/Aarogaming/AaroneousAutomationSuite",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
-    "directory": "plugins/zyte_repo_discovery"
-  },
+  "repository": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
   "keywords": [
     "github",
     "repository",
@@ -28,86 +26,81 @@
   ],
   "entry": "__init__.py",
   "python_version": ">=3.9",
+  "type": "plugin",
   "capabilities": [
     {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
       "name": "discover_repositories",
-      "type": "action",
-      "description": "Discover GitHub repositories matching criteria using Zyte",
-      "parameters": {
-        "language": "str",
-        "topics": "list[str]",
-        "min_stars": "int",
-        "limit": "int"
-      }
+      "version": "1.0.0",
+      "description": "Discover GitHub repositories matching criteria using Zyte"
     },
     {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
       "name": "analyze_repositories",
-      "type": "action",
-      "description": "Perform detailed analysis on discovered repositories",
-      "parameters": {
-        "repos": "list[Repository]",
-        "include_recommendations": "bool"
-      }
+      "version": "1.0.0",
+      "description": "Perform detailed analysis on discovered repositories"
     },
     {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
       "name": "score_fit",
-      "type": "action",
-      "description": "Score repositories for fit with AAS plugin architecture",
-      "parameters": {
-        "repo": "Repository",
-        "criteria": "dict"
-      }
+      "version": "1.0.0",
+      "description": "Score repositories for fit with AAS plugin architecture"
     },
     {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
       "name": "export_analysis",
-      "type": "action",
-      "description": "Export analysis results to file or Linear",
-      "parameters": {
-        "results": "list[AnalysisResult]",
-        "format": "str",
-        "destination": "str"
-      }
+      "version": "1.0.0",
+      "description": "Export analysis results to file or Linear"
     },
     {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
       "name": "get_cached_results",
-      "type": "query",
-      "description": "Retrieve cached discovery results",
-      "parameters": {
-        "query_filter": "dict",
-        "limit": "int"
-      }
+      "version": "1.0.0",
+      "description": "Retrieve cached discovery results"
     }
   ],
   "dependencies": [
     {
+      "type": "library",
       "name": "zyte-api",
       "version": ">=0.8.0",
-      "description": "Zyte web scraping API client"
+      "reason": "Zyte web scraping API client"
     },
     {
+      "type": "library",
       "name": "requests",
       "version": ">=2.28.0",
-      "description": "HTTP client library"
+      "reason": "HTTP client library"
     },
     {
+      "type": "library",
       "name": "beautifulsoup4",
       "version": ">=4.11.0",
-      "description": "HTML parsing library"
+      "reason": "HTML parsing library"
     },
     {
+      "type": "library",
       "name": "pygithub",
       "version": ">=1.59.0",
-      "description": "GitHub API wrapper (optional)"
+      "optional": true,
+      "reason": "GitHub API wrapper"
     },
     {
+      "type": "library",
       "name": "sqlalchemy",
       "version": ">=2.0.0",
-      "description": "ORM for caching results"
+      "reason": "ORM for caching results"
     },
     {
+      "type": "library",
       "name": "pydantic",
       "version": ">=2.0.0",
-      "description": "Data validation"
+      "reason": "Data validation"
     }
   ],
   "configuration": {

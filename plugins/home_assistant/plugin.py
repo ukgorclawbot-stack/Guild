@@ -12,8 +12,10 @@ Supports:
 """
 
 import asyncio
+import os
 from datetime import datetime
-from typing import Dict, Optional, Any
+from typing import Dict, Optional, Any, Tuple
+import requests
 from loguru import logger
 
 from core.unified_plugin_system import UnifiedPluginBase, PluginManifest
@@ -27,6 +29,7 @@ from core.home_assistant_vision_bridge import (
 
 # Config
 from core.config import load_config
+from core.integrations.myfortress_client import MyFortressClient
 
 
 class Plugin(UnifiedPluginBase):
@@ -38,6 +41,8 @@ class Plugin(UnifiedPluginBase):
         self.vision_task: Optional[asyncio.Task] = None
         self.ha_url: Optional[str] = None
         self.ha_token: Optional[str] = None
+        self.myfortress_client: Optional[MyFortressClient] = None
+        self.use_myfortress: bool = False
         logger.info("🔌 Home Assistant plugin created")
 
     async def _plugin_initialize(self) -> None:
@@ -47,6 +52,7 @@ class Plugin(UnifiedPluginBase):
         config = load_config(use_db=False)
         self.ha_url = getattr(config, "home_assistant_url", "http://localhost:8123")
         self.ha_token = getattr(config, "home_assistant_token", "")
+        self._setup_home_gateway_client()
 
         # Initialize vision bridge if available
         try:
@@ -103,6 +109,13 @@ class Plugin(UnifiedPluginBase):
         if "vision" in capability_name_lower and self.bridge:
             return await self._handle_vision_capability(capability_name, data, context)
 
+        # HomeGateway-backed capabilities
+        if capability_name_lower.startswith("home."):
+            if "command" in capability_name_lower:
+                return await self._handle_home_command(data)
+            if "snapshot" in capability_name_lower:
+                return await self._handle_home_snapshot(data)
+
         # Standard capabilities
         if "entity" in capability_name_lower:
             return await self._handle_entity_capability(capability_name, data, context)
@@ -157,6 +170,170 @@ class Plugin(UnifiedPluginBase):
             return {"status": "success", "message": "Automation disabled"}
 
         return {"status": "unknown_vision_capability", "capability": capability_name}
+
+    def _setup_home_gateway_client(self) -> None:
+        """Initialize MyFortress/HomeGateway client when enabled via env."""
+        use_flag = os.getenv("AAS_USE_HOMEGATEWAY", "").lower()
+        should_try = use_flag in {"1", "true", "yes", "on"} or bool(
+            os.getenv("HOMEGATEWAY_URL") or os.getenv("MYFORTRESS_URL")
+        )
+        if not should_try:
+            return
+        try:
+            self.myfortress_client = MyFortressClient(
+                base_url=os.getenv("HOMEGATEWAY_URL") or os.getenv("MYFORTRESS_URL"),
+                api_key=os.getenv("HOMEGATEWAY_API_KEY"),
+            )
+            health = self.myfortress_client.health()
+            if health.get("success"):
+                self.use_myfortress = True
+                logger.info(
+                    f"✅ Using HomeGateway service at {self.myfortress_client.base_url}"
+                )
+            else:
+                logger.warning(
+                    f"HomeGateway health check failed: {health.get('error')}"
+                )
+        except Exception as exc:
+            logger.warning(f"HomeGateway client init failed: {exc}")
+
+    def _ha_headers(self) -> Dict[str, str]:
+        headers = {"Content-Type": "application/json"}
+        token = (
+            self.ha_token.get_secret_value()
+            if hasattr(self.ha_token, "get_secret_value")
+            else self.ha_token
+        )
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        return headers
+
+    def _map_action_to_service(
+        self, action: str, value: Any
+    ) -> Tuple[Optional[str], Dict[str, Any]]:
+        """Map HomeDeviceControl actions to HA service + payload."""
+        if action == "turn_on":
+            return "turn_on", {}
+        if action == "turn_off":
+            return "turn_off", {}
+        if action == "set_brightness":
+            return "turn_on", {"brightness": value}
+        if action == "set_temperature":
+            return "set_temperature", {"temperature": value}
+        return None, {}
+
+    async def _handle_home_snapshot(self, data: Any) -> Dict[str, Any]:
+        """Fetch snapshot via HomeGateway when available, else fallback to HA."""
+        payload = data if isinstance(data, dict) else {}
+        if self.use_myfortress and self.myfortress_client:
+            return self.myfortress_client.snapshot(
+                include_home_assistant=payload.get("include_home_assistant", True),
+                include_frigate=payload.get("include_frigate", False),
+                include_frigate_cameras=payload.get("include_frigate_cameras", False),
+                home_assistant_entities=(
+                    payload.get("home_assistant_entities")
+                    or payload.get("entity_ids")
+                    or payload.get("entities")
+                ),
+            )
+
+        if not self.ha_url:
+            return {"success": False, "error": "Home Assistant URL not configured"}
+
+        entity_ids = (
+            payload.get("entity_ids")
+            or payload.get("home_assistant_entities")
+            or payload.get("entities")
+        )
+        try:
+            if entity_ids:
+                entities = []
+                for entity_id in entity_ids:
+                    resp = requests.get(
+                        f"{self.ha_url}/api/states/{entity_id}",
+                        headers=self._ha_headers(),
+                        timeout=10,
+                    )
+                    resp.raise_for_status()
+                    entities.append(resp.json())
+                return {"success": True, "data": {"entities": entities}}
+
+            resp = requests.get(
+                f"{self.ha_url}/api/states",
+                headers=self._ha_headers(),
+                timeout=10,
+            )
+            resp.raise_for_status()
+            return {"success": True, "data": {"entities": resp.json()}}
+        except Exception as exc:
+            return {"success": False, "error": str(exc)}
+
+    async def _handle_home_command(self, data: Any) -> Dict[str, Any]:
+        """Send device control via HomeGateway when available, else fallback to HA."""
+        payload = data if isinstance(data, dict) else {}
+        if self.use_myfortress and self.myfortress_client:
+            if payload.get("schemaName") == "HomeDeviceControl":
+                control = payload
+            else:
+                device_id = (
+                    payload.get("deviceId")
+                    or payload.get("device_id")
+                    or payload.get("entity_id")
+                )
+                action = payload.get("action")
+                if not device_id or not action:
+                    return {
+                        "success": False,
+                        "error": "deviceId and action are required for home.command",
+                    }
+                control = MyFortressClient.build_device_control(
+                    device_id=device_id, action=action, value=payload.get("value")
+                )
+            return self.myfortress_client.apply_device_control(control)
+
+        if not self.ha_url:
+            return {"success": False, "error": "Home Assistant URL not configured"}
+
+        domain = payload.get("domain")
+        service = payload.get("service")
+        entity_id = (
+            payload.get("entity_id")
+            or payload.get("device_id")
+            or payload.get("deviceId")
+        )
+        service_data = payload.get("service_data") or payload.get("data") or {}
+
+        if not domain and entity_id and "." in entity_id:
+            domain = entity_id.split(".", 1)[0]
+
+        if not service:
+            action = payload.get("action")
+            if action:
+                service, mapped_data = self._map_action_to_service(
+                    action, payload.get("value")
+                )
+                service_data = {**mapped_data, **service_data}
+
+        if not domain or not service:
+            return {
+                "success": False,
+                "error": "domain/service or entity_id/action required for home.command",
+            }
+
+        if entity_id and "entity_id" not in service_data:
+            service_data["entity_id"] = entity_id
+
+        try:
+            resp = requests.post(
+                f"{self.ha_url}/api/services/{domain}/{service}",
+                headers=self._ha_headers(),
+                json=service_data,
+                timeout=10,
+            )
+            resp.raise_for_status()
+            return {"success": True, "data": resp.json()}
+        except Exception as exc:
+            return {"success": False, "error": str(exc)}
 
     async def _handle_entity_capability(
         self, capability_name: str, data: Any, context: Dict[str, Any]

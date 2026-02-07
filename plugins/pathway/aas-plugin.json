@@ -1,0 +1,91 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Create Pipeline",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Run Pipeline",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Stream Updates",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Streaming data pipeline plugin inspired by Pathway.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "api_key_env": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "pipeline_id": {
+          "type": "string"
+        },
+        "timeout_s": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "mimic",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Create Pipeline",
+        "Run Pipeline",
+        "Stream Updates"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "api_key_env": {
+            "type": "string"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "pipeline_id": {
+            "type": "string"
+          },
+          "timeout_s": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Streaming data pipeline plugin inspired by Pathway.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/pathwaycom/pathway",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "pathway",
+      "plugin_type": "mimic",
+      "version": "1.0.0"
+    }
+  },
+  "name": "pathway",
+  "owner": "AAS",
+  "repository": "https://github.com/pathwaycom/pathway",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

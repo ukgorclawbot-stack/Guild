@@ -68,9 +68,25 @@ python -m plugins.local_agent_host.cli openai-responses '{"model":"your-model","
 python -m plugins.local_agent_host.cli anthropic-messages '{"model":"your-model","messages":[{"role":"user","content":"hi"}],"stream":true}' --stream
 ```
 
+
+### OpenAI /v1 compatibility
+Point OpenAI-compatible clients at the local agent host and use the same payloads.
+
+Endpoints:
+- `POST /v1/chat/completions`
+- `POST /v1/responses`
+- `POST /v1/embeddings`
+- `GET /v1/models`
+
+Example:
+```bash
+curl -s   -H "Authorization: Bearer $AAS_LOCAL_AGENT_TOKEN"   -H "Content-Type: application/json"   http://127.0.0.1:8031/v1/chat/completions   -d '{"model":"your-model","messages":[{"role":"user","content":"hi"}]}'
+```
+
 ### Tunnel control
 ```bash
 python -m plugins.local_agent_host.cli tunnel-start --provider ngrok
+python -m plugins.local_agent_host.cli tunnel-start --provider tailscale --funnel
 python -m plugins.local_agent_host.cli tunnel-status
 python -m plugins.local_agent_host.cli tunnel-stop
 ```
@@ -111,6 +127,12 @@ Supported `type` values on `/ws`:
 - `AAS_LOCAL_AGENT_MAX_READ_BYTES` (default `5000000`)
 - `AAS_LOCAL_AGENT_MAX_WRITE_BYTES` (default `5000000`)
 - `AAS_LOCAL_AGENT_MAX_LIST_ENTRIES` (default `5000`)
+- `AAS_LOCAL_AGENT_LOG_ENABLED` (default `false`)
+- `AAS_LOCAL_AGENT_LOG_DIR` (default `artifacts/local_agent/logs`)
+- `AAS_LOCAL_AGENT_LOG_PAYLOADS` (default `false`)
+- `AAS_LOCAL_AGENT_LOG_MAX_PAYLOAD_CHARS` (default `4000`)
+- `AAS_LOCAL_AGENT_LOG_REDACT_KEYS` (default `authorization,token,api_key,secret,password,passwd,key`)
+- `AAS_LOCAL_AGENT_LOG_REDACT_PATTERNS` (optional regex list)
 - `AAS_LOCAL_AGENT_ROOTS` (default `cwd`, comma-separated allowlist)
 - `AAS_LOCAL_AGENT_ALLOWED_EXTENSIONS` (optional allowlist)
 - `AAS_LOCAL_AGENT_DENIED_EXTENSIONS` (optional denylist)
@@ -151,3 +173,6 @@ Legacy env names `LM_STUDIO_*` are also accepted.
 
 ## Security Notes
 This host can execute shell commands and access the filesystem. Set `AAS_LOCAL_AGENT_TOKEN` in any environment with an exposed tunnel, and restrict `AAS_LOCAL_AGENT_ROOTS` to the minimum required paths.
+
+## Session Correlation
+Use `X-Merlin-Session-Id` to correlate logs across tools and the local agent host.

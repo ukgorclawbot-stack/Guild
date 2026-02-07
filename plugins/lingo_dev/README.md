@@ -35,15 +35,17 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Extract Strings
 
-TEMPLATE_TODO: Document Extract Strings capability
+Scans files for translation keys using regex patterns and writes a JSON catalog.
+Configure `paths`, `extensions`, and `patterns` as needed.
 
 ### Sync Localization
 
-TEMPLATE_TODO: Document Sync Localization capability
+Sync extracted strings to a remote localization service when `base_url` and
+`endpoint_map` are configured. Falls back to local-only summary.
 
 ### Apply Translations
 
-TEMPLATE_TODO: Document Apply Translations capability
+Writes translation JSON files to disk from a provided map or file path.
 
 
 ## Development

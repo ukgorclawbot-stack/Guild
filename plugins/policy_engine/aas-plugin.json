@@ -1,0 +1,48 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "policy_engine",
+  "version": "0.1.0",
+  "description": "Policy evaluation and approval routing.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "policy.evaluate",
+      "version": "1.0.0",
+      "description": "Record a policy evaluation report."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "policy.constraint.register",
+      "version": "1.0.0",
+      "description": "Register a safety constraint rule."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "policy.approval.request",
+      "version": "1.0.0",
+      "description": "Request an approval gate."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "policy.approval.resolve",
+      "version": "1.0.0",
+      "description": "Approve or reject a pending approval."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "policy.health",
+      "version": "1.0.0",
+      "description": "Get policy engine health."
+    }
+  ],
+  "tags": ["policy", "approval", "constraints"]
+}

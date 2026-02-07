@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import fields
 from typing import Any, Dict, Optional
 
 from loguru import logger
@@ -10,24 +9,34 @@ from loguru import logger
 from core.config import AASConfig, load_config
 from core.unified_plugin_system import UnifiedPluginBase, PluginManifest
 
-from plugins.game_automation.adapters.wizard import Wizard101Adapter
-from plugins.game_automation.trainers.dance_game import DanceGameTrainer, DanceGameConfig
 
-
-def _config_keys() -> set[str]:
-    return {field.name for field in fields(DanceGameConfig)}
+_DANCE_CONFIG_KEYS = {
+    # MinigameConfig
+    "enabled",
+    "difficulty",
+    "auto_retry",
+    "max_retries",
+    "reaction_offset_ms",
+    "logging_enabled",
+    # DanceGameConfig
+    "detection_zone_start",
+    "detection_zone_end",
+    "pre_press_offset_ms",
+    "hold_duration_ms",
+    "arrows_per_round",
+    "round_timeout_sec",
+}
 
 
 def _normalize_payload(payload: Dict[str, Any]) -> Dict[str, Any]:
     if not payload:
         return {}
-    config_keys = _config_keys()
     normalized: Dict[str, Any] = {}
     for key, value in payload.items():
         if key == "reaction_offset":
             normalized["reaction_offset_ms"] = value
             continue
-        if key in config_keys:
+        if key in _DANCE_CONFIG_KEYS:
             normalized[key] = value
     return normalized
 
@@ -37,12 +46,12 @@ class Plugin(UnifiedPluginBase):
 
     def __init__(self, manifest: PluginManifest, hub=None):
         super().__init__(manifest, hub)
-        self._adapter: Optional[Wizard101Adapter] = None
-        self._trainer: Optional[DanceGameTrainer] = None
-        self._default_config = self._build_config({})
+        self._default_payload = self._resolve_base_config()
 
     def _resolve_base_config(self) -> Dict[str, Any]:
-        config: AASConfig = getattr(self.hub, "config", None) or load_config(use_db=False)
+        config: AASConfig = getattr(self.hub, "config", None) or load_config(
+            use_db=False
+        )
         base: Dict[str, Any] = {}
         for attr in ("difficulty", "auto_retry", "max_retries", "reaction_offset_ms"):
             value = getattr(config, attr, None)
@@ -50,50 +59,41 @@ class Plugin(UnifiedPluginBase):
                 base[attr] = value
         return base
 
-    def _build_config(self, payload: Dict[str, Any]) -> DanceGameConfig:
-        base = self._resolve_base_config()
-        overrides = _normalize_payload(payload)
-        return DanceGameConfig(**{**base, **overrides})
+    async def _invoke_game_automation(
+        self, command: str, payload: Dict[str, Any]
+    ) -> Any:
+        """Invoke the game_automation plugin without importing it."""
 
-    def _ensure_adapter(self) -> Wizard101Adapter:
-        if self._adapter is None:
-            self._adapter = Wizard101Adapter(self.hub)
-        return self._adapter
+        hub = self.hub
+        if hub is None:
+            raise RuntimeError("hub not available")
 
-    def _ensure_trainer(self, payload: Dict[str, Any]) -> DanceGameTrainer:
-        if self._trainer is None or not self._trainer.is_running:
-            config = self._build_config(payload)
-            self._trainer = DanceGameTrainer(config, self._ensure_adapter())
-        return self._trainer
+        runtime = getattr(hub, "plugin_runtime", None)
+        if runtime is not None:
+            return await runtime.invoke_command(
+                "game_automation", command, args=payload
+            )
+
+        plugins_client = getattr(hub, "plugins", None)
+        if plugins_client is None or not hasattr(plugins_client, "invoke"):
+            raise RuntimeError("hub plugin invoke not available")
+        return await plugins_client.invoke("game_automation", command, args=payload)
 
     async def _plugin_initialize(self) -> None:
-        self._ensure_adapter()
         logger.info("DanceBot adapter initialized (game_automation trainer)")
 
     async def _plugin_start(self) -> None:
         logger.info("DanceBot adapter started")
 
     async def _plugin_stop(self) -> None:
-        if self._trainer and self._trainer.is_running:
-            await self._trainer.stop()
         logger.info("DanceBot adapter stopped")
 
     def _status_payload(self) -> Dict[str, Any]:
-        trainer = self._trainer
-        if not trainer:
-            return {
-                "running": False,
-                "score": 0,
-                "difficulty": self._default_config.difficulty,
-                "auto_retry": self._default_config.auto_retry,
-            }
-        status = trainer.get_status()
         return {
-            "running": trainer.is_running,
-            "score": status.get("score", 0),
-            "difficulty": trainer.config.difficulty,
-            "auto_retry": trainer.config.auto_retry,
-            "trainer": status,
+            "running": False,
+            "score": 0,
+            "difficulty": self._default_payload.get("difficulty", "easy"),
+            "auto_retry": bool(self._default_payload.get("auto_retry", True)),
         }
 
     async def _execute_capability_impl(
@@ -104,23 +104,32 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None,
     ) -> Any:
         payload = data if isinstance(data, dict) else {}
-        action = str(payload.get("action") or payload.get("command") or "status").lower()
+        action = str(
+            payload.get("action") or payload.get("command") or "status"
+        ).lower()
+
+        merged = {**self._resolve_base_config(), **_normalize_payload(payload)}
+        merged["name"] = "dance"
 
         if action in {"start", "run"}:
-            trainer = self._ensure_trainer(payload)
-            if trainer.is_running:
-                return {"success": False, "error": "Dance bot already running"}
-            result = await trainer.start()
-            return {**result, "difficulty": trainer.config.difficulty}
+            difficulty = str(merged.get("difficulty") or "easy")
+            merged["difficulty"] = difficulty
+            return await self._invoke_game_automation("game.trainer.start", merged)
         if action in {"stop"}:
-            if not self._trainer or not self._trainer.is_running:
-                return {"success": False, "error": "Dance bot not running"}
-            return await self._trainer.stop()
+            return await self._invoke_game_automation(
+                "game.trainer.stop", {"name": "dance"}
+            )
         if action in {"status"}:
-            return self._status_payload()
+            result = await self._invoke_game_automation(
+                "game.trainer.status", {"name": "dance"}
+            )
+            if isinstance(result, dict) and result.get("success") is False:
+                return self._status_payload()
+            return result
         if action in {"calibrate"}:
-            trainer = self._ensure_trainer(payload)
-            return await trainer.calibrate()
+            return await self._invoke_game_automation(
+                "game.trainer.calibrate", {"name": "dance"}
+            )
 
         return {
             "capability": capability_name,

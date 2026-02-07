@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "observability",
+  "version": "0.1.0",
+  "description": "Observability surfaces: metrics, traces, and logs.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "obs.metrics.current",
+      "version": "1.0.0",
+      "description": "Get current performance metrics snapshot."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "obs.metrics.history",
+      "version": "1.0.0",
+      "description": "Get recent metrics history for a component."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "obs.health",
+      "version": "1.0.0",
+      "description": "Get observability service health."
+    }
+  ],
+  "tags": ["observability", "metrics", "tracing"]
+}

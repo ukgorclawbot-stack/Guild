@@ -1,0 +1,97 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "List Projects",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Create Issue",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Update Issue",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Plane project management integration.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "api_key_env": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "endpoint_map": {
+          "type": "object"
+        },
+        "timeout_s": {
+          "type": "integer"
+        },
+        "workspace_id": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "integration",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "List Projects",
+        "Create Issue",
+        "Update Issue"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "api_key_env": {
+            "type": "string"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "endpoint_map": {
+            "type": "object"
+          },
+          "timeout_s": {
+            "type": "integer"
+          },
+          "workspace_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Plane project management integration.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/makeplane/plane",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "plane",
+      "plugin_type": "integration",
+      "version": "1.0.0"
+    }
+  },
+  "name": "plane",
+  "owner": "AAS",
+  "repository": "https://github.com/makeplane/plane",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

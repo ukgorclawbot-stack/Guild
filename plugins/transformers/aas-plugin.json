@@ -1,0 +1,91 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Load Model",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Run Inference",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "List Models",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Transformers inference integration.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "device": {
+          "type": "string"
+        },
+        "endpoint_map": {
+          "type": "object"
+        },
+        "model_id": {
+          "type": "string"
+        },
+        "timeout_s": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "integration",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Load Model",
+        "Run Inference",
+        "List Models"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "endpoint_map": {
+            "type": "object"
+          },
+          "model_id": {
+            "type": "string"
+          },
+          "timeout_s": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Transformers inference integration.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/huggingface/transformers",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "transformers",
+      "plugin_type": "integration",
+      "version": "1.0.0"
+    }
+  },
+  "name": "transformers",
+  "owner": "AAS",
+  "repository": "https://github.com/huggingface/transformers",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

@@ -1,0 +1,50 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "myfortress_service_adapter",
+  "version": "0.1.0",
+  "description": "Adapter plugin for MyFortress service health and metadata.",
+  "entry": "plugin.py",
+  "type": "adapter",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "myfortress.health",
+      "version": "1.0.0",
+      "description": "Check MyFortress health endpoint"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "myfortress.info",
+      "version": "1.0.0",
+      "description": "Fetch MyFortress system info"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "myfortress.capabilities",
+      "version": "1.0.0",
+      "description": "Return MyFortress manifest capabilities"
+    }
+  ],
+  "interfaces": [
+    {
+      "type": "http",
+      "version": "1.0.0",
+      "endpoint": "http://localhost:8080"
+    }
+  ],
+  "tags": ["adapter", "service", "myfortress"],
+  "extensions": {
+    "aas": {
+      "hive": "myfortress",
+      "kernel": true,
+      "visibility": "global"
+    },
+    "service_manifest_path": "MyFortress/aas-plugin.json",
+    "env_endpoint": "AAS_MYFORTRESS_URL"
+  }
+}

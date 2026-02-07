@@ -1,16 +1,17 @@
 {
   "name": "autoscrap_mimic",
   "version": "1.0.0",
-  "description": "Intelligent web scraping plugin leveraging Merlin's multi-model architecture.\n    Features adaptive content extraction, parallel processing, and smart pattern learning.",
+  "description": "Intelligent web content extraction with Merlin multi-model integration for AutoScraper",
   "plugin_type": "intelligence",
   "capabilities": [
-    "Scrape Url",
-    "Batch Scrape",
-    "Scrape With Semaphore",
-    "Get Learned Patterns",
-    "Clear Cache"
+    "autoscrap.scrape",
+    "autoscrap.batch_scrape",
+    "autoscrap.pattern_learning",
+    "autoscrap.multi_model_analysis",
+    "autoscrap.entity_extraction"
   ],
   "dependencies": [],
   "intelligence_enabled": true,
-  "mesh_integration": true
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
 }

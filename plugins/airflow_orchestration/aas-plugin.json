@@ -1,27 +1,75 @@
 {
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
   "name": "Airflow Orchestration",
   "version": "0.1.0",
   "description": "Enterprise DAG-based task orchestration via Apache Airflow",
-  "author": "AAS Team",
+  "owner": "AAS Team",
   "entry": "__init__.py",
+  "type": "plugin",
   "capabilities": [
-    "create_dag",
-    "trigger_dag",
-    "get_dag_status",
-    "list_dags",
-    "convert_guild_task",
-    "monitor_workflow"
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "create_dag",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "trigger_dag",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "get_dag_status",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "list_dags",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "convert_guild_task",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "monitor_workflow",
+      "version": "1.0.0"
+    }
   ],
-  "dependencies": {
-    "apache-airflow": ">=2.7.0",
-    "apache-airflow-providers-http": ">=4.6.0",
-    "pydantic": ">=2.0.0"
-  },
-  "config_schema": {
-    "enabled": "bool",
-    "airflow_url": "string",
-    "airflow_user": "string",
-    "airflow_password": "string",
-    "dags_folder": "string"
+  "dependencies": [
+    {
+      "type": "library",
+      "name": "apache-airflow",
+      "version": ">=2.7.0"
+    },
+    {
+      "type": "library",
+      "name": "apache-airflow-providers-http",
+      "version": ">=4.6.0"
+    },
+    {
+      "type": "library",
+      "name": "pydantic",
+      "version": ">=2.0.0"
+    }
+  ],
+  "extensions": {
+    "author": "AAS Team",
+    "config_schema": {
+      "enabled": "bool",
+      "airflow_url": "string",
+      "airflow_user": "string",
+      "airflow_password": "string",
+      "dags_folder": "string"
+    }
   }
 }

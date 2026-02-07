@@ -1,0 +1,140 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Handle Snapshot",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Run Automation",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Handle Home Gateway Update",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Handle Stop",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Restart Maelstrom",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Handle Start",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Handle Status",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Toggle Device",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Handle Home Gateway Status",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Handle Restart",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Stop Maelstrom",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get Entity Status",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Start Maelstrom",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Chimera plugin synthesized from maelstrom, home_assistant",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "legacy_plugin_type": "chimera",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Handle Snapshot",
+        "Run Automation",
+        "Handle Home Gateway Update",
+        "Handle Stop",
+        "Restart Maelstrom",
+        "Handle Start",
+        "Handle Status",
+        "Toggle Device",
+        "Handle Home Gateway Status",
+        "Handle Restart",
+        "Stop Maelstrom",
+        "Get Entity Status",
+        "Start Maelstrom"
+      ],
+      "chimera_parents": [
+        "maelstrom",
+        "home_assistant"
+      ],
+      "config_schema": {},
+      "dependencies": [],
+      "description": "Chimera plugin synthesized from maelstrom, home_assistant",
+      "entry_point": "plugin.py",
+      "git_repository": null,
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "mimic_source": null,
+      "name": "chimera_automation_enhanced",
+      "plugin_type": "chimera",
+      "version": "1.0.0"
+    }
+  },
+  "name": "chimera_automation_enhanced",
+  "owner": "AAS",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

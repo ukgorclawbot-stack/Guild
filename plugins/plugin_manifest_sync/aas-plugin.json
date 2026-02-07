@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "plugin_manifest_sync",
+  "version": "0.1.0",
+  "description": "Diff and reconcile plugin manifests.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "manifest.diff",
+      "version": "1.0.0",
+      "description": "Diff manifest capabilities vs source." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "manifest.reconcile",
+      "version": "1.0.0",
+      "description": "Reconcile manifest fields with source." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "manifest.write",
+      "version": "1.0.0",
+      "description": "Write a reconciled manifest." 
+    }
+  ],
+  "tags": ["manifest", "sync", "metadata"]
+}

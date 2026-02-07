@@ -1,0 +1,50 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "merlin_service_adapter",
+  "version": "0.1.0",
+  "description": "Adapter plugin for Merlin service health and metadata.",
+  "entry": "plugin.py",
+  "type": "adapter",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "merlin.health",
+      "version": "1.0.0",
+      "description": "Check Merlin health endpoint"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "merlin.info",
+      "version": "1.0.0",
+      "description": "Fetch Merlin service info"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "merlin.capabilities",
+      "version": "1.0.0",
+      "description": "Return Merlin manifest capabilities"
+    }
+  ],
+  "interfaces": [
+    {
+      "type": "http",
+      "version": "1.0.0",
+      "endpoint": "http://localhost:8001"
+    }
+  ],
+  "tags": ["adapter", "service", "merlin"],
+  "extensions": {
+    "aas": {
+      "hive": "merlin",
+      "kernel": true,
+      "visibility": "global"
+    },
+    "service_manifest_path": "Merlin/aas-plugin.json",
+    "env_endpoint": "AAS_MERLIN_URL"
+  }
+}

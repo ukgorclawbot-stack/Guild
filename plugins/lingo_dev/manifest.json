@@ -26,6 +26,9 @@
       },
       "timeout_s": {
         "type": "integer"
+      },
+      "endpoint_map": {
+        "type": "object"
       }
     },
     "additionalProperties": true

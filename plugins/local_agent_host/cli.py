@@ -71,7 +71,9 @@ def _parse_json_arg(value: Optional[str], label: str) -> Optional[Dict[str, Any]
 
 async def _simple_get(base_url: str, token: Optional[str], path: str) -> Dict[str, Any]:
     async with aiohttp.ClientSession() as session:
-        async with session.get(f"{base_url}{path}", headers=_auth_headers(token)) as resp:
+        async with session.get(
+            f"{base_url}{path}", headers=_auth_headers(token)
+        ) as resp:
             resp.raise_for_status()
             return await resp.json()
 
@@ -123,7 +125,9 @@ async def _simple_proxy_stream(
                     sys.stdout.flush()
 
 
-async def _ws_request(base_url: str, token: Optional[str], payload: Dict[str, Any], stream: bool) -> Any:
+async def _ws_request(
+    base_url: str, token: Optional[str], payload: Dict[str, Any], stream: bool
+) -> Any:
     ws_url = _ws_url(base_url)
     async with aiohttp.ClientSession() as session:
         async with session.ws_connect(ws_url, headers=_auth_headers(token)) as ws:
@@ -178,10 +182,14 @@ def _cmd_tunnel_start(args: argparse.Namespace) -> None:
     base_url = _base_url(args.host, args.port)
     if args.ws:
         payload = {"type": "tunnel_start", "provider": args.provider}
+        if args.funnel is not None:
+            payload["funnel"] = args.funnel
         data = asyncio.run(_ws_request(base_url, token, payload, stream=False))
         print_json(data)
         return
     payload = {"provider": args.provider}
+    if args.funnel is not None:
+        payload["funnel"] = args.funnel
     data = asyncio.run(_simple_post(base_url, token, "/tunnel/start", payload))
     print_json(data)
 
@@ -196,6 +204,43 @@ def _cmd_tunnel_stop(args: argparse.Namespace) -> None:
         return
     data = asyncio.run(_simple_post(base_url, token, "/tunnel/stop", {}))
     print_json(data)
+
+
+def _cmd_access_methods(args: argparse.Namespace) -> None:
+    host = args.host or DEFAULT_HOST_ENV
+    port = args.port or DEFAULT_PORT_ENV
+    base_url = _base_url(host, port)
+    methods = {
+        "localhost": {
+            "http": base_url,
+            "ws": _ws_url(base_url),
+            "note": "Same-machine only",
+        },
+        "ngrok": {
+            "cmd": "python -m plugins.local_agent_host.cli tunnel-start --provider ngrok",
+            "note": "Requires ngrok auth; yields public URL",
+        },
+        "tailscale": {
+            "cmd": "python -m plugins.local_agent_host.cli tunnel-start --provider tailscale",
+            "note": "Requires Tailscale Funnel enabled",
+        },
+        "reverse_proxy": {
+            "note": "Use Caddy/Nginx/Cloudflare Tunnel -> http://127.0.0.1:8031",
+        },
+    }
+    print_json({"methods": methods})
+
+
+def _cmd_tunnel_list(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/tunnel/status"))
+    active = []
+    if data:
+        public_url = data.get("public_url") or data.get("url")
+        if public_url:
+            active.append({"provider": data.get("provider"), "public_url": public_url})
+    print_json({"active": active, "raw": data})
 
 
 def _cmd_tunnel_status(args: argparse.Namespace) -> None:
@@ -234,7 +279,11 @@ def _cmd_shell(args: argparse.Namespace) -> None:
     base_url = _base_url(args.host, args.port)
     payload = {"command": args.command, "timeout_sec": args.timeout}
     if args.ws:
-        ws_payload = {"type": "tool", "command": args.command, "timeout_sec": args.timeout}
+        ws_payload = {
+            "type": "tool",
+            "command": args.command,
+            "timeout_sec": args.timeout,
+        }
         data = asyncio.run(_ws_request(base_url, token, ws_payload, stream=False))
         print_json(data)
         return
@@ -275,12 +324,20 @@ def _cmd_openai_responses(args: argparse.Namespace) -> None:
         payload["stream"] = True
     if args.ws:
         ws_payload = {"type": "openai_responses", "payload": payload}
-        asyncio.run(_ws_request(base_url, token, ws_payload, stream=payload.get("stream", False)))
+        asyncio.run(
+            _ws_request(
+                base_url, token, ws_payload, stream=payload.get("stream", False)
+            )
+        )
         return
     if payload.get("stream"):
-        asyncio.run(_simple_post_stream(base_url, token, "/lmstudio/openai/responses", payload))
+        asyncio.run(
+            _simple_post_stream(base_url, token, "/lmstudio/openai/responses", payload)
+        )
         return
-    data = asyncio.run(_simple_post(base_url, token, "/lmstudio/openai/responses", payload))
+    data = asyncio.run(
+        _simple_post(base_url, token, "/lmstudio/openai/responses", payload)
+    )
     print_json(data)
 
 
@@ -292,12 +349,22 @@ def _cmd_openai_chat(args: argparse.Namespace) -> None:
         payload["stream"] = True
     if args.ws:
         ws_payload = {"type": "openai_chat", "payload": payload}
-        asyncio.run(_ws_request(base_url, token, ws_payload, stream=payload.get("stream", False)))
+        asyncio.run(
+            _ws_request(
+                base_url, token, ws_payload, stream=payload.get("stream", False)
+            )
+        )
         return
     if payload.get("stream"):
-        asyncio.run(_simple_post_stream(base_url, token, "/lmstudio/openai/chat-completions", payload))
+        asyncio.run(
+            _simple_post_stream(
+                base_url, token, "/lmstudio/openai/chat-completions", payload
+            )
+        )
         return
-    data = asyncio.run(_simple_post(base_url, token, "/lmstudio/openai/chat-completions", payload))
+    data = asyncio.run(
+        _simple_post(base_url, token, "/lmstudio/openai/chat-completions", payload)
+    )
     print_json(data)
 
 
@@ -309,12 +376,22 @@ def _cmd_anthropic_messages(args: argparse.Namespace) -> None:
         payload["stream"] = True
     if args.ws:
         ws_payload = {"type": "anthropic_messages", "payload": payload}
-        asyncio.run(_ws_request(base_url, token, ws_payload, stream=payload.get("stream", False)))
+        asyncio.run(
+            _ws_request(
+                base_url, token, ws_payload, stream=payload.get("stream", False)
+            )
+        )
         return
     if payload.get("stream"):
-        asyncio.run(_simple_post_stream(base_url, token, "/lmstudio/anthropic/messages", payload))
+        asyncio.run(
+            _simple_post_stream(
+                base_url, token, "/lmstudio/anthropic/messages", payload
+            )
+        )
         return
-    data = asyncio.run(_simple_post(base_url, token, "/lmstudio/anthropic/messages", payload))
+    data = asyncio.run(
+        _simple_post(base_url, token, "/lmstudio/anthropic/messages", payload)
+    )
     print_json(data)
 
 
@@ -506,6 +583,8 @@ def build_parser() -> argparse.ArgumentParser:
     t_start.add_argument("--host", default=DEFAULT_HOST_ENV)
     t_start.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     t_start.add_argument("--provider", default=None)
+    t_start.add_argument("--funnel", dest="funnel", action="store_true", default=None)
+    t_start.add_argument("--no-funnel", dest="funnel", action="store_false")
     t_start.add_argument("--token", default=None)
     t_start.add_argument("--ws", action="store_true", default=False)
     t_start.set_defaults(func=_cmd_tunnel_start)
@@ -518,6 +597,17 @@ def build_parser() -> argparse.ArgumentParser:
     t_stop.set_defaults(func=_cmd_tunnel_stop)
 
     t_status = sub.add_parser("tunnel-status", help="Get tunnel status")
+    t_list = sub.add_parser("tunnel-list", help="List active tunnels")
+    t_list.add_argument("--host", default=DEFAULT_HOST_ENV)
+    t_list.add_argument("--port", default=DEFAULT_PORT_ENV, type=int)
+    t_list.add_argument("--token", default=None)
+    t_list.set_defaults(func=_cmd_tunnel_list)
+
+    a_methods = sub.add_parser("access-methods", help="Show local agent access methods")
+    a_methods.add_argument("--host", default=DEFAULT_HOST_ENV)
+    a_methods.add_argument("--port", default=DEFAULT_PORT_ENV, type=int)
+    a_methods.set_defaults(func=_cmd_access_methods)
+
     t_status.add_argument("--host", default=DEFAULT_HOST_ENV)
     t_status.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     t_status.add_argument("--token", default=None)
@@ -560,7 +650,9 @@ def build_parser() -> argparse.ArgumentParser:
     chat.add_argument("--token", default=None)
     chat.set_defaults(func=_cmd_chat)
 
-    openai_responses = sub.add_parser("openai-responses", help="Proxy OpenAI /v1/responses")
+    openai_responses = sub.add_parser(
+        "openai-responses", help="Proxy OpenAI /v1/responses"
+    )
     openai_responses.add_argument("payload")
     openai_responses.add_argument("--stream", action="store_true", default=False)
     openai_responses.add_argument("--ws", action="store_true", default=False)
@@ -569,7 +661,9 @@ def build_parser() -> argparse.ArgumentParser:
     openai_responses.add_argument("--token", default=None)
     openai_responses.set_defaults(func=_cmd_openai_responses)
 
-    openai_chat = sub.add_parser("openai-chat", help="Proxy OpenAI /v1/chat/completions")
+    openai_chat = sub.add_parser(
+        "openai-chat", help="Proxy OpenAI /v1/chat/completions"
+    )
     openai_chat.add_argument("payload")
     openai_chat.add_argument("--stream", action="store_true", default=False)
     openai_chat.add_argument("--ws", action="store_true", default=False)
@@ -578,7 +672,9 @@ def build_parser() -> argparse.ArgumentParser:
     openai_chat.add_argument("--token", default=None)
     openai_chat.set_defaults(func=_cmd_openai_chat)
 
-    anthropic = sub.add_parser("anthropic-messages", help="Proxy Anthropic /v1/messages")
+    anthropic = sub.add_parser(
+        "anthropic-messages", help="Proxy Anthropic /v1/messages"
+    )
     anthropic.add_argument("payload")
     anthropic.add_argument("--stream", action="store_true", default=False)
     anthropic.add_argument("--ws", action="store_true", default=False)
@@ -652,7 +748,9 @@ def build_parser() -> argparse.ArgumentParser:
     fs_mkdir.add_argument("path")
     fs_mkdir.add_argument("--parents", action="store_true", default=True)
     fs_mkdir.add_argument("--no-parents", dest="parents", action="store_false")
-    fs_mkdir.add_argument("--no-exist-ok", dest="exist_ok", action="store_false", default=True)
+    fs_mkdir.add_argument(
+        "--no-exist-ok", dest="exist_ok", action="store_false", default=True
+    )
     fs_mkdir.add_argument("--host", default=DEFAULT_HOST_ENV)
     fs_mkdir.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     fs_mkdir.add_argument("--token", default=None)
@@ -671,7 +769,9 @@ def build_parser() -> argparse.ArgumentParser:
     fs_write_stream = sub.add_parser("fs-write-stream", help="Stream file upload")
     fs_write_stream.add_argument("path")
     fs_write_stream.add_argument("input")
-    fs_write_stream.add_argument("--no-overwrite", action="store_false", dest="overwrite")
+    fs_write_stream.add_argument(
+        "--no-overwrite", action="store_false", dest="overwrite"
+    )
     fs_write_stream.set_defaults(overwrite=True)
     fs_write_stream.add_argument("--host", default=DEFAULT_HOST_ENV)
     fs_write_stream.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)

@@ -1,0 +1,39 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "General",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "home_server plugin",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "legacy_plugin_type": "utility",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "General"
+      ],
+      "config_schema": {},
+      "dependencies": [],
+      "description": "home_server plugin",
+      "entry_point": "plugin.py",
+      "git_repository": null,
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "home_server",
+      "plugin_type": "utility",
+      "version": "1.0.0"
+    }
+  },
+  "name": "home_server",
+  "owner": "AAS",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

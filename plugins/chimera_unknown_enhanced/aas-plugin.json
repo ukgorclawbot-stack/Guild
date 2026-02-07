@@ -1,0 +1,60 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "strategy_generation",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "research",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "chat",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Chimera plugin synthesized from ai_assistant, devlibrary_evaluator",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "legacy_plugin_type": "chimera",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "strategy_generation",
+        "research",
+        "chat"
+      ],
+      "chimera_parents": [
+        "ai_assistant",
+        "devlibrary_evaluator"
+      ],
+      "config_schema": {},
+      "dependencies": [],
+      "description": "Chimera plugin synthesized from ai_assistant, devlibrary_evaluator",
+      "entry_point": "plugin.py",
+      "git_repository": null,
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "mimic_source": null,
+      "name": "chimera_unknown_enhanced",
+      "plugin_type": "chimera",
+      "version": "1.0.0"
+    }
+  },
+  "name": "chimera_unknown_enhanced",
+  "owner": "AAS",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

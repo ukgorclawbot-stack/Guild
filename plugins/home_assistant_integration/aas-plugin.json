@@ -1,27 +1,75 @@
 {
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
   "name": "Home Assistant Integration",
   "version": "0.1.0",
   "description": "Production-grade smart home automation via Home Assistant REST API",
-  "author": "AAS Team",
+  "owner": "AAS Team",
   "entry": "__init__.py",
+  "type": "plugin",
   "capabilities": [
-    "discover_entities",
-    "call_service",
-    "get_state",
-    "listen_events",
-    "create_automation",
-    "dashboard_sync"
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "discover_entities",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "call_service",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "get_state",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "listen_events",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "create_automation",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "dashboard_sync",
+      "version": "1.0.0"
+    }
   ],
-  "dependencies": {
-    "homeassistant": ">=2024.1.0",
-    "aiohttp": ">=3.9.0",
-    "pydantic": ">=2.0.0"
-  },
-  "config_schema": {
-    "enabled": "bool",
-    "ha_url": "string",
-    "ha_token": "string",
-    "sync_interval": "int",
-    "entity_filter": "string"
+  "dependencies": [
+    {
+      "type": "library",
+      "name": "homeassistant",
+      "version": ">=2024.1.0"
+    },
+    {
+      "type": "library",
+      "name": "aiohttp",
+      "version": ">=3.9.0"
+    },
+    {
+      "type": "library",
+      "name": "pydantic",
+      "version": ">=2.0.0"
+    }
+  ],
+  "extensions": {
+    "author": "AAS Team",
+    "config_schema": {
+      "enabled": "bool",
+      "ha_url": "string",
+      "ha_token": "string",
+      "sync_interval": "int",
+      "entity_filter": "string"
+    }
   }
 }

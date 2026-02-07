@@ -1,0 +1,99 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Route LLM Request",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Select Model",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Failover Policy",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Route Metrics",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "LLM routing and fallback policies inspired by llm-router.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "default_provider": {
+          "type": "string"
+        },
+        "fallback_provider": {
+          "type": "string"
+        },
+        "max_retries": {
+          "type": "integer"
+        },
+        "timeout_s": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "mimic",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Route LLM Request",
+        "Select Model",
+        "Failover Policy",
+        "Route Metrics"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "default_provider": {
+            "type": "string"
+          },
+          "fallback_provider": {
+            "type": "string"
+          },
+          "max_retries": {
+            "type": "integer"
+          },
+          "timeout_s": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "LLM routing and fallback policies inspired by llm-router.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/kcolemangt/llm-router",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "llm_router",
+      "plugin_type": "mimic",
+      "version": "1.0.0"
+    }
+  },
+  "name": "llm_router",
+  "owner": "AAS",
+  "repository": "https://github.com/kcolemangt/llm-router",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

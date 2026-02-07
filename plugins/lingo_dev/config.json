@@ -5,6 +5,7 @@
     "base_url": "",
     "api_key_env": "LINGO_API_KEY",
     "project_id": "",
-    "timeout_s": 30
+    "timeout_s": 30,
+    "endpoint_map": {}
   }
 }

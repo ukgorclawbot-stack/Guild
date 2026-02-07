@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### List Projects
 
-TEMPLATE_TODO: Document List Projects capability
+List projects via the configured Plane API endpoint.
 
 ### Create Issue
 
-TEMPLATE_TODO: Document Create Issue capability
+Create a work item in a Plane project using API endpoint mappings.
 
 ### Update Issue
 
-TEMPLATE_TODO: Document Update Issue capability
+Update a work item in a Plane project using API endpoint mappings.
 
 
 ## Development

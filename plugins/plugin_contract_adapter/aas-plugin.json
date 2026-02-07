@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "plugin_contract_adapter",
+  "version": "0.1.0",
+  "description": "Validate and wrap capability payloads with contracts.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "contract.wrap",
+      "version": "1.0.0",
+      "description": "Validate and normalize payloads against schema." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "contract.validate",
+      "version": "1.0.0",
+      "description": "Validate payloads against schema." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "contract.report",
+      "version": "1.0.0",
+      "description": "Report schema validation errors." 
+    }
+  ],
+  "tags": ["contract", "schema", "validation"]
+}

@@ -1,0 +1,41 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "scheduler",
+  "version": "0.1.0",
+  "description": "Scheduler for recurring or delayed jobs.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "schedule.create",
+      "version": "1.0.0",
+      "description": "Create a scheduled job."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "schedule.list",
+      "version": "1.0.0",
+      "description": "List scheduled jobs."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "schedule.remove",
+      "version": "1.0.0",
+      "description": "Remove a scheduled job."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "schedule.health",
+      "version": "1.0.0",
+      "description": "Get scheduler health."
+    }
+  ],
+  "tags": ["schedule", "cron", "jobs"]
+}

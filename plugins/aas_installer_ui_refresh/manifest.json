@@ -1,12 +1,17 @@
 {
   "name": "aas_installer_ui_refresh",
   "version": "1.0.0",
-  "description": "aas_installer_ui_refresh plugin",
+  "description": "Modern UI refresh for AAS Installer with enhanced UX and Merlin streaming integration",
   "plugin_type": "utility",
   "capabilities": [
-    "General"
+    "ui.progress_tracking",
+    "ui.theme_management",
+    "ui.component_generation",
+    "ui.streaming_integration",
+    "ui.state_management"
   ],
   "dependencies": [],
   "intelligence_enabled": true,
-  "mesh_integration": true
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
 }

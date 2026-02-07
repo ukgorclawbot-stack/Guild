@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "notification_hub",
+  "version": "0.1.0",
+  "description": "Unified notification dispatch hub.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "notify.send",
+      "version": "1.0.0",
+      "description": "Send a notification through one or more channels."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "notify.unread",
+      "version": "1.0.0",
+      "description": "List unread notifications."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "notify.health",
+      "version": "1.0.0",
+      "description": "Get notification hub health."
+    }
+  ],
+  "tags": ["notify", "webhook", "alerts"]
+}

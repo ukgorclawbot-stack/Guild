@@ -1,17 +1,17 @@
 {
   "name": "ai_assistant",
-  "version": "1.0.0",
-  "description": "Onboard AI Assistant with local LLM support",
-  "entry_point": "src/assistant.py",
+  "version": "0.1.0",
+  "description": "Core AI assistant utilities",
+  "entry_point": "assistant.py",
   "dependencies": [
     "openai",
     "pydantic",
     "loguru"
   ],
   "capabilities": [
-    "chat",
-    "strategy_generation",
-    "research"
+    "assistant.chat",
+    "assistant.strategy",
+    "assistant.research"
   ],
   "intelligence_enabled": true,
   "mesh_integration": true,

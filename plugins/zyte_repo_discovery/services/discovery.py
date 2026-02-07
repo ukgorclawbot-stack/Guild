@@ -13,6 +13,7 @@ from plugins.zyte_repo_discovery.core.repo_analyzer import (
     RepositoryAnalyzer,
     AnalysisResult,
 )
+from plugins.zyte_repo_discovery.services.cache import RepositoryCache
 
 
 class RepositoryDiscoveryService:
@@ -30,6 +31,7 @@ class RepositoryDiscoveryService:
         zyte_config = {}
         analysis_config = {}
         cache_config = {}
+        plugin_cfg = {}
 
         try:
             # Dict-like config path
@@ -37,6 +39,7 @@ class RepositoryDiscoveryService:
                 zyte_config = config.get("zyte_repo_discovery.zyte", {}) or {}
                 analysis_config = config.get("zyte_repo_discovery.analysis", {}) or {}
                 cache_config = config.get("zyte_repo_discovery.caching", {}) or {}
+                plugin_cfg = config.get("zyte_repo_discovery", {}) or {}
             else:
                 # Attempt to load from config.yaml plugins section
                 import yaml  # type: ignore
@@ -69,9 +72,21 @@ class RepositoryDiscoveryService:
         weights = analysis_config.get("fit_score_weights", {})
         self.analyzer = RepositoryAnalyzer(weights=weights if weights else None)
 
+        if "cache_ttl_days" not in cache_config and plugin_cfg.get("cache_ttl_days"):
+            cache_config["cache_ttl_days"] = plugin_cfg.get("cache_ttl_days")
+
+        cache_ttl_days = (
+            cache_config.get("cache_ttl_days")
+            or cache_config.get("ttl_days")
+            or int(os.getenv("ZYTE_CACHE_TTL_DAYS", "30"))
+        )
+
         # Cache path
         self.cache_db = Path(cache_config.get("db_path", "artifacts/zyte_discovery.db"))
         self.cache_db.parent.mkdir(parents=True, exist_ok=True)
+        self.cache = RepositoryCache(
+            db_path=str(self.cache_db), cache_ttl_days=int(cache_ttl_days)
+        )
 
         logger.info("RepositoryDiscoveryService initialized")
 
@@ -286,8 +301,42 @@ class RepositoryDiscoveryService:
             List of cached results
         """
         logger.info("Retrieving cached results")
-        # TODO: Implement database queries
-        return []
+        fit_score_min = 0.0
+        category_filter = None
+        name_filter = None
+
+        if query_filter:
+            fit_score_min = float(
+                query_filter.get("fit_score_min")
+                or query_filter.get("min_fit_score")
+                or 0.0
+            )
+            category_filter = query_filter.get("category")
+            name_filter = (
+                query_filter.get("full_name")
+                or query_filter.get("full_name_contains")
+                or query_filter.get("name_contains")
+            )
+
+        cached = self.cache.get_cached_analysis_results(fit_score_min=fit_score_min)
+        if category_filter:
+            cached = [
+                result
+                for result in cached
+                if getattr(result.category, "value", result.category) == category_filter
+            ]
+        if name_filter:
+            needle = str(name_filter).lower()
+            cached = [result for result in cached if needle in result.full_name.lower()]
+
+        serialized: List[Dict[str, Any]] = []
+        for result in cached[:limit]:
+            item = result.dict()
+            if hasattr(result.category, "value"):
+                item["category"] = result.category.value
+            serialized.append(item)
+
+        return serialized
 
     async def health_check_zyte(self) -> bool:
         """Check Zyte connectivity.

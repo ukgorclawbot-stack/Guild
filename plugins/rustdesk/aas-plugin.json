@@ -1,0 +1,99 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "List Devices",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Start Session",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "End Session",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Session Status",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "RustDesk remote access integration.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "api_key_env": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "endpoint_map": {
+          "type": "object"
+        },
+        "timeout_s": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "integration",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "List Devices",
+        "Start Session",
+        "End Session",
+        "Session Status"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "api_key_env": {
+            "type": "string"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "endpoint_map": {
+            "type": "object"
+          },
+          "timeout_s": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "RustDesk remote access integration.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/rustdesk/rustdesk",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "rustdesk",
+      "plugin_type": "integration",
+      "version": "1.0.0"
+    }
+  },
+  "name": "rustdesk",
+  "owner": "AAS",
+  "repository": "https://github.com/rustdesk/rustdesk",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

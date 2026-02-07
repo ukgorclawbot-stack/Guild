@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "plugin_capability_mapper",
+  "version": "0.1.0",
+  "description": "Map legacy methods to standard capability names.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.map",
+      "version": "1.0.0",
+      "description": "Generate capability mapping suggestions." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.preview",
+      "version": "1.0.0",
+      "description": "Preview mapped capabilities." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.apply",
+      "version": "1.0.0",
+      "description": "Apply mappings to manifest." 
+    }
+  ],
+  "tags": ["capability", "mapping", "adapter"]
+}

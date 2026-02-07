@@ -1,0 +1,85 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Query Launcher",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Launch Item",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Refresh Index",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Launcher automation plugin inspired by Flow.Launcher.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "allow_fuzzy": {
+          "type": "boolean"
+        },
+        "launcher_path": {
+          "type": "string"
+        },
+        "timeout_s": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "mimic",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Query Launcher",
+        "Launch Item",
+        "Refresh Index"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "allow_fuzzy": {
+            "type": "boolean"
+          },
+          "launcher_path": {
+            "type": "string"
+          },
+          "timeout_s": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Launcher automation plugin inspired by Flow.Launcher.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/Flow-Launcher/Flow.Launcher",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "flow_launcher",
+      "plugin_type": "mimic",
+      "version": "1.0.0"
+    }
+  },
+  "name": "flow_launcher",
+  "owner": "AAS",
+  "repository": "https://github.com/Flow-Launcher/Flow.Launcher",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

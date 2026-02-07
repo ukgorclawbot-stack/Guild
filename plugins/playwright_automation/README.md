@@ -36,19 +36,25 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Run Browser Script
 
-TEMPLATE_TODO: Document Run Browser Script capability
+Execute a Playwright action list or single JS script. Provide `script` or `actions`,
+with optional `url/start_url`, `browser`, `headless`, `timeout_s`, and `viewport`.
+Returns action results, artifacts, and extracted data.
 
 ### Capture Screenshot
 
-TEMPLATE_TODO: Document Capture Screenshot capability
+Navigate to a URL and capture a screenshot. Provide `url` plus optional
+`output_path` and `full_page`.
 
 ### Extract Content
 
-TEMPLATE_TODO: Document Extract Content capability
+Fetch page HTML or selector content. Provide `url` and optional `selector` to
+return text/html values.
 
 ### Run Scenario
 
-TEMPLATE_TODO: Document Run Scenario capability
+Run a sequence of Playwright steps from `steps/actions` (goto, click, fill,
+type, press, wait_for_selector, wait_for_timeout, screenshot, extract_text,
+extract_html, content, eval).
 
 
 ## Development

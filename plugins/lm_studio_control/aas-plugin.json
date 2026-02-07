@@ -1,0 +1,79 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "lm_studio_control",
+  "version": "0.1.0",
+  "description": "Control LM Studio via local agent proxy or direct API.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.status",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.models",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.models.load",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.models.unload",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.models.download",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.models.download.status",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.chat",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.openai.responses",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.anthropic.messages",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "lmstudio.proxy",
+      "version": "1.0.0"
+    }
+  ],
+  "extensions": {
+    "aas": {
+      "hive": "aas",
+      "visibility": "global"
+    }
+  },
+  "tags": ["lmstudio", "local", "llm", "control"]
+}

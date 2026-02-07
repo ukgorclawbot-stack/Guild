@@ -36,19 +36,19 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### List Streams
 
-TEMPLATE_TODO: Document List Streams capability
+List active streams from the go2rtc API (`/api/streams` by default).
 
 ### Start Stream
 
-TEMPLATE_TODO: Document Start Stream capability
+Start a stream using the configured endpoint map (defaults to POST `/api/streams`).
 
 ### Stop Stream
 
-TEMPLATE_TODO: Document Stop Stream capability
+Stop a stream using configured delete endpoint mapping.
 
 ### Stream Status
 
-TEMPLATE_TODO: Document Stream Status capability
+Query stream status using the configured endpoint map.
 
 
 ## Development

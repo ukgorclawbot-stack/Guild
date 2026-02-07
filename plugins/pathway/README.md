@@ -35,15 +35,17 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Create Pipeline
 
-TEMPLATE_TODO: Document Create Pipeline capability
+Register a pipeline definition with an entry command or script. Returns a pipeline ID
+for later runs.
 
 ### Run Pipeline
 
-TEMPLATE_TODO: Document Run Pipeline capability
+Execute a pipeline locally or via configured HTTP endpoint. Supports passing args,
+env, and log file path.
 
 ### Stream Updates
 
-TEMPLATE_TODO: Document Stream Updates capability
+Tail the pipeline log file for recent output, or proxy to a remote endpoint when configured.
 
 
 ## Development

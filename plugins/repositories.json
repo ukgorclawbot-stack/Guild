@@ -2,6 +2,19 @@
   "version": 1,
   "plugins": [
     {
+      "id": "opencode",
+      "url": "https://github.com/anomalyco/opencode",
+      "ref": "main",
+      "description": "OpenCode agent tooling (repo-based plugin candidate).",
+      "auto_update": true,
+      "mimic_analysis": false,
+      "tags": [
+        "opencode",
+        "agent",
+        "tooling"
+      ]
+    },
+    {
       "id": "autoscrap_mimic",
       "url": "https://github.com/aaroneous/autoscrap-mimic",
       "ref": "main",
@@ -192,6 +205,149 @@
         "candidate",
         "integration",
         "rustdesk"
+      ]
+    },
+    {
+      "id": "plugin_inventory",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Unified plugin inventory (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "capability_registry",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Capability registry (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "swarm_coordinator",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Swarm workflow coordinator (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "resource_broker",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Resource negotiation broker (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "policy_engine",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Policy evaluation + approvals (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "observability",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Metrics/observability surface (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "scheduler",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Scheduler service (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "notification_hub",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Unified notification hub (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "knowledge_ingest",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Knowledge ingestion/search (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "vector_store",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Vector store wrapper (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
+      ]
+    },
+    {
+      "id": "contract_tester",
+      "url": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+      "ref": "master",
+      "description": "Contract validation (monorepo scaffold).",
+      "auto_update": false,
+      "mimic_analysis": false,
+      "tags": [
+        "builtin",
+        "aas",
+        "monorepo"
       ]
     }
   ]

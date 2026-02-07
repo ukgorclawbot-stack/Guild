@@ -1,26 +1,69 @@
 {
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
   "name": "Skyvern Automation",
   "version": "0.1.0",
   "description": "LLM-powered web automation for intelligent game/UI control",
-  "author": "AAS Team",
+  "owner": "AAS Team",
   "entry": "__init__.py",
+  "type": "plugin",
   "capabilities": [
-    "analyze_screenshot",
-    "execute_action",
-    "record_workflow",
-    "replay_workflow",
-    "get_action_plan"
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "analyze_screenshot",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "execute_action",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "record_workflow",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "replay_workflow",
+      "version": "1.0.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "get_action_plan",
+      "version": "1.0.0"
+    }
   ],
-  "dependencies": {
-    "skyvern-ai": ">=0.7.0",
-    "pydantic": ">=2.0.0",
-    "python-dotenv": ">=1.0.0"
-  },
-  "config_schema": {
-    "enabled": "bool",
-    "skyvern_url": "string",
-    "api_key": "string",
-    "model": "string",
-    "timeout": "int"
+  "dependencies": [
+    {
+      "type": "library",
+      "name": "skyvern-ai",
+      "version": ">=0.7.0"
+    },
+    {
+      "type": "library",
+      "name": "pydantic",
+      "version": ">=2.0.0"
+    },
+    {
+      "type": "library",
+      "name": "python-dotenv",
+      "version": ">=1.0.0"
+    }
+  ],
+  "extensions": {
+    "author": "AAS Team",
+    "config_schema": {
+      "enabled": "bool",
+      "skyvern_url": "string",
+      "api_key": "string",
+      "model": "string",
+      "timeout": "int"
+    }
   }
 }

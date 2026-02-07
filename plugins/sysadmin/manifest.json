@@ -10,5 +10,6 @@
   ],
   "dependencies": [],
   "intelligence_enabled": true,
-  "mesh_integration": true
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
 }

@@ -1,15 +1,16 @@
 {
   "name": "dev_studio",
-  "version": "1.0.0",
-  "description": "dev_studio plugin",
+  "version": "0.1.0",
+  "description": "Dev studio helpers and audits",
   "plugin_type": "utility",
   "capabilities": [
-    "General"
+    "dev.build",
+    "dev.audit"
   ],
   "dependencies": [],
   "git_repository": null,
   "author": "AAS",
-  "entry_point": "plugin.py",
+  "entry_point": "studio.py",
   "config_schema": {},
   "intelligence_enabled": true,
   "mesh_integration": true

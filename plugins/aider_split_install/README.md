@@ -35,15 +35,16 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Prepare Repo
 
-TEMPLATE_TODO: Document Prepare Repo capability
+Clone or copy a repository template into a working directory. Supports dry-run
+and overwrite controls.
 
 ### Apply Patch Set
 
-TEMPLATE_TODO: Document Apply Patch Set capability
+Apply a list of patch files or diff strings using `git apply` or `patch`.
 
 ### Run Validation
 
-TEMPLATE_TODO: Document Run Validation capability
+Run validation commands against the prepared repo and return stdout/stderr results.
 
 
 ## Development

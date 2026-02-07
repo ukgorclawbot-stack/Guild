@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Query Launcher
 
-TEMPLATE_TODO: Document Query Launcher capability
+Search indexed executables by name with optional fuzzy matching.
 
 ### Launch Item
 
-TEMPLATE_TODO: Document Launch Item capability
+Launch a selected executable or command target.
 
 ### Refresh Index
 
-TEMPLATE_TODO: Document Refresh Index capability
+Rebuild the executable index from PATH or configured search paths.
 
 
 ## Development

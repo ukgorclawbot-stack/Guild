@@ -36,19 +36,19 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Host Status
 
-TEMPLATE_TODO: Document Host Status capability
+Query Sunshine host status through the configured API endpoint map.
 
 ### Start Session
 
-TEMPLATE_TODO: Document Start Session capability
+Start a streaming session via configured Sunshine API endpoint mappings.
 
 ### Stop Session
 
-TEMPLATE_TODO: Document Stop Session capability
+Stop a streaming session via configured Sunshine API endpoint mappings.
 
 ### Session Status
 
-TEMPLATE_TODO: Document Session Status capability
+Return current session status via configured Sunshine API endpoint mappings.
 
 
 ## Development

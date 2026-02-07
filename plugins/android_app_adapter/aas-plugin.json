@@ -1,0 +1,35 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "android_app_adapter",
+  "version": "0.1.0",
+  "description": "Adapter plugin for Android app metadata.",
+  "entry": "plugin.py",
+  "type": "adapter",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "android_app.status",
+      "version": "1.0.0",
+      "description": "Return Android app status placeholder"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "android_app.capabilities",
+      "version": "1.0.0",
+      "description": "Return Android app manifest capabilities"
+    }
+  ],
+  "tags": ["adapter", "service", "android"],
+  "extensions": {
+    "aas": {
+      "hive": "android",
+      "kernel": true,
+      "visibility": "global"
+    },
+    "service_manifest_path": "AndroidApp/aas-plugin.json"
+  }
+}

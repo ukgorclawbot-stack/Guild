@@ -1,0 +1,50 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Get System Stats",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Check Health",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Run Maintenance",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Autonomous SysAdmin Plugin for AAS.\n    Monitors system resources and performs basic maintenance.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "legacy_plugin_type": "intelligence",
+    "manifest.json": {
+      "capabilities": [
+        "Get System Stats",
+        "Check Health",
+        "Run Maintenance"
+      ],
+      "dependencies": [],
+      "description": "Autonomous SysAdmin Plugin for AAS.\n    Monitors system resources and performs basic maintenance.",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "sysadmin",
+      "plugin_type": "intelligence",
+      "version": "1.0.0"
+    }
+  },
+  "name": "sysadmin",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

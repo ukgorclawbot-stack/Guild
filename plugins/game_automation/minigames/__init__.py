@@ -3,6 +3,7 @@
 
 from .base import MinigameTrainer, MinigameConfig
 from .dance_game import DanceGameTrainer
+from .dueling_diego import DuelingDiegoTrainer
 from .fishing import FishingTrainer
 from .gardening import GardeningTrainer
 from ..trainers import TRAINERS, get_trainer
@@ -11,6 +12,7 @@ __all__ = [
     "MinigameTrainer",
     "MinigameConfig",
     "DanceGameTrainer",
+    "DuelingDiegoTrainer",
     "FishingTrainer",
     "GardeningTrainer",
     "TRAINERS",

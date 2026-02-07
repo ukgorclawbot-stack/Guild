@@ -1,0 +1,41 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "plugin_inventory",
+  "version": "0.1.0",
+  "description": "Unified plugin inventory and reconciliation service.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "plugin.inventory.list",
+      "version": "1.0.0",
+      "description": "List plugins with reconciled state."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "plugin.inventory.get",
+      "version": "1.0.0",
+      "description": "Get a single plugin inventory record."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "plugin.inventory.health",
+      "version": "1.0.0",
+      "description": "Get inventory service health."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "plugin.inventory.status",
+      "version": "1.0.0",
+      "description": "Get aggregate inventory status counts."
+    }
+  ],
+  "tags": ["inventory", "plugin", "reconciliation"]
+}

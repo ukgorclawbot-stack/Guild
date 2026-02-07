@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "vector_store",
+  "version": "0.1.0",
+  "description": "Vector store wrapper for embeddings and semantic search.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "vector.upsert",
+      "version": "1.0.0",
+      "description": "Upsert vector embeddings."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "vector.query",
+      "version": "1.0.0",
+      "description": "Query vector embeddings."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "vector.health",
+      "version": "1.0.0",
+      "description": "Get vector store health."
+    }
+  ],
+  "tags": ["vector", "embedding", "search"]
+}

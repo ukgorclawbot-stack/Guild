@@ -27,7 +27,6 @@ except ImportError:
 
 from models.repo import Repository, AnalysisResult, DiscoveryFilter
 
-
 Base = declarative_base() if declarative_base else None
 
 

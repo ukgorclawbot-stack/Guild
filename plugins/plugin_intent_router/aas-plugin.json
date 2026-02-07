@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "plugin_intent_router",
+  "version": "0.1.0",
+  "description": "Route human intent to best plugin capability.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "intent.classify",
+      "version": "1.0.0",
+      "description": "Classify intent into keywords." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "intent.route",
+      "version": "1.0.0",
+      "description": "Route intent to a plugin/capability." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "intent.explain",
+      "version": "1.0.0",
+      "description": "Explain routing decision." 
+    }
+  ],
+  "tags": ["intent", "routing", "inventory"]
+}

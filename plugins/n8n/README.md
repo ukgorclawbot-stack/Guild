@@ -35,15 +35,16 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Trigger Workflow
 
-TEMPLATE_TODO: Document Trigger Workflow capability
+Trigger a workflow via configured REST endpoint or webhook URL. Provide `workflow_id`
+and payload data, or pass `webhook_url` to call directly.
 
 ### List Workflows
 
-TEMPLATE_TODO: Document List Workflows capability
+List workflows using the configured n8n API base URL.
 
 ### Get Execution Status
 
-TEMPLATE_TODO: Document Get Execution Status capability
+Fetch execution status for a workflow run via `execution_id`.
 
 
 ## Development

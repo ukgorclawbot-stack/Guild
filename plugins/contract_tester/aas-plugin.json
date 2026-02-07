@@ -1,0 +1,27 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "contract_tester",
+  "version": "0.1.0",
+  "description": "Validate contracts and manifests.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "contract.validate",
+      "version": "1.0.0",
+      "description": "Validate plugin manifests and contracts."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "contract.health",
+      "version": "1.0.0",
+      "description": "Get contract tester health."
+    }
+  ],
+  "tags": ["contracts", "validation"]
+}

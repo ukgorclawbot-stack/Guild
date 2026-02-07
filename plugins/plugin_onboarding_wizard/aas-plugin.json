@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "plugin_onboarding_wizard",
+  "version": "0.1.0",
+  "description": "Guided onboarding for new or legacy plugins.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "onboarding.scan",
+      "version": "1.0.0",
+      "description": "Scan a plugin folder for missing artifacts."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "onboarding.plan",
+      "version": "1.0.0",
+      "description": "Generate onboarding steps for a plugin."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "onboarding.apply",
+      "version": "1.0.0",
+      "description": "Create missing onboarding files."
+    }
+  ],
+  "tags": ["onboarding", "wizard", "manifest"]
+}

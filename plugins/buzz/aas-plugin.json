@@ -1,0 +1,91 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Transcribe Audio",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Detect Language",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Export Transcript",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Audio transcription plugin inspired by buzz.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "device": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "output_format": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "mimic",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Transcribe Audio",
+        "Detect Language",
+        "Export Transcript"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "output_format": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Audio transcription plugin inspired by buzz.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/chidiwilliams/buzz",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "buzz",
+      "plugin_type": "mimic",
+      "version": "1.0.0"
+    }
+  },
+  "name": "buzz",
+  "owner": "AAS",
+  "repository": "https://github.com/chidiwilliams/buzz",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

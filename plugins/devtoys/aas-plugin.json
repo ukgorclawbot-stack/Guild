@@ -1,0 +1,39 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "General",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "devtoys plugin",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "legacy_plugin_type": "utility",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "General"
+      ],
+      "config_schema": {},
+      "dependencies": [],
+      "description": "devtoys plugin",
+      "entry_point": "plugin.py",
+      "git_repository": null,
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "devtoys",
+      "plugin_type": "utility",
+      "version": "1.0.0"
+    }
+  },
+  "name": "devtoys",
+  "owner": "AAS",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

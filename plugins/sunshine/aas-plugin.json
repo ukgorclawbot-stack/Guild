@@ -1,0 +1,219 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "List Apps",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Save App",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Close App",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Delete App",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "List Clients",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Unpair Client",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Unpair All Clients",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get Config",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get Locale",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Update Config",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Upload Cover",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get Logs",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Set Password",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Set Pin",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Reset Display Device Persistence",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Restart Host",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Sunshine streaming server integration.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "api_key_env": {
+          "type": "string"
+        },
+        "auth_type": {
+          "type": "string"
+        },
+        "base_url": {
+          "type": "string"
+        },
+        "basic_password_env": {
+          "type": "string"
+        },
+        "basic_username_env": {
+          "type": "string"
+        },
+        "endpoint_map": {
+          "type": "object"
+        },
+        "timeout_s": {
+          "type": "integer"
+        },
+        "verify_tls": {
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "integration",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "List Apps",
+        "Save App",
+        "Close App",
+        "Delete App",
+        "List Clients",
+        "Unpair Client",
+        "Unpair All Clients",
+        "Get Config",
+        "Get Locale",
+        "Update Config",
+        "Upload Cover",
+        "Get Logs",
+        "Set Password",
+        "Set Pin",
+        "Reset Display Device Persistence",
+        "Restart Host"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "api_key_env": {
+            "type": "string"
+          },
+          "auth_type": {
+            "type": "string"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "basic_password_env": {
+            "type": "string"
+          },
+          "basic_username_env": {
+            "type": "string"
+          },
+          "endpoint_map": {
+            "type": "object"
+          },
+          "timeout_s": {
+            "type": "integer"
+          },
+          "verify_tls": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Sunshine streaming server integration.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/LizardByte/Sunshine",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "sunshine",
+      "plugin_type": "integration",
+      "version": "1.0.0"
+    }
+  },
+  "name": "sunshine",
+  "owner": "AAS",
+  "repository": "https://github.com/LizardByte/Sunshine",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

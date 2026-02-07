@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Load Model
 
-TEMPLATE_TODO: Document Load Model capability
+Request a model load through the configured inference endpoint map.
 
 ### Run Inference
 
-TEMPLATE_TODO: Document Run Inference capability
+Send inference requests to the configured endpoint (requires `base_url`).
 
 ### List Models
 
-TEMPLATE_TODO: Document List Models capability
+List available models using the configured endpoint map.
 
 
 ## Development

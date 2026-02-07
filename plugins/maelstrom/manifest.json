@@ -1,16 +1,15 @@
 {
   "name": "maelstrom",
-  "version": "1.0.0",
-  "description": "Maelstrom Plugin - Project Maelstrom Integration\n\nThis plugin manages the lifecycle of Project Maelstrom (C# game client) and\nbridges communication between the AAS Hub and the game automation layer.\n\nArchitecture:\n    AAS Hub (Python) <--gRPC--> Project Maelstrom (C#) <--Win32--> Wizard101\n\nFeatures:\n- Auto-discovery of Maelstrom installation\n- Process lifecycle management (start/stop/restart)\n- Sub-plugin enumeration (bots, tools)\n- Snapshot relay to WebSocket bus\n- Health monitoring and auto-restart\n\nEnvironment Variables:\n- MAELSTROM_ROOT: Path to Maelstrom installation\n- MAELSTROM_START_CMD: Override launch command\n- MAELSTROM_AUTO_LAUNCH: Auto-start with Hub (true/false)\n- MAELSTROM_GRPC_ADDRESS: gRPC address for Project Maelstrom (host:port)\n- MAELSTROM_GRPC_HOST: gRPC host (default: localhost)\n- MAELSTROM_GRPC_PORT: gRPC port (default: 50052)",
+  "version": "0.1.0",
+  "description": "Bridge to Project Maelstrom C# game client for Wizard101 automation",
   "plugin_type": "automation",
   "capabilities": [
-    "Start Maelstrom",
-    "Stop Maelstrom",
-    "Restart Maelstrom",
-    "Handle Status",
-    "Handle Start"
+    "game.snapshot",
+    "game.command",
+    "maelstrom.lifecycle"
   ],
   "dependencies": [],
   "intelligence_enabled": true,
-  "mesh_integration": true
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
 }

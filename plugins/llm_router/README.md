@@ -36,19 +36,20 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Route LLM Request
 
-TEMPLATE_TODO: Document Route LLM Request capability
+Routes a chat request across local (LM Studio/Ollama) or remote backends with
+fallback. Provide `messages` or `prompt` plus optional `providers`.
 
 ### Select Model
 
-TEMPLATE_TODO: Document Select Model capability
+Return available models for a provider and the selected default model, if any.
 
 ### Failover Policy
 
-TEMPLATE_TODO: Document Failover Policy capability
+Returns the configured provider order and retry strategy.
 
 ### Route Metrics
 
-TEMPLATE_TODO: Document Route Metrics capability
+Return routing success/error counts and per-provider latency metrics.
 
 
 ## Development

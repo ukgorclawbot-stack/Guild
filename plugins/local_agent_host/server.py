@@ -9,6 +9,7 @@ import subprocess
 import threading
 import time
 import uuid
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -16,7 +17,15 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 import aiohttp
-from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -58,6 +67,12 @@ class LocalAgentConfig:
     lmstudio_api_key: Optional[str]
     lmstudio_openai_base_url: str
     lmstudio_anthropic_base_url: str
+    log_enabled: bool
+    log_dir: Path
+    log_payloads: bool
+    log_max_payload_chars: int
+    log_redact_keys: set[str]
+    log_redact_patterns: list[str]
 
 
 class TunnelStatus(BaseModel):
@@ -69,6 +84,7 @@ class TunnelStatus(BaseModel):
 
 class TunnelStartRequest(BaseModel):
     provider: Optional[str] = None
+    funnel: Optional[bool] = None
 
 
 class ShellRequest(BaseModel):
@@ -146,6 +162,12 @@ def _env_flag(name: str, default: bool) -> bool:
     if raw is None:
         return default
     return raw.strip().lower() in {"1", "true", "yes", "y", "on"}
+
+
+def _split_env_list(raw: Optional[str]) -> list[str]:
+    if not raw:
+        return []
+    return [item.strip() for item in raw.split(",") if item.strip()]
 
 
 def _truncate(text: str, limit: int) -> str:
@@ -226,21 +248,36 @@ def load_config() -> LocalAgentConfig:
 
     tunnel_enabled = _env_flag("AAS_LOCAL_AGENT_TUNNEL_ENABLED", True)
     tunnel_provider = os.getenv("AAS_LOCAL_AGENT_TUNNEL_PROVIDER", "ngrok")
-    tunnel_api_addr = os.getenv("AAS_LOCAL_AGENT_TUNNEL_API_ADDR", "http://127.0.0.1:4040")
+    tunnel_api_addr = os.getenv(
+        "AAS_LOCAL_AGENT_TUNNEL_API_ADDR", "http://127.0.0.1:4040"
+    )
     tunnel_region = os.getenv("AAS_LOCAL_AGENT_TUNNEL_REGION")
     tunnel_subdomain = os.getenv("AAS_LOCAL_AGENT_TUNNEL_SUBDOMAIN")
     tunnel_domain = os.getenv("AAS_LOCAL_AGENT_TUNNEL_DOMAIN")
     tunnel_auth_token = os.getenv("AAS_LOCAL_AGENT_TUNNEL_AUTH_TOKEN")
-    tunnel_cloudflared_bin = os.getenv("AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_BIN", "cloudflared")
-    tunnel_cloudflared_hostname = os.getenv("AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_HOSTNAME")
-    tunnel_cloudflared_quick = _env_flag("AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_QUICK", True)
+    tunnel_cloudflared_bin = os.getenv(
+        "AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_BIN", "cloudflared"
+    )
+    tunnel_cloudflared_hostname = os.getenv(
+        "AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_HOSTNAME"
+    )
+    tunnel_cloudflared_quick = _env_flag(
+        "AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_QUICK", True
+    )
     tunnel_cloudflared_url = os.getenv("AAS_LOCAL_AGENT_TUNNEL_CLOUDFLARED_URL")
-    tunnel_tailscale_bin = os.getenv("AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_BIN", "tailscale")
+    tunnel_tailscale_bin = os.getenv(
+        "AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_BIN", "tailscale"
+    )
     tunnel_tailscale_hostname = os.getenv("AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_HOSTNAME")
-    tunnel_tailscale_funnel = _env_flag("AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_FUNNEL", False)
+    tunnel_tailscale_funnel = _env_flag(
+        "AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_FUNNEL", False
+    )
     tunnel_tailscale_url = os.getenv("AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_URL")
 
-    lmstudio_base_url = _env_first("LMSTUDIO_BASE_URL", "LM_STUDIO_BASE_URL") or "http://localhost:1234/api/v1"
+    lmstudio_base_url = (
+        _env_first("LMSTUDIO_BASE_URL", "LM_STUDIO_BASE_URL")
+        or "http://localhost:1234/api/v1"
+    )
     lmstudio_openai_base_url = (
         _env_first("LMSTUDIO_OPENAI_BASE_URL", "LM_STUDIO_OPENAI_BASE_URL")
         or "http://localhost:1234/v1"
@@ -249,10 +286,28 @@ def load_config() -> LocalAgentConfig:
         _env_first("LMSTUDIO_ANTHROPIC_BASE_URL", "LM_STUDIO_ANTHROPIC_BASE_URL")
         or "http://localhost:1234/v1"
     )
-    lmstudio_api_mode_raw = _env_first("LMSTUDIO_API_MODE", "LM_STUDIO_API_MODE") or "auto"
+    lmstudio_api_mode_raw = (
+        _env_first("LMSTUDIO_API_MODE", "LM_STUDIO_API_MODE") or "auto"
+    )
     lmstudio_api_mode = _detect_api_mode(lmstudio_api_mode_raw, lmstudio_base_url)
     lmstudio_model = _env_first("LMSTUDIO_MODEL", "LM_STUDIO_MODEL")
     lmstudio_api_key = _env_first("LMSTUDIO_API_KEY", "LM_STUDIO_API_KEY")
+
+    log_enabled = _env_flag("AAS_LOCAL_AGENT_LOG_ENABLED", False)
+    log_dir_raw = os.getenv("AAS_LOCAL_AGENT_LOG_DIR", "artifacts/local_agent/logs")
+    log_dir = Path(log_dir_raw).expanduser().resolve()
+    log_payloads = _env_flag("AAS_LOCAL_AGENT_LOG_PAYLOADS", False)
+    log_max_payload_chars = int(
+        os.getenv("AAS_LOCAL_AGENT_LOG_MAX_PAYLOAD_CHARS", "4000")
+    )
+    log_redact_keys_raw = os.getenv(
+        "AAS_LOCAL_AGENT_LOG_REDACT_KEYS",
+        "authorization,token,api_key,secret,password,passwd,key",
+    )
+    log_redact_keys = {item.lower() for item in _split_env_list(log_redact_keys_raw)}
+    log_redact_patterns = _split_env_list(
+        os.getenv("AAS_LOCAL_AGENT_LOG_REDACT_PATTERNS", "")
+    )
 
     return LocalAgentConfig(
         host=host,
@@ -287,6 +342,12 @@ def load_config() -> LocalAgentConfig:
         lmstudio_api_key=lmstudio_api_key,
         lmstudio_openai_base_url=lmstudio_openai_base_url,
         lmstudio_anthropic_base_url=lmstudio_anthropic_base_url,
+        log_enabled=log_enabled,
+        log_dir=log_dir,
+        log_payloads=log_payloads,
+        log_max_payload_chars=log_max_payload_chars,
+        log_redact_keys=log_redact_keys,
+        log_redact_patterns=log_redact_patterns,
     )
 
 
@@ -320,7 +381,9 @@ def _verify_token(
     _verify_token_value(provided)
 
 
-def _lmstudio_headers(config: LocalAgentConfig, extra: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+def _lmstudio_headers(
+    config: LocalAgentConfig, extra: Optional[Dict[str, str]] = None
+) -> Dict[str, str]:
     headers: Dict[str, str] = {}
     if config.lmstudio_api_key:
         headers["Authorization"] = f"Bearer {config.lmstudio_api_key}"
@@ -391,6 +454,144 @@ async def _proxy_stream(
     return StreamingResponse(_gen(), media_type=media_type)
 
 
+class LocalAgentLogger:
+    def __init__(self, config: LocalAgentConfig) -> None:
+        self.enabled = config.log_enabled
+        self.log_dir = config.log_dir
+        self.log_payloads = config.log_payloads
+        self.max_payload_chars = max(256, config.log_max_payload_chars)
+        self.redact_keys = {key.lower() for key in config.log_redact_keys}
+        self.redact_patterns = [
+            re.compile(pattern, re.IGNORECASE)
+            for pattern in config.log_redact_patterns
+            if pattern
+        ]
+        self._blocked_keys = {
+            "content",
+            "data",
+            "file",
+            "files",
+            "image",
+            "images",
+            "audio",
+            "bytes",
+            "buffer",
+            "blob",
+        }
+        self._lock = threading.Lock()
+        self._session_id = uuid.uuid4().hex
+        self._log_path: Optional[Path] = None
+        if self.enabled:
+            self.log_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            self._log_path = (
+                self.log_dir / f"local_agent_{stamp}_{self._session_id[:8]}.jsonl"
+            )
+
+    def classify_path(self, path: str) -> str:
+        if path in {"/tool", "/shell/run"}:
+            return "tool_command"
+        if path.startswith("/fs/"):
+            return "fs_operation"
+        if path == "/chat":
+            return "chat"
+        if path.startswith("/lmstudio/"):
+            return "lmstudio_proxy"
+        if path.startswith("/v1/"):
+            return "openai_proxy"
+        return "local_agent_request"
+
+    def _redact_text(self, text: str) -> str:
+        output = text
+        for pattern in self.redact_patterns:
+            output = pattern.sub("<redacted>", output)
+        return _truncate(output, self.max_payload_chars)
+
+    def _sanitize_value(self, value: Any) -> Any:
+        if isinstance(value, dict):
+            sanitized: Dict[str, Any] = {}
+            for key, item in value.items():
+                key_lower = str(key).lower()
+                if key_lower in self.redact_keys or key_lower in self._blocked_keys:
+                    sanitized[key] = "<redacted>"
+                else:
+                    sanitized[key] = self._sanitize_value(item)
+            return sanitized
+        if isinstance(value, list):
+            return [self._sanitize_value(item) for item in value]
+        if isinstance(value, str):
+            return self._redact_text(value)
+        return value
+
+    def _should_capture_payload(self, request: Request) -> bool:
+        if not self.log_payloads:
+            return False
+        if request.method not in {"POST", "PUT", "PATCH"}:
+            return False
+        path = request.url.path
+        if path in {"/fs/write-stream", "/fs/read-stream"}:
+            return False
+        content_type = request.headers.get("content-type", "")
+        return "application/json" in content_type.lower()
+
+    async def capture_payload(self, request: Request) -> Optional[Dict[str, Any]]:
+        if not self._should_capture_payload(request):
+            return None
+        content_length = request.headers.get("content-length")
+        max_bytes = self.max_payload_chars
+        if content_length:
+            try:
+                length_int = int(content_length)
+            except ValueError:
+                length_int = None
+            if length_int and length_int > max_bytes:
+                return {
+                    "payload_bytes": length_int,
+                    "payload_truncated": True,
+                }
+        body = await request.body()
+        request._body = body
+        if not body:
+            return {"payload_bytes": 0}
+        if len(body) > max_bytes:
+            return {
+                "payload_bytes": len(body),
+                "payload_truncated": True,
+            }
+        try:
+            decoded = json.loads(body)
+        except json.JSONDecodeError:
+            text = body.decode("utf-8", errors="ignore")
+            return {
+                "payload_bytes": len(body),
+                "payload_text": self._redact_text(text),
+            }
+        return {
+            "payload_bytes": len(body),
+            "payload": self._sanitize_value(decoded),
+        }
+
+    def write_event(
+        self, event_type: str, data: Dict[str, Any], session_id: Optional[str] = None
+    ) -> None:
+        if not self.enabled or not self._log_path:
+            return
+        event = {
+            "schema": "MerlinSessionEvent",
+            "version": "1.0.0",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "session_id": session_id or self._session_id,
+            "source": {"service": "local_agent_host", "component": "http"},
+            "event_type": event_type,
+            "data": data,
+        }
+        payload = json.dumps(event, ensure_ascii=True)
+        with self._lock:
+            self._log_path.parent.mkdir(parents=True, exist_ok=True)
+            with self._log_path.open("a", encoding="utf-8") as handle:
+                handle.write(payload + "\n")
+
+
 class TunnelManager:
     def __init__(self, config: LocalAgentConfig):
         self._config = config
@@ -399,6 +600,27 @@ class TunnelManager:
         self._provider: Optional[str] = None
         self._running_flag = False
         self._output_thread: Optional[threading.Thread] = None
+        self._status_path = (
+            self._config.log_dir.parent / "tunnel_status.json"
+        ).resolve()
+
+    def _write_status_file(self, status: "TunnelStatus") -> None:
+        payload = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "running": status.running,
+            "provider": status.provider,
+            "public_url": status.public_url,
+            "api_addr": status.api_addr,
+            "local_url": f"http://{self._config.host}:{self._config.port}",
+            "token_required": bool(_auth_token_from_env()),
+        }
+        try:
+            self._status_path.parent.mkdir(parents=True, exist_ok=True)
+            self._status_path.write_text(
+                json.dumps(payload, indent=2), encoding="utf-8"
+            )
+        except Exception:
+            pass
 
     def _running(self) -> bool:
         if self._process is not None:
@@ -419,9 +641,17 @@ class TunnelManager:
         return None
 
     def _update_public_url_from_output(self, line: str) -> None:
-        match = re.search(r"https?://[^\s\"]+", line)
-        if match:
-            self._public_url = match.group(0)
+        matches = re.findall(r"https?://[^\s\"]+", line)
+        if not matches:
+            return
+        for url in matches:
+            if re.search(
+                r"(trycloudflare\.com|cfargotunnel\.com|ngrok(?:-free)?\.app|ngrok\.io|ts\.net)",
+                url,
+                re.IGNORECASE,
+            ):
+                self._public_url = url
+                return
 
     def _start_output_reader(self) -> None:
         if not self._process or not self._process.stdout:
@@ -495,7 +725,9 @@ class TunnelManager:
                 stderr=subprocess.STDOUT,
             )
         except FileNotFoundError as exc:
-            raise HTTPException(status_code=500, detail="cloudflared not found") from exc
+            raise HTTPException(
+                status_code=500, detail="cloudflared not found"
+            ) from exc
         self._provider = "cloudflared"
         self._running_flag = True
         if self._config.tunnel_cloudflared_url:
@@ -505,11 +737,12 @@ class TunnelManager:
         self._start_output_reader()
         return self.status()
 
-    def _start_tailscale(self) -> TunnelStatus:
+    def _start_tailscale(self, funnel: Optional[bool] = None) -> TunnelStatus:
         if self._running():
             return self.status()
         target_url = f"http://127.0.0.1:{self._config.port}"
-        if self._config.tunnel_tailscale_funnel:
+        use_funnel = self._config.tunnel_tailscale_funnel if funnel is None else funnel
+        if use_funnel:
             cmd = [self._config.tunnel_tailscale_bin, "funnel", target_url]
         else:
             cmd = [self._config.tunnel_tailscale_bin, "serve", target_url]
@@ -530,7 +763,9 @@ class TunnelManager:
         self._start_output_reader()
         return self.status()
 
-    def start(self, provider: Optional[str]) -> TunnelStatus:
+    def start(
+        self, provider: Optional[str], funnel: Optional[bool] = None
+    ) -> TunnelStatus:
         selected = provider or self._config.tunnel_provider
         if self._provider and self._provider != selected:
             self.stop()
@@ -539,7 +774,7 @@ class TunnelManager:
         if selected == "cloudflared":
             return self._start_cloudflared()
         if selected == "tailscale":
-            return self._start_tailscale()
+            return self._start_tailscale(funnel=funnel)
         raise HTTPException(status_code=400, detail=f"Unsupported provider: {selected}")
 
     def stop(self) -> TunnelStatus:
@@ -558,22 +793,34 @@ class TunnelManager:
         running = self._running()
         if running and self._provider == "ngrok" and not self._public_url:
             self._public_url = self._get_ngrok_tunnel_url()
-        return TunnelStatus(
+        status = TunnelStatus(
             running=running,
             provider=self._provider if running else None,
             public_url=self._public_url if running else None,
             api_addr=self._config.tunnel_api_addr if running else None,
         )
+        self._write_status_file(status)
+        return status
 
 
 class QueueManager:
     def __init__(self, config: LocalAgentConfig) -> None:
         self._config = config
         self._enabled = _env_flag("AAS_LOCAL_AGENT_QUEUE_ENABLED", True)
-        base_dir = Path(os.getenv("AAS_LOCAL_AGENT_QUEUE_DIR", "artifacts/local_agent/queue"))
+        base_dir = Path(
+            os.getenv("AAS_LOCAL_AGENT_QUEUE_DIR", "artifacts/local_agent/queue")
+        )
         self._queue_dir = base_dir
-        self._processed_dir = Path(os.getenv("AAS_LOCAL_AGENT_QUEUE_PROCESSED_DIR", "artifacts/local_agent/processed"))
-        self._results_dir = Path(os.getenv("AAS_LOCAL_AGENT_QUEUE_RESULTS_DIR", "artifacts/local_agent/results"))
+        self._processed_dir = Path(
+            os.getenv(
+                "AAS_LOCAL_AGENT_QUEUE_PROCESSED_DIR", "artifacts/local_agent/processed"
+            )
+        )
+        self._results_dir = Path(
+            os.getenv(
+                "AAS_LOCAL_AGENT_QUEUE_RESULTS_DIR", "artifacts/local_agent/results"
+            )
+        )
         self._poll_interval = float(os.getenv("AAS_LOCAL_AGENT_QUEUE_POLL_SEC", "1.0"))
         self._thread: Optional[threading.Thread] = None
         self._stop_event = threading.Event()
@@ -584,7 +831,9 @@ class QueueManager:
         self._queue_dir.mkdir(parents=True, exist_ok=True)
         self._processed_dir.mkdir(parents=True, exist_ok=True)
         self._results_dir.mkdir(parents=True, exist_ok=True)
-        self._thread = threading.Thread(target=self._run, name="local-agent-queue", daemon=True)
+        self._thread = threading.Thread(
+            target=self._run, name="local-agent-queue", daemon=True
+        )
         self._thread.start()
 
     def stop(self) -> None:
@@ -665,6 +914,7 @@ class LocalAgentState:
         self.config = config
         self.tunnel = TunnelManager(config)
         self.queue = QueueManager(config)
+        self.logger = LocalAgentLogger(config)
 
 
 _state = LocalAgentState(load_config())
@@ -755,13 +1005,58 @@ def create_app() -> FastAPI:
     def _start_queue() -> None:
         _state.queue.start()
 
+    @app.middleware("http")
+    async def _log_requests(request: Request, call_next):
+        logger = _state.logger
+        if not logger.enabled:
+            return await call_next(request)
+        start = time.perf_counter()
+        session_id = request.headers.get("x-merlin-session-id") or request.headers.get(
+            "x-session-id"
+        )
+        request_id = str(uuid.uuid4())
+        payload_info = await logger.capture_payload(request)
+        error = None
+        status_code = 500
+        try:
+            response = await call_next(request)
+            status_code = response.status_code
+            return response
+        except Exception as exc:
+            error = str(exc)
+            raise
+        finally:
+            duration_ms = int((time.perf_counter() - start) * 1000)
+            data = {
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "query": request.url.query,
+                "status_code": status_code,
+                "duration_ms": duration_ms,
+                "client": request.client.host if request.client else None,
+                "user_agent": request.headers.get("user-agent"),
+            }
+            if session_id:
+                data["session_id"] = session_id
+            if payload_info:
+                data.update(payload_info)
+            if error:
+                data["error"] = error
+            event_type = logger.classify_path(request.url.path)
+            logger.write_event(event_type, data, session_id=session_id)
+
     @app.get("/health")
     def health() -> Dict[str, Any]:
         return {"status": "ok"}
 
     @app.get("/system/info")
     def system_info(_: None = Depends(_verify_token)) -> Dict[str, Any]:
-        tunnel = _state.tunnel.status() if _state.config.tunnel_enabled else TunnelStatus(running=False)
+        tunnel = (
+            _state.tunnel.status()
+            if _state.config.tunnel_enabled
+            else TunnelStatus(running=False)
+        )
         queue_status = _state.queue.status()
         return {
             "host": _state.config.host,
@@ -778,10 +1073,18 @@ def create_app() -> FastAPI:
             "max_write_bytes": _state.config.max_write_bytes,
             "allowed_roots": [str(root) for root in _state.config.allowed_roots],
             "allowed_extensions": (
-                sorted(_state.config.allowed_extensions) if _state.config.allowed_extensions else None
+                sorted(_state.config.allowed_extensions)
+                if _state.config.allowed_extensions
+                else None
             ),
             "denied_extensions": sorted(_state.config.denied_extensions),
             "max_list_entries": _state.config.max_list_entries,
+            "log_enabled": _state.config.log_enabled,
+            "log_dir": str(_state.config.log_dir),
+            "log_payloads": _state.config.log_payloads,
+            "log_max_payload_chars": _state.config.log_max_payload_chars,
+            "log_redact_keys": sorted(_state.config.log_redact_keys),
+            "log_redact_patterns": _state.config.log_redact_patterns,
             "tunnel_enabled": _state.config.tunnel_enabled,
             "tunnel_provider": _state.config.tunnel_provider,
             "tunnel_api_addr": _state.config.tunnel_api_addr,
@@ -792,10 +1095,12 @@ def create_app() -> FastAPI:
         }
 
     @app.post("/tunnel/start")
-    def tunnel_start(payload: TunnelStartRequest, _: None = Depends(_verify_token)) -> Dict[str, Any]:
+    def tunnel_start(
+        payload: TunnelStartRequest, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
         if not _state.config.tunnel_enabled:
             raise HTTPException(status_code=400, detail="Tunnel disabled")
-        return _state.tunnel.start(payload.provider).dict()
+        return _state.tunnel.start(payload.provider, payload.funnel).dict()
 
     @app.post("/tunnel/stop")
     def tunnel_stop(_: None = Depends(_verify_token)) -> Dict[str, Any]:
@@ -806,7 +1111,9 @@ def create_app() -> FastAPI:
         return _state.tunnel.status().dict()
 
     @app.post("/queue/enqueue")
-    def queue_enqueue(payload: QueueTask, _: None = Depends(_verify_token)) -> Dict[str, Any]:
+    def queue_enqueue(
+        payload: QueueTask, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
         return _state.queue.enqueue(payload)
 
     @app.get("/queue/status")
@@ -814,16 +1121,24 @@ def create_app() -> FastAPI:
         return _state.queue.status()
 
     @app.post("/shell/run")
-    def shell_run(payload: ShellRequest, _: None = Depends(_verify_token)) -> ShellResponse:
+    def shell_run(
+        payload: ShellRequest, _: None = Depends(_verify_token)
+    ) -> ShellResponse:
         if not _state.config.allow_shell:
             raise HTTPException(status_code=403, detail="Shell execution disabled")
-        return _run_shell_command(payload.command, payload.timeout_sec, _state.config.max_output_chars)
+        return _run_shell_command(
+            payload.command, payload.timeout_sec, _state.config.max_output_chars
+        )
 
     @app.post("/tool")
-    def tool_run(payload: ShellRequest, _: None = Depends(_verify_token)) -> ShellResponse:
+    def tool_run(
+        payload: ShellRequest, _: None = Depends(_verify_token)
+    ) -> ShellResponse:
         if not _state.config.allow_shell:
             raise HTTPException(status_code=403, detail="Shell execution disabled")
-        return _run_shell_command(payload.command, payload.timeout_sec, _state.config.max_output_chars)
+        return _run_shell_command(
+            payload.command, payload.timeout_sec, _state.config.max_output_chars
+        )
 
     @app.post("/chat")
     async def chat(request: Request, _: None = Depends(_verify_token)) -> Any:
@@ -837,34 +1152,44 @@ def create_app() -> FastAPI:
         return await _proxy_json("GET", url, headers=headers)
 
     @app.post("/lmstudio/models/load")
-    async def lmstudio_models_load(request: Request, _: None = Depends(_verify_token)) -> Dict[str, Any]:
+    async def lmstudio_models_load(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
         payload = await request.json()
         url = _join_url(_state.config.lmstudio_base_url, "/models/load")
         headers = _lmstudio_headers(_state.config)
         return await _proxy_json("POST", url, payload=payload, headers=headers)
 
     @app.post("/lmstudio/models/unload")
-    async def lmstudio_models_unload(request: Request, _: None = Depends(_verify_token)) -> Dict[str, Any]:
+    async def lmstudio_models_unload(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
         payload = await request.json()
         url = _join_url(_state.config.lmstudio_base_url, "/models/unload")
         headers = _lmstudio_headers(_state.config)
         return await _proxy_json("POST", url, payload=payload, headers=headers)
 
     @app.post("/lmstudio/models/download")
-    async def lmstudio_models_download(request: Request, _: None = Depends(_verify_token)) -> Dict[str, Any]:
+    async def lmstudio_models_download(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
         payload = await request.json()
         url = _join_url(_state.config.lmstudio_base_url, "/models/download")
         headers = _lmstudio_headers(_state.config)
         return await _proxy_json("POST", url, payload=payload, headers=headers)
 
     @app.get("/lmstudio/models/download/status")
-    async def lmstudio_models_download_status(_: None = Depends(_verify_token)) -> Dict[str, Any]:
+    async def lmstudio_models_download_status(
+        _: None = Depends(_verify_token),
+    ) -> Dict[str, Any]:
         url = _join_url(_state.config.lmstudio_base_url, "/models/download/status")
         headers = _lmstudio_headers(_state.config)
         return await _proxy_json("GET", url, headers=headers)
 
     @app.post("/lmstudio/proxy")
-    async def lmstudio_proxy(payload: ProxyRequest, _: None = Depends(_verify_token)) -> Any:
+    async def lmstudio_proxy(
+        payload: ProxyRequest, _: None = Depends(_verify_token)
+    ) -> Any:
         base_url = payload.base_url or _state.config.lmstudio_base_url
         url = _join_url(base_url, payload.path)
         headers = _lmstudio_headers(_state.config, payload.headers)
@@ -885,7 +1210,9 @@ def create_app() -> FastAPI:
         )
 
     @app.post("/lmstudio/openai/responses")
-    async def lmstudio_openai_responses(request: Request, _: None = Depends(_verify_token)) -> Any:
+    async def lmstudio_openai_responses(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Any:
         payload = await request.json()
         payload = _apply_default_model(payload)
         url = _join_url(_state.config.lmstudio_openai_base_url, "/responses")
@@ -895,7 +1222,9 @@ def create_app() -> FastAPI:
         return await _proxy_json("POST", url, payload=payload, headers=headers)
 
     @app.post("/lmstudio/openai/chat-completions")
-    async def lmstudio_openai_chat(request: Request, _: None = Depends(_verify_token)) -> Any:
+    async def lmstudio_openai_chat(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Any:
         payload = await request.json()
         payload = _apply_default_model(payload)
         url = _join_url(_state.config.lmstudio_openai_base_url, "/chat/completions")
@@ -905,7 +1234,9 @@ def create_app() -> FastAPI:
         return await _proxy_json("POST", url, payload=payload, headers=headers)
 
     @app.post("/lmstudio/anthropic/messages")
-    async def lmstudio_anthropic_messages(request: Request, _: None = Depends(_verify_token)) -> Any:
+    async def lmstudio_anthropic_messages(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Any:
         payload = await request.json()
         payload = _apply_default_model(payload)
         url = _join_url(_state.config.lmstudio_anthropic_base_url, "/messages")
@@ -914,8 +1245,65 @@ def create_app() -> FastAPI:
             return await _proxy_stream("POST", url, payload=payload, headers=headers)
         return await _proxy_json("POST", url, payload=payload, headers=headers)
 
+    async def _openai_v1_proxy(request: Request, path: str) -> Any:
+        payload: Optional[Dict[str, Any]] = None
+        if request.method in {"POST", "PUT", "PATCH"}:
+            try:
+                payload = await request.json()
+            except Exception:
+                payload = None
+        if isinstance(payload, dict):
+            payload = _apply_default_model(payload)
+            stream = bool(payload.get("stream"))
+        else:
+            stream = False
+        params = dict(request.query_params) or None
+        url = _join_url(_state.config.lmstudio_openai_base_url, path)
+        headers = _lmstudio_headers(_state.config)
+        if stream:
+            return await _proxy_stream(
+                request.method,
+                url,
+                payload=payload,
+                params=params,
+                headers=headers,
+            )
+        return await _proxy_json(
+            request.method,
+            url,
+            payload=payload,
+            params=params,
+            headers=headers,
+        )
+
+    @app.get("/v1/models")
+    async def openai_v1_models(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Any:
+        return await _openai_v1_proxy(request, "/models")
+
+    @app.post("/v1/chat/completions")
+    async def openai_v1_chat_completions(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Any:
+        return await _openai_v1_proxy(request, "/chat/completions")
+
+    @app.post("/v1/responses")
+    async def openai_v1_responses(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Any:
+        return await _openai_v1_proxy(request, "/responses")
+
+    @app.post("/v1/embeddings")
+    async def openai_v1_embeddings(
+        request: Request, _: None = Depends(_verify_token)
+    ) -> Any:
+        return await _openai_v1_proxy(request, "/embeddings")
+
     @app.post("/fs/list")
-    def fs_list(payload: FsListRequest, _: None = Depends(_verify_token)) -> Dict[str, Any]:
+    def fs_list(
+        payload: FsListRequest, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
         target = _ensure_allowed_path(Path(payload.path), _state.config.allowed_roots)
         if not target.exists():
             raise HTTPException(status_code=404, detail="Path not found")
@@ -958,7 +1346,9 @@ def create_app() -> FastAPI:
                 if len(entries) >= max_entries:
                     break
         else:
-            for item in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
+            for item in sorted(
+                target.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())
+            ):
                 _append_entry(item)
         return {"path": str(target), "entries": entries}
 
@@ -1002,13 +1392,17 @@ def create_app() -> FastAPI:
         if not target.exists():
             raise HTTPException(status_code=404, detail="Path not found")
         if target.is_dir():
-            raise HTTPException(status_code=400, detail="Refusing to delete directories")
+            raise HTTPException(
+                status_code=400, detail="Refusing to delete directories"
+            )
         _ensure_extension_allowed(target, _state.config)
         target.unlink()
         return {"path": str(target), "deleted": True}
 
     @app.post("/fs/mkdir")
-    def fs_mkdir(payload: FsMkdirRequest, _: None = Depends(_verify_token)) -> Dict[str, Any]:
+    def fs_mkdir(
+        payload: FsMkdirRequest, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
         if _state.config.read_only:
             raise HTTPException(status_code=403, detail="Read-only mode enabled")
         target = _ensure_allowed_path(Path(payload.path), _state.config.allowed_roots)
@@ -1018,7 +1412,9 @@ def create_app() -> FastAPI:
         return {"path": str(target), "created": True}
 
     @app.post("/fs/stat")
-    def fs_stat(payload: FsStatRequest, _: None = Depends(_verify_token)) -> Dict[str, Any]:
+    def fs_stat(
+        payload: FsStatRequest, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
         target = _ensure_allowed_path(Path(payload.path), _state.config.allowed_roots)
         if not target.exists():
             raise HTTPException(status_code=404, detail="Path not found")
@@ -1099,7 +1495,12 @@ def create_app() -> FastAPI:
         path_header = request.headers.get("X-Path")
         if not path_header:
             raise HTTPException(status_code=400, detail="Missing X-Path header")
-        overwrite = request.headers.get("X-Overwrite", "true").lower() in {"1", "true", "yes", "y"}
+        overwrite = request.headers.get("X-Overwrite", "true").lower() in {
+            "1",
+            "true",
+            "yes",
+            "y",
+        }
         target = _ensure_allowed_path(Path(path_header), _state.config.allowed_roots)
         _ensure_extension_allowed(target, _state.config)
         if target.exists() and not overwrite:
@@ -1141,9 +1542,19 @@ def create_app() -> FastAPI:
                         if not command:
                             raise ValueError("Missing command")
                         if not _state.config.allow_shell:
-                            raise HTTPException(status_code=403, detail="Shell execution disabled")
-                        result = _run_shell_command(command, timeout_sec, _state.config.max_output_chars)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result.dict()})
+                            raise HTTPException(
+                                status_code=403, detail="Shell execution disabled"
+                            )
+                        result = _run_shell_command(
+                            command, timeout_sec, _state.config.max_output_chars
+                        )
+                        await websocket.send_json(
+                            {
+                                "type": "response",
+                                "id": request_id,
+                                "data": result.dict(),
+                            }
+                        )
                         continue
                     if req_type == "chat":
                         payload = message.get("payload") or cleaned
@@ -1152,58 +1563,116 @@ def create_app() -> FastAPI:
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
                                     text = chunk.decode("utf-8", errors="ignore")
-                                    await websocket.send_json({"type": "stream", "id": request_id, "data": text})
-                            await websocket.send_json({"type": "done", "id": request_id})
+                                    await websocket.send_json(
+                                        {
+                                            "type": "stream",
+                                            "id": request_id,
+                                            "data": text,
+                                        }
+                                    )
+                            await websocket.send_json(
+                                {"type": "done", "id": request_id}
+                            )
                         else:
-                            await websocket.send_json({"type": "response", "id": request_id, "data": response})
+                            await websocket.send_json(
+                                {"type": "response", "id": request_id, "data": response}
+                            )
                         continue
                     if req_type in {"openai_responses", "openai-responses"}:
                         payload = message.get("payload") or {}
                         payload = _apply_default_model(payload)
-                        url = _join_url(_state.config.lmstudio_openai_base_url, "/responses")
+                        url = _join_url(
+                            _state.config.lmstudio_openai_base_url, "/responses"
+                        )
                         headers = _lmstudio_headers(_state.config)
                         if payload.get("stream") or message.get("stream"):
-                            response = await _proxy_stream("POST", url, payload=payload, headers=headers)
+                            response = await _proxy_stream(
+                                "POST", url, payload=payload, headers=headers
+                            )
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
                                     text = chunk.decode("utf-8", errors="ignore")
-                                    await websocket.send_json({"type": "stream", "id": request_id, "data": text})
-                            await websocket.send_json({"type": "done", "id": request_id})
+                                    await websocket.send_json(
+                                        {
+                                            "type": "stream",
+                                            "id": request_id,
+                                            "data": text,
+                                        }
+                                    )
+                            await websocket.send_json(
+                                {"type": "done", "id": request_id}
+                            )
                         else:
-                            data = await _proxy_json("POST", url, payload=payload, headers=headers)
-                            await websocket.send_json({"type": "response", "id": request_id, "data": data})
+                            data = await _proxy_json(
+                                "POST", url, payload=payload, headers=headers
+                            )
+                            await websocket.send_json(
+                                {"type": "response", "id": request_id, "data": data}
+                            )
                         continue
                     if req_type in {"openai_chat", "openai-chat"}:
                         payload = message.get("payload") or {}
                         payload = _apply_default_model(payload)
-                        url = _join_url(_state.config.lmstudio_openai_base_url, "/chat/completions")
+                        url = _join_url(
+                            _state.config.lmstudio_openai_base_url, "/chat/completions"
+                        )
                         headers = _lmstudio_headers(_state.config)
                         if payload.get("stream") or message.get("stream"):
-                            response = await _proxy_stream("POST", url, payload=payload, headers=headers)
+                            response = await _proxy_stream(
+                                "POST", url, payload=payload, headers=headers
+                            )
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
                                     text = chunk.decode("utf-8", errors="ignore")
-                                    await websocket.send_json({"type": "stream", "id": request_id, "data": text})
-                            await websocket.send_json({"type": "done", "id": request_id})
+                                    await websocket.send_json(
+                                        {
+                                            "type": "stream",
+                                            "id": request_id,
+                                            "data": text,
+                                        }
+                                    )
+                            await websocket.send_json(
+                                {"type": "done", "id": request_id}
+                            )
                         else:
-                            data = await _proxy_json("POST", url, payload=payload, headers=headers)
-                            await websocket.send_json({"type": "response", "id": request_id, "data": data})
+                            data = await _proxy_json(
+                                "POST", url, payload=payload, headers=headers
+                            )
+                            await websocket.send_json(
+                                {"type": "response", "id": request_id, "data": data}
+                            )
                         continue
                     if req_type in {"anthropic_messages", "anthropic-messages"}:
                         payload = message.get("payload") or {}
                         payload = _apply_default_model(payload)
-                        url = _join_url(_state.config.lmstudio_anthropic_base_url, "/messages")
+                        url = _join_url(
+                            _state.config.lmstudio_anthropic_base_url, "/messages"
+                        )
                         headers = _lmstudio_headers(_state.config)
                         if payload.get("stream") or message.get("stream"):
-                            response = await _proxy_stream("POST", url, payload=payload, headers=headers)
+                            response = await _proxy_stream(
+                                "POST", url, payload=payload, headers=headers
+                            )
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
                                     text = chunk.decode("utf-8", errors="ignore")
-                                    await websocket.send_json({"type": "stream", "id": request_id, "data": text})
-                            await websocket.send_json({"type": "done", "id": request_id})
+                                    await websocket.send_json(
+                                        {
+                                            "type": "stream",
+                                            "id": request_id,
+                                            "data": text,
+                                        }
+                                    )
+                            await websocket.send_json(
+                                {"type": "done", "id": request_id}
+                            )
                         else:
-                            data = await _proxy_json("POST", url, payload=payload, headers=headers)
-                            await websocket.send_json({"type": "response", "id": request_id, "data": data})
+                            data = await _proxy_json(
+                                "POST", url, payload=payload, headers=headers
+                            )
+                            await websocket.send_json(
+                                {"type": "response", "id": request_id, "data": data}
+                            )
                         continue
                     if req_type == "proxy":
                         proxy_payload = message.get("payload") or {}
@@ -1211,9 +1680,14 @@ def create_app() -> FastAPI:
                         path = proxy_payload.get("path")
                         if not path:
                             raise ValueError("Missing proxy path")
-                        base_url = proxy_payload.get("base_url") or _state.config.lmstudio_base_url
+                        base_url = (
+                            proxy_payload.get("base_url")
+                            or _state.config.lmstudio_base_url
+                        )
                         url = _join_url(base_url, path)
-                        headers = _lmstudio_headers(_state.config, proxy_payload.get("headers"))
+                        headers = _lmstudio_headers(
+                            _state.config, proxy_payload.get("headers")
+                        )
                         stream = bool(proxy_payload.get("stream"))
                         if stream:
                             response = await _proxy_stream(
@@ -1226,8 +1700,16 @@ def create_app() -> FastAPI:
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
                                     text = chunk.decode("utf-8", errors="ignore")
-                                    await websocket.send_json({"type": "stream", "id": request_id, "data": text})
-                            await websocket.send_json({"type": "done", "id": request_id})
+                                    await websocket.send_json(
+                                        {
+                                            "type": "stream",
+                                            "id": request_id,
+                                            "data": text,
+                                        }
+                                    )
+                            await websocket.send_json(
+                                {"type": "done", "id": request_id}
+                            )
                         else:
                             data = await _proxy_json(
                                 method,
@@ -1236,54 +1718,81 @@ def create_app() -> FastAPI:
                                 params=proxy_payload.get("params"),
                                 headers=headers,
                             )
-                            await websocket.send_json({"type": "response", "id": request_id, "data": data})
+                            await websocket.send_json(
+                                {"type": "response", "id": request_id, "data": data}
+                            )
                         continue
                     if req_type == "fs_read":
                         payload = FsRead(**cleaned)
                         result = fs_read(payload, None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
                     if req_type == "fs_write":
                         payload = FsWrite(**cleaned)
                         result = fs_write(payload, None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
                     if req_type == "fs_list":
                         payload = FsListRequest(**cleaned)
                         result = fs_list(payload, None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
                     if req_type == "fs_stat":
                         payload = FsStatRequest(**cleaned)
                         result = fs_stat(payload, None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
                     if req_type == "fs_delete":
                         payload = FsPath(**cleaned)
                         result = fs_delete(payload, None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
                     if req_type == "fs_mkdir":
                         payload = FsMkdirRequest(**cleaned)
                         result = fs_mkdir(payload, None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
                     if req_type == "tunnel_start":
                         provider = message.get("provider")
-                        result = tunnel_start(TunnelStartRequest(provider=provider), None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        funnel = message.get("funnel")
+                        result = tunnel_start(
+                            TunnelStartRequest(provider=provider, funnel=funnel), None
+                        )
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
                     if req_type == "tunnel_stop":
                         result = tunnel_stop(None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
                     if req_type == "tunnel_status":
                         result = tunnel_status(None)
-                        await websocket.send_json({"type": "response", "id": request_id, "data": result})
+                        await websocket.send_json(
+                            {"type": "response", "id": request_id, "data": result}
+                        )
                         continue
-                    await websocket.send_json({"type": "error", "id": request_id, "error": "Unknown type"})
+                    await websocket.send_json(
+                        {"type": "error", "id": request_id, "error": "Unknown type"}
+                    )
                 except Exception as exc:
-                    await websocket.send_json({"type": "error", "id": request_id, "error": str(exc)})
+                    await websocket.send_json(
+                        {"type": "error", "id": request_id, "error": str(exc)}
+                    )
         except WebSocketDisconnect:
             return
 
@@ -1306,8 +1815,14 @@ def _run_shell_command(command: str, timeout_sec: int, limit: int) -> ShellRespo
         stderr = _truncate(proc.stderr or "", limit)
         return ShellResponse(exit_code=proc.returncode, stdout=stdout, stderr=stderr)
     except subprocess.TimeoutExpired as exc:
-        stdout = _truncate((exc.stdout or "") if isinstance(exc.stdout, str) else "", limit)
-        stderr = _truncate((exc.stderr or "") if isinstance(exc.stderr, str) else "", limit)
-        return ShellResponse(exit_code=124, stdout=stdout, stderr=stderr or "Command timed out")
+        stdout = _truncate(
+            (exc.stdout or "") if isinstance(exc.stdout, str) else "", limit
+        )
+        stderr = _truncate(
+            (exc.stderr or "") if isinstance(exc.stderr, str) else "", limit
+        )
+        return ShellResponse(
+            exit_code=124, stdout=stdout, stderr=stderr or "Command timed out"
+        )
     except Exception as exc:
         return ShellResponse(exit_code=1, stdout="", stderr=str(exc))

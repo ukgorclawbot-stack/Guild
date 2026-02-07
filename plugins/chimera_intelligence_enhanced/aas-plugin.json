@@ -1,0 +1,124 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Execute",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get Learned Patterns",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Scrape Url",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get Merlin Plugin",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Check Health",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get System Stats",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Run Maintenance",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Clear Cache",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Batch Scrape",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Scrape With Semaphore",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Get Plugin",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Chimera plugin synthesized from autoscrap_mimic, sysadmin",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "legacy_plugin_type": "chimera",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Execute",
+        "Get Learned Patterns",
+        "Scrape Url",
+        "Get Merlin Plugin",
+        "Check Health",
+        "Get System Stats",
+        "Run Maintenance",
+        "Clear Cache",
+        "Batch Scrape",
+        "Scrape With Semaphore",
+        "Get Plugin"
+      ],
+      "chimera_parents": [
+        "autoscrap_mimic",
+        "sysadmin"
+      ],
+      "config_schema": {},
+      "dependencies": [],
+      "description": "Chimera plugin synthesized from autoscrap_mimic, sysadmin",
+      "entry_point": "plugin.py",
+      "git_repository": null,
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "mimic_source": null,
+      "name": "chimera_intelligence_enhanced",
+      "plugin_type": "chimera",
+      "version": "1.0.0"
+    }
+  },
+  "name": "chimera_intelligence_enhanced",
+  "owner": "AAS",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

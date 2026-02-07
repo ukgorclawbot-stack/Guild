@@ -1,0 +1,43 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "maelstrom_service_adapter",
+  "version": "0.1.0",
+  "description": "Adapter plugin for Project Maelstrom service health and metadata.",
+  "entry": "plugin.py",
+  "type": "adapter",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "maelstrom.health",
+      "version": "1.0.0",
+      "description": "Check Maelstrom gRPC endpoint"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "maelstrom.capabilities",
+      "version": "1.0.0",
+      "description": "Return Maelstrom manifest capabilities"
+    }
+  ],
+  "interfaces": [
+    {
+      "type": "grpc",
+      "version": "1.0.0",
+      "endpoint": "localhost:50051"
+    }
+  ],
+  "tags": ["adapter", "service", "maelstrom"],
+  "extensions": {
+    "aas": {
+      "hive": "maelstrom",
+      "kernel": true,
+      "visibility": "global"
+    },
+    "service_manifest_path": "Maelstrom/aas-plugin.json",
+    "env_endpoint": "AAS_MAELSTROM_GRPC"
+  }
+}

@@ -1,12 +1,15 @@
 {
-  "name": "demo_intelligent_plugin",
+  "name": "demo_intelligent",
   "version": "1.0.0",
-  "description": "demo_intelligent_plugin plugin",
+  "description": "Demo plugin showcasing intelligent mesh capabilities",
   "plugin_type": "utility",
   "capabilities": [
-    "General"
+    "text_analysis",
+    "data_transformation",
+    "simple_math"
   ],
   "dependencies": [],
   "intelligence_enabled": true,
-  "mesh_integration": true
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
 }

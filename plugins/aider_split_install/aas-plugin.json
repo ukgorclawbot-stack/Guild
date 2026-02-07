@@ -1,0 +1,85 @@
+{
+  "capabilities": [
+    {
+      "description": "",
+      "name": "Prepare Repo",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Apply Patch Set",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    },
+    {
+      "description": "",
+      "name": "Run Validation",
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "version": "0.0.0"
+    }
+  ],
+  "description": "Repo prep and patch workflows inspired by aider_split_install.",
+  "enabled": true,
+  "entry": "plugin.py",
+  "extensions": {
+    "config_schema": {
+      "additionalProperties": true,
+      "properties": {
+        "template_path": {
+          "type": "string"
+        },
+        "timeout_s": {
+          "type": "integer"
+        },
+        "venv_path": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "legacy_plugin_type": "mimic",
+    "manifest.json": {
+      "author": "AAS",
+      "capabilities": [
+        "Prepare Repo",
+        "Apply Patch Set",
+        "Run Validation"
+      ],
+      "config_schema": {
+        "additionalProperties": true,
+        "properties": {
+          "template_path": {
+            "type": "string"
+          },
+          "timeout_s": {
+            "type": "integer"
+          },
+          "venv_path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "dependencies": [],
+      "description": "Repo prep and patch workflows inspired by aider_split_install.",
+      "entry_point": "plugin.py",
+      "git_repository": "https://github.com/dubaigit/aider_split_install",
+      "intelligence_enabled": true,
+      "mesh_integration": true,
+      "name": "aider_split_install",
+      "plugin_type": "mimic",
+      "version": "1.0.0"
+    }
+  },
+  "name": "aider_split_install",
+  "owner": "AAS",
+  "repository": "https://github.com/dubaigit/aider_split_install",
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "type": "plugin",
+  "version": "1.0.0"
+}

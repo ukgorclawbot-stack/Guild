@@ -35,15 +35,15 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ### Transcribe Audio
 
-TEMPLATE_TODO: Document Transcribe Audio capability
+Transcribe an audio file or byte payload using available whisper backends.
 
 ### Detect Language
 
-TEMPLATE_TODO: Document Detect Language capability
+Detect language from audio input using the configured transcription model.
 
 ### Export Transcript
 
-TEMPLATE_TODO: Document Export Transcript capability
+Export transcript text/segments to txt, json, or srt format.
 
 
 ## Development

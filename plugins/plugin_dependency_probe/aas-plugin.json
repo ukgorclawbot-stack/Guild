@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "plugin_dependency_probe",
+  "version": "0.1.0",
+  "description": "Detect missing dependencies and endpoint health.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "dependency.scan",
+      "version": "1.0.0",
+      "description": "Scan for missing dependencies." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "dependency.verify",
+      "version": "1.0.0",
+      "description": "Verify endpoint health." 
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "dependency.remediate",
+      "version": "1.0.0",
+      "description": "Suggest remediation steps." 
+    }
+  ],
+  "tags": ["dependencies", "health", "onboarding"]
+}

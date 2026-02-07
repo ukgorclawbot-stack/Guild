@@ -23,11 +23,17 @@ sys.path.insert(
 )
 
 # Import the unified plugin system
-from core.unified_plugin_system import UnifiedPluginBase, PluginManifest, PluginType  # noqa: E402
+from core.unified_plugin_system import (
+    UnifiedPluginBase,
+    PluginManifest,
+    PluginType,
+)  # noqa: E402
+
 
 # Mock the plugin classes since they're tested via the unified system
 class AutoScraperPlugin:
     """Mock AutoScraperPlugin for testing."""
+
     def __init__(self):
         self.name = "autoscrap_mimic"
         self.version = "1.0.0"
@@ -37,6 +43,7 @@ class AutoScraperPlugin:
 
 class MerlinAutoScraperPlugin:
     """Mock MerlinAutoScraperPlugin for testing."""
+
     def __init__(self):
         self.name = "autoscrap_mimic"
         self.version = "1.0.0"
@@ -47,6 +54,7 @@ class MerlinAutoScraperPlugin:
 
 class UIState:
     """Mock UIState enum for testing."""
+
     IDLE = "idle"
     PROCESSING = "processing"
     COMPLETE = "complete"
@@ -55,6 +63,7 @@ class UIState:
 
 class AASInstallerUIPlugin:
     """Mock AASInstallerUIPlugin for testing."""
+
     def __init__(self):
         self.name = "aas_installer_ui_refresh"
         self.version = "1.0.0"
@@ -64,6 +73,7 @@ class AASInstallerUIPlugin:
 
 class MerlinInstallerUIPlugin:
     """Mock MerlinInstallerUIPlugin for testing."""
+
     def __init__(self):
         self.name = "aas_installer_ui_refresh"
         self.category = "Interface"
