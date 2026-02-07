@@ -7,6 +7,7 @@ import webbrowser
 import contextlib
 import signal
 import atexit
+import subprocess
 from loguru import logger
 from typing import Optional
 from pathlib import Path
@@ -19,6 +20,7 @@ from core.web_server import create_app
 from core.preflight import run_preflight
 from core.grpc_service import serve_grpc
 from core.nats_bootstrap import ensure_nats_running
+from core.smart_functions import WebRuntime, run_api_self_repair
 
 try:
     from PIL import Image, ImageDraw
@@ -27,6 +29,77 @@ except Exception:
     Image = None
     ImageDraw = None
     pystray = None
+
+
+def _safe_text(value: Optional[str]) -> str:
+    if value is None:
+        return ""
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    try:
+        value.encode(encoding)
+        return value
+    except Exception:
+        return value.encode(encoding, errors="replace").decode(
+            encoding, errors="replace"
+        )
+
+
+def _resolve_mission_control_exe() -> Optional[Path]:
+    override = os.getenv("AAS_MISSION_CONTROL_EXE")
+    if override:
+        path = Path(override).expanduser()
+        if path.exists():
+            return path
+
+    root = Path(__file__).resolve().parent
+    candidates = [
+        root
+        / "dashboard"
+        / "src-tauri"
+        / "target"
+        / "release"
+        / "aas-mission-control.exe",
+        root
+        / "dashboard"
+        / "src-tauri"
+        / "target"
+        / "debug"
+        / "aas-mission-control.exe",
+    ]
+    for env_key in ("LOCALAPPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)"):
+        base = os.getenv(env_key)
+        if not base:
+            continue
+        base_path = Path(base)
+        candidates.append(base_path / "AAS Mission Control" / "AAS Mission Control.exe")
+        candidates.append(base_path / "AAS Mission Control" / "aas-mission-control.exe")
+    for path in candidates:
+        if path.exists():
+            return path
+    return None
+
+
+def _launch_mission_control() -> bool:
+    path = _resolve_mission_control_exe()
+    if not path:
+        return False
+    try:
+        creation_flags = 0
+        if os.name == "nt":
+            creation_flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
+                subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+            )
+        subprocess.Popen(
+            [str(path)],
+            cwd=str(path.parent),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=creation_flags,
+        )
+        return True
+    except Exception as exc:
+        logger.warning(f"Failed to launch Mission Control: {exc}")
+        return False
 
 
 class TaskCLI:
@@ -65,6 +138,8 @@ class TaskCLI:
 
     def start_task(self, task_id: str, actor: str = "Copilot"):
         """Start (claim) a task"""
+        task_info = None
+        status_map = {}
         if self.task_manager.guild:
             _, tasks, status_map = self.task_manager.guild.parse_board()
             task_info = next((t for t in tasks if t["id"] == task_id), None)
@@ -91,6 +166,9 @@ class TaskCLI:
 
         task = self.task_manager.claim_task(task_id=task_id, actor_name=actor)
         if not task:
+            if task_info:
+                print(f"\n[BLOCKED] Task {task_id} cannot be claimed (sync pending)\n")
+                return False
             print(f"\n[ERROR] Task {task_id} not found or cannot be claimed\n")
             return False
 
@@ -138,6 +216,120 @@ class TaskCLI:
 
         print("")
         return False
+
+    def complete_task(self, task_id: str):
+        """Mark task as complete."""
+        return self.task_manager.complete_task(task_id)
+
+    def list_tasks(
+        self,
+        status: Optional[str] = None,
+        priority: Optional[str] = None,
+        assignee: Optional[str] = None,
+    ):
+        """List tasks with optional filters."""
+        if not self.task_manager.guild:
+            print("\n[ERROR] Guild board not available\n")
+            return
+
+        _, tasks, _ = self.task_manager.guild.parse_board()
+
+        filtered = tasks
+        if status:
+            filtered = [t for t in filtered if t["status"].lower() == status.lower()]
+        if priority:
+            filtered = [
+                t for t in filtered if t["priority"].lower() == priority.lower()
+            ]
+        if assignee:
+            filtered = [
+                t
+                for t in filtered
+                if t.get("assignee", "-").lower() == assignee.lower()
+            ]
+
+        if not filtered:
+            print("\n[!] No tasks match the filters\n")
+            return
+
+        print(f"\nTASKS ({len(filtered)} found)")
+        print("-" * 100)
+        print(
+            f"{'ID':<12} | {'Priority':<10} | {'Status':<14} | {'Assignee':<12} | {'Title'}"
+        )
+        print("-" * 100)
+
+        for t in filtered:
+            assignee_display = t.get("assignee", "-")
+            safe_title = _safe_text(t.get("title", ""))
+            print(
+                f"{t['id']:<12} | {t['priority']:<10} | {t['status']:<14} | {assignee_display:<12} | {safe_title[:50]}"
+            )
+
+        print("-" * 100 + "\n")
+
+    def show_task(self, task_id: str):
+        """Show full task details."""
+        status = self.task_manager.get_task_status(task_id)
+        if "error" in status:
+            print(f"\n[ERROR] {status['error']}\n")
+            return
+
+        print(f"\nTASK DETAILS: {task_id}")
+        print("=" * 80)
+        print(f"Title:        {_safe_text(status.get('title', ''))}")
+        print(f"Priority:     {status['priority']}")
+        print(f"Status:       {status['status']}")
+        print(f"Assignee:     {status.get('assignee', 'Unassigned')}")
+        print(f"Dependencies: {status.get('depends_on', 'None')}")
+        print(f"Created:      {status.get('created', 'Unknown')}")
+        print(f"Updated:      {status.get('updated', 'Unknown')}")
+        print("=" * 80 + "\n")
+
+    def available_tasks(self):
+        """Show tasks that can be claimed (queued with met dependencies)."""
+        task = self.task_manager.find_next_claimable_task()
+
+        if not task:
+            print("\n[!] No tasks available to claim right now\n")
+            return
+
+        print("\nNEXT AVAILABLE TASK")
+        print("-" * 100)
+        print(f"ID:       {task['id']}")
+        print(f"Priority: {task['priority']}")
+        print(f"Title:    {_safe_text(task.get('title', ''))}")
+        print("-" * 100)
+        print(f"\nUse: python hub.py task start {task['id']} [actor_name]\n")
+
+    async def run_mission(self, context: str):
+        """Manually trigger a Mimic's Mission."""
+        if not self.hub:
+            from core.managers import ManagerHub
+
+            self.hub = ManagerHub.create()
+
+        print(f"\n[*] Starting Mimic's Mission for: '{context}'...")
+        await self.hub.mimic.start_mimic_mission(context_query=context)
+        print(
+            "[OK] Mission complete. Check 'python hub.py task list --status pending' for proposals.\n"
+        )
+
+    async def siphon_ui(self, source_exe: str, target_project: str):
+        """Trigger UI mimicry for a specific executable."""
+        if not self.hub:
+            from core.managers import ManagerHub
+
+            self.hub = ManagerHub.create()
+
+        print(f"\n[*] Siphoning UI from '{source_exe}' for '{target_project}'...")
+        result = await self.hub.mimic.siphon_ui(
+            source_exe=source_exe, target_project=target_project
+        )
+        print(f"[OK] UI Mimicry proposed. Metadata: {result.get('metadata')}")
+        print(
+            "     Check 'python hub.py task list --status pending' for the proposal.\n"
+        )
 
 
 class PluginCLI:
@@ -277,128 +469,18 @@ class PluginCLI:
         )
         print(json.dumps(result, indent=2))
 
-    def complete_task(self, task_id: str):
-        """Mark task as complete"""
-        return self.task_manager.complete_task(task_id)
-
-    def list_tasks(
-        self,
-        status: Optional[str] = None,
-        priority: Optional[str] = None,
-        assignee: Optional[str] = None,
-    ):
-        """List tasks with optional filters"""
-        if not self.task_manager.guild:
-            print("\n[ERROR] Guild board not available\n")
-            return
-
-        _, tasks, _ = self.task_manager.guild.parse_board()
-
-        # Apply filters
-        filtered = tasks
-        if status:
-            filtered = [t for t in filtered if t["status"].lower() == status.lower()]
-        if priority:
-            filtered = [
-                t for t in filtered if t["priority"].lower() == priority.lower()
-            ]
-        if assignee:
-            filtered = [
-                t
-                for t in filtered
-                if t.get("assignee", "-").lower() == assignee.lower()
-            ]
-
-        if not filtered:
-            print("\n[!] No tasks match the filters\n")
-            return
-
-        print(f"\nTASKS ({len(filtered)} found)")
-        print("-" * 100)
-        print(
-            f"{'ID':<12} | {'Priority':<10} | {'Status':<14} | {'Assignee':<12} | {'Title'}"
-        )
-        print("-" * 100)
-
-        for t in filtered:
-            assignee_display = t.get("assignee", "-")
-            print(
-                f"{t['id']:<12} | {t['priority']:<10} | {t['status']:<14} | {assignee_display:<12} | {t['title'][:50]}"
-            )
-
-        print("-" * 100 + "\n")
-
-    def show_task(self, task_id: str):
-        """Show full task details"""
-        status = self.task_manager.get_task_status(task_id)
-        if "error" in status:
-            print(f"\n[ERROR] {status['error']}\n")
-            return
-
-        print(f"\nTASK DETAILS: {task_id}")
-        print("=" * 80)
-        print(f"Title:        {status['title']}")
-        print(f"Priority:     {status['priority']}")
-        print(f"Status:       {status['status']}")
-        print(f"Assignee:     {status.get('assignee', 'Unassigned')}")
-        print(f"Dependencies: {status.get('depends_on', 'None')}")
-        print(f"Created:      {status.get('created', 'Unknown')}")
-        print(f"Updated:      {status.get('updated', 'Unknown')}")
-        print("=" * 80 + "\n")
-
-    def available_tasks(self):
-        """Show tasks that can be claimed (queued with met dependencies)"""
-        task = self.task_manager.find_next_claimable_task()
-
-        if not task:
-            print("\n[!] No tasks available to claim right now\n")
-            return
-
-        print("\nNEXT AVAILABLE TASK")
-        print("-" * 100)
-        print(f"ID:       {task['id']}")
-        print(f"Priority: {task['priority']}")
-        print(f"Title:    {task['title']}")
-        print("-" * 100)
-        print(f"\nUse: python hub.py task start {task['id']} [actor_name]\n")
-
-    async def run_mission(self, context: str):
-        """Manually trigger a Mimic's Mission"""
-        if not self.hub:
-            from core.managers import ManagerHub
-
-            self.hub = ManagerHub.create()
-
-        print(f"\n[*] Starting Mimic's Mission for: '{context}'...")
-        await self.hub.mimic.start_mimic_mission(context_query=context)
-        print(
-            "[OK] Mission complete. Check 'python hub.py task list --status pending' for proposals.\n"
-        )
-
-    async def siphon_ui(self, source_exe: str, target_project: str):
-        """Trigger UI mimicry for a specific executable"""
-        if not self.hub:
-            from core.managers import ManagerHub
-
-            self.hub = ManagerHub.create()
-
-        print(f"\n[*] Siphoning UI from '{source_exe}' for '{target_project}'...")
-        result = await self.hub.mimic.siphon_ui(
-            source_exe=source_exe, target_project=target_project
-        )
-        print(f"[OK] UI Mimicry proposed. Metadata: {result.get('metadata')}")
-        print(
-            "     Check 'python hub.py task list --status pending' for the proposal.\n"
-        )
-
 
 async def main():
-    # Single-process mode by default; disable with --no-tray
+    # Single-process tray by default; disable with --no-tray or AAS_DISABLE_TRAY
     inline_tray = True
+    if os.getenv("AAS_DISABLE_TRAY", "").lower() in {"1", "true", "yes", "on"}:
+        inline_tray = False
     if "--no-tray" in sys.argv:
         inline_tray = False
         sys.argv = [a for a in sys.argv if a != "--no-tray"]
     cli_mode = len(sys.argv) > 1
+
+    tray_state = {"icon": None}
 
     def create_inline_tray_icon():
         """Create a lightweight tray icon for inline mode."""
@@ -463,15 +545,36 @@ async def main():
             except Exception as e:
                 logger.warning(f"Failed to open dashboard: {e}")
 
+        def open_mission_control(icon, item):
+            if not _launch_mission_control():
+                logger.warning(
+                    "Mission Control executable not found. Set AAS_MISSION_CONTROL_EXE to override."
+                )
+
+        def restart_tray(icon, item):
+            current = tray_state.get("icon")
+            if current is not None:
+                try:
+                    current.stop()
+                except Exception as exc:
+                    logger.warning(f"Failed to stop tray icon: {exc}")
+            try:
+                start_inline_tray(loop)
+            except Exception as exc:
+                logger.warning(f"Failed to restart tray: {exc}")
+
         def quit_hub(icon, item):
             logger.info("Inline tray quit requested; terminating Hub.")
             os._exit(0)
 
         menu = pystray.Menu(
             pystray.MenuItem("Open Dashboard", open_dashboard),
+            pystray.MenuItem("Open Mission Control", open_mission_control),
+            pystray.MenuItem("Restart Tray", restart_tray),
             pystray.MenuItem("Quit Hub", quit_hub),
         )
         tray_icon = pystray.Icon("AAS Hub", icon_img, "AAS Hub", menu)
+        tray_state["icon"] = tray_icon
 
         def run_icon():
             try:
@@ -558,35 +661,43 @@ async def main():
     # Start local NATS if configured and reachable on localhost.
     ensure_nats_running(config=config, workspace_root=Path.cwd())
 
+    def _write_runtime_metadata(host: str, port: int) -> None:
+        try:
+            runtime_file = Path("artifacts/runtime.json")
+            runtime_file.parent.mkdir(parents=True, exist_ok=True)
+            runtime = {
+                "web_host": host,
+                "web_port": port,
+                "ws_url": f"ws://{host}:{port}/ws/events",
+                "ipc_ports": resolved_ipc_ports,
+                "ipc_port": preflight.ipc_port,
+                "venv": sys.executable,
+                "env": {
+                    "AAS_WEB_HOST": os.getenv("AAS_WEB_HOST"),
+                    "AAS_WEB_PORT": os.getenv("AAS_WEB_PORT"),
+                    "AAS_GRPC_PORT": os.getenv("AAS_GRPC_PORT"),
+                },
+                "llm_routing": {
+                    "status": os.getenv("AAS_LLM_ROUTE_STATUS"),
+                    "reason": os.getenv("AAS_LLM_ROUTE_REASON"),
+                    "cpu": os.getenv("AAS_LLM_ROUTE_CPU"),
+                    "memory": os.getenv("AAS_LLM_ROUTE_MEMORY"),
+                    "gpu": os.getenv("AAS_LLM_ROUTE_GPU"),
+                    "gpu_memory": os.getenv("AAS_LLM_ROUTE_GPU_MEMORY"),
+                },
+                "pid_file": str(Path("artifacts/hub.pid").resolve()),
+            }
+            runtime_file.write_text(json.dumps(runtime, indent=2), encoding="utf-8")
+        except Exception as e:
+            logger.warning(f"Failed to write runtime metadata: {e}")
+
     # 1c. Persist runtime metadata for discovery (tray/dashboard/tests)
-    try:
-        runtime_file = Path("artifacts/runtime.json")
-        runtime_file.parent.mkdir(parents=True, exist_ok=True)
-        runtime = {
-            "web_host": web_host,
-            "web_port": web_port,
-            "ws_url": f"ws://{web_host}:{web_port}/ws/events",
-            "ipc_ports": resolved_ipc_ports,
-            "ipc_port": preflight.ipc_port,
-            "venv": sys.executable,
-            "env": {
-                "AAS_WEB_HOST": os.getenv("AAS_WEB_HOST"),
-                "AAS_WEB_PORT": os.getenv("AAS_WEB_PORT"),
-                "AAS_GRPC_PORT": os.getenv("AAS_GRPC_PORT"),
-            },
-            "llm_routing": {
-                "status": os.getenv("AAS_LLM_ROUTE_STATUS"),
-                "reason": os.getenv("AAS_LLM_ROUTE_REASON"),
-                "cpu": os.getenv("AAS_LLM_ROUTE_CPU"),
-                "memory": os.getenv("AAS_LLM_ROUTE_MEMORY"),
-                "gpu": os.getenv("AAS_LLM_ROUTE_GPU"),
-                "gpu_memory": os.getenv("AAS_LLM_ROUTE_GPU_MEMORY"),
-            },
-            "pid_file": str(Path("artifacts/hub.pid").resolve()),
-        }
-        runtime_file.write_text(json.dumps(runtime, indent=2), encoding="utf-8")
-    except Exception as e:
-        logger.warning(f"Failed to write runtime metadata: {e}")
+    _write_runtime_metadata(web_host, web_port)
+
+    def _update_web_runtime(host: str, port: int) -> None:
+        os.environ["AAS_WEB_HOST"] = str(host)
+        os.environ["AAS_WEB_PORT"] = str(port)
+        _write_runtime_metadata(host, port)
 
     # 1b. Single-instance guard + PID file for unified start/stop tooling
     def _pid_alive(pid: int) -> bool:
@@ -673,24 +784,89 @@ async def main():
     from core.managers import ManagerHub
 
     hub = ManagerHub.create(config=config)
-    # Initialize GitHub integration (webhooks/poller/openai reconcile)
-    try:
-        from core.github_integration import GitHubIntegration
 
-        hub.github = GitHubIntegration(
-            db_path="artifacts/github/github_events.db", ws_manager=hub.ws
-        )
-    except Exception as e:
-        hub.github = None
-        logger.warning(f"GitHub integration not initialized: {e}")
-    # Git sync helper (manual trigger)
-    try:
-        from core.git_sync import GitSync
+    hive_core_task = None
+    if not cli_mode and os.getenv("AAS_HIVE_CORE_ENABLED", "true").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        try:
+            hive_core_task = asyncio.create_task(
+                hub.hive_core.initialize_hive_network()
+            )
+        except Exception as exc:
+            logger.warning(f"Hive core init failed: {exc}")
 
-        hub.git_sync = GitSync(repo_path=str(Path.cwd()), ws_manager=hub.ws)
-    except Exception as e:
-        hub.git_sync = None
-        logger.warning(f"Git sync not initialized: {e}")
+    def _env_enabled(name: str, default: str = "true") -> bool:
+        return os.getenv(name, default).strip().lower() in {"1", "true", "yes", "on"}
+
+    async def autostart_runtimes() -> None:
+        """Start core runtimes that back Mission Control data surfaces."""
+        if cli_mode:
+            return
+
+        if _env_enabled("AAS_AUTOSTART_PLUGINS"):
+            try:
+                policy = getattr(
+                    hub.config, "plugin_execution_policy", "runtime_prefer"
+                )
+                policy = str(policy).strip().lower()
+                # Always discover manifests for capability registry.
+                hub.plugin_manager.ensure_discovered()
+                if policy == "runtime_only":
+                    allowlist_raw = os.getenv(
+                        "AAS_AUTOSTART_PLUGINS_ALLOWLIST", ""
+                    ).strip()
+                    allowlist = [
+                        item.strip()
+                        for item in allowlist_raw.split(",")
+                        if item.strip()
+                    ]
+                    if not allowlist:
+                        logger.info(
+                            "Runtime-only policy active: skipping plugin autostart "
+                            "(set AAS_AUTOSTART_PLUGINS_ALLOWLIST)."
+                        )
+                    else:
+                        started = 0
+                        for plugin_id in allowlist:
+                            try:
+                                if hub.plugin_runtime.can_start(plugin_id):
+                                    await hub.plugin_runtime.start_plugin(plugin_id)
+                                    started += 1
+                            except Exception as exc:
+                                logger.debug(
+                                    f"Runtime plugin autostart failed for {plugin_id}: {exc}"
+                                )
+                        logger.info(f"Plugin runtime autostarted ({started} plugins).")
+                else:
+                    await hub.plugin_manager.start_all()
+                    logger.info("Plugin manager autostarted.")
+            except Exception as exc:
+                logger.warning(f"Plugin autostart failed: {exc}")
+
+        if _env_enabled("AAS_AUTOSTART_LOCAL_AGENT"):
+            try:
+                result = hub.local_agent.start()
+                if result.get("ok"):
+                    logger.info("Local agent host autostarted.")
+                else:
+                    logger.debug(f"Local agent autostart skipped: {result}")
+            except Exception as exc:
+                logger.warning(f"Local agent autostart failed: {exc}")
+
+        if _env_enabled("AAS_AUTOSTART_MERLIN"):
+            try:
+                result = hub.merlin.start()
+                if result.get("status") == "running":
+                    logger.info("Merlin autostarted.")
+                else:
+                    logger.debug(f"Merlin autostart response: {result}")
+            except Exception as exc:
+                logger.warning(f"Merlin autostart failed: {exc}")
+
     # Log GitHub App env readiness
     missing_env = []
     for var in [
@@ -712,6 +888,56 @@ async def main():
     except Exception as e:
         hub.github = None
         logger.warning(f"GitHub integration not initialized: {e}")
+    # Git sync helper (manual trigger)
+    try:
+        from core.git_sync import GitSync
+
+        hub.git_sync = GitSync(repo_path=str(Path.cwd()), ws_manager=hub.ws)
+    except Exception as e:
+        hub.git_sync = None
+        logger.warning(f"Git sync not initialized: {e}")
+
+    await autostart_runtimes()
+
+    # Start hive NATS bridge (NATS <-> event bus) for cross-hive delivery.
+    hive_nats_bridge_task = None
+    if not cli_mode and os.getenv("AAS_HIVE_NATS_BRIDGE", "true").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        try:
+            hive_nats_bridge_task = asyncio.create_task(hub.hive_nats_bridge.run())
+        except Exception as exc:
+            logger.warning(f"Hive NATS bridge failed to start: {exc}")
+
+    # Start events NATS bridge (aas.events -> in-proc event bus).
+    events_nats_bridge_task = None
+    if not cli_mode and os.getenv(
+        "AAS_EVENTS_NATS_BRIDGE", "false"
+    ).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        try:
+            events_nats_bridge_task = asyncio.create_task(hub.events_nats_bridge.run())
+        except Exception as exc:
+            logger.warning(f"Events NATS bridge failed to start: {exc}")
+
+    module_tasks: list[asyncio.Task] = []
+    if not cli_mode and os.getenv("AAS_MODULE_HIVES_ENABLED", "true").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        try:
+            module_tasks = await hub.module_registry.start_all()
+        except Exception as exc:
+            logger.warning(f"Module hive startup failed: {exc}")
 
     # 3. Initialize Task CLI
     task_cli = TaskCLI(hub.tasks, hub=hub)
@@ -974,7 +1200,9 @@ async def main():
                 if sched_cmd == "add":
                     if len(sys.argv) < 7:
                         print(
-                            '\nUsage: python hub.py plugins schedule add <plugin_id> <job_id> <interval_sec> [--payload \'{"key":"value"}\']\n'
+                            "\nUsage: python hub.py plugins schedule add "
+                            "<plugin_id> <job_id> <interval_sec> "
+                            '[--payload \'{"key":"value"}\']\n'
                         )
                         return
                     plugin_id = sys.argv[4]
@@ -1160,10 +1388,14 @@ async def main():
                 print("\n--- WORKSPACE HEALTH REPORT ---")
                 print(f"Health Score: {report['health_score']}")
                 print(
-                    f"Duplicates:   {report['duplicates']['redundant_files']} files ({report['duplicates']['wasted_space_mb']} MB)"
+                    "Duplicates:   "
+                    f"{report['duplicates']['redundant_files']} files "
+                    f"({report['duplicates']['wasted_space_mb']} MB)"
                 )
                 print(
-                    f"Temp Files:   {report['temp_files']['count']} files ({report['temp_files']['wasted_space_mb']} MB)"
+                    "Temp Files:   "
+                    f"{report['temp_files']['count']} files "
+                    f"({report['temp_files']['wasted_space_mb']} MB)"
                 )
                 print(
                     "Large Files:  "
@@ -1481,7 +1713,7 @@ async def main():
             if task:
                 print(f"\n--- TASK CLAIMED BY {actor.upper()} ---")
                 print(f"ID: {task['id']}")
-                print(f"Title: {task['title']}")
+                print(f"Title: {_safe_text(task.get('title', ''))}")
                 print(f"Artifacts: artifacts/guild/{task['id']}/")
                 print("-----------------------------------\n")
             else:
@@ -1525,7 +1757,8 @@ async def main():
                         print("-" * 80)
 
                     assignee = t.get("assignee", "Unassigned")
-                    print(f"{t['id']:<10} | {assignee:<12} | {t['title'][:60]}")
+                    safe_title = _safe_text(t.get("title", ""))
+                    print(f"{t['id']:<10} | {assignee:<12} | {safe_title[:60]}")
 
             print("\n" + "=" * 80)
             # Show summary statistics
@@ -1565,7 +1798,10 @@ async def main():
 
             for bt in blocked_tasks:
                 blocking = ", ".join(bt["blocking_tasks"])
-                print(f"\n{bt['id']} [{bt['priority'].upper()}]: {bt['title']}")
+                print(
+                    f"\n{bt['id']} [{bt['priority'].upper()}]: "
+                    f"{_safe_text(bt.get('title', ''))}"
+                )
                 print(f"   Waiting on: {blocking}")
 
             print("\n" + "-" * 80)
@@ -1598,6 +1834,12 @@ async def main():
         app, host=web_host, port=web_port, log_level="info", **ssl_kwargs
     )
     web_server = uvicorn.Server(web_config)
+    web_runtime = WebRuntime(
+        host=web_host,
+        port=web_port,
+        ssl_kwargs=ssl_kwargs,
+        server=web_server,
+    )
 
     # 5. Start background batch monitor (always running, checks config dynamically)
     batch_monitor_task = None
@@ -1821,7 +2063,8 @@ async def main():
             f"Batch auto-monitor: {status} (aggressive batching, ≤24h completion, runtime toggle)"
         )
 
-    web_task = asyncio.create_task(web_server.serve())
+    web_task = asyncio.create_task(web_runtime.server.serve())
+    web_runtime.task = web_task
     background_tasks = [
         ipc_task,
         web_task,
@@ -1831,10 +2074,27 @@ async def main():
         game_mode_task,
         maintenance_task,
     ]
+    smart_api_task = asyncio.create_task(
+        run_api_self_repair(
+            app=app,
+            web_runtime=web_runtime,
+            background_tasks=background_tasks,
+            update_runtime=_update_web_runtime,
+        )
+    )
+    background_tasks.append(smart_api_task)
+    if hive_core_task:
+        background_tasks.append(hive_core_task)
+    if module_tasks:
+        background_tasks.extend(module_tasks)
     if batch_monitor_task:
         background_tasks.append(batch_monitor_task)
     if gateway_tasks:
         background_tasks.extend(gateway_tasks.values())
+    if hive_nats_bridge_task:
+        background_tasks.append(hive_nats_bridge_task)
+    if events_nats_bridge_task:
+        background_tasks.append(events_nats_bridge_task)
 
     def _track_task(task: asyncio.Task, name: str) -> None:
         def _done_callback(done_task: asyncio.Task) -> None:
@@ -1859,6 +2119,11 @@ async def main():
     _track_task(github_task, "GitHub loop")
     _track_task(game_mode_task, "Game mode monitor")
     _track_task(maintenance_task, "Maintenance loop")
+    _track_task(smart_api_task, "API self-repair")
+    if hive_core_task:
+        _track_task(hive_core_task, "Hive core init")
+    for index, task in enumerate(module_tasks, start=1):
+        _track_task(task, f"Module hive {index}")
     if batch_monitor_task:
         _track_task(batch_monitor_task, "Batch monitor")
     for name, task in gateway_tasks.items():
@@ -1866,20 +2131,28 @@ async def main():
 
     async def _graceful_shutdown() -> None:
         logger.info("AAS Hub shutting down gracefully...")
-        web_server.should_exit = True
+        if web_runtime.server:
+            web_runtime.server.should_exit = True
+        for server in web_runtime.alias_servers.values():
+            server.should_exit = True
         with contextlib.suppress(Exception):
             await hub.shutdown()
-        tasks_to_cancel = [task for task in background_tasks if task is not web_task]
+        with contextlib.suppress(Exception):
+            await hub.module_registry.stop_all()
+        current_web_task = web_runtime.task
+        tasks_to_cancel = [
+            task for task in background_tasks if task is not current_web_task
+        ]
         for task in tasks_to_cancel:
             task.cancel()
         await asyncio.gather(*tasks_to_cancel, return_exceptions=True)
-        if not web_task.done():
+        if current_web_task and not current_web_task.done():
             try:
-                await asyncio.wait_for(web_task, timeout=10)
+                await asyncio.wait_for(current_web_task, timeout=10)
             except asyncio.TimeoutError:
-                web_task.cancel()
+                current_web_task.cancel()
                 with contextlib.suppress(Exception):
-                    await web_task
+                    await current_web_task
 
     shutdown_state["allow_graceful"] = True
     try:

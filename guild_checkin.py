@@ -44,8 +44,7 @@ def print_banner():
 
 def print_help():
     """Print help information"""
-    print(
-        """
+    print("""
 🏰 Guild Check-In CLI Tool
 
 Commands:
@@ -62,8 +61,7 @@ Examples:
   python guild_checkin.py complete agent-001 12.2
   python guild_checkin.py status
   python guild_checkin.py tasks
-"""
-    )
+""")
 
 
 def format_task_info(task: dict) -> str:
