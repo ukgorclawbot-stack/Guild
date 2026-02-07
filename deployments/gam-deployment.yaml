@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gam
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gam
+  template:
+    metadata:
+      labels:
+        app: gam
+    spec:
+      containers:
+        - name: gam
+          image: gam:latest
+          env:
+            - name: GAM_CONFIG
+              value: /config/gam.yaml
+          volumeMounts:
+            - name: gam-config
+              mountPath: /config
+      volumes:
+        - name: gam-config
+          configMap:
+            name: gam-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gam-config
+data:
+  gam.yaml: |
+    gam:
+      api_version: "1.0"
+      decision_latency_ms: 50
+      model:
+        default_version: "1.0.0"
+        canary_ratio: 0.1
+      safety:
+        risk_threshold: 0.7
+      scaling:
+        min_instances: 1
+        max_instances: 5

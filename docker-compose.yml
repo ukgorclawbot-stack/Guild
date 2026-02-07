@@ -1,0 +1,42 @@
+services:
+  aas-hub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: aas-hub:local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      AAS_DB_PATH: /app/artifacts/aas.db
+      AGENT_BUS_ENABLED: "true"
+      AGENT_BUS_URL: nats://nats:4222
+      AAS_NATS_URL: nats://nats:4222
+      AAS_NATS_AUTOSTART: "false"
+      NATS_AUTH_TOKEN: ${NATS_AUTH_TOKEN:-change-me}
+    ports:
+      - "8000:8000"
+      - "50051:50051"
+      - "50052:50052"
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./logs:/app/logs
+    depends_on:
+      - nats
+
+  nats:
+    image: nats:2.10
+    container_name: aas-nats
+    restart: unless-stopped
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    environment:
+      NATS_AUTH_TOKEN: ${NATS_AUTH_TOKEN:-change-me}
+    volumes:
+      - ./nats/nats.conf:/etc/nats/nats.conf:ro
+      - nats_data:/data
+    command: ["-c", "/etc/nats/nats.conf"]
+
+volumes:
+  nats_data:
