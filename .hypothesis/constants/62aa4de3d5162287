@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\discovery\types.py
-# hypothesis_version: 6.150.2
-
-['adaptation', 'behavior_type', 'capability_type', 'confidence_score', 'description', 'detected_at', 'detection_context', 'discovered_at', 'domain_applicability', 'emergent', 'id', 'last_validated', 'name', 'novel_pattern', 'optimization', 'pattern_recognition', 'pending', 'performance_anomaly', 'performance_delta', 'source_behaviors', 'source_strategies', 'synthesis', 'synthesis_innovation', 'transfer', 'unexpected_success', 'validation_results', 'validation_status']

@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\safety\safety_circuit_breaker.py
-# hypothesis_version: 6.150.2
-
-[300, 900, 'activated', 'can_proceed', 'cooldown_seconds', 'emergency', 'failure_count', 'failure_threshold', 'is_open', 'last_failure', 'last_reason', 'open_until', 'opened_at', 'reason', 'state', 'status']

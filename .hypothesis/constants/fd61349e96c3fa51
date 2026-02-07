@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\config.py
-# hypothesis_version: 6.150.2
-
-[0.05, 0.7, 80.0, 100, 1000, 8192, 'INFO', 'config.yaml', 'meta_learning.log', 'r', 'w']

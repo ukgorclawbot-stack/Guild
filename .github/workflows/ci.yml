@@ -12,11 +12,28 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.8'
+          python-version: '3.12'
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install pytest pytest-cov
+          python -m pip install --upgrade pip
+          if [ -f requirements.lock ]; then
+            python -m pip install -r requirements.lock
+          else
+            python -m pip install -r requirements.txt
+          fi
+          python -m pip install pytest pytest-cov
+      - name: Check architecture boundaries (no new violations)
+        run: |
+          python scripts/check_architecture_boundaries.py --fail-on-new
+      - name: Validate envelope contracts
+        run: |
+          python -m pytest -q tests/test_envelope_contracts_validate.py
+      - name: Comm validation mode (strict)
+        env:
+          AAS_COMM_VALIDATE_INBOUND: "true"
+          AAS_COMM_VALIDATE_OUTBOUND: "true"
+        run: |
+          python -m pytest -q tests/test_comm_inbound_validation.py tests/test_comm_outbound_validation.py tests/test_comm_strict_smoke_edges.py
       - name: Run tests
         run: pytest --cov --cov-branch --cov-report=xml
       - name: Upload coverage reports to Codecov

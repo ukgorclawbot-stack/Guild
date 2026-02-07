@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\synthesis\synthesis_engine.py
-# hypothesis_version: 6.150.2
-
-[0.0, 0.02, 0.05, 0.06, 0.08, 0.1, 0.15, 0.2, 0.3, 0.5, 0.6, 0.7, 0.8, 1.0, 5.0, 10.0, 100, '_', 'average_fitness', 'best_fitness', 'combinatorial', 'compatibility', 'computational_budget', 'element_count', 'evolutionary', 'failed_syntheses', 'fitness_score', 'fitness_threshold', 'gradient_based', 'hybrid', 'max_candidates', 'max_count', 'max_elements', 'max_overhead', 'novelty_score', 'novelty_threshold', 'optional_types', 'pending', 'required_types', 'successful_syntheses', 'synthesis_method', 'synthesized', 'template_based', 'total_syntheses', 'types']

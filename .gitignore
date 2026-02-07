@@ -49,12 +49,19 @@ __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+.hypothesis/
 .venv/
 venv/
 env/
 .venv_wsl_backup/
 .venv_precommit/
 .venv_precommit_run/
+.venv-local-agent/
+.venv_wsl/
+venv_win/
+venv_precommit/
+venv_precommit_run/
+.venv_win/
 
 # Node.js
 node_modules/
@@ -79,23 +86,21 @@ obj/
 *.userosscache
 *.sln.docstates
 
-# Artifacts & Builds (Keep small logs/reports, exclude binaries)
-artifacts/builds/
-!artifacts/builds/**/*.part*
-artifacts/batch/outputs/
-artifacts/ui_audits/
-artifacts/*.exe
-artifacts/*.dll
-artifacts/*.pdb
+# Artifacts
+# Default: ignore everything under artifacts/.
+# Exception: keep a small allowlist of runtime registry/state files.
+artifacts/**
 
-# Handoff / Artifacts
-artifacts/handoff/from_codex/
-artifacts/handoff/to_codex/
+# Allowlist: treated as source-of-truth/runtime state
+!artifacts/runtime*.json
+!artifacts/runtime.d/
+!artifacts/runtime.d/*.json
+!artifacts/tray_state.json
+
+# Allowlist: handoff registry + hub icon
+!artifacts/handoff/
 !artifacts/handoff/registry.json
-# Runtime artifacts
-artifacts/hub*.log
-artifacts/hub*.out
-artifacts/*.pid
+!artifacts/aas_hub.ico
 
 # Large Files (>50MB - GitHub hard limit is 100MB)
 # We use 50MB to avoid warnings
@@ -120,8 +125,7 @@ Thumbs.db
 desktop.ini
 
 # IDE & Editor specific files
-.vscode/settings.json
-.vscode/launch.json
+.vscode/**
 .idea/
 *.swp
 *.swo
@@ -135,11 +139,36 @@ desktop.ini
 *.backup
 *~
 
-# Logs (keep small ones, exclude large dumps)
+# Backup / temp directories
+backups/
+temp/
+
+# Logs (generally not source-of-truth)
+logs/
 *.log.*.gz
 *.log.[0-9]*
 *-large.log
 
+# Generated docs (large, ephemeral)
+docs/strategies/synth_*/
+
 # VS local cache
 .vs/
 dashboard/src-tauri/target/
+
+# Additional local venvs
+.venv-playwright/
+.venv-voice/
+.venv_py311/
+
+# Local processes
+nats/*.pid
+
+# Local NATS binary cache
+nats/.tmp/
+
+# Local tooling installs
+tools/pwsh/
+tools/dotnet/
+tools/dotnet-install.sh
+tools/pwsh/powershell-linux-x64.tar.gz

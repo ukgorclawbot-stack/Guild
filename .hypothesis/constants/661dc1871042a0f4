@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\discovery\behavior_monitor.py
-# hypothesis_version: 6.150.2
-
-[-0.05, 0.0, 0.05, 0.5, 0.7, 1.0, 1.5, 2.0, 'accuracy', 'algorithm_type', 'average_confidence', 'average_delta', 'behavior_monitor', 'candidate_strategies', 'capability_discovery', 'confidence_threshold', 'declining', 'domain', 'fitness_score', 'general', 'id', 'improving', 'insufficient_data', 'mean', 'metadata', 'novelty_score', 'performance', 'score', 'stable', 'std', 'strategies', 'strategy_id', 'strategy_results', 'timestamp', 'unknown', 'validated_strategies', 'validation_status', 'value', 'z_score']

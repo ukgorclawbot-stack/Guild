@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\safety\predictive_safety_analyzer.py
-# hypothesis_version: 6.150.2
-
-[0.0, 0.2, 0.4, 0.5, 0.7, 0.8, 1.0, 100, 3600, 'confidence_threshold', 'critical', 'description', 'detection_timestamp', 'enable_depth_guard', 'error_rate', 'error_rate_spike', 'health_decline', 'high', 'increase_monitoring', 'limit_recursion', 'medium', 'metrics', 'monitor_resources', 'performance_metrics', 'predicted_impact', 'prediction_horizon', 'recursion_depth', 'recursion_depth_risk', 'recursive_depth', 'reduce_autonomy', 'stability_check', 'system_health', 'threat_id', 'threat_level', 'threat_type', 'throttle_operations', 'trigger_rollback']

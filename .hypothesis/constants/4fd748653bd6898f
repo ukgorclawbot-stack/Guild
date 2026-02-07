@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\core\adapter_base.py
-# hypothesis_version: 6.150.2
-
-[0.05, 0.1, 0.5, 100, 1000, 12345, 67890, 'Detected Wizard101', 'KEY_PRESS', 'Win32', 'Wizard101', 'adapter_type', 'cache_ttl', 'click', 'connected', 'connecting', 'disconnected', 'error', 'gold', 'health', 'key', 'key_combo', 'key_press', 'key_release', 'left', 'level', 'limited_state', 'mana', 'modifiers', 'mouse_click', 'mouse_drag', 'mouse_move', 'text_input', 'uninitialized', 'win32', 'wizard101']

@@ -1,3 +1,0 @@
-{"custom_id": "AAS-026", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-oss-20b", "messages": [{"role": "user", "content": "Task: Analyze Requirements\nTask ID: AAS-026"}], "max_tokens": 2000}}
-{"custom_id": "AAS-027", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-oss-20b", "messages": [{"role": "user", "content": "Task: Implementation Phase\nTask ID: AAS-027"}], "max_tokens": 2000}}
-{"custom_id": "AAS-028", "method": "POST", "url": "/v1/chat/completions", "body": {"model": "openai/gpt-oss-20b", "messages": [{"role": "user", "content": "Task: Verification & Testing\nTask ID: AAS-028"}], "max_tokens": 2000}}

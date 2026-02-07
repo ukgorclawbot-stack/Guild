@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\core\managers.py
-# hypothesis_version: 6.150.2
-
-[0.0, 10.0, 200, 1024, '.', 'AAS_DB_PATH', 'Done', 'In Progress', '_health_aggregator', '_patch_manager', '_plugin_manager', '_plugins', '_ws', 'aas-hub', 'artifacts', 'artifacts/aas.db', 'auto_monitor', 'batch_manager', 'clientId', 'client_id', 'config', 'count', 'done', 'enabled', 'heartbeatAt', 'in_progress', 'large_files', 'large_files_count', 'last_heartbeat', 'loaded', 'managers', 'offline', 'online', 'overall_status', 'path', 'queued', 'running', 'size_mb', 'status', 'timestamp', 'total', 'unknown']

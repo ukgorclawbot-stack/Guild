@@ -1,1 +1,0 @@
-{"source": "smoke-file", "message_type": "file_ping", "payload": {"hello": "file_ping"}}

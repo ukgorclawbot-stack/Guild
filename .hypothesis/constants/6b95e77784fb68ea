@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\recursive\stability_monitor.py
-# hypothesis_version: 6.150.2
-
-[0.0, 0.2, 0.8, 1.0, 'average_score', 'history_window', 'metrics', 'stability', 'stability_monitor', 'stability_score', 'stability_threshold', 'stable', 'timestamp', 'volatility', 'volatility_threshold', 'window_size']

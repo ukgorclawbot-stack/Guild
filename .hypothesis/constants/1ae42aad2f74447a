@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\analysis\comparison.py
-# hypothesis_version: 6.150.2
-
-[0.0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.8, 1.0, 1.5, 2.0, 10.0, 100, 1000, 'accuracy', 'accuracy_weight', 'average_confidence', 'convergence', 'convergence_weight', 'efficiency', 'efficiency_weight', 'generalization', 'min_sample_size', 'resource_usage', 'significance_rate', 'stability', 'stability_weight', 'total_comparisons', 'win_counts']

@@ -1,4 +1,0 @@
-Traceback (most recent call last):
-  File "/mnt/d/Dev library/AaroneousAutomationSuite/scripts/batch_monitor.py", line 35, in <module>
-    from core.batch.processor import BatchProcessor
-ModuleNotFoundError: No module named 'core.batch.processor'

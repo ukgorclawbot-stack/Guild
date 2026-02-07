@@ -1,4 +1,0 @@
-# file: D:\Dev library\AaroneousAutomationSuite\meta_learning\recursive\recursive_system_monitor.py
-# hypothesis_version: 6.150.2
-
-[100, 'error', 'get_status', 'history_length', 'history_limit', 'latest_snapshot', 'status', 'unavailable']
