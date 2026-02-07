@@ -2,6 +2,8 @@
 
 This task file has been migrated to the Guild coordination system.
 
+See `docs/DEPRECATED_DOCS.md` for current entry points.
+
 **Original file**: `docs\TASK_MANAGER_GUIDE.md`
 **Archived to**: `backups/legacy_tasks/TASK_MANAGER_GUIDE.md`
 

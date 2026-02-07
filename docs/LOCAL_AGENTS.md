@@ -17,6 +17,13 @@ Windows quick start (repo root):
 .\scripts\start_local_agent_tunnel.ps1 -Provider ngrok
 ```
 
+AAS CLI (cross-platform):
+```bash
+python scripts/aas_cli.py local-agent start --wait
+python scripts/aas_cli.py local-agent status
+python scripts/aas_cli.py local-agent tunnel-start --provider tailscale --funnel
+```
+
 Security notes:
 - Always set `AAS_LOCAL_AGENT_TOKEN`.
 - Keep tunnels off unless needed; start them on-demand.

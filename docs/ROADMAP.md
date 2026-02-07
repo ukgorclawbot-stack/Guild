@@ -200,7 +200,7 @@ MASTER_ROADMAP.md (this file)
 
 **Phase 1: Data Collection (Months 1-2)** - 🔄 In Progress
 - [x] Basic state-action recording
-- [ ] Enhanced state capture (full game state + screenshots)
+- [x] Enhanced state capture (full game state + screenshots)
 - [ ] Action taxonomy definition
 - [ ] Dataset management (DVC, validation, replay viewer)
 - **Target**: 10+ hours expert gameplay, 5 complete quests at 2 FPS
@@ -2482,10 +2482,10 @@ class GameStateCapture:
 ```
 
 **Deliverables**:
-- [ ] Enhanced state capture system
-- [ ] Multi-threaded recording pipeline
-- [ ] Performance-optimized capture (minimal game impact)
-- [ ] Session management and metadata
+- [x] Enhanced state capture system
+- [x] Multi-threaded recording pipeline
+- [x] Performance-optimized capture (minimal game impact)
+- [x] Session management and metadata
 
 #### 1.2 Action Taxonomy Definition
 **Duration**: 1 week
@@ -2536,10 +2536,10 @@ class ActionEvent:
 ```
 
 **Deliverables**:
-- [ ] Comprehensive action taxonomy
-- [ ] Action classification system
-- [ ] Context-aware action logging
-- [ ] Action validation framework
+- [x] Comprehensive action taxonomy
+- [x] Action classification system
+- [x] Context-aware action logging
+- [x] Action validation framework
 
 #### 1.3 Dataset Management System
 **Duration**: 2 weeks

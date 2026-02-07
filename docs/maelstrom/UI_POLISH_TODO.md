@@ -2,6 +2,8 @@
 
 This task file has been migrated to the Guild coordination system.
 
+See `docs/DEPRECATED_DOCS.md` for current entry points.
+
 **Original file**: `docs\maelstrom\UI_POLISH_TODO.md`
 **Archived to**: `backups/legacy_tasks/UI_POLISH_TODO.md`
 

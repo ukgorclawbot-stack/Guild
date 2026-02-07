@@ -2,6 +2,9 @@
 
 This directory contains comprehensive documentation for the AAS Unified Plugin System.
 
+## 🚀 Start Here
+- [START_HERE](START_HERE.md) - Single-path quick start for running the Hub
+
 ## 📋 Implementation Documentation
 - [AAS-241_Implementation_Summary](AAS-241_Implementation_Summary.md)
 - [MANAGER_IMPLEMENTATION_PLAN](MANAGER_IMPLEMENTATION_PLAN.md)

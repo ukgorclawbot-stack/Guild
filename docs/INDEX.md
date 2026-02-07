@@ -29,8 +29,10 @@ This index provides a quick reference for the streamlined AAS architecture.
 - **`gitkraken/`**: GitKraken integration.
 
 ## Supporting Files
-- **`artifacts/`**: Build outputs, reports, and task data.
+- **`artifacts/`**: Runtime outputs (ignored by default; only a small allowlist is tracked).
 - **`docs/`**: Comprehensive documentation.
+    - `START_HERE.md`: Single-path quick start to run the Hub
+    - `planning/README.md`: Macro restructure planning index (decisions, roadmap, runbooks)
     - `guild/ROADMAP.md`: **Master roadmap (guild-wide)** - Start here!
     - `ROADMAP.md`: Repo roadmap (synced from guild master)
     - `GAME_AUTOMATION_ROADMAP.md`: ML/RL learning pipeline (Phase 1-6, detailed)
@@ -69,3 +71,5 @@ This index provides a quick reference for the streamlined AAS architecture.
 - **CLI**: `python scripts/aas_cli.py`
 - **Hub**: `core/managers/__init__.py`
 - **Config**: `core/config/manager.py`
+
+- [Local Agent Access](LOCAL_AGENT_ACCESS.md)

@@ -152,7 +152,7 @@ python -m black .
 mypy .
 
 # Run tests (when available)
-pytest
+scripts/run_tests.sh
 
 # Health check
 python scripts/aas_cli.py workspace audit

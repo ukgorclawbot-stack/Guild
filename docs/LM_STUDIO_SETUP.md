@@ -80,3 +80,12 @@ Open `http://localhost:1234/v1/models` in a browser or run:
 ```bash
 curl http://localhost:1234/v1/models
 ```
+
+## Common error: `Cannot truncate prompt with n_keep >= n_ctx`
+This means the "keep" value is larger than or equal to the model context length.
+Fixes:
+
+- Lower **n_keep** in LM Studio (e.g., 0–256).
+- Or increase **n_ctx** to the model’s maximum and keep `n_keep < n_ctx`.
+- If using API requests, remove `n_keep` or set it to `0`.
+- Start a fresh chat to clear oversized history.

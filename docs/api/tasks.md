@@ -2,6 +2,8 @@
 
 This task file has been migrated to the Guild coordination system.
 
+See `docs/DEPRECATED_DOCS.md` for current entry points.
+
 **Original file**: `docs\api\tasks.md`
 **Archived to**: `backups/legacy_tasks/tasks.md`
 

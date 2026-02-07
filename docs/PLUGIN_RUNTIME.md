@@ -37,6 +37,19 @@ python hub.py plugins schedule stop
 python hub.py plugins update [plugin_id] [--auto] [--check]
 ```
 
+
+## Plugin CLI Updates
+
+Use the plugin CLI to check/apply updates:
+
+```
+python scripts/plugin_cli.py updates
+python scripts/plugin_cli.py updates <plugin_id>
+python scripts/plugin_cli.py update
+python scripts/plugin_cli.py update <plugin_id>
+python scripts/plugin_cli.py update --auto
+```
+
 ## Repository Catalog
 
 Create `plugins/repositories.json` to enable repo-based discovery and installs:
@@ -65,6 +78,25 @@ Override the catalog location with:
 ```
 PLUGIN_REPO_REGISTRY_PATH=/path/to/repositories.json
 ```
+
+
+## Web API
+
+Plugin update endpoints (when the hub web server is running):
+
+- `GET /plugins/updates?plugin_id=<id>&respect_auto_update=true`
+- `POST /plugins/updates` with JSON:
+  - `{ "id": "plugin_id", "respect_auto_update": true }`
+  - `{ "check_only": true }` to only check updates
+
+
+## Scheduled Updates (Windows)
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/windows/register_plugin_update_task.ps1 -Auto -RunNow
+```
+
+Logs: `logs/plugin_updates.log`
 
 ## Auto Updates
 
@@ -98,6 +130,18 @@ Plugin -> hub:
 
 The hub injects its repo root into `PYTHONPATH` when launching the plugin runner
 so `core.plugin_runner` is importable inside the plugin venv.
+
+### Source Plugins (In-Tree)
+
+The hub can also run in-tree plugins (from `plugins/` and other hive roots)
+out-of-process without installing them first.
+
+- Execution: separate process (same interpreter as the hub by default)
+- Entrypoint: file path resolved from the plugin manifest `entry` (e.g. `plugin.py`)
+- Protocol: identical JSON-RPC surface as installed runtime plugins
+
+This mode exists to enforce kernel/plugin boundaries and crash isolation during
+development while the repo migrates toward fully packaged runtime plugins.
 
 Scheduling stores job definitions in the hub database using `ConfigRepository`
 under the key `plugin:schedule:jobs`.

@@ -12,3 +12,4 @@ Welcome to the automated API documentation for Aaroneous Automation Suite core m
 - [BatchManager](batch.md)
 - [SelfHealingManager](self_healing.md)
 - [AgentHandoffProtocol](protocol.md)
+- [Plugin APIs](plugins.md)
