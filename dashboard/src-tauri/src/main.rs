@@ -71,13 +71,13 @@ fn find_workspace_root(start: &Path) -> Option<PathBuf> {
 fn resolve_workspace_root(app: &AppHandle) -> Option<PathBuf> {
     let config = load_config(app);
     if let Some(root) = config.workspace_root.as_ref() {
-        let path = PathBuf::from(root);
+        let path = normalize_windows_path(root);
         if path.join("hub.py").exists() {
             return Some(path);
         }
     }
     if let Ok(root) = env::var("AAS_WORKSPACE_ROOT") {
-        let path = PathBuf::from(root);
+        let path = normalize_windows_path(&root);
         if path.join("hub.py").exists() {
             return Some(path);
         }
@@ -93,6 +93,26 @@ fn resolve_workspace_root(app: &AppHandle) -> Option<PathBuf> {
         }
     }
     None
+}
+
+fn normalize_windows_path(raw: &str) -> PathBuf {
+    #[cfg(target_os = "windows")]
+    {
+        let trimmed = raw.trim();
+        let bytes = trimmed.as_bytes();
+        if bytes.len() >= 3 && bytes[1] == b':' && bytes[2] != b'\\' && bytes[2] != b'/' {
+            let mut fixed = String::with_capacity(trimmed.len() + 1);
+            fixed.push_str(&trimmed[0..2]);
+            fixed.push('\\');
+            fixed.push_str(&trimmed[2..]);
+            return PathBuf::from(fixed);
+        }
+        return PathBuf::from(trimmed);
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        PathBuf::from(raw.trim())
+    }
 }
 
 fn wsl_enabled() -> bool {
@@ -157,6 +177,52 @@ fn read_hub_pid(path: &Path) -> Option<u32> {
     raw.trim().parse::<u32>().ok()
 }
 
+fn is_pid_alive(pid: u32) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        let filter = format!("PID eq {}", pid);
+        if let Ok(output) = Command::new("tasklist").args(["/FI", &filter]).output() {
+            if output.status.success() {
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                return stdout.contains(&pid.to_string());
+            }
+        }
+        false
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Command::new("kill")
+            .arg("-0")
+            .arg(pid.to_string())
+            .status()
+            .map(|status| status.success())
+            .unwrap_or(false)
+    }
+}
+
+fn resolve_hub_python(root: &Path) -> String {
+    if let Ok(value) = env::var("AAS_HUB_PYTHON") {
+        let trimmed = value.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    let venv_roots = [".venv", ".venv_win", ".venv_wsl", ".venv-local-agent"];
+    #[cfg(target_os = "windows")]
+    let rel_paths = ["Scripts\\python.exe", "Scripts\\pythonw.exe", "bin\\python"];
+    #[cfg(not(target_os = "windows"))]
+    let rel_paths = ["bin/python", "Scripts/python.exe"];
+    for venv in venv_roots {
+        for rel in rel_paths {
+            let candidate = root.join(venv).join(rel);
+            if candidate.exists() {
+                return candidate.display().to_string();
+            }
+        }
+    }
+    "python".to_string()
+}
+
 fn tray_state_path(root: &Path) -> PathBuf {
     root.join(TRAY_STATE_RELATIVE)
 }
@@ -193,7 +259,7 @@ fn save_tray_dnd(root: &Path, enabled: bool) -> Result<(), String> {
 }
 
 fn spawn_hub(root: &Path) -> Result<(), String> {
-    let python = env::var("AAS_HUB_PYTHON").unwrap_or_else(|_| "python".to_string());
+    let python = resolve_hub_python(root);
     Command::new(python)
         .arg("hub.py")
         .current_dir(root)
@@ -286,14 +352,13 @@ fn hub_status(app: AppHandle) -> Result<HubStatus, String> {
     }
 
     let pid_file = root.as_ref().map(|path| hub_pid_path(path));
-    let pid = pid_file
-        .as_ref()
-        .and_then(|path| read_hub_pid(path));
+    let pid = pid_file.as_ref().and_then(|path| read_hub_pid(path));
+    let running = pid.map(is_pid_alive).unwrap_or(false);
     Ok(HubStatus {
         workspace_root: root.map(|path| path.display().to_string()),
         pid,
         pid_file: pid_file.map(|path| path.display().to_string()),
-        running: pid.is_some(),
+        running,
         error: None,
     })
 }
@@ -306,7 +371,12 @@ fn hub_start(app: AppHandle) -> Result<(), String> {
     let root = resolve_workspace_root(&app).ok_or("Workspace root not found")?;
     let pid_file = hub_pid_path(&root);
     if pid_file.exists() {
-        return Ok(());
+        if let Some(pid) = read_hub_pid(&pid_file) {
+            if is_pid_alive(pid) {
+                return Ok(());
+            }
+        }
+        let _ = fs::remove_file(&pid_file);
     }
     spawn_hub(&root)
 }
@@ -319,7 +389,11 @@ fn hub_stop(app: AppHandle) -> Result<(), String> {
     let root = resolve_workspace_root(&app).ok_or("Workspace root not found")?;
     let pid_file = hub_pid_path(&root);
     let pid = read_hub_pid(&pid_file).ok_or("Hub PID not found")?;
-    kill_pid(pid)
+    if is_pid_alive(pid) {
+        kill_pid(pid)?;
+    }
+    let _ = fs::remove_file(&pid_file);
+    Ok(())
 }
 
 #[tauri::command]
@@ -330,7 +404,10 @@ fn hub_restart(app: AppHandle) -> Result<(), String> {
     let root = resolve_workspace_root(&app).ok_or("Workspace root not found")?;
     let pid_file = hub_pid_path(&root);
     if let Some(pid) = read_hub_pid(&pid_file) {
-        let _ = kill_pid(pid);
+        if is_pid_alive(pid) {
+            let _ = kill_pid(pid);
+        }
+        let _ = fs::remove_file(&pid_file);
     }
     spawn_hub(&root)
 }
@@ -345,6 +422,28 @@ fn open_logs_dir(app: AppHandle) -> Result<(), String> {
 fn open_workspace_dir(app: AppHandle) -> Result<(), String> {
     let root = resolve_workspace_root(&app).ok_or("Workspace root not found")?;
     open_path(&root)
+}
+
+#[tauri::command]
+fn open_guild_board(app: AppHandle) -> Result<(), String> {
+    let root = resolve_workspace_root(&app).ok_or("Workspace root not found")?;
+    let artifacts_board = root.join("artifacts").join("guild").join("ACTIVE_TASKS.md");
+    let guild_board = root.join("guild").join("ACTIVE_TASKS.md");
+    if artifacts_board.exists() {
+        return open_path(&artifacts_board);
+    }
+    if guild_board.exists() {
+        return open_path(&guild_board);
+    }
+    let artifacts_dir = root.join("artifacts").join("guild");
+    if artifacts_dir.exists() {
+        return open_path(&artifacts_dir);
+    }
+    let guild_dir = root.join("guild");
+    if guild_dir.exists() {
+        return open_path(&guild_dir);
+    }
+    Err("Guild board not found".to_string())
 }
 
 #[tauri::command]
@@ -382,6 +481,7 @@ fn main() {
                 .separator()
                 .text("open_workspace", "Open Workspace")
                 .text("open_logs", "Open Logs")
+                .text("open_guild", "Open Guild Board")
                 .separator()
                 .text("hub_start", "Start Hub")
                 .text("hub_stop", "Stop Hub")
@@ -413,6 +513,9 @@ fn main() {
                         }
                         "open_logs" => {
                             let _ = open_logs_dir(app.clone());
+                        }
+                        "open_guild" => {
+                            let _ = open_guild_board(app.clone());
                         }
                         "hub_start" => {
                             let _ = hub_start(app.clone());
@@ -459,6 +562,7 @@ fn main() {
             hub_restart,
             open_logs_dir,
             open_workspace_dir,
+            open_guild_board,
             tray_get_dnd,
             tray_set_dnd
         ])

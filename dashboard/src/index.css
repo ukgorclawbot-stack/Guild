@@ -1,1 +1,76 @@
 @import "tailwindcss";
+@source "./**/*.{html,js,ts,jsx,tsx}";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #020617;
+    color: #e2e8f0;
+  }
+
+  button {
+    color: inherit;
+    background-color: transparent;
+  }
+
+  input,
+  select,
+  textarea {
+    color: inherit;
+    background-color: #0f172a;
+  }
+}
+
+@layer utilities {
+  .text-slate-500 {
+    color: #94a3b8;
+  }
+
+  .text-slate-400 {
+    color: #cbd5e1;
+  }
+}
+
+@keyframes fadeOut {
+  0% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0.25; }
+}
+
+@keyframes pulseSoft {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 var(--pulse-color); }
+  70% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(0, 0, 0, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
+}
+
+@keyframes checkFlash {
+  0% { transform: scale(1); opacity: 0.5; }
+  40% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.75; }
+}
+
+.animate-fade {
+  animation: fadeOut 4s ease-in-out forwards;
+}
+
+.animate-pulse-soft-ok {
+  --pulse-color: rgba(16, 185, 129, 0.25);
+  animation: pulseSoft 1.2s ease-out;
+}
+
+.animate-pulse-soft-warn {
+  --pulse-color: rgba(245, 158, 11, 0.25);
+  animation: pulseSoft 1.2s ease-out;
+}
+
+.animate-pulse-soft-error {
+  --pulse-color: rgba(244, 63, 94, 0.25);
+  animation: pulseSoft 1.2s ease-out;
+}
+
+.animate-check-flash {
+  animation: checkFlash 0.8s ease-out;
+}

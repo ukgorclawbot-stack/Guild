@@ -1,9 +1,37 @@
 use std::{env, fs, path::PathBuf};
 
+fn discover_tauri_out_dir() -> Option<PathBuf> {
+    if let Ok(value) = env::var("DEP_TAURI_OUT_DIR") {
+        let path = PathBuf::from(value);
+        if path.exists() {
+            return Some(path);
+        }
+    }
+    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").ok()?);
+    let target_dir = manifest_dir.join("target");
+    for profile in ["release", "debug"] {
+        let build_dir = target_dir.join(profile).join("build");
+        if let Ok(entries) = fs::read_dir(build_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if let Some(name) = path.file_name().and_then(|v| v.to_str()) {
+                    if name.starts_with("tauri-") {
+                        let out_dir = path.join("out");
+                        if out_dir.exists() {
+                            return Some(out_dir);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
 fn ensure_tray_temp_dir_permission() {
-    let out_dir = match env::var("DEP_TAURI_OUT_DIR") {
-        Ok(value) => PathBuf::from(value),
-        Err(_) => return,
+    let out_dir = match discover_tauri_out_dir() {
+        Some(path) => path,
+        None => return,
     };
     let permission_path = out_dir
         .join("permissions")

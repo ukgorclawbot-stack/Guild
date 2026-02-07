@@ -1,73 +1,40 @@
-# React + TypeScript + Vite
+# AAS Dashboard (React + Tauri)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This dashboard is the Mission Control UI for AAS. It talks to the Hub API (default: `http://localhost:8000`).
 
-Currently, two official plugins are available:
+## What it shows
+- System health + uptime
+- Task board and activity feed
+- Agent roster and batch status
+- Merlin / Maelstrom / Home gateway status
+- Config toggles and runtime settings
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Run in development
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cd dashboard
+npm install
+VITE_API_BASE_URL=http://localhost:8000 npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Then open:
 ```
+http://localhost:5173
+```
+
+Notes:
+- If `VITE_API_BASE_URL` is not set, the UI falls back to `http://localhost:8000` on localhost.
+- You can override the API base URL from the Settings panel in the UI.
+- The Hub must be running: `python scripts/aas_orchestrator.py launch`.
+
+## Build (optional)
+```bash
+npm run build
+```
+
+## Tauri (optional)
+If you want a native desktop build, use the `src-tauri` workflow (requires Rust toolchain).
+
+## Troubleshooting
+- **API errors**: verify the Hub is running and the base URL is correct.
+- **CORS**: local dev uses the Hub CORS defaults; use the same origin or set the API base in Settings.
