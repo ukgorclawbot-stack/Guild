@@ -4,6 +4,7 @@ using System.Drawing.Imaging;
 using System.IO.Compression;
 using System.Text.Json;
 using FlaUI.Core;
+using FlaUI.Core.Definitions;
 using FlaUI.Core.AutomationElements;
 using FlaUI.UIA3;
 using ProjectMaelstrom.Utilities.Capture;
@@ -24,12 +25,23 @@ internal sealed class AuditConfig
     public string? DpiLabel { get; set; }
     public bool CloseOnFinish { get; set; } = true;
     public NavigationHints? Navigation { get; set; }
+    public PanelDef[]? Panels { get; set; }
+    public bool AttachToRunning { get; set; } = true;
+    public string? AttachWindowTitleHint { get; set; }
 }
 
 internal sealed class ScreenDef
 {
     public string Name { get; set; } = string.Empty;
     public string WindowTitleContains { get; set; } = string.Empty;
+}
+
+internal sealed class PanelDef
+{
+    public string Name { get; set; } = string.Empty;
+    public string[]? NavNameHints { get; set; }
+    public string? WindowTitleContains { get; set; }
+    public int DelayMs { get; set; } = 600;
 }
 
 internal sealed class NavigationHints
@@ -74,7 +86,19 @@ internal static class Program
 
         var dpiLabelForZip = config.DpiLabel ?? (config.DpiScales?.FirstOrDefault().ToString() ?? "audit");
         var zipName = Path.GetFileNameWithoutExtension(config.ZipOutput);
-        var zipPath = Path.GetFullPath($"{zipName}_{dpiLabelForZip}.zip");
+        var zipDir = Path.GetDirectoryName(config.ZipOutput);
+        var zipFile = $"{zipName}_{dpiLabelForZip}.zip";
+        var zipPath = string.IsNullOrWhiteSpace(zipDir)
+            ? Path.GetFullPath(zipFile)
+            : Path.GetFullPath(Path.Combine(zipDir, zipFile));
+        var outputDir = Path.GetFullPath(config.OutputFolder);
+        if (zipPath.StartsWith(outputDir, StringComparison.OrdinalIgnoreCase))
+        {
+            var parentDir = Path.GetDirectoryName(outputDir);
+            zipPath = parentDir == null
+                ? Path.GetFullPath(zipFile)
+                : Path.Combine(parentDir, zipFile);
+        }
         if (File.Exists(zipPath)) File.Delete(zipPath);
         ZipFile.CreateFromDirectory(config.OutputFolder, zipPath);
         Console.WriteLine($"Audit pack written to: {zipPath}");
@@ -102,41 +126,59 @@ internal static class Program
     private static void CapturePass(AuditConfig config, int dpi)
     {
         var exePath = config.ProjectExePath;
-        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
-        {
-            Console.WriteLine("ProjectMaelstrom.exe not found. Skipping capture.");
-            return;
-        }
-
         Process? proc = null;
+        FlaUI.Core.Application? app = null;
         using var automation = new UIA3Automation();
         try
         {
-            proc = Process.Start(new ProcessStartInfo
+            if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
             {
-                FileName = exePath,
-                UseShellExecute = false
-            });
-            if (proc == null)
+                proc = Process.Start(new ProcessStartInfo
+                {
+                    FileName = exePath,
+                    UseShellExecute = false
+                });
+                if (proc == null)
+                {
+                    Console.WriteLine("Failed to start process.");
+                    return;
+                }
+
+                if (!proc.WaitForInputIdle(config.WaitForMainMs))
+                {
+                    Console.WriteLine("Process did not become idle in time.");
+                }
+
+                app = FlaUI.Core.Application.Attach(proc);
+            }
+            else if (!config.AttachToRunning)
             {
-                Console.WriteLine("Failed to start process.");
+                Console.WriteLine("Project executable not found and attach disabled. Skipping capture.");
                 return;
             }
-
-            if (!proc.WaitForInputIdle(config.WaitForMainMs))
+            else
             {
-                Console.WriteLine("Process did not become idle in time.");
+                Console.WriteLine("Project executable not found. Attaching to running window.");
             }
 
-            var app = FlaUI.Core.Application.Attach(proc);
+            var mainHint = config.MainWindowTitleHint
+                ?? config.AttachWindowTitleHint
+                ?? (!string.IsNullOrWhiteSpace(exePath) ? Path.GetFileNameWithoutExtension(exePath) : "Main");
+            var main = WaitForWindow(automation, app, mainHint, config.WaitForMainMs);
+
             if (config.OpenScreens)
             {
-                TryOpenScreens(automation, app, config, dpi);
+                TryOpenScreens(automation, app, config, dpi, main);
             }
 
             foreach (var screen in config.Screens ?? Array.Empty<ScreenDef>())
             {
                 CaptureWindow(automation, app, config, screen, dpi);
+            }
+
+            if (config.Panels != null && config.Panels.Length > 0)
+            {
+                CapturePanels(automation, app, config, main, dpi);
             }
         }
         catch (Exception ex)
@@ -156,13 +198,11 @@ internal static class Program
         }
     }
 
-    private static void CaptureWindow(UIA3Automation automation, FlaUI.Core.Application app, AuditConfig config, ScreenDef screen, int dpi)
+    private static void CaptureWindow(UIA3Automation automation, FlaUI.Core.Application? app, AuditConfig config, ScreenDef screen, int dpi)
     {
         try
         {
-            var windows = app.GetAllTopLevelWindows(automation);
-            var target = windows.FirstOrDefault(w =>
-                w.Title.Contains(screen.WindowTitleContains, StringComparison.OrdinalIgnoreCase));
+            var target = FindWindow(automation, app, screen.WindowTitleContains);
 
             if (target == null)
             {
@@ -171,22 +211,36 @@ internal static class Program
                 return;
             }
 
-            var rect = target.BoundingRectangle;
-            var region = new Rectangle((int)rect.Left, (int)rect.Top, (int)rect.Width, (int)rect.Height);
-
-            using (var img = CaptureProvider.Default.CaptureRegion(region))
-            {
-                var fileName = ScreenFileName(screen.Name, dpi);
-                var path = Path.Combine(config.OutputFolder, fileName);
-                img.Save(path, ImageFormat.Png);
-                AppendReadme($"{fileName} -> {screen.WindowTitleContains}");
-                Console.WriteLine($"Captured {fileName}");
-            }
+            CaptureElementWindow(target, config, screen.Name, dpi, screen.WindowTitleContains);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Failed to capture {screen.Name}: {ex.Message}");
             AppendReadme($"{ScreenFileName(screen.Name, dpi)} -> error: {ex.Message}");
+        }
+    }
+
+    private static void CaptureElementWindow(AutomationElement target, AuditConfig config, string name, int dpi, string? titleHint = null)
+    {
+        try
+        {
+            TryFocusWindow(target);
+            var rect = target.BoundingRectangle;
+            var region = new Rectangle((int)rect.Left, (int)rect.Top, (int)rect.Width, (int)rect.Height);
+
+            using (var img = CaptureProvider.Default.CaptureRegion(region))
+            {
+                var fileName = ScreenFileName(name, dpi);
+                var path = Path.Combine(config.OutputFolder, fileName);
+                img.Save(path, ImageFormat.Png);
+                AppendReadme($"{fileName} -> {titleHint ?? target.Name}");
+                Console.WriteLine($"Captured {fileName}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to capture {name}: {ex.Message}");
+            AppendReadme($"{ScreenFileName(name, dpi)} -> error: {ex.Message}");
         }
     }
 
@@ -204,12 +258,12 @@ internal static class Program
         catch { }
     }
 
-    private static void TryOpenScreens(UIA3Automation automation, FlaUI.Core.Application app, AuditConfig config, int dpi)
+    private static void TryOpenScreens(UIA3Automation automation, FlaUI.Core.Application? app, AuditConfig config, int dpi, AutomationElement? main = null)
     {
         try
         {
             var mainHint = config.MainWindowTitleHint ?? "W101Trainer";
-            var main = WaitForWindow(automation, app, mainHint, config.WaitForMainMs);
+            main ??= WaitForWindow(automation, app, mainHint, config.WaitForMainMs);
             if (main == null)
             {
                 AppendReadme($"Main window not found (hint: {mainHint}); cannot auto-open screens.");
@@ -299,7 +353,7 @@ internal static class Program
         }
     }
 
-    private static AutomationElement? TryOpenSettings(UIA3Automation automation, FlaUI.Core.Application app, AutomationElement main, NavigationHints nav, int timeoutMs)
+    private static AutomationElement? TryOpenSettings(UIA3Automation automation, FlaUI.Core.Application? app, AutomationElement main, NavigationHints nav, int timeoutMs)
     {
         if (!TryInvokeByHints(main, nav.OpenSettingsButtonNameHints ?? Array.Empty<string>()))
         {
@@ -389,16 +443,83 @@ internal static class Program
             .FirstOrDefault(x => x.Name.Contains(hint, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static AutomationElement? WaitForWindow(UIA3Automation automation, FlaUI.Core.Application app, string titleContains, int timeoutMs)
+    private static AutomationElement? WaitForWindow(UIA3Automation automation, FlaUI.Core.Application? app, string titleContains, int timeoutMs)
     {
         var sw = Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < timeoutMs)
         {
-            var win = app.GetAllTopLevelWindows(automation)
-                .FirstOrDefault(w => w.Title.Contains(titleContains, StringComparison.OrdinalIgnoreCase));
+            var win = FindWindow(automation, app, titleContains);
             if (win != null) return win;
             Thread.Sleep(200);
         }
         return null;
+    }
+
+    private static AutomationElement? FindWindow(UIA3Automation automation, FlaUI.Core.Application? app, string titleContains)
+    {
+        if (string.IsNullOrWhiteSpace(titleContains))
+        {
+            return null;
+        }
+        if (app != null)
+        {
+            return app.GetAllTopLevelWindows(automation)
+                .FirstOrDefault(w => w.Title.Contains(titleContains, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var desktop = automation.GetDesktop();
+        return desktop.FindAllChildren()
+            .FirstOrDefault(w =>
+                w.ControlType == ControlType.Window &&
+                w.Name.Contains(titleContains, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void TryFocusWindow(AutomationElement target)
+    {
+        try
+        {
+            var windowPattern = target.Patterns.Window.PatternOrDefault;
+            if (windowPattern != null)
+            {
+                windowPattern.SetWindowVisualState(WindowVisualState.Normal);
+            }
+            target.Focus();
+        }
+        catch
+        {
+            // Best effort
+        }
+    }
+
+    private static void CapturePanels(UIA3Automation automation, FlaUI.Core.Application? app, AuditConfig config, AutomationElement? main, int dpi)
+    {
+        if (config.Panels == null || config.Panels.Length == 0)
+        {
+            return;
+        }
+        if (main == null)
+        {
+            AppendReadme("Panel capture skipped: main window not found.");
+            return;
+        }
+
+        foreach (var panel in config.Panels)
+        {
+            if (panel.NavNameHints != null && panel.NavNameHints.Length > 0)
+            {
+                var invoked = TryInvokeByHints(main, panel.NavNameHints);
+                if (!invoked)
+                {
+                    AppendReadme($"{ScreenFileName(panel.Name, dpi)} -> navigation control not found");
+                }
+            }
+
+            if (panel.DelayMs > 0)
+            {
+                Thread.Sleep(panel.DelayMs);
+            }
+
+            CaptureElementWindow(main, config, panel.Name, dpi, panel.WindowTitleContains ?? main.Name);
+        }
     }
 }

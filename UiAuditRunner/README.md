@@ -20,9 +20,12 @@ dotnet build DevTools/UiAuditRunner/UiAuditRunner.csproj -c Debug
   - `openScreens`: true to attempt opening Settings/Plugins/Manage Scripts/GitHub dialog via UIA
   - `timeoutSeconds`: wait time for windows/controls
   - `navigation`: name hints to locate buttons/tabs (Settings, Manage Scripts, Plugins, GitHub Install)
+  - `panels`: optional navigation steps for single-window apps (each panel has `name`, `navNameHints`, `delayMs`)
+  - `attachToRunning`: true to attach to an already-running window when `projectExePath` is missing
+  - `attachWindowTitleHint`: optional title hint for attach-only mode
   - `screens`: window title substrings to find (Main/Settings/Manage Scripts/etc.)
   - `outputFolder`: e.g., `ui_audit_pack`
-  - `zipOutput`: base zip name (tool will append DPI label)
+  - `zipOutput`: base zip name or absolute path (tool will append DPI label)
 
 ## Run
 ```pwsh
