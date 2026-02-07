@@ -24,7 +24,7 @@ from ..models.ecosystem_context import EcosystemContext
 from ..integrations.chimera_integration import ChimeraStrategySynthesizer
 from ..utils.validation_engine import StrategyValidationEngine
 from ...core.engine import MetaLearningEngine
-from plugins.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
 
 
 @dataclass
@@ -509,9 +509,9 @@ class CapabilitySynthesisEngine(EnhancedPluginBase):
 
             if component_type == "api_wrapper":
                 benefits["new_capabilities"].append("external_api_integration")
-                benefits["performance_improvements"][
-                    "api_response_time"
-                ] = 0.8  # 20% improvement
+                benefits["performance_improvements"]["api_response_time"] = (
+                    0.8  # 20% improvement
+                )
 
             elif component_type == "capability_bridge":
                 benefits["enhanced_capabilities"].append("cross_plugin_communication")
@@ -563,29 +563,29 @@ class CapabilitySynthesisEngine(EnhancedPluginBase):
             # Technical risks
             if len(dependencies) > 5:
                 risks["technical_risks"].append("high_dependency_complexity")
-                risks["mitigation_strategies"][
-                    "high_dependency_complexity"
-                ] = "implement_dependency_isolation"
+                risks["mitigation_strategies"]["high_dependency_complexity"] = (
+                    "implement_dependency_isolation"
+                )
 
             if component.get("estimated_effort") == "high":
                 risks["technical_risks"].append("implementation_complexity")
-                risks["mitigation_strategies"][
-                    "implementation_complexity"
-                ] = "phased_implementation"
+                risks["mitigation_strategies"]["implementation_complexity"] = (
+                    "phased_implementation"
+                )
 
             # Compatibility risks
             if component_type == "api_wrapper":
                 risks["compatibility_risks"].append("external_api_changes")
-                risks["mitigation_strategies"][
-                    "external_api_changes"
-                ] = "version_pinning_and_monitoring"
+                risks["mitigation_strategies"]["external_api_changes"] = (
+                    "version_pinning_and_monitoring"
+                )
 
             # Performance risks
             if "performance" not in component.get("optimization_focus", []):
                 risks["performance_risks"].append("unoptimized_component")
-                risks["mitigation_strategies"][
-                    "unoptimized_component"
-                ] = "performance_profiling_and_optimization"
+                risks["mitigation_strategies"]["unoptimized_component"] = (
+                    "performance_profiling_and_optimization"
+                )
 
         # Calculate overall risk score
         total_risks = (

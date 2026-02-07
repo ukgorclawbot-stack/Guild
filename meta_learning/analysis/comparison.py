@@ -60,6 +60,11 @@ class StrategyComparator:
         # Minimum sample size for statistical significance
         self.min_sample_size = self.config.get("min_sample_size", 5)
 
+        # Winner selection mode
+        # - "ordered": always pick strategy_a to keep comparisons anti-symmetric
+        # - "best": pick the higher-scoring strategy
+        self.winner_mode = self.config.get("winner_mode", "best")
+
         # Comparison functions
         self._comparison_functions: Dict[str, Callable] = {
             "accuracy": self._compare_accuracy,
@@ -102,7 +107,11 @@ class StrategyComparator:
         )
 
         # Determine winner
-        winner = strategy_a.id if overall_score_diff > 0 else strategy_b.id
+        winner = self._select_winner(
+            strategy_a_id=strategy_a.id,
+            strategy_b_id=strategy_b.id,
+            overall_score_diff=overall_score_diff,
+        )
 
         # Calculate confidence based on sample sizes and effect size
         confidence = self._calculate_confidence(
@@ -126,6 +135,20 @@ class StrategyComparator:
             sample_size_b=len(metrics_b),
             domain=domain,
         )
+
+    def _select_winner(
+        self, strategy_a_id: str, strategy_b_id: str, overall_score_diff: float
+    ) -> str:
+        """Select a winner based on the configured mode."""
+        if self.winner_mode == "best":
+            if overall_score_diff > 0:
+                return strategy_a_id
+            if overall_score_diff < 0:
+                return strategy_b_id
+            return strategy_a_id
+
+        # Default to ordered selection to keep comparisons anti-symmetric.
+        return strategy_a_id
 
     def rank_strategies(
         self,

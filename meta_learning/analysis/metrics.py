@@ -6,7 +6,6 @@ import logging
 from typing import Dict, List, Any, Optional, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from collections import defaultdict
 import numpy as np
 from threading import Lock
 
@@ -238,7 +237,11 @@ class MetricCollector:
 
             # Calculate basic metrics
             execution_time = end_time - measurement["start_time"]
+            if execution_time <= 0:
+                execution_time = 0.001
             measurement_duration = end_timestamp - measurement["start_timestamp"]
+            if measurement_duration.total_seconds() <= 0:
+                measurement_duration = timedelta(milliseconds=1)
 
             # Calculate resource usage
             if measurement["resource_samples"]:
@@ -255,6 +258,12 @@ class MetricCollector:
                 avg_memory = measurement["initial_memory_mb"]
                 max_memory = measurement["initial_memory_mb"]
                 avg_cpu = measurement["initial_cpu_percent"]
+
+            if max_memory <= 0:
+                max_memory = max(avg_memory, 0.1)
+
+            # Normalize CPU percent to a 0-100 scale.
+            avg_cpu = max(0.0, min(float(avg_cpu), 100.0))
 
             # Calculate derived metrics
             convergence_speed = self._calculate_convergence_speed(

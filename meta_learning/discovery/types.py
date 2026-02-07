@@ -214,12 +214,21 @@ class DiscoveredCapability:
     validation_history: List[Dict[str, Any]] = field(default_factory=list)
     impact_score: float = 0.0
     novelty_score: float = 0.0
+    behaviors: List["EmergentBehavior"] = field(default_factory=list)
+    evidence_score: float = 0.0
 
 
 @dataclass
 class CatalogEntry:
     """Entry in the capability catalog."""
 
+    # Primary catalog fields used by the discovery engine
+    capability: Optional["Capability"] = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+    indexed_at: datetime = field(default_factory=datetime.now)
+    search_tags: List[str] = field(default_factory=list)
+
+    # Legacy/compatibility fields used by older tests and tooling
     capability_id: str = ""
     catalog_metadata: Dict[str, Any] = field(default_factory=dict)
     search_keywords: List[str] = field(default_factory=list)
@@ -228,12 +237,35 @@ class CatalogEntry:
     last_accessed: Optional[datetime] = None
     access_count: int = 0
 
+    def __post_init__(self) -> None:
+        # Keep capability_id in sync with capability if provided.
+        if self.capability and not self.capability_id:
+            self.capability_id = self.capability.id
+
+        # Mirror metadata fields for compatibility.
+        if self.metadata and not self.catalog_metadata:
+            self.catalog_metadata = dict(self.metadata)
+        elif self.catalog_metadata and not self.metadata:
+            self.metadata = dict(self.catalog_metadata)
+
+        # Mirror search tags/keywords.
+        if self.search_tags and not self.search_keywords:
+            self.search_keywords = list(self.search_tags)
+        elif self.search_keywords and not self.search_tags:
+            self.search_tags = list(self.search_keywords)
+
 
 @dataclass
 class CapabilityRecommendation:
     """Recommendation of a capability for a specific task."""
 
     capability_id: str = ""
+    # Fields used by the discovery engine
+    score: float = 0.0
+    reason: str = ""
+    matched_domains: List[str] = field(default_factory=list)
+
+    # Legacy/compatibility fields used by tests and other modules
     task_id: str = ""
     relevance_score: float = 0.0
     confidence: float = 0.0
@@ -241,6 +273,19 @@ class CapabilityRecommendation:
     expected_benefit: float = 0.0
     implementation_complexity: float = 0.0
     recommended_at: datetime = field(default_factory=datetime.now)
+
+    def __post_init__(self) -> None:
+        # Keep score/relevance_score aligned.
+        if self.score == 0.0 and self.relevance_score != 0.0:
+            self.score = self.relevance_score
+        elif self.relevance_score == 0.0 and self.score != 0.0:
+            self.relevance_score = self.score
+
+        # Keep reason/reasoning aligned.
+        if not self.reason and self.reasoning:
+            self.reason = self.reasoning
+        elif not self.reasoning and self.reason:
+            self.reasoning = self.reason
 
 
 @dataclass

@@ -23,7 +23,7 @@ from loguru import logger
 from ..models.plugin_candidate import PluginCandidate
 from ..models.ecosystem_context import EcosystemContext, PluginInfo, CapabilityInfo
 from ...core.engine import MetaLearningEngine
-from plugins.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
 
 
 class MessageType(Enum):

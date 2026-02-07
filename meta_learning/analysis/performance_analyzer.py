@@ -203,7 +203,12 @@ class PerformanceAnalyzer:
 
         # Get strategies to rank
         if domain:
-            strategies = self.strategy_repository.get_strategies_by_domain(domain)
+            # Strict domain match for ranking (no general-purpose fallback)
+            strategies = [
+                strategy
+                for strategy in self.strategy_repository.get_all_strategies()
+                if domain in strategy.domain_applicability
+            ]
         elif algorithm_type:
             strategies = self.strategy_repository.get_strategies_by_type(algorithm_type)
         else:
@@ -350,8 +355,11 @@ class PerformanceAnalyzer:
             return None
 
         # Filter by time window
-        cutoff_date = datetime.now() - timedelta(days=days)
-        recent_metrics = [m for m in metrics if m.timestamp >= cutoff_date]
+        if days <= 0 or days >= 365:
+            recent_metrics = list(metrics)
+        else:
+            cutoff_date = datetime.now() - timedelta(days=days)
+            recent_metrics = [m for m in metrics if m.timestamp >= cutoff_date]
 
         if not recent_metrics:
             return None

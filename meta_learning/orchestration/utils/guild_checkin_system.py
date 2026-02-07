@@ -106,9 +106,43 @@ class GuildCheckInSystem:
 
         self._load_state()
         self._initialize_default_tasks()
+        self._refresh_task_statuses(save=True)
 
         print("🏰 Guild Check-In System initialized")
         print(f"📋 Loaded {len(self.tasks)} tasks, {len(self.agents)} agents")
+
+    def _refresh_task_statuses(self, save: bool = False) -> bool:
+        """Sync task availability based on dependency completion."""
+
+        changed = False
+        for task in self.tasks.values():
+            if task.status in (
+                TaskStatus.COMPLETED,
+                TaskStatus.ASSIGNED,
+                TaskStatus.PAUSED,
+            ):
+                continue
+
+            if not task.dependencies:
+                desired_status = TaskStatus.AVAILABLE
+            else:
+                deps_met = all(
+                    dep_id in self.tasks
+                    and self.tasks[dep_id].status == TaskStatus.COMPLETED
+                    for dep_id in task.dependencies
+                )
+                desired_status = (
+                    TaskStatus.AVAILABLE if deps_met else TaskStatus.BLOCKED
+                )
+
+            if task.status != desired_status:
+                task.status = desired_status
+                changed = True
+
+        if changed and save:
+            self._save_state()
+
+        return changed
 
     def _load_state(self):
         """Load Guild state from file"""
@@ -284,6 +318,7 @@ class GuildCheckInSystem:
         """Assign a task to an agent"""
 
         print(f"📋 Task assignment request: {task_id} → {agent_id}")
+        self._refresh_task_statuses(save=True)
 
         # Validate agent exists
         if agent_id not in self.agents:
@@ -361,6 +396,7 @@ class GuildCheckInSystem:
         agent.current_task = None
         agent.last_update = time.time()
 
+        self._refresh_task_statuses()
         self._save_state()
 
         print(f"🎉 Task {task_id} completed by {agent_id}")
@@ -368,6 +404,10 @@ class GuildCheckInSystem:
 
     def get_available_tasks(self, priority_filter: int = None) -> List[TaskInfo]:
         """Get list of available tasks"""
+
+        changed = self._refresh_task_statuses()
+        if changed:
+            self._save_state()
 
         available = []
 

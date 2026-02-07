@@ -10,7 +10,7 @@ from datetime import datetime
 from loguru import logger
 
 from .integration_utils import PerformanceMetrics, ValidationResult
-from plugins.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
 
 
 @dataclass
@@ -115,7 +115,9 @@ class MetaLearningPluginOptimizer(EnhancedPluginBase):
 
         self.optimization_history.append(result)
 
-        logger.success(f"✅ Optimized {plugin_id}: {improvement*100:.1f}% improvement")
+        logger.success(
+            f"✅ Optimized {plugin_id}: {improvement * 100:.1f}% improvement"
+        )
 
         return result
 

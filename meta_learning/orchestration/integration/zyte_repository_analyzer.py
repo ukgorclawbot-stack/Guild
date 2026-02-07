@@ -10,7 +10,7 @@ from datetime import datetime
 from loguru import logger
 
 from .integration_utils import IntegrationStatus
-from plugins.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
 
 
 @dataclass

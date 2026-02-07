@@ -13,7 +13,7 @@ from loguru import logger
 
 from .strategy_evolution_tracker import StrategyEvolutionTracker, EvolutionMetrics
 from .integration_utils import PerformanceMetrics, ValidationResult
-from plugins.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
 
 
 @dataclass
@@ -304,7 +304,7 @@ class ChimeraPoweredEvolution(EnhancedPluginBase):
             logger.success(
                 f"✅ Strategy evolved for {plugin_id}: "
                 f"gen{evolved_strategy.generation}, "
-                f"{improvement*100:.1f}% improvement predicted"
+                f"{improvement * 100:.1f}% improvement predicted"
             )
 
             return EvolutionResult(

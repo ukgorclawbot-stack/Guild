@@ -23,7 +23,7 @@ from loguru import logger
 from ..models.ecosystem_context import EcosystemContext
 from ..utils.performance_tracker import DiscoveryPerformanceTracker
 from ...core.engine import MetaLearningEngine
-from plugins.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
 
 
 class EvolutionPhase(Enum):

@@ -348,6 +348,7 @@ class StrategySynthesizer:
                 )
 
                 # Generate documentation if auto-generation is enabled
+                doc_generated = False
                 if self.auto_generate_docs:
                     try:
                         documentation = (
@@ -362,7 +363,7 @@ class StrategySynthesizer:
                         strategy.parameters["documentation_path"] = (
                             f"docs/strategies/{strategy.id}"
                         )
-                        self.synthesis_stats["documented_strategies"] += 1
+                        doc_generated = True
 
                         self.logger.debug(
                             f"Documentation generated for strategy {strategy.id}"
@@ -389,6 +390,8 @@ class StrategySynthesizer:
                         )
                         validated_strategies.append(strategy)
                         self.synthesis_stats["validated_strategies"] += 1
+                        if doc_generated:
+                            self.synthesis_stats["documented_strategies"] += 1
 
                         self.logger.debug(
                             f"Strategy {strategy.id} validated successfully "
@@ -412,6 +415,8 @@ class StrategySynthesizer:
                     # Include uncertain strategies if confidence is reasonable
                     if validation_report.overall_confidence >= 0.5:
                         validated_strategies.append(strategy)
+                        if doc_generated:
+                            self.synthesis_stats["documented_strategies"] += 1
                         self.logger.debug(
                             f"Strategy {strategy.id} included despite uncertainty"
                         )

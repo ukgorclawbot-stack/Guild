@@ -15,7 +15,7 @@ from .web_intelligence_wrapper import (
     WebIntelligenceConfig,
 )
 from .integration_utils import WebSource, PerformanceMetrics
-from plugins.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
 
 
 class MimicRepositoryAnalyzer:

@@ -31,7 +31,7 @@ from ..integrations.zyte_integration import ZyteRepositoryClient
 from ..integrations.mimic_integration import MimicRepositoryAnalyzer
 from ..utils.performance_tracker import DiscoveryPerformanceTracker
 from ...core.engine import MetaLearningEngine
-from plugins.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginBase, EnhancedPluginConfig
 
 
 @dataclass
@@ -204,7 +204,7 @@ class PluginDiscoveryEngine(EnhancedPluginBase):
                 f"{len(final_candidates)} candidates in {pipeline_time:.2f}s"
             )
             logger.info(
-                f"📈 Success rate: {len(analyzed_repos)/len(repositories)*100:.1f}% "
+                f"📈 Success rate: {len(analyzed_repos) / len(repositories) * 100:.1f}% "
                 f"({len(analyzed_repos)}/{len(repositories)})"
                 if repositories
                 else "No repositories found"
@@ -631,7 +631,7 @@ class PluginDiscoveryEngine(EnhancedPluginBase):
         logger.info(f"📊 Top candidates selected:")
         for i, candidate in enumerate(top_candidates[:5]):  # Log top 5
             logger.info(
-                f"  {i+1}. {candidate.repository.full_name} "
+                f"  {i + 1}. {candidate.repository.full_name} "
                 f"(total: {candidate.total_score:.3f}, fit: {candidate.fit_score:.3f}, "
                 f"complexity: {candidate.integration_complexity:.3f})"
             )
