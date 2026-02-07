@@ -88,7 +88,19 @@ jobs:
           mypy --config-file mypy-strict.ini
       - name: Verify plugin readiness
         run: |
-          python scripts/check_plugin_readiness.py
+          python scripts/check_plugin_readiness.py --fail-on-drift
+      - name: Check architecture boundaries (no new violations)
+        run: |
+          python scripts/check_architecture_boundaries.py --fail-on-new
+      - name: Validate envelope contracts
+        run: |
+          python -m pytest -q tests/test_envelope_contracts_validate.py
+      - name: Comm validation mode (strict)
+        env:
+          AAS_COMM_VALIDATE_INBOUND: "true"
+          AAS_COMM_VALIDATE_OUTBOUND: "true"
+        run: |
+          python -m pytest -q tests/test_comm_inbound_validation.py tests/test_comm_outbound_validation.py tests/test_comm_strict_smoke_edges.py
       - name: Check proto freshness
         run: |
           python scripts/check_proto_freshness.py
@@ -107,6 +119,9 @@ jobs:
       - name: Install OpenAPI generator CLI
         run: |
           npm install -g @openapitools/openapi-generator-cli
+      - name: Export Hub OpenAPI
+        run: |
+          python scripts/export_hub_openapi.py --output artifacts/openapi.json
       - name: Validate OpenAPI specs
         run: |
           python scripts/run_openapi_validation.py
