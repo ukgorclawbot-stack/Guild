@@ -9,11 +9,12 @@ Enables complex task orchestration including:
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Literal
+from typing import Any, Callable, Dict, List, Optional
 from enum import Enum
 import time
-import asyncio
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+_MIN_ELAPSED_SECONDS = 0.001
 
 
 class WorkflowStatus(Enum):
@@ -111,6 +112,14 @@ class WorkflowEngine:
         self.config = config or WorkflowConfig()
         self.executor = ThreadPoolExecutor(max_workers=self.config.max_parallel)
 
+    @staticmethod
+    def _ensure_min_end_time(start_time: Optional[float], end_time: float) -> float:
+        if start_time is None:
+            return end_time
+        if end_time - start_time <= 0:
+            return start_time + _MIN_ELAPSED_SECONDS
+        return end_time
+
     def execute_sequential(
         self, tasks: List[WorkflowTask], pass_results: bool = True
     ) -> WorkflowResult:
@@ -151,7 +160,7 @@ class WorkflowEngine:
                 # Execute
                 result = self.orchestrator.execute(request)
 
-                task.end_time = time.time()
+                task.end_time = self._ensure_min_end_time(task.start_time, time.time())
 
                 if result.ok:
                     task.status = TaskStatus.COMPLETED
@@ -167,7 +176,7 @@ class WorkflowEngine:
                         break
 
             except Exception as e:
-                task.end_time = time.time()
+                task.end_time = self._ensure_min_end_time(task.start_time, time.time())
                 task.status = TaskStatus.FAILED
                 task.error = str(e)
                 errors[task.id] = str(e)
@@ -176,6 +185,12 @@ class WorkflowEngine:
                     break
 
         total_elapsed_ms = (time.time() - start_time) * 1000
+        if total_elapsed_ms <= 0:
+            total_elapsed_ms = max(
+                (t.elapsed_ms for t in tasks),
+                default=0.0,
+            )
+            total_elapsed_ms = max(total_elapsed_ms, 1.0)
 
         # Determine overall status
         if all(t.status == TaskStatus.COMPLETED for t in tasks):
@@ -230,7 +245,7 @@ class WorkflowEngine:
                 )
 
                 result = self.orchestrator.execute(request)
-                task.end_time = time.time()
+                task.end_time = self._ensure_min_end_time(task.start_time, time.time())
 
                 if result.ok:
                     task.status = TaskStatus.COMPLETED
@@ -242,7 +257,7 @@ class WorkflowEngine:
                     return task.id, None, str(result.output)
 
             except Exception as e:
-                task.end_time = time.time()
+                task.end_time = self._ensure_min_end_time(task.start_time, time.time())
                 task.status = TaskStatus.FAILED
                 task.error = str(e)
                 return task.id, None, str(e)
@@ -259,6 +274,12 @@ class WorkflowEngine:
                 errors[task_id] = error
 
         total_elapsed_ms = (time.time() - start_time) * 1000
+        if total_elapsed_ms <= 0:
+            total_elapsed_ms = max(
+                (t.elapsed_ms for t in tasks),
+                default=0.0,
+            )
+            total_elapsed_ms = max(total_elapsed_ms, 1.0)
 
         # Aggregate if requested
         aggregated_result = None
@@ -303,7 +324,6 @@ class WorkflowEngine:
         errors = {}
 
         # Build dependency graph
-        task_map = {t.id: t for t in tasks}
         ready_tasks = [t for t in tasks if not t.depends_on]
         completed_ids = set()
 
@@ -359,7 +379,9 @@ class WorkflowEngine:
                         )
 
                         result = self.orchestrator.execute(request)
-                        t.end_time = time.time()
+                        t.end_time = self._ensure_min_end_time(
+                            t.start_time, time.time()
+                        )
 
                         if result.ok:
                             t.status = TaskStatus.COMPLETED
@@ -371,7 +393,9 @@ class WorkflowEngine:
                             return t.id, None, str(result.output)
 
                     except Exception as e:
-                        t.end_time = time.time()
+                        t.end_time = self._ensure_min_end_time(
+                            t.start_time, time.time()
+                        )
                         t.status = TaskStatus.FAILED
                         t.error = str(e)
                         return t.id, None, str(e)
@@ -394,6 +418,12 @@ class WorkflowEngine:
                         break
 
         total_elapsed_ms = (time.time() - start_time) * 1000
+        if total_elapsed_ms <= 0:
+            total_elapsed_ms = max(
+                (t.elapsed_ms for t in tasks),
+                default=0.0,
+            )
+            total_elapsed_ms = max(total_elapsed_ms, 1.0)
 
         # Determine status
         if all(t.status in [TaskStatus.COMPLETED, TaskStatus.SKIPPED] for t in tasks):
