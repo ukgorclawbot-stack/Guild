@@ -1,0 +1,26 @@
+[tool.black]
+extend-exclude = '''
+/(
+  \.venv
+  | \.venv-local-agent
+  | \.venv_precommit
+  | \.venv_precommit_run
+  | \.venv_win
+  | \.venv_wsl
+  | \.venv_wsl_backup
+  | venv_win
+  | venv
+  | env
+  | node_modules
+  | dist
+  | build
+  | backups
+  | worktrees
+  | temp
+  | artifacts
+  | aider_repo
+  | Maelstrom/src/ProjectMaelstrom/Scripts/Library
+  | Maelstrom/src/ProjectMaelstrom/bin
+  | Maelstrom/src/ProjectMaelstrom/obj
+)/
+'''
