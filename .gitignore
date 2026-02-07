@@ -180,3 +180,7 @@ tools/pwsh/
 tools/dotnet/
 tools/dotnet-install.sh
 tools/pwsh/powershell-linux-x64.tar.gz
+
+# Local plugin install registry
+plugins.lock
+runtime_plugins/
