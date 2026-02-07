@@ -11,7 +11,6 @@ from typing import Dict, List, Optional, Any
 from loguru import logger
 import re
 
-
 DEFAULT_RESULTS_DIR = Path("artifacts/batch/results")
 
 

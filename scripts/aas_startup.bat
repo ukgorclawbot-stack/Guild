@@ -3,7 +3,7 @@ REM AAS Startup Script for Windows
 REM Place a shortcut to this file in:
 REM %APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup
 
-echo 🚀 Starting Aaroneous Automation Suite Hub...
+echo 🚀 Starting Aaroneous Automation Suite (full stack)...
 
 cd /d "%~dp0.."
 
@@ -17,7 +17,7 @@ if not exist .venv (
 echo 📦 Activating virtual environment...
 call .venv\Scripts\activate
 
-echo 🛠️  Starting AAS Hub...
-python -m core.main
+echo 🛠️  Launching AAS Full Boot...
+python scripts\aas_boot_all.py
 
 pause

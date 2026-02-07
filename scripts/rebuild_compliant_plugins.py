@@ -320,13 +320,12 @@ class PluginComplianceRebuilder:
                 capability_methods.append(existing_methods[method_name])
             else:
                 # Generate new method
-                capability_methods.append(
-                    f"""
+                capability_methods.append(f"""
     async def {method_name}(self, data: Any, context: Dict[str, Any]) -> Any:
         \"\"\"Handle {capability} capability.\"\"\"
         logger.info(f"🔧 Executing {capability} capability")
 
-        # TODO: Implement {capability} logic here
+        # TEMPLATE_TODO: Implement {capability} logic here
         result = {{
             "capability": "{capability}",
             "input_data": data,
@@ -334,8 +333,7 @@ class PluginComplianceRebuilder:
             "timestamp": datetime.now().isoformat()
         }}
 
-        return result"""
-                )
+        return result""")
 
             capability_mapping.append(
                 f'            "{capability}": self.{method_name},'
@@ -405,7 +403,7 @@ class Plugin(UnifiedPluginBase):
         """Start plugin-specific services."""
         logger.info(f"▶️ Starting {self.name} plugin")
 
-        # TODO: Add startup logic here
+        # TEMPLATE_TODO: Add startup logic here
 
         logger.success(f"🚀 {self.name} plugin started")
 
@@ -413,7 +411,7 @@ class Plugin(UnifiedPluginBase):
         """Stop plugin-specific services."""
         logger.info(f"⏹️ Stopping {self.name} plugin")
 
-        # TODO: Add cleanup logic here
+        # TEMPLATE_TODO: Add cleanup logic here
 
         logger.success(f"✅ {self.name} plugin stopped")
 

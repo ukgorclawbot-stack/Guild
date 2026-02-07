@@ -21,6 +21,8 @@ import requests
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 import traceback
+import shutil
+from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
 
 # Paths
 # When running as PyInstaller exe, __file__ points to temp dir
@@ -40,11 +42,18 @@ if not PYTHON_EXE.exists():
 if not PYTHON_EXE.exists():
     # Fallback for non-Windows or different venv structure
     PYTHON_EXE = ROOT_DIR / ".venv" / "bin" / "python"
+if not PYTHON_EXE.exists():
+    PYTHON_EXE = ROOT_DIR / ".venv_wsl" / "bin" / "python"
 DB_FILE = ROOT_DIR / "artifacts" / "aas_hub.db"
 LOG_FILE = ROOT_DIR / "artifacts" / "hub.log"
 HUB_CONSOLE_LOG = ROOT_DIR / "artifacts" / "hub_console.log"
 ICON_FILE = ROOT_DIR / "artifacts" / "aas_hub.ico"
 STATE_FILE = ROOT_DIR / "artifacts" / "tray_state.json"
+STARTUP_CONFIG = Path(
+    os.getenv("AAS_STARTUP_CONFIG", ROOT_DIR / "artifacts" / "startup_profile.json")
+)
+DEV_DASHBOARD_PID_FILE = ROOT_DIR / "artifacts" / "dashboard_dev.pid"
+DEV_DASHBOARD_LOG = ROOT_DIR / "artifacts" / "dashboard_dev.log"
 
 # Simple crash/error logging
 TRAY_LOG = ROOT_DIR / "artifacts" / "tray.log"
@@ -61,6 +70,15 @@ DEFAULT_STATE = {
         "latency_ms": {},
     },
     "last_checked": None,
+}
+
+DEFAULT_STARTUP_CONFIG = {
+    "startup_profile": "full",
+    "no_merlin": False,
+    "no_tray": False,
+    "no_dashboard": False,
+    "no_local_agent": False,
+    "prompted": False,
 }
 
 
@@ -123,8 +141,50 @@ if os.getenv("AAS_FORCE_PYTHON"):
 else:
     HUB_EXE = next((p for p in HUB_EXE_CANDIDATES if p.exists()), None)
 
-# Load Dashboard URL from environment or use default
-DASHBOARD_URL = os.getenv("DASHBOARD_URL", "http://localhost:5174")
+# Dashboard URL settings
+DASHBOARD_URL = os.getenv("DASHBOARD_URL", "http://localhost:8000")
+DEV_DASHBOARD_URL = os.getenv("AAS_DASHBOARD_DEV_URL", "")
+DEV_DASHBOARD_CANDIDATES = [
+    url
+    for url in [
+        DEV_DASHBOARD_URL,
+        "http://localhost:5173",
+        "http://localhost:5174",
+    ]
+    if url
+]
+AAS_DASHBOARD_MODE = os.getenv("AAS_DASHBOARD_MODE", "auto").lower()
+DEV_DASHBOARD_HOST = os.getenv("AAS_DASHBOARD_DEV_HOST", "0.0.0.0")
+DEV_DASHBOARD_PORT = os.getenv("AAS_DASHBOARD_DEV_PORT", "5173")
+DEV_DASHBOARD_API_BASE = os.getenv("AAS_DASHBOARD_API_BASE", "http://localhost:8000")
+NPM_CMD_OVERRIDE = os.getenv("AAS_NPM_CMD")
+MERLIN_UI_URL = os.getenv("AAS_MERLIN_UI_URL") or os.getenv("MERLIN_UI_URL")
+FORTRESS_URL = os.getenv("AAS_FORTRESS_URL")
+HIVE_URL = os.getenv("AAS_HIVE_URL")
+SWARM_URL = os.getenv("AAS_SWARM_URL")
+PLUGIN_UI_URL = os.getenv("AAS_PLUGIN_UI_URL")
+DESKTOP_APP_PATH = os.getenv("AAS_DESKTOP_APP_PATH", "")
+DESKTOP_APP_CANDIDATES = [
+    Path(DESKTOP_APP_PATH) if DESKTOP_APP_PATH else None,
+    ROOT_DIR
+    / "dashboard"
+    / "src-tauri"
+    / "target"
+    / "release"
+    / "aas-mission-control.exe",
+    ROOT_DIR
+    / "dashboard"
+    / "src-tauri"
+    / "target"
+    / "release"
+    / "aas_mission_control.exe",
+    ROOT_DIR
+    / "dashboard"
+    / "src-tauri"
+    / "target"
+    / "release"
+    / "AAS Mission Control.exe",
+]
 
 # Guild Paths
 GUILD_TO_DIR = ROOT_DIR / "artifacts" / "guild" / "to_codex"
@@ -163,6 +223,139 @@ def save_tray_state(state: dict):
             STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
         except Exception as exc:
             log_exception("save_tray_state", exc)
+
+
+def load_startup_config() -> dict:
+    try:
+        if not STARTUP_CONFIG.exists():
+            return DEFAULT_STARTUP_CONFIG.copy()
+        raw = STARTUP_CONFIG.read_text(encoding="utf-8")
+        data = json.loads(raw) if raw else {}
+        merged = DEFAULT_STARTUP_CONFIG.copy()
+        if isinstance(data, dict):
+            merged.update({k: v for k, v in data.items() if k in merged})
+        return merged
+    except Exception:
+        return DEFAULT_STARTUP_CONFIG.copy()
+
+
+def save_startup_config(config: dict):
+    try:
+        STARTUP_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+        STARTUP_CONFIG.write_text(json.dumps(config, indent=2), encoding="utf-8")
+    except Exception as exc:
+        log_exception("save_startup_config", exc)
+
+
+def maybe_prompt_startup_profile(icon):
+    config = load_startup_config()
+    if config.get("prompted"):
+        return
+
+    try:
+        import tkinter as tk
+        from tkinter import ttk
+    except Exception:
+        send_notification(
+            icon,
+            "Startup Profile",
+            "Edit artifacts/startup_profile.json to set startup profile",
+        )
+        config["prompted"] = True
+        save_startup_config(config)
+        return
+
+    try:
+        root = tk.Tk()
+        root.title("AAS Startup Profile")
+        root.geometry("420x360")
+        root.attributes("-topmost", True)
+        root.resizable(False, False)
+
+        profile_var = tk.StringVar(value=config.get("startup_profile", "full"))
+        no_merlin_var = tk.BooleanVar(value=bool(config.get("no_merlin")))
+        no_tray_var = tk.BooleanVar(value=bool(config.get("no_tray")))
+        no_dashboard_var = tk.BooleanVar(value=bool(config.get("no_dashboard")))
+        no_local_agent_var = tk.BooleanVar(value=bool(config.get("no_local_agent")))
+
+        ttk.Label(
+            root,
+            text="Select startup profile for AAS",
+            font=("Segoe UI", 11, "bold"),
+        ).pack(pady=10)
+
+        options_frame = ttk.Frame(root)
+        options_frame.pack(fill="x", padx=20, pady=5)
+
+        for label, value in [
+            ("Full (Hub + Merlin + Mission Control + Tray + Local Agent)", "full"),
+            ("Hub only", "hub-only"),
+            ("Headless (Hub + Merlin + Local Agent)", "headless"),
+        ]:
+            ttk.Radiobutton(
+                options_frame,
+                text=label,
+                value=value,
+                variable=profile_var,
+            ).pack(anchor="w", pady=2)
+
+        ttk.Label(
+            root,
+            text="Optional overrides",
+            font=("Segoe UI", 10, "bold"),
+        ).pack(pady=(10, 4))
+
+        overrides = ttk.Frame(root)
+        overrides.pack(fill="x", padx=20)
+
+        ttk.Checkbutton(overrides, text="Skip Merlin", variable=no_merlin_var).pack(
+            anchor="w"
+        )
+        ttk.Checkbutton(overrides, text="Skip Tray", variable=no_tray_var).pack(
+            anchor="w"
+        )
+        ttk.Checkbutton(
+            overrides, text="Skip Mission Control", variable=no_dashboard_var
+        ).pack(anchor="w")
+        ttk.Checkbutton(
+            overrides, text="Skip Local Agent", variable=no_local_agent_var
+        ).pack(anchor="w")
+
+        button_frame = ttk.Frame(root)
+        button_frame.pack(fill="x", padx=20, pady=16)
+
+        def on_save():
+            config["startup_profile"] = profile_var.get()
+            config["no_merlin"] = bool(no_merlin_var.get())
+            config["no_tray"] = bool(no_tray_var.get())
+            config["no_dashboard"] = bool(no_dashboard_var.get())
+            config["no_local_agent"] = bool(no_local_agent_var.get())
+            config["prompted"] = True
+            config["updated_at"] = utc_now_iso()
+            save_startup_config(config)
+            root.destroy()
+            send_notification(icon, "Startup Profile", "Saved preferences")
+
+        def on_cancel():
+            config["prompted"] = True
+            save_startup_config(config)
+            root.destroy()
+            send_notification(
+                icon,
+                "Startup Profile",
+                "Defaults saved; edit artifacts/startup_profile.json anytime",
+            )
+
+        ttk.Button(button_frame, text="Save", command=on_save).pack(side="left", padx=5)
+        ttk.Button(button_frame, text="Skip", command=on_cancel).pack(
+            side="left", padx=5
+        )
+
+        root.mainloop()
+    except Exception as exc:
+        log_exception("startup_profile_prompt", exc)
+        config["prompted"] = True
+        save_startup_config(config)
 
 
 def set_dnd(enabled: bool) -> dict:
@@ -465,6 +658,43 @@ def get_pid():
         return None
 
 
+def _get_dev_pid() -> int | None:
+    try:
+        if not DEV_DASHBOARD_PID_FILE.exists():
+            return None
+        content = DEV_DASHBOARD_PID_FILE.read_bytes()
+        try:
+            if content.startswith(b"\xff\xfe") or content.startswith(b"\xfe\xff"):
+                pid_text = content.decode("utf-16").strip()
+            else:
+                pid_text = content.decode("utf-8").strip()
+        except UnicodeDecodeError:
+            pid_text = content.decode("latin-1").strip()
+        pid_text = "".join(filter(str.isdigit, pid_text))
+        if not pid_text:
+            return None
+        return int(pid_text)
+    except Exception:
+        return None
+
+
+def _process_exists(pid: int) -> bool:
+    result = subprocess.run(
+        [
+            "powershell",
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            f"Get-Process -Id {pid} -ErrorAction SilentlyContinue",
+        ],
+        capture_output=True,
+        text=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    return result.returncode == 0
+
+
 def is_hub_running():
     """Check if Hub is running by reading PID file and checking process."""
     try:
@@ -539,7 +769,7 @@ def start_hub(icon):
         if HUB_EXE and HUB_EXE.exists():
             cmd = [str(HUB_EXE)]
         else:
-            cmd = [str(PYTHON_EXE), "-u", "hub.py"]  # -u for unbuffered output
+            cmd = [str(PYTHON_EXE), "-u", "scripts/aas_boot_all.py"]
 
         creation_flags = 0
         if hasattr(subprocess, "CREATE_NO_WINDOW"):
@@ -649,6 +879,16 @@ def restart_hub(icon):
         send_notification(icon, "Failed to restart Hub", str(e))
 
 
+def start_hub_and_dev_dashboard(icon):
+    """Start Hub and dev dashboard together."""
+    try:
+        start_hub(icon)
+        time.sleep(1)
+        start_dev_dashboard(icon)
+    except Exception as e:
+        send_notification(icon, "Start All Failed", str(e))
+
+
 def show_status(icon):
     """Show Hub status."""
     try:
@@ -683,12 +923,300 @@ def refresh_status(icon):
     send_notification(icon, "Status Refreshed", summary)
 
 
+def _is_url_ok(url: str, path: str = "/", timeout: float = 0.6) -> bool:
+    try:
+        resp = requests.get(f"{url.rstrip('/')}{path}", timeout=timeout)
+        return resp.status_code < 500
+    except Exception:
+        return False
+
+
+def _is_vite_dev_server(url: str) -> bool:
+    return _is_url_ok(url, path="/@vite/client", timeout=0.4)
+
+
+def _resolve_dashboard_url(mode: str = "auto") -> str:
+    mode = (mode or "auto").lower()
+    if mode in {"dev", "development"}:
+        for candidate in DEV_DASHBOARD_CANDIDATES:
+            if _is_vite_dev_server(candidate):
+                return candidate
+        return DASHBOARD_URL
+
+    if mode in {"prod", "production", "stable"}:
+        return DASHBOARD_URL
+
+    for candidate in DEV_DASHBOARD_CANDIDATES:
+        if _is_vite_dev_server(candidate):
+            return candidate
+    if _is_url_ok(DASHBOARD_URL):
+        return DASHBOARD_URL
+    return "http://localhost:8000"
+
+
+def _append_dashboard_tab(url: str, tab: str) -> str:
+    try:
+        parsed = urlparse(url)
+        query = dict(parse_qsl(parsed.query))
+        query["tab"] = tab
+        new_query = urlencode(query)
+        return urlunparse(parsed._replace(query=new_query))
+    except Exception:
+        separator = "&" if "?" in url else "?"
+        return f"{url}{separator}tab={tab}"
+
+
+def _resolve_npm_cmd() -> str | None:
+    if NPM_CMD_OVERRIDE and Path(NPM_CMD_OVERRIDE).exists():
+        return NPM_CMD_OVERRIDE
+    for candidate in ("npm.cmd", "npm"):
+        found = shutil.which(candidate)
+        if found:
+            return found
+    candidates = [
+        r"C:\Program Files\nodejs\npm.cmd",
+        r"C:\Program Files (x86)\nodejs\npm.cmd",
+    ]
+    for candidate in candidates:
+        if Path(candidate).exists():
+            return candidate
+    return None
+
+
+def _resolve_desktop_app_path() -> Path | None:
+    for candidate in DESKTOP_APP_CANDIDATES:
+        if not candidate:
+            continue
+        try:
+            if Path(candidate).exists():
+                return Path(candidate)
+        except Exception:
+            continue
+    return None
+
+
+def open_desktop_app(icon):
+    """Launch the native Mission Control desktop app if available."""
+    app_path = _resolve_desktop_app_path()
+    if not app_path:
+        send_notification(
+            icon,
+            "Desktop App",
+            "Desktop app not found. Set AAS_DESKTOP_APP_PATH or build the Tauri app.",
+        )
+        return
+
+    try:
+        creation_flags = 0
+        if hasattr(subprocess, "CREATE_NO_WINDOW"):
+            creation_flags |= subprocess.CREATE_NO_WINDOW
+        if hasattr(subprocess, "DETACHED_PROCESS"):
+            creation_flags |= subprocess.DETACHED_PROCESS
+        subprocess.Popen(
+            [str(app_path)],
+            cwd=str(app_path.parent),
+            env={**os.environ, "AAS_DISABLE_TRAY": "1"},
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=creation_flags,
+        )
+        send_notification(icon, "Desktop App", f"Launched {app_path.name}")
+    except Exception as e:
+        send_notification(icon, "Desktop App", f"Launch failed: {e}")
+
+
+def is_dev_dashboard_running() -> bool:
+    for candidate in DEV_DASHBOARD_CANDIDATES:
+        if _is_vite_dev_server(candidate):
+            return True
+    pid = _get_dev_pid()
+    if pid and _process_exists(pid):
+        return True
+    if pid:
+        try:
+            DEV_DASHBOARD_PID_FILE.unlink(missing_ok=True)
+        except Exception:
+            pass
+    return False
+
+
+def start_dev_dashboard(icon):
+    """Start the dev Mission Control dashboard via npm."""
+    if is_dev_dashboard_running():
+        send_notification(icon, "Dev Dashboard", "Already running")
+        return
+
+    npm_cmd = _resolve_npm_cmd()
+    if not npm_cmd:
+        send_notification(
+            icon, "Dev Dashboard", "npm not found. Install Node or set AAS_NPM_CMD."
+        )
+        return
+
+    log_handle = None
+    try:
+        log_handle = open(DEV_DASHBOARD_LOG, "ab", buffering=0)
+    except Exception:
+        log_handle = None
+
+    creation_flags = 0
+    if hasattr(subprocess, "CREATE_NO_WINDOW"):
+        creation_flags |= subprocess.CREATE_NO_WINDOW
+    if hasattr(subprocess, "DETACHED_PROCESS"):
+        creation_flags |= subprocess.DETACHED_PROCESS
+
+    cmd = [
+        "cmd.exe",
+        "/c",
+        npm_cmd,
+        "run",
+        "dev",
+        "--",
+        "--host",
+        DEV_DASHBOARD_HOST,
+        "--port",
+        str(DEV_DASHBOARD_PORT),
+    ]
+
+    process = subprocess.Popen(
+        cmd,
+        cwd=str(ROOT_DIR / "dashboard"),
+        env={
+            **os.environ,
+            "VITE_API_BASE_URL": DEV_DASHBOARD_API_BASE,
+            "BROWSER": "none",
+        },
+        stdout=log_handle if log_handle else subprocess.DEVNULL,
+        stderr=log_handle if log_handle else subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL,
+        creationflags=creation_flags,
+    )
+    if log_handle:
+        log_handle.close()
+
+    DEV_DASHBOARD_PID_FILE.write_text(str(process.pid))
+    time.sleep(1.5)
+
+    if is_dev_dashboard_running():
+        send_notification(
+            icon,
+            "Dev Dashboard Started",
+            f"PID: {process.pid}\nURL: http://localhost:{DEV_DASHBOARD_PORT}",
+        )
+    else:
+        send_notification(icon, "Dev Dashboard", "Started but not reachable yet.")
+
+
+def stop_dev_dashboard(icon):
+    """Stop the dev Mission Control dashboard."""
+    pid = _get_dev_pid()
+    if not pid:
+        if is_dev_dashboard_running():
+            send_notification(
+                icon,
+                "Dev Dashboard",
+                "Running but PID not tracked (started manually).",
+            )
+        else:
+            send_notification(icon, "Dev Dashboard", "Not running.")
+        return
+
+    if not _process_exists(pid):
+        DEV_DASHBOARD_PID_FILE.unlink(missing_ok=True)
+        send_notification(icon, "Dev Dashboard", "Process not found.")
+        return
+
+    subprocess.run(
+        [
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            f"Stop-Process -Id {pid} -Force -ErrorAction SilentlyContinue",
+        ],
+        capture_output=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    time.sleep(0.5)
+    DEV_DASHBOARD_PID_FILE.unlink(missing_ok=True)
+    send_notification(icon, "Dev Dashboard Stopped", f"Stopped PID {pid}")
+
+
+def restart_dev_dashboard(icon):
+    """Restart the dev Mission Control dashboard."""
+    stop_dev_dashboard(icon)
+    time.sleep(1.0)
+    start_dev_dashboard(icon)
+
+
 def open_dashboard(icon):
     """Open the Mission Control dashboard in default browser."""
+    try:
+        webbrowser.open(_resolve_dashboard_url(mode=AAS_DASHBOARD_MODE))
+    except Exception as e:
+        send_notification(icon, "Failed to open dashboard", str(e))
+
+
+def open_dashboard_tab(icon, tab: str, mode: str | None = None):
+    """Open a specific Mission Control tab."""
+    try:
+        base_url = _resolve_dashboard_url(mode=mode or AAS_DASHBOARD_MODE)
+        target_url = _append_dashboard_tab(base_url, tab.strip())
+        webbrowser.open(target_url)
+    except Exception as e:
+        send_notification(icon, f"Failed to open {tab}", str(e))
+
+
+def open_dashboard_dev(icon):
+    """Open the dev Mission Control dashboard if available."""
+    try:
+        url = _resolve_dashboard_url(mode="dev")
+        webbrowser.open(url)
+    except Exception as e:
+        send_notification(icon, "Failed to open dev dashboard", str(e))
+
+
+def open_dashboard_stable(icon):
+    """Open the stable Mission Control dashboard."""
     try:
         webbrowser.open(DASHBOARD_URL)
     except Exception as e:
         send_notification(icon, "Failed to open dashboard", str(e))
+
+
+def _open_url(icon, url: str | None, label: str) -> None:
+    if not url:
+        send_notification(icon, label, "URL not configured")
+        return
+    try:
+        webbrowser.open(url)
+    except Exception as exc:
+        send_notification(icon, f"Failed to open {label}", str(exc))
+
+
+def open_merlin(icon):
+    url = MERLIN_UI_URL or f"{DASHBOARD_URL.rstrip('/')}/merlin"
+    _open_url(icon, url, "Merlin")
+
+
+def open_fortress(icon):
+    url = FORTRESS_URL or f"{DASHBOARD_URL.rstrip('/')}/fortress"
+    _open_url(icon, url, "Fortress")
+
+
+def open_hive(icon):
+    url = HIVE_URL or f"{DASHBOARD_URL.rstrip('/')}/hive"
+    _open_url(icon, url, "Hive")
+
+
+def open_swarm(icon):
+    url = SWARM_URL or f"{DASHBOARD_URL.rstrip('/')}/swarm"
+    _open_url(icon, url, "Swarm")
+
+
+def open_plugins_ui(icon):
+    url = PLUGIN_UI_URL or f"{DASHBOARD_URL.rstrip('/')}/plugins"
+    _open_url(icon, url, "Plugins")
 
 
 def open_logs(icon):
@@ -900,6 +1428,8 @@ def create_menu(icon):
         f"Checked: {last_checked}"
     )
 
+    dev_running = is_dev_dashboard_running()
+
     return pystray.Menu(
         item("🚀 AAS Hub", lambda: None, enabled=False),
         pystray.Menu.SEPARATOR,
@@ -907,16 +1437,91 @@ def create_menu(icon):
         item("⏸️  Stop Hub", lambda: stop_hub(icon), enabled=running),
         item("🔄 Restart Hub", lambda: restart_hub(icon), enabled=running),
         item(
+            "🚀 Start Hub + Dev Dashboard",
+            lambda: start_hub_and_dev_dashboard(icon),
+            enabled=not (running and dev_running),
+        ),
+        item(
             "🔕 Do Not Disturb",
             lambda: toggle_dnd(icon),
             checked=lambda _: load_tray_state().get("dnd", False),
         ),
         pystray.Menu.SEPARATOR,
-        item("📊 Mission Control", lambda: open_dashboard(icon)),
+        item(
+            "📊 Mission Control",
+            pystray.Menu(
+                item("Auto (dev if running)", lambda: open_dashboard(icon)),
+                item("Dev Dashboard", lambda: open_dashboard_dev(icon)),
+                item("Stable Dashboard", lambda: open_dashboard_stable(icon)),
+                pystray.Menu.SEPARATOR,
+                item(
+                    "Open Tab",
+                    pystray.Menu(
+                        item("Overview", lambda: open_dashboard_tab(icon, "overview")),
+                        item(
+                            "Control Center",
+                            lambda: open_dashboard_tab(icon, "control-center"),
+                        ),
+                        item("Task Board", lambda: open_dashboard_tab(icon, "tasks")),
+                        item(
+                            "Fleet Health", lambda: open_dashboard_tab(icon, "health")
+                        ),
+                        item(
+                            "Live Console", lambda: open_dashboard_tab(icon, "console")
+                        ),
+                        item(
+                            "Batch Operations",
+                            lambda: open_dashboard_tab(icon, "batch"),
+                        ),
+                        item(
+                            "Optimization",
+                            lambda: open_dashboard_tab(icon, "optimization"),
+                        ),
+                        item(
+                            "Game Automation",
+                            lambda: open_dashboard_tab(icon, "game-automation"),
+                        ),
+                        item("Systems", lambda: open_dashboard_tab(icon, "systems")),
+                        item("GitHub Jobs", lambda: open_dashboard_tab(icon, "github")),
+                        item("Security", lambda: open_dashboard_tab(icon, "security")),
+                        item("Settings", lambda: open_dashboard_tab(icon, "settings")),
+                    ),
+                ),
+                pystray.Menu.SEPARATOR,
+                item(
+                    "▶️  Start Dev Dashboard",
+                    lambda: start_dev_dashboard(icon),
+                    enabled=not dev_running,
+                ),
+                item(
+                    "⏸️  Stop Dev Dashboard",
+                    lambda: stop_dev_dashboard(icon),
+                    enabled=dev_running,
+                ),
+                item(
+                    "🔄 Restart Dev Dashboard",
+                    lambda: restart_dev_dashboard(icon),
+                    enabled=dev_running,
+                ),
+            ),
+        ),
+        item(
+            "🧭 Subsystems",
+            pystray.Menu(
+                item("🧙 Merlin", lambda: open_merlin(icon)),
+                item("🏠 Fortress", lambda: open_fortress(icon)),
+                item("🐝 Hive", lambda: open_hive(icon)),
+                item("🐜 Swarm", lambda: open_swarm(icon)),
+                item("🧩 Plugins", lambda: open_plugins_ui(icon)),
+            ),
+        ),
+        item("🖥️  Desktop App", lambda: open_desktop_app(icon)),
         item("📋 View Logs", lambda: open_logs(icon)),
         item("ℹ️  Status", lambda: show_status(icon)),
         item("📡 Refresh Status Snapshot", lambda: refresh_status(icon)),
         item(status_label, lambda: None, enabled=False),
+        pystray.Menu.SEPARATOR,
+        item("🧭 Startup Profile", lambda: maybe_prompt_startup_profile(icon)),
         pystray.Menu.SEPARATOR,
         item(
             "📝 Guild",
@@ -945,6 +1550,9 @@ def main():
 
         # Set initial menu
         icon.menu = create_menu(icon)
+
+        # Prompt for startup profile on first run
+        maybe_prompt_startup_profile(icon)
 
         # Start Guild Watchers
         to_handler = GuildHandler(icon, "New GUILD_TO_CODEX detected.")

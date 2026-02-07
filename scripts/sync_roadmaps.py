@@ -14,7 +14,6 @@ from typing import Optional, List
 import argparse
 import re
 
-
 MASTER_PATH = Path("guild/ROADMAP.md")
 
 

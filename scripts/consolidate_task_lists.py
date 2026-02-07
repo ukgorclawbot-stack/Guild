@@ -14,7 +14,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-
 ID_RE = re.compile(r"\b([A-Z][A-Z0-9]+-\d{1,5})\b")
 HEADING_ID_RE = re.compile(r"^\s{0,3}#{1,6}\s*([A-Z][A-Z0-9]+-\d{1,5})\s*[:\-]\s*(.+)$")
 INLINE_ID_RE = re.compile(r"([A-Z][A-Z0-9]+-\d{1,5})\s*[:\-]\s*(.+)")

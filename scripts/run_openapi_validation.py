@@ -5,7 +5,6 @@ import subprocess
 from pathlib import Path
 from typing import Iterable, List
 
-
 OPENAPI_GLOBS = [
     "**/openapi.json",
     "**/openapi.yaml",

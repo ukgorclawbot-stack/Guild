@@ -21,7 +21,6 @@ from core.mimic_manager import MimicManager
 from core.plugin_template_generator import PluginTemplateGenerator
 from core.unified_plugin_system import PluginType
 
-
 CANDIDATES_PATH = Path("plugins/repositories_candidates.json")
 PLUGINS_ROOT = Path("plugins")
 CATALOG_PATH = Path("plugins/repositories.json")

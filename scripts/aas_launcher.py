@@ -13,6 +13,7 @@ Usage examples:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import socket
@@ -188,6 +189,45 @@ def clean_hub_listeners(ports: Iterable[int]) -> None:
         )
 
 
+def _is_healthy_hub(port: int, timeout_s: float = 1.2) -> bool:
+    try:
+        import urllib.request
+
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/health", timeout=timeout_s
+        ) as resp:
+            if resp.status != 200:
+                return False
+            payload = resp.read().decode("utf-8")
+        data = json.loads(payload)
+        status = str(data.get("status") or "").lower()
+        overall = str(data.get("overall_status") or "").lower()
+        return bool(
+            status in {"healthy", "ok"}
+            or overall in {"healthy", "ok"}
+            or data.get("components")
+        )
+    except Exception:
+        return False
+
+
+def _find_listening_pid(port: int) -> Optional[int]:
+    try:
+        for conn in psutil.net_connections(kind="tcp"):
+            laddr = conn.laddr
+            if not laddr:
+                continue
+            if getattr(laddr, "port", None) != port:
+                continue
+            if conn.status != psutil.CONN_LISTEN:
+                continue
+            if conn.pid:
+                return conn.pid
+    except Exception:
+        return None
+    return None
+
+
 def find_other_hubs(project_root: Path) -> List[Tuple[int, str]]:
     """Detect running hub.py processes outside the current project root."""
     others: List[Tuple[int, str]] = []
@@ -256,6 +296,7 @@ def pick_python_executable() -> Path:
     else:
         candidates = [
             PROJECT_ROOT / ".venv" / "bin" / "python",
+            PROJECT_ROOT / ".venv_wsl" / "bin" / "python",
             Path(sys.executable),
             PROJECT_ROOT
             / ".venv"
@@ -285,7 +326,12 @@ def run_preflight(web_host: str = "0.0.0.0", web_port: int = 8000):
     return result
 
 
-def start_hub(python_exe: Path, inline_tray: bool = False) -> int:
+def start_hub(
+    python_exe: Path,
+    inline_tray: bool = False,
+    web_port: Optional[int] = None,
+    ipc_port: Optional[int] = None,
+) -> int:
     """
     Start hub.py detached and return the child PID.
     """
@@ -293,16 +339,92 @@ def start_hub(python_exe: Path, inline_tray: bool = False) -> int:
     env.setdefault("AAS_PREFLIGHT_REEXEC", "1")
     if inline_tray:
         env["AAS_INLINE_TRAY"] = "1"
+    else:
+        env.setdefault("AAS_DISABLE_TRAY", "1")
+    if web_port:
+        env["AAS_WEB_PORT"] = str(web_port)
+    if ipc_port:
+        env["AAS_IPC_PORT"] = str(ipc_port)
+
+    stdout = subprocess.DEVNULL
+    stderr = subprocess.DEVNULL
+    log_handle = None
+    try:
+        log_path = ARTIFACTS_DIR / "hub.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_handle = open(log_path, "a", encoding="utf-8")
+        stdout = log_handle
+        stderr = log_handle
+    except Exception:
+        log_handle = None
+
+    creation_flags = 0
+    if os.name == "nt":
+        for flag_name in (
+            "DETACHED_PROCESS",
+            "CREATE_NEW_PROCESS_GROUP",
+            "CREATE_BREAKAWAY_FROM_JOB",
+            "CREATE_NO_WINDOW",
+        ):
+            creation_flags |= getattr(subprocess, flag_name, 0)
 
     proc = subprocess.Popen(
         [str(python_exe), "hub.py"],
         cwd=str(PROJECT_ROOT),
         env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdin=subprocess.DEVNULL,
+        stdout=stdout,
+        stderr=stderr,
         start_new_session=True,
+        creationflags=creation_flags,
+        close_fds=True,
     )
-    return proc.pid
+    if log_handle is not None:
+        log_handle.close()
+    pid = proc.pid
+    if os.name == "nt":
+        time.sleep(0.8)
+        if not psutil.pid_exists(pid):
+            fallback = _start_hub_powershell(python_exe, HUB_LOG, PROJECT_ROOT)
+            if fallback:
+                return fallback
+    return pid
+
+
+def _ps_escape(value: str) -> str:
+    return value.replace("'", "''")
+
+
+def _start_hub_powershell(
+    python_exe: Path, log_path: Path, workdir: Path
+) -> Optional[int]:
+    if os.name != "nt":
+        return None
+    try:
+        python_str = _ps_escape(str(python_exe))
+        workdir_str = _ps_escape(str(workdir))
+        log_str = _ps_escape(str(log_path))
+        cmd = (
+            f"$p = Start-Process -FilePath '{python_str}' "
+            f"-ArgumentList 'hub.py' "
+            f"-WorkingDirectory '{workdir_str}' "
+            f"-WindowStyle Hidden "
+            f"-RedirectStandardOutput '{log_str}' "
+            f"-RedirectStandardError '{log_str}' "
+            f"-PassThru; $p.Id"
+        )
+        output = subprocess.check_output(
+            ["powershell", "-NoProfile", "-Command", cmd],
+            text=True,
+            timeout=10,
+        )
+        lines = [line.strip() for line in output.splitlines() if line.strip()]
+        if not lines:
+            return None
+        return int(lines[-1])
+    except Exception as exc:
+        logger.warning(f"PowerShell hub launch failed: {exc}")
+        return None
 
 
 def wait_for_port(port: int, host: str = "127.0.0.1", timeout: float = 15.0) -> bool:
@@ -327,6 +449,13 @@ def do_launch(args: argparse.Namespace) -> None:
     stale = stale_pid_cleanup()
     if stale:
         logger.info(f"Removed stale PID file (pid {stale})")
+
+    if _is_healthy_hub(args.web_port):
+        pid = _find_listening_pid(args.web_port)
+        if pid:
+            PID_FILE.write_text(str(pid), encoding="utf-8")
+        logger.info(f"Hub already running on port {args.web_port}; skipping launch.")
+        return
 
     _load_workspace_env(PROJECT_ROOT)
     other_hubs = find_other_hubs(PROJECT_ROOT)
@@ -366,7 +495,12 @@ def do_launch(args: argparse.Namespace) -> None:
             logger.info(a)
 
     python_exe = preferred_python or pick_python_executable()
-    pid = start_hub(python_exe, inline_tray=args.inline_tray)
+    pid = start_hub(
+        python_exe,
+        inline_tray=args.inline_tray,
+        web_port=web_port,
+        ipc_port=ipc_port,
+    )
     PID_FILE.write_text(str(pid), encoding="utf-8")
     logger.success(f"AAS Hub launching with PID {pid} using {python_exe}")
 

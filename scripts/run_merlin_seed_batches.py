@@ -9,6 +9,7 @@ import argparse
 import json
 import subprocess
 import time
+import sys
 from pathlib import Path
 from typing import List
 
@@ -111,6 +112,7 @@ def main() -> int:
         output = output_dir / f"merlin_distill_seed_{safe}.jsonl"
 
         cmd = [
+            sys.executable,
             str(Path(__file__).parent / "seed_merlin_distillation.py"),
             "--endpoint",
             args.endpoint,

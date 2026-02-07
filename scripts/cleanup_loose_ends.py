@@ -49,7 +49,10 @@ class LooseEndsCleanup:
         rel_str = rel.as_posix()
         if rel_str in self._protected_files:
             return True
-        return any(rel_str == prefix or rel_str.startswith(f"{prefix}/") for prefix in self._protected_prefixes)
+        return any(
+            rel_str == prefix or rel_str.startswith(f"{prefix}/")
+            for prefix in self._protected_prefixes
+        )
 
     async def cleanup_all_loose_ends(self) -> Dict[str, Any]:
         """Clean up all identified loose ends."""
@@ -193,9 +196,13 @@ class LooseEndsCleanup:
 
                         logger.success("✅ Fixed CollaborationType enum")
                     else:
-                        logger.warning("⚠️ Could not find CollaborationType enum to fix")
+                        logger.warning(
+                            "⚠️ Could not find CollaborationType enum to fix"
+                        )
                 else:
-                    logger.info("ℹ️ CollaborationType enum already has REQUEST_RESPONSE")
+                    logger.info(
+                        "ℹ️ CollaborationType enum already has REQUEST_RESPONSE"
+                    )
 
             except Exception as e:
                 logger.error(f"❌ Failed to fix mesh integration: {e}")

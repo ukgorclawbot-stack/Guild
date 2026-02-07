@@ -40,7 +40,7 @@ from core.config import AASConfig
 
 def print_task(task: dict, include_batch_status: bool = False):
     """Pretty print a task."""
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"ID: {task['id']}")
     print(f"Title: {task['title']}")
     print(f"Priority: {task['priority']}")
@@ -175,7 +175,7 @@ async def health_summary(tm: TaskManager):
     """Show health summary."""
     health = tm.get_health_summary()
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print("📊 TASK BOARD HEALTH SUMMARY")
     print("=" * 60)
 
@@ -412,6 +412,8 @@ async def main():
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(1)
+
+    print("⚠️  task_manager_cli.py is deprecated. Use scripts/aas_cli.py instead.")
 
     command = sys.argv[1]
 

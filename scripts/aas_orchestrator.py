@@ -19,12 +19,12 @@ import subprocess
 import sys
 import time
 import urllib.request
+import webbrowser
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import psutil
 from loguru import logger
-
 
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
@@ -33,6 +33,13 @@ RUNTIME_DIR = ARTIFACTS_DIR / "runtime.d"
 REGISTRY_FILE = ARTIFACTS_DIR / "runtime_registry.json"
 ACTIVE_FILE = ARTIFACTS_DIR / "runtime_active.json"
 BOOTSTRAP_REPORT = ARTIFACTS_DIR / "bootstrap_report.json"
+BOOT_REPORT = ARTIFACTS_DIR / "boot_report.json"
+STARTUP_PROFILE_FILE = Path(
+    os.getenv("AAS_STARTUP_CONFIG", ARTIFACTS_DIR / "startup_profile.json")
+)
+STARTUP_CONFIG = Path(
+    os.getenv("AAS_STARTUP_CONFIG", ARTIFACTS_DIR / "startup_profile.json")
+)
 
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -58,12 +65,40 @@ def load_workspace_env() -> None:
         return
 
 
+def load_startup_config() -> Dict[str, Any]:
+    try:
+        if not STARTUP_CONFIG.exists():
+            return {}
+        raw = STARTUP_CONFIG.read_text(encoding="utf-8")
+        data = json.loads(raw)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
 def _http_json(url: str, timeout: float = 2.0) -> Optional[dict]:
     try:
         req = urllib.request.Request(url, method="GET")
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = resp.read().decode("utf-8")
         return json.loads(data)
+    except Exception:
+        return None
+
+
+def _http_post_json(
+    url: str, payload: Optional[dict] = None, timeout: float = 2.0
+) -> Optional[dict]:
+    try:
+        data = json.dumps(payload or {}).encode("utf-8")
+        req = urllib.request.Request(url, data=data, method="POST")
+        req.add_header("Content-Type", "application/json")
+        token = os.getenv("AAS_STARTUP_TOKEN") or os.getenv("AAS_API_TOKEN")
+        if token:
+            req.add_header("X-AAS-Token", token)
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8")
+        return json.loads(raw) if raw else {}
     except Exception:
         return None
 
@@ -142,6 +177,108 @@ def _get_gpu_metrics() -> Optional[Dict[str, float]]:
         }
     except Exception:
         return None
+
+
+def _tray_running() -> bool:
+    if os.name != "nt":
+        return False
+    try:
+        for proc in psutil.process_iter(["cmdline"]):
+            cmdline = " ".join(proc.info.get("cmdline") or [])
+            if "aas_tray.py" in cmdline:
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def _start_tray() -> Dict[str, Any]:
+    if os.name != "nt":
+        return {"ok": False, "status": "unsupported"}
+    if _tray_running():
+        return {"ok": True, "status": "already_running"}
+    python_exe = Path(sys.executable)
+    pythonw = python_exe.with_name("pythonw.exe")
+    if not pythonw.exists():
+        pythonw = python_exe
+    creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    if hasattr(subprocess, "DETACHED_PROCESS"):
+        creationflags |= subprocess.DETACHED_PROCESS
+    if hasattr(subprocess, "CREATE_NO_WINDOW"):
+        creationflags |= subprocess.CREATE_NO_WINDOW
+    try:
+        subprocess.Popen(
+            [str(pythonw), "scripts/aas_tray.py"],
+            cwd=str(PROJECT_ROOT),
+            env={**os.environ, "PYTHONPATH": str(PROJECT_ROOT)},
+            creationflags=creationflags,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+        )
+        return {"ok": True, "status": "started"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _start_merlin(web_host: str, web_port: int) -> Dict[str, Any]:
+    url = f"http://{web_host}:{web_port}/merlin/start"
+    response = _http_post_json(url)
+    if response is None:
+        return {"ok": False, "error": "merlin_start_failed"}
+    return {"ok": True, "response": response}
+
+
+def _start_local_agent() -> Dict[str, Any]:
+    try:
+        from core.local_agent_manager import LocalAgentManager
+
+        roots = os.getenv("AAS_LOCAL_AGENT_ROOTS")
+        token = os.getenv("AAS_LOCAL_AGENT_TOKEN")
+        if not roots:
+            return {"ok": False, "status": "skipped", "reason": "roots_missing"}
+        manager = LocalAgentManager(workspace_root=PROJECT_ROOT)
+        return manager.start(token=token)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _start_dashboard(web_host: str, web_port: int) -> Dict[str, Any]:
+    mode = os.getenv("AAS_DASHBOARD_MODE", "auto").lower()
+    base_url = os.getenv("AAS_DASHBOARD_URL") or f"http://{web_host}:{web_port}"
+
+    if mode in {"desktop", "tauri"}:
+        candidates = [
+            os.getenv("AAS_DESKTOP_APP_PATH"),
+            str(
+                PROJECT_ROOT
+                / "dashboard"
+                / "src-tauri"
+                / "target"
+                / "release"
+                / "AAS Mission Control.exe"
+            ),
+        ]
+        for candidate in candidates:
+            if not candidate:
+                continue
+            exe = Path(candidate)
+            if exe.exists():
+                try:
+                    subprocess.Popen(
+                        [str(exe)],
+                        cwd=str(exe.parent),
+                        env={**os.environ, "AAS_DISABLE_TRAY": "1"},
+                    )
+                    return {"ok": True, "status": "desktop_started", "path": str(exe)}
+                except Exception as exc:
+                    return {"ok": False, "error": str(exc)}
+
+    try:
+        webbrowser.open(base_url)
+        return {"ok": True, "status": "browser_opened", "url": base_url}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
 
 
 def route_llm_env(env: Dict[str, str], log: bool = True) -> Dict[str, str]:
@@ -369,6 +506,18 @@ def port_is_open(host: str, port: int, timeout: float = 0.3) -> bool:
         return False
 
 
+def wait_for_hub_ready(host: str, port: int, timeout: float = 15.0) -> bool:
+    deadline = time.time() + timeout
+    runtime_url = f"http://{host}:{port}/.well-known/aas-runtime"
+    health_url = f"http://{host}:{port}/health"
+    while time.time() < deadline:
+        if port_is_open(host, port):
+            if _http_json(runtime_url) or _http_json(health_url):
+                return True
+        time.sleep(0.5)
+    return False
+
+
 def update_runtime_registry(instance_id: str, runtime: dict) -> None:
     RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
     runtime = dict(runtime)
@@ -495,6 +644,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Rotate hub.log above this size",
     )
     launch.add_argument("--inline-tray", action="store_true")
+    launch.add_argument(
+        "--startup-profile",
+        choices=["full", "hub-only", "headless"],
+        default=None,
+        help="Startup profile for extra runtimes",
+    )
+    launch.add_argument("--no-merlin", action="store_true")
+    launch.add_argument("--no-tray", action="store_true")
+    launch.add_argument("--no-dashboard", action="store_true")
+    launch.add_argument("--no-local-agent", action="store_true")
+    launch.add_argument("--skip-deps", action="store_true")
+    launch.add_argument("--force-deps", action="store_true")
     return parser
 
 
@@ -502,6 +663,56 @@ def main(argv: Optional[List[str]] = None) -> int:
     load_workspace_env()
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    startup_config = load_startup_config()
+    if args.startup_profile is None:
+        args.startup_profile = (
+            os.getenv("AAS_STARTUP_PROFILE")
+            or startup_config.get("startup_profile")
+            or "full"
+        )
+
+    if startup_config.get("no_merlin") and not args.no_merlin:
+        args.no_merlin = True
+    if startup_config.get("no_tray") and not args.no_tray:
+        args.no_tray = True
+    if startup_config.get("no_dashboard") and not args.no_dashboard:
+        args.no_dashboard = True
+    if startup_config.get("no_local_agent") and not args.no_local_agent:
+        args.no_local_agent = True
+
+    dep_result: Dict[str, Any]
+    if not args.skip_deps:
+        try:
+            from core.dependency_runtime import ensure_dependencies
+
+            auto_install = os.getenv(
+                "AAS_DEPENDENCY_AUTO_INSTALL", "true"
+            ).lower() not in {
+                "0",
+                "false",
+                "no",
+                "off",
+            }
+            dep_result_obj = ensure_dependencies(
+                PROJECT_ROOT,
+                python_exe=sys.executable,
+                auto_install=auto_install,
+                force=args.force_deps,
+            )
+            dep_result = dep_result_obj.to_dict()
+        except Exception as exc:
+            dep_result = {
+                "ok": False,
+                "status": "dependency_runtime_failed",
+                "detail": str(exc),
+            }
+    else:
+        dep_result = {
+            "ok": True,
+            "status": "skipped",
+            "detail": "Dependency runtime skipped",
+        }
 
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -526,6 +737,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     if systemd_check:
         checks.append(systemd_check)
 
+    boot_report = None
+    if BOOT_REPORT.exists():
+        try:
+            boot_report = json.loads(BOOT_REPORT.read_text(encoding="utf-8"))
+        except Exception:
+            boot_report = None
+
+    startup_profile = None
+    if STARTUP_PROFILE_FILE.exists():
+        try:
+            startup_profile = json.loads(
+                STARTUP_PROFILE_FILE.read_text(encoding="utf-8")
+            )
+        except Exception:
+            startup_profile = None
+
     report = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "instance": {
@@ -535,6 +762,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             "ipc_port": args.ipc_port,
         },
         "checks": checks,
+        "dependency_runtime": dep_result,
+        "boot_report": boot_report,
+        "startup_profile": startup_profile,
     }
     if routing_report:
         report["llm_routing"] = routing_report
@@ -581,6 +811,36 @@ def main(argv: Optional[List[str]] = None) -> int:
         update_runtime_registry(args.instance, runtime)
     if pid:
         logger.info(f"Hub running with PID {pid}")
+
+    if args.startup_profile != "hub-only":
+        ready = wait_for_hub_ready(args.web_host, args.web_port, timeout=15.0)
+        if not ready:
+            logger.warning("Hub did not confirm readiness before starting extras")
+        start_merlin = not args.no_merlin
+        start_tray = not args.no_tray
+        start_dashboard = not args.no_dashboard
+        start_local_agent = not args.no_local_agent
+
+        if args.startup_profile == "headless":
+            start_tray = False
+            start_dashboard = False
+
+        if start_tray:
+            tray_result = _start_tray()
+            logger.info(f"Tray startup: {tray_result}")
+
+        if start_dashboard:
+            dashboard_result = _start_dashboard(args.web_host, args.web_port)
+            logger.info(f"Mission Control: {dashboard_result}")
+
+        if start_merlin:
+            merlin_result = _start_merlin(args.web_host, args.web_port)
+            logger.info(f"Merlin startup: {merlin_result}")
+
+        if start_local_agent:
+            local_agent_result = _start_local_agent()
+            logger.info(f"Local agent startup: {local_agent_result}")
+
     return 0
 
 

@@ -167,7 +167,9 @@ class HiveEvolutionDemo:
         logger.info("-" * 50)
 
         if not self.hive_integration or not self.hive_integration.hive_core:
-            logger.warning("⚠️ Hive core not available for collective intelligence demo")
+            logger.warning(
+                "⚠️ Hive core not available for collective intelligence demo"
+            )
             return
 
         hive_core = self.hive_integration.hive_core

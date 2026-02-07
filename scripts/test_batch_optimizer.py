@@ -470,8 +470,7 @@ def test_web_api_integration():
         print("   POST /batch/optimization/predict - Get batch predictions")
 
         print("\n📝 Example API Usage:")
-        print(
-            """
+        print("""
    # Submit intelligent batch
    POST /batch/submit-intelligent
    {
@@ -491,8 +490,7 @@ def test_web_api_integration():
      "strategy": "balanced",
      "priority": "high"
    }
-        """
-        )
+        """)
 
         print("✅ Web API integration documented")
 

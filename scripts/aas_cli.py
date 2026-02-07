@@ -11,23 +11,37 @@ Usage:
     python scripts/aas_cli.py workspace scan
     python scripts/aas_cli.py agent roster
     python scripts/aas_cli.py agent help-request AAS-123 <session-id>
+    python scripts/aas_cli.py local-agent status
+    python scripts/aas_cli.py local-agent start --tunnel-provider tailscale --tunnel-funnel
+    python scripts/aas_cli.py setup
 """
 
+import asyncio
+import json
 import os
 import sys
+import re
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen
+from urllib.error import URLError, HTTPError
 from pathlib import Path
 import signal
 import socket
 import subprocess
 import platform
+from typing import Optional, List, Any, cast
 from dotenv import load_dotenv
 
 # Ensure UTF-8 output to avoid Windows charmap errors.
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 try:
-    sys.stdout.reconfigure(encoding="utf-8")
-    sys.stderr.reconfigure(encoding="utf-8")
-except (AttributeError, OSError):
+    stdout_reconfigure = getattr(cast(Any, sys.stdout), "reconfigure", None)
+    if callable(stdout_reconfigure):
+        stdout_reconfigure(encoding="utf-8")
+    stderr_reconfigure = getattr(cast(Any, sys.stderr), "reconfigure", None)
+    if callable(stderr_reconfigure):
+        stderr_reconfigure(encoding="utf-8")
+except (AttributeError, OSError, ValueError):
     pass
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -35,7 +49,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import click
 from loguru import logger
 from datetime import datetime
-from typing import Optional
 
 # Import after path setup
 from core.config import find_workspace_env
@@ -43,6 +56,68 @@ from core.managers import ManagerHub
 
 PROJECT_ROOT = Path(__file__).parent.parent
 PID_FILE = PROJECT_ROOT / "artifacts" / "hub.pid"
+
+
+def _env_truthy(value: Optional[str]) -> bool:
+    if value is None:
+        return False
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _load_env_lines(path: Path) -> List[str]:
+    if not path.exists():
+        return []
+    return path.read_text(encoding="utf-8").splitlines()
+
+
+def _set_env_kv(lines: List[str], key: str, value: str) -> List[str]:
+    pattern = re.compile(rf"^\s*(export\s+)?{re.escape(key)}\s*=")
+    for idx, line in enumerate(lines):
+        if pattern.match(line) and not line.lstrip().startswith("#"):
+            prefix = "export " if line.lstrip().startswith("export ") else ""
+            lines[idx] = f"{prefix}{key}={value}"
+            return lines
+    lines.append(f"{key}={value}")
+    return lines
+
+
+def _get_env_value(lines: List[str], key: str) -> Optional[str]:
+    pattern = re.compile(rf"^\s*(export\s+)?{re.escape(key)}\s*=\s*(.*)\s*$")
+    for line in lines:
+        if line.lstrip().startswith("#"):
+            continue
+        match = pattern.match(line)
+        if match:
+            return match.group(2)
+    return None
+
+
+def _check_url_reachable(url: str, timeout: float = 0.5) -> bool:
+    try:
+        parsed = urlparse(url)
+        host = parsed.hostname
+        port = parsed.port
+        if not host:
+            return False
+        if port is None:
+            port = 443 if parsed.scheme == "https" else 80
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except Exception:
+        return False
+
+
+def _http_status(url: str, timeout: float = 1.0) -> Optional[int]:
+    try:
+        req = Request(url, method="GET")
+        with urlopen(req, timeout=timeout) as resp:
+            return getattr(resp, "status", None) or 200
+    except HTTPError as exc:
+        return exc.code
+    except URLError:
+        return None
+    except Exception:
+        return None
 
 
 def _read_pid() -> Optional[int]:
@@ -60,6 +135,89 @@ def _is_running(pid: int) -> bool:
         return True
     except Exception:
         return False
+
+
+def _create_cli_hub():
+    try:
+        return ManagerHub.create()
+    except Exception:
+        if not os.getenv("OPENAI_API_KEY"):
+            os.environ["OPENAI_API_KEY"] = "sk-dummy-key-for-cli-operations"
+        return ManagerHub.create()
+
+
+TASK_ID_RE = re.compile(r"^AAS-\d{3,}$", re.IGNORECASE)
+QUEST_ID_RE = re.compile(r"^Q-\d{3,}$", re.IGNORECASE)
+
+
+def _normalize_task_status(value: str) -> str:
+    if not value:
+        return ""
+    normalized = value.strip().lower().replace("_", " ").replace("-", " ")
+    return " ".join(normalized.split())
+
+
+def _normalize_priority(value: str) -> str:
+    if not value:
+        return ""
+    return value.strip().lower()
+
+
+class TaskIdParamType(click.ParamType):
+    name = "task-id"
+
+    def convert(self, value, param, ctx):
+        if value is None:
+            return value
+        if not TASK_ID_RE.match(value):
+            self.fail("Task ID must look like AAS-123", param, ctx)
+        return value.upper()
+
+
+class QuestIdParamType(click.ParamType):
+    name = "quest-id"
+
+    def convert(self, value, param, ctx):
+        if value is None:
+            return value
+        if not QUEST_ID_RE.match(value):
+            self.fail("Quest ID must look like Q-001", param, ctx)
+        return value.upper()
+
+
+class TaskStatusParamType(click.ParamType):
+    name = "task-status"
+
+    def convert(self, value, param, ctx):
+        if value is None:
+            return value
+        normalized = _normalize_task_status(value)
+        alias_map = {
+            "queued": "queued",
+            "in progress": "in progress",
+            "inprogress": "in progress",
+            "done": "done",
+            "completed": "done",
+            "blocked": "blocked",
+        }
+        if normalized not in alias_map:
+            self.fail(
+                "Status must be queued, in-progress, done, or blocked", param, ctx
+            )
+        return alias_map[normalized]
+
+
+class TaskPriorityParamType(click.ParamType):
+    name = "task-priority"
+
+    def convert(self, value, param, ctx):
+        if value is None:
+            return value
+        normalized = _normalize_priority(value)
+        allowed = {"urgent", "high", "medium", "low"}
+        if normalized not in allowed:
+            self.fail("Priority must be urgent, high, medium, or low", param, ctx)
+        return normalized
 
 
 @click.group()
@@ -89,10 +247,19 @@ def cli(ctx, debug, config_file):
         "stop",
         "status",
         "doctor",
+        "setup",
         "launch",
+        "docs-generate",
+        "devtoys",
+        "ngrok",
         "docker",
         "datadog",
         "mcp",
+        "local-agent",
+        "plugin",
+        "approvals",
+        "research",
+        "deps",
     }
     if ctx.invoked_subcommand in lazy_commands:
         return
@@ -179,6 +346,18 @@ def start(inline_tray):
     is_flag=True,
     help="Respect active hub and avoid launching a new instance",
 )
+@click.option(
+    "--startup-profile",
+    type=click.Choice(["full", "hub-only", "headless"], case_sensitive=False),
+    default=None,
+    help="Startup profile for extra runtimes",
+)
+@click.option("--no-merlin", is_flag=True, help="Skip starting Merlin")
+@click.option("--no-tray", is_flag=True, help="Skip starting tray app")
+@click.option("--no-dashboard", is_flag=True, help="Skip opening Mission Control")
+@click.option("--no-local-agent", is_flag=True, help="Skip starting local agent")
+@click.option("--skip-deps", is_flag=True, help="Skip dependency validation/install")
+@click.option("--force-deps", is_flag=True, help="Force dependency install")
 def launch(
     no_clean_temp,
     no_kill_zombies,
@@ -194,6 +373,13 @@ def launch(
     report_only,
     attach,
     single_instance,
+    startup_profile,
+    no_merlin,
+    no_tray,
+    no_dashboard,
+    no_local_agent,
+    skip_deps,
+    force_deps,
 ):
     """Prep workspace, run preflight, and start the Hub (orchestrator)."""
     args = ["launch"]
@@ -224,6 +410,20 @@ def launch(
         args.append("--attach")
     if single_instance:
         args.append("--single-instance")
+    if startup_profile:
+        args.extend(["--startup-profile", startup_profile])
+    if no_merlin:
+        args.append("--no-merlin")
+    if no_tray:
+        args.append("--no-tray")
+    if no_dashboard:
+        args.append("--no-dashboard")
+    if no_local_agent:
+        args.append("--no-local-agent")
+    if skip_deps:
+        args.append("--skip-deps")
+    if force_deps:
+        args.append("--force-deps")
 
     try:
         subprocess.check_call([sys.executable, "scripts/aas_orchestrator.py", *args])
@@ -261,8 +461,43 @@ def status():
         click.echo("Hub not running.")
 
 
+@cli.command("savings-report")
+@click.option(
+    "--component",
+    "components",
+    multiple=True,
+    help="Limit report to specific component ids (repeatable)",
+)
+@click.option(
+    "--output",
+    default=None,
+    help="Write report to a file (defaults to artifacts/optimization/savings_report.json)",
+)
+@click.option("--json", "output_json", is_flag=True, help="Print JSON to stdout")
+def savings_report(components, output, output_json):
+    """Generate optimization savings report."""
+    from core.optimization.savings_report import OptimizationSavingsReporter
+
+    reporter = (
+        OptimizationSavingsReporter(output_path=output)
+        if output
+        else OptimizationSavingsReporter()
+    )
+    report = reporter.build_report(list(components) or None)
+
+    saved_path = None
+    if output:
+        saved_path = reporter.save_report(report)
+
+    if output_json or not saved_path:
+        click.echo(json.dumps(report, indent=2))
+        return
+    click.echo(f"Saved report to {saved_path}")
+
+
 @cli.command()
-def doctor():
+@click.option("--check-hub", is_flag=True, help="Probe Hub HTTP endpoints if running")
+def doctor(check_hub: bool):
     """Quick environment and dependency check."""
     env_path = find_workspace_env(PROJECT_ROOT)
     if env_path:
@@ -280,10 +515,18 @@ def doctor():
         env_path is not None and env_path.exists(),
         str(env_path) if env_path else "not found",
     )
+    openai_key = os.getenv("OPENAI_API_KEY")
+    prefer_local = _env_truthy(os.getenv("AAS_PREFER_LOCAL_LLM"))
+
     add(
         "OPENAI_API_KEY set",
-        bool(os.getenv("OPENAI_API_KEY")),
-        "missing" if not os.getenv("OPENAI_API_KEY") else "set",
+        bool(openai_key),
+        "missing" if not openai_key else "set",
+    )
+    add(
+        "Prefer local LLM",
+        prefer_local,
+        "AAS_PREFER_LOCAL_LLM=1" if prefer_local else "disabled",
     )
 
     try:
@@ -303,6 +546,26 @@ def doctor():
             except OSError as e:
                 add(f"Port {port}", False, f"in use ({e})")
 
+    if prefer_local:
+        ollama_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
+        lmstudio_url = os.getenv("LM_STUDIO_URL", "http://localhost:1234")
+        add("OLLAMA_URL", bool(ollama_url), ollama_url)
+        add("LM_STUDIO_URL", bool(lmstudio_url), lmstudio_url)
+        add("Ollama reachable", _check_url_reachable(ollama_url), "connect")
+        add("LM Studio reachable", _check_url_reachable(lmstudio_url), "connect")
+
+    if check_hub:
+        base = os.getenv("AAS_API_BASE_URL", "http://localhost:8000").rstrip("/")
+        endpoints = ["/health", "/config/all"]
+        for endpoint in endpoints:
+            url = f"{base}{endpoint}"
+            status = _http_status(url)
+            ok = status is not None and 200 <= status < 300
+            detail = (
+                f"{url} ({status})" if status is not None else f"{url} (unreachable)"
+            )
+            add(f"Hub {endpoint}", ok, detail)
+
     click.echo("AAS Doctor:")
     for label, ok, detail in checks:
         status_icon = "✓" if ok else "✖"
@@ -311,6 +574,106 @@ def doctor():
     failures = [c for c in checks if not c[1]]
     if failures:
         raise SystemExit(1)
+
+
+# ============================================================================
+# Setup (interactive .env helper)
+# ============================================================================
+
+
+@cli.command()
+@click.option(
+    "--env-path", type=click.Path(path_type=Path), default=None, help="Path to .env"
+)
+@click.option(
+    "--non-interactive", is_flag=True, help="Use defaults and existing values only"
+)
+@click.option(
+    "--set",
+    "set_values",
+    multiple=True,
+    help="Set KEY=VALUE entries (repeatable). Example: --set OPENAI_API_KEY=sk-... --set AAS_PREFER_LOCAL_LLM=1",
+)
+def setup(env_path: Optional[Path], non_interactive: bool, set_values: tuple[str, ...]):
+    """Interactive setup to create/update .env for AAS."""
+    target = env_path or find_workspace_env(PROJECT_ROOT) or (PROJECT_ROOT / ".env")
+    if not target.exists():
+        if non_interactive or set_values:
+            target.parent.mkdir(parents=True, exist_ok=True)
+        else:
+            if not click.confirm(f"Create {target}?", default=True):
+                click.echo("Setup cancelled.")
+                return
+            target.parent.mkdir(parents=True, exist_ok=True)
+
+    lines = _load_env_lines(target)
+    set_map: dict[str, str] = {}
+    for item in set_values:
+        if "=" not in item:
+            raise click.UsageError(f"--set expects KEY=VALUE (got: {item})")
+        key, value = item.split("=", 1)
+        set_map[key.strip()] = value
+
+    if set_map:
+        for key, value in set_map.items():
+            lines = _set_env_kv(lines, key, value)
+
+    existing_openai = (
+        _get_env_value(lines, "OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
+    )
+    existing_prefer_local = _env_truthy(
+        _get_env_value(lines, "AAS_PREFER_LOCAL_LLM")
+        or os.getenv("AAS_PREFER_LOCAL_LLM")
+    )
+    existing_ollama = (
+        _get_env_value(lines, "OLLAMA_URL")
+        or os.getenv("OLLAMA_URL")
+        or "http://localhost:11434"
+    )
+    existing_lmstudio = (
+        _get_env_value(lines, "LM_STUDIO_URL")
+        or os.getenv("LM_STUDIO_URL")
+        or "http://localhost:1234"
+    )
+
+    if not non_interactive and not set_map:
+        if click.confirm("Configure OPENAI_API_KEY?", default=bool(existing_openai)):
+            key = click.prompt(
+                "OPENAI_API_KEY",
+                default=existing_openai,
+                hide_input=True,
+                show_default=bool(existing_openai),
+            )
+            if key:
+                lines = _set_env_kv(lines, "OPENAI_API_KEY", key)
+
+        prefer_local = click.confirm(
+            "Prefer local LLMs (Ollama/LM Studio)?",
+            default=existing_prefer_local,
+        )
+        lines = _set_env_kv(lines, "AAS_PREFER_LOCAL_LLM", "1" if prefer_local else "0")
+
+        if prefer_local:
+            ollama_url = click.prompt("OLLAMA_URL", default=existing_ollama)
+            lmstudio_url = click.prompt("LM_STUDIO_URL", default=existing_lmstudio)
+            lines = _set_env_kv(lines, "OLLAMA_URL", ollama_url)
+            lines = _set_env_kv(lines, "LM_STUDIO_URL", lmstudio_url)
+    else:
+        if existing_openai:
+            lines = _set_env_kv(lines, "OPENAI_API_KEY", existing_openai)
+        lines = _set_env_kv(
+            lines, "AAS_PREFER_LOCAL_LLM", "1" if existing_prefer_local else "0"
+        )
+        if existing_prefer_local:
+            lines = _set_env_kv(lines, "OLLAMA_URL", existing_ollama)
+            lines = _set_env_kv(lines, "LM_STUDIO_URL", existing_lmstudio)
+
+    if lines:
+        target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    else:
+        target.write_text("", encoding="utf-8")
+
+    click.echo(f"Saved {target}")
 
 
 # ============================================================================
@@ -327,12 +690,12 @@ def task():
 @task.command("list")
 @click.option(
     "--status",
-    type=click.Choice(["queued", "in-progress", "done", "blocked"]),
+    type=TaskStatusParamType(),
     help="Filter by task status",
 )
 @click.option(
     "--priority",
-    type=click.Choice(["urgent", "high", "medium", "low"]),
+    type=TaskPriorityParamType(),
     help="Filter by priority",
 )
 @click.option("--limit", type=int, default=20, help="Maximum tasks to display")
@@ -349,9 +712,9 @@ def task_list(ctx, status, priority, limit):
 
         # Apply filters
         if status:
-            tasks = [t for t in tasks if t["status"].lower() == status]
+            tasks = [t for t in tasks if _normalize_task_status(t["status"]) == status]
         if priority:
-            tasks = [t for t in tasks if t["priority"].lower() == priority]
+            tasks = [t for t in tasks if _normalize_priority(t["priority"]) == priority]
 
         tasks = tasks[:limit]
 
@@ -365,21 +728,23 @@ def task_list(ctx, status, priority, limit):
 
         for t in tasks:
             # Color-code by priority
+            priority_key = _normalize_priority(t["priority"])
             priority_color = {
                 "urgent": "red",
                 "high": "yellow",
                 "medium": "white",
                 "low": "cyan",
-            }.get(t["priority"].lower(), "white")
+            }.get(priority_key, "white")
 
+            status_key = _normalize_task_status(t["status"])
             status_icon = {
                 "queued": "⏳",
                 "in progress": "🔄",
                 "done": "✅",
                 "blocked": "🚫",
-            }.get(t["status"].lower(), "•")
+            }.get(status_key, "•")
 
-            priority_styled = click.style(t["priority"].upper(), fg=priority_color)
+            priority_styled = click.style(priority_key.upper(), fg=priority_color)
             click.echo(
                 f"{t['id']:<12} "
                 f"{priority_styled:<10} "
@@ -396,8 +761,70 @@ def task_list(ctx, status, priority, limit):
         sys.exit(1)
 
 
+@task.command("unbatched")
+@click.option("--limit", type=int, default=10, help="Maximum tasks to display")
+@click.pass_context
+def task_unbatched(ctx, limit):
+    """List tasks eligible for batching"""
+    hub = ctx.obj["hub"]
+
+    try:
+        unbatched = hub.tasks.find_unbatched_tasks(max_count=limit)
+        if not unbatched:
+            click.echo("📋 No unbatched tasks found")
+            return
+
+        click.echo(f"\n📋 Found {len(unbatched)} unbatched task(s):\n")
+        for task in unbatched:
+            click.echo(
+                f"  • {task['id']} [{task['priority'].upper()}]: {task['title']}"
+            )
+            if task.get("depends_on") and task.get("depends_on") != "-":
+                click.echo(f"    Dependencies: {task['depends_on']}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error listing unbatched tasks: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@task.command("next")
+@click.option("--exclude-batched", is_flag=True, help="Skip tasks already batched")
+@click.pass_context
+def task_next(ctx, exclude_batched):
+    """Show the next claimable task"""
+    hub = ctx.obj["hub"]
+
+    try:
+        task = hub.tasks.find_next_claimable_task(exclude_batched=exclude_batched)
+        if not task:
+            click.echo("❌ No claimable tasks found")
+            return
+
+        click.echo("\n🎯 Next claimable task:\n")
+        click.echo(f"ID: {task['id']}")
+        click.echo(f"Title: {task['title']}")
+        click.echo(f"Priority: {task['priority']}")
+        click.echo(f"Status: {task.get('status', 'N/A')}")
+        click.echo(f"Assignee: {task.get('assignee', 'N/A')}")
+        click.echo(f"Dependencies: {task.get('depends_on', 'N/A')}")
+
+        if not exclude_batched and hub.tasks._is_task_batched(task["id"]):
+            click.echo("\n⚠️  Note: This task has been batched for planning")
+
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error finding next task: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
 @task.command("claim")
-@click.argument("task_id", required=False)
+@click.argument("task_id", required=False, type=TaskIdParamType())
 @click.option("--actor", default="GitHub Copilot", help="Actor claiming the task")
 @click.pass_context
 def task_claim(ctx, task_id, actor):
@@ -436,7 +863,7 @@ def task_claim(ctx, task_id, actor):
 
 
 @task.command("status")
-@click.argument("task_id")
+@click.argument("task_id", type=TaskIdParamType())
 @click.pass_context
 def task_status(ctx, task_id):
     """Get detailed status for a specific task"""
@@ -445,12 +872,13 @@ def task_status(ctx, task_id):
     try:
         status = hub.tasks.get_task_status(task_id)
 
-        if not status:
-            click.echo(f"❌ Task {task_id} not found")
+        if not status or "error" in status:
+            message = status.get("error") if status else f"Task {task_id} not found"
+            click.echo(f"❌ {message}")
             sys.exit(1)
 
         click.echo(f"\n📊 Task Status: {task_id}\n")
-        click.echo(f"{'='*60}")
+        click.echo(f"{'=' * 60}")
         click.echo(f"Title:        {status['title']}")
         click.echo(f"Priority:     {status['priority']}")
         click.echo(f"Status:       {status['status']}")
@@ -458,7 +886,7 @@ def task_status(ctx, task_id):
         click.echo(f"Dependencies: {status['depends_on']}")
         click.echo(f"Created:      {status['created']}")
         click.echo(f"Updated:      {status['updated']}")
-        click.echo(f"{'='*60}\n")
+        click.echo(f"{'=' * 60}\n")
 
     except Exception as e:
         click.echo(f"❌ Error getting task status: {e}", err=True)
@@ -468,7 +896,7 @@ def task_status(ctx, task_id):
 
 
 @task.command("complete")
-@click.argument("task_id")
+@click.argument("task_id", type=TaskIdParamType())
 @click.pass_context
 def task_complete(ctx, task_id):
     """Mark a task as completed"""
@@ -490,6 +918,64 @@ def task_complete(ctx, task_id):
         sys.exit(1)
 
 
+@task.command("add")
+@click.argument("title")
+@click.option(
+    "--priority",
+    type=TaskPriorityParamType(),
+    default="medium",
+    show_default=True,
+    help="Task priority",
+)
+@click.option(
+    "--type",
+    "task_type",
+    default="feature",
+    show_default=True,
+    help="Task type label",
+)
+@click.option(
+    "--description",
+    default="",
+    help="Task description",
+)
+@click.option(
+    "--depends",
+    default="-",
+    help="Comma-separated dependency IDs (e.g., AAS-001,AAS-002)",
+)
+@click.pass_context
+def task_add(ctx, title, priority, task_type, description, depends):
+    """Create a new task"""
+    hub = ctx.obj["hub"]
+
+    try:
+        depends_value = (depends or "-").strip()
+        if depends_value and depends_value != "-":
+            deps = [d.strip() for d in depends_value.split(",") if d.strip()]
+            invalid = [d for d in deps if not TASK_ID_RE.match(d)]
+            if invalid:
+                click.echo(f"❌ Invalid dependency IDs: {', '.join(invalid)}", err=True)
+                sys.exit(1)
+            depends_value = ", ".join([d.upper() for d in deps])
+        else:
+            depends_value = "-"
+
+        task_id = hub.tasks.add_task(
+            priority=priority,
+            title=title,
+            description=description,
+            depends_on=depends_value,
+            task_type=task_type,
+        )
+        click.echo(f"✅ Task created: {task_id}")
+    except Exception as e:
+        click.echo(f"❌ Error creating task: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
 # ============================================================================
 # Batch Processing Commands
 # ============================================================================
@@ -502,7 +988,7 @@ def batch():
 
 
 @batch.command("submit")
-@click.argument("task_ids", nargs=-1, required=True)
+@click.argument("task_ids", nargs=-1, required=True, type=TaskIdParamType())
 @click.option("--description", help="Batch description")
 @click.pass_context
 def batch_submit(ctx, task_ids, description):
@@ -529,13 +1015,47 @@ def batch_submit(ctx, task_ids, description):
 
         results = asyncio.run(submit_all())
 
+        failures = [task_id for task_id, batch_id in results if not batch_id]
         click.echo("\n✅ Batch submission complete:\n")
         for task_id, batch_id in results:
-            click.echo(f"   {task_id} → {batch_id}")
+            status = batch_id or "FAILED"
+            click.echo(f"   {task_id} → {status}")
         click.echo("")
+        if failures:
+            click.echo(
+                f"❌ Failed to batch {len(failures)} task(s): {', '.join(failures)}"
+            )
+            sys.exit(1)
 
     except Exception as e:
         click.echo(f"❌ Error submitting batch: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@batch.command("all")
+@click.option("--max", "max_tasks", type=int, default=20, show_default=True)
+@click.pass_context
+def batch_all(ctx, max_tasks):
+    """Batch all eligible unbatched tasks"""
+    hub = ctx.obj["hub"]
+
+    try:
+        click.echo(f"🚀 Batching up to {max_tasks} task(s)...")
+
+        import asyncio
+
+        batch_id = asyncio.run(hub.tasks.batch_multiple_tasks(max_tasks=max_tasks))
+
+        if not batch_id:
+            click.echo("📋 No eligible tasks to batch")
+            return
+
+        click.echo(f"✅ Tasks batched successfully: {batch_id}")
+
+    except Exception as e:
+        click.echo(f"❌ Error batching tasks: {e}", err=True)
         if ctx.obj["DEBUG"]:
             raise
         sys.exit(1)
@@ -549,10 +1069,13 @@ def batch_status(ctx, batch_id):
     hub = ctx.obj["hub"]
 
     try:
+        if not getattr(hub, "batch", None):
+            click.echo("❌ Batch manager not initialized", err=True)
+            sys.exit(1)
         status = hub.batch.get_status(batch_id)
 
         click.echo(f"\n📊 Batch Status: {batch_id}\n")
-        click.echo(f"{'='*60}")
+        click.echo(f"{'=' * 60}")
         click.echo(f"Status:         {status['status']}")
         click.echo(f"Total Requests: {status['request_counts']['total']}")
         click.echo(f"Completed:      {status['request_counts']['completed']}")
@@ -560,7 +1083,7 @@ def batch_status(ctx, batch_id):
         click.echo(f"Created:        {status['created_at']}")
         if status["completed_at"]:
             click.echo(f"Completed:      {status['completed_at']}")
-        click.echo(f"{'='*60}\n")
+        click.echo(f"{'=' * 60}\n")
 
     except Exception as e:
         click.echo(f"❌ Error getting batch status: {e}", err=True)
@@ -582,7 +1105,12 @@ def automate():
 
 @automate.command("goal")
 @click.argument("goal")
-@click.option("--priority", default="medium", show_default=True)
+@click.option(
+    "--priority",
+    type=TaskPriorityParamType(),
+    default="medium",
+    show_default=True,
+)
 @click.option("--task-type", "task_type", default="feature", show_default=True)
 @click.option("--batch/--no-batch", default=False, show_default=True)
 @click.pass_context
@@ -617,7 +1145,12 @@ def automate_goal(ctx, goal, priority, task_type, batch):
 
 @automate.command("pipeline")
 @click.argument("goal")
-@click.option("--priority", default="medium", show_default=True)
+@click.option(
+    "--priority",
+    type=TaskPriorityParamType(),
+    default="medium",
+    show_default=True,
+)
 @click.option("--task-type", "task_type", default="feature", show_default=True)
 @click.option("--batch/--no-batch", default=True, show_default=True)
 @click.option("--wait/--no-wait", "wait_for_batch", default=False, show_default=True)
@@ -868,7 +1401,7 @@ def automate_batch_workflow(ctx, dry_run, force, no_auto_clear):
 
 
 @automate.command("batch-quest")
-@click.argument("quest_id")
+@click.argument("quest_id", type=QuestIdParamType())
 @click.option(
     "--include-non-queued",
     is_flag=True,
@@ -953,6 +1486,116 @@ def workspace_scan(ctx):
 
     except Exception as e:
         click.echo(f"❌ Error scanning workspace: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@workspace.command("duplicates")
+@click.option("--limit", type=int, default=10, show_default=True)
+@click.option("--show-paths", is_flag=True, help="List duplicate file paths")
+@click.pass_context
+def workspace_duplicates(ctx, limit, show_paths):
+    """List duplicate files by content hash"""
+    hub = ctx.obj["hub"]
+
+    try:
+        duplicates = hub.workspace.find_duplicates()
+        if not duplicates:
+            click.echo("✅ No duplicate files found")
+            return
+
+        items = sorted(duplicates.items(), key=lambda item: len(item[1]), reverse=True)
+        if limit:
+            items = items[:limit]
+
+        root = hub.workspace.workspace_root
+
+        def rel_path(path):
+            try:
+                return str(path.relative_to(root))
+            except Exception:
+                return str(path)
+
+        click.echo(f"\n📂 Found {len(duplicates)} duplicate set(s):\n")
+        for file_hash, paths in items:
+            click.echo(f"  • Hash {file_hash[:8]}...: {len(paths)} copies")
+            if show_paths:
+                for path in paths:
+                    click.echo(f"    - {rel_path(path)}")
+        click.echo("")
+
+    except Exception as e:
+        click.echo(f"❌ Error listing duplicates: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@workspace.command("report")
+@click.option(
+    "--output",
+    default="artifacts/workspace_health.json",
+    show_default=True,
+    help="Save report to this path",
+)
+@click.pass_context
+def workspace_report(ctx, output):
+    """Generate and save a workspace health report"""
+    hub = ctx.obj["hub"]
+
+    try:
+        report = hub.workspace.generate_workspace_report()
+        hub.workspace.save_report(report, output_path=output)
+
+        click.echo(f"\nHealth Score: {report['health_score']}")
+        click.echo(
+            f"Duplicates: {report['duplicates']['redundant_files']} files ({report['duplicates']['wasted_space_mb']} MB wasted)"
+        )
+        click.echo(f"Temp Files: {report['temp_files']['count']} files")
+        if report["runaway_bot_check"]["is_runaway"]:
+            click.echo("⚠️  Runaway bot activity detected")
+        else:
+            click.echo("✅ No runaway bot activity detected")
+        click.echo(f"\n✅ Report saved to {output}\n")
+
+    except Exception as e:
+        click.echo(f"❌ Error generating workspace report: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@workspace.command("runaway")
+@click.option(
+    "--window",
+    "time_window_minutes",
+    type=int,
+    default=5,
+    show_default=True,
+    help="Minutes to inspect for runaway activity",
+)
+@click.pass_context
+def workspace_runaway(ctx, time_window_minutes):
+    """Detect runaway bot activity"""
+    hub = ctx.obj["hub"]
+
+    try:
+        result = hub.workspace.detect_runaway_bot(
+            time_window_minutes=time_window_minutes
+        )
+
+        if result["is_runaway"]:
+            click.echo("🚨 Runaway bot activity detected!")
+            click.echo(f"  Files per minute: {result['files_per_minute']}")
+            click.echo(f"  Recent duplicates: {result['recent_duplicates']}")
+        else:
+            click.echo("✅ System behavior appears normal")
+            click.echo(f"  Recent files: {result['recent_files_count']}")
+            click.echo(f"  Creation rate: {result['files_per_minute']}/min")
+
+    except Exception as e:
+        click.echo(f"❌ Error checking runaway activity: {e}", err=True)
         if ctx.obj["DEBUG"]:
             raise
         sys.exit(1)
@@ -1046,6 +1689,82 @@ def workspace_audit(ctx):
         sys.exit(1)
 
 
+@cli.command("docs-generate")
+def docs_generate():
+    """Generate API documentation for core managers"""
+    try:
+        click.echo("\n📚 Generating API documentation...")
+        from scripts.docs_generator import DocsGenerator
+
+        generator = DocsGenerator()
+        generator.run()
+        click.echo("\n✅ Documentation generated in docs/api/")
+    except Exception as e:
+        click.echo(f"❌ Documentation generation failed: {e}", err=True)
+        raise SystemExit(1)
+
+
+@cli.command("devtoys")
+@click.argument("task_name")
+@click.option("--text", default="", help="Input text")
+@click.option("--pattern", default="", help="Optional pattern")
+def devtoys_cmd(task_name, text, pattern):
+    """Run a DevToys utility"""
+    try:
+        click.echo(f"\n🛠️  Running DevToys task: {task_name}...")
+        from plugins.devtoys.devtoys_plugin import DevToysPlugin
+        from plugins.devtoys.config import DevToysConfig
+
+        config = DevToysConfig(sdk_path=Path("."))
+        plugin = DevToysPlugin(config)
+
+        import asyncio
+
+        result = asyncio.run(plugin.run_task(task_name, text=text, pattern=pattern))
+        click.echo(f"\nResult:\n{result}")
+    except Exception as e:
+        click.echo(f"❌ DevToys command failed: {e}", err=True)
+        raise SystemExit(1)
+
+
+@cli.command("ngrok")
+@click.argument("action", type=click.Choice(["start", "stop", "status"]))
+@click.option("--port", type=int, default=8000, show_default=True)
+def ngrok_cmd(action, port):
+    """Manage ngrok tunnel"""
+    try:
+        from core.services import NgrokPlugin, NgrokConfig
+        from pydantic import SecretStr
+        import os
+
+        auth_token = os.getenv("NGROK_AUTH_TOKEN", "dummy_token")
+        config = NgrokConfig(auth_token=SecretStr(auth_token), port=port)
+        plugin = NgrokPlugin(config)
+
+        import asyncio
+
+        if action == "start":
+            click.echo(f"\n🚀 Starting ngrok tunnel on port {port}...")
+            url = asyncio.run(plugin.start())
+            if url:
+                click.echo(f"✅ Tunnel started: {url}")
+            else:
+                click.echo("❌ Failed to start tunnel")
+                raise SystemExit(1)
+        elif action == "stop":
+            click.echo("\n🛑 Stopping ngrok tunnel...")
+            asyncio.run(plugin.stop())
+            click.echo("✅ Tunnel stopped")
+        elif action == "status":
+            status = plugin.status
+            click.echo("\n📊 ngrok Status:")
+            click.echo(f"  Running: {status['is_running']}")
+            click.echo(f"  URL: {status['public_url']}")
+    except Exception as e:
+        click.echo(f"❌ ngrok command failed: {e}", err=True)
+        raise SystemExit(1)
+
+
 # ============================================================================
 # Multi-Client Commands
 # ============================================================================
@@ -1101,6 +1820,568 @@ def client_heartbeat(ctx, client_id):
         asyncio.run(run_loop())
     except KeyboardInterrupt:
         click.echo("\n🛑 Heartbeat stopped by user")
+
+
+@client.command("subscribe")
+@click.option("--client-id", help="Custom client ID")
+@click.option(
+    "--server",
+    default="localhost:50051",
+    show_default=True,
+    help="gRPC server address",
+)
+@click.pass_context
+def client_subscribe(ctx, client_id, server):
+    """Subscribe to real-time task updates via gRPC"""
+
+    import asyncio
+    import socket
+
+    if not client_id:
+        client_id = f"subscriber-{socket.gethostname()}"
+
+    async def run():
+        import grpc
+        from core.ipc.protos import bridge_pb2, bridge_pb2_grpc
+
+        click.echo(f"\n📡 Subscribing to task updates as {client_id}...")
+
+        async with grpc.aio.insecure_channel(server) as channel:
+            stub = bridge_pb2_grpc.BridgeStub(channel)
+            request_cls = getattr(bridge_pb2, "SubscribeRequest", None)
+            if request_cls is None:
+                raise RuntimeError("SubscribeRequest not available in bridge_pb2")
+            request = request_cls(client_id=client_id)
+            try:
+                async for update in stub.SubscribeToTasks(request):
+                    click.echo(
+                        f"\n🔔 [TASK {update.event_type}] {update.task_id}: {update.title}"
+                    )
+                    click.echo(
+                        f"   Status: {update.status} | Assignee: {update.assignee}"
+                    )
+                    click.echo(
+                        f"   Time: {datetime.fromtimestamp(update.timestamp).strftime('%H:%M:%S')}"
+                    )
+            except grpc.aio.AioRpcError as e:
+                click.echo(f"\n❌ gRPC Error: {e.details()}", err=True)
+
+    try:
+        asyncio.run(run())
+    except KeyboardInterrupt:
+        click.echo("\n👋 Unsubscribing...")
+
+
+# ============================================================================
+# Plugin Commands
+# ============================================================================
+
+
+@cli.group()
+def plugin():
+    """Plugin management operations"""
+    pass
+
+
+# ============================================================================
+# Approval Commands
+# ============================================================================
+
+
+@cli.group()
+def approvals():
+    """Approval gate operations"""
+    pass
+
+
+# ============================================================================
+# Research Commands
+# ============================================================================
+
+
+@cli.group()
+def research():
+    """Multi-modal research operations"""
+    pass
+
+
+# ============================================================================
+# Dependency Commands
+# ============================================================================
+
+
+@cli.group()
+def deps():
+    """Dependency validation and audit"""
+    pass
+
+
+@deps.command("audit")
+@click.option(
+    "--output",
+    default="artifacts/dependency_audit.json",
+    show_default=True,
+)
+def deps_audit(output):
+    """Audit imports vs requirements.txt"""
+    from scripts.aas_dependency_audit import run_audit
+
+    report = run_audit(Path(__file__).parent.parent)
+    output_path = Path(output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    click.echo(json.dumps(report, indent=2))
+
+
+@research.command("run")
+@click.option("--query", required=True, help="Research query")
+@click.option("--image", "images", multiple=True, help="Image path (repeatable)")
+@click.option("--code", "code_snippets", multiple=True, help="Code snippet")
+@click.option("--no-web", is_flag=True, help="Disable web search")
+@click.option("--code-analysis", is_flag=True, help="Enable code analysis")
+@click.option("--max-sources", type=int, default=3, show_default=True)
+@click.option(
+    "--format",
+    "output_format",
+    type=click.Choice(["markdown", "json"], case_sensitive=False),
+    default="markdown",
+    show_default=True,
+)
+@click.option("--output", help="Write report to file")
+@click.option("--local-vision", is_flag=True, help="Use local vision analysis")
+@click.option("--store", is_flag=True, help="Store report in knowledge base")
+def research_run(
+    query,
+    images,
+    code_snippets,
+    no_web,
+    code_analysis,
+    max_sources,
+    output_format,
+    output,
+    local_vision,
+    store,
+):
+    """Run a multi-modal research report"""
+    from core.multimodal_research_service import (
+        MultiModalResearchService,
+        ResearchRequest,
+    )
+
+    hub = _create_cli_hub()
+    service = MultiModalResearchService(config=hub.config, db=hub.db)
+
+    request = ResearchRequest(
+        query=query,
+        include_web_search=not no_web,
+        include_code_analysis=code_analysis,
+        image_paths=list(images) if images else None,
+        code_snippets=list(code_snippets) if code_snippets else None,
+        max_sources=max_sources,
+        output_format=output_format,
+        use_local_vision=local_vision,
+        store_to_knowledge=store,
+    )
+
+    result = asyncio.run(service.run(request))
+    output_text = result.formatted
+
+    if output:
+        output_path = Path(output)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(output_text, encoding="utf-8")
+        click.echo(f"✅ Report saved to {output_path}")
+    else:
+        click.echo(output_text)
+
+
+@approvals.command("list")
+@click.option("--status", help="Filter by status (pending/approved/rejected)")
+@click.option("--task-id", help="Filter by task ID")
+def approvals_list(status, task_id):
+    """List approval requests"""
+    hub = _create_cli_hub()
+    approvals = hub.approvals.list(status=status, task_id=task_id)
+    if not approvals:
+        click.echo("No approvals found.")
+        return
+
+    click.echo("\n" + "=" * 70)
+    click.echo("APPROVALS")
+    click.echo("=" * 70)
+    for approval in approvals:
+        click.echo(
+            f"{approval.approval_id} | {approval.task_id} | {approval.gate} | {approval.status}"
+        )
+    click.echo("")
+
+
+@approvals.command("request")
+@click.argument("task_id")
+@click.option("--gate", default="claim", show_default=True)
+@click.option("--requested-by", default="cli", show_default=True)
+@click.option("--targets", default="", help="Comma-separated agent IDs")
+@click.option("--metadata", default="{}", help="JSON metadata payload")
+def approvals_request(task_id, gate, requested_by, targets, metadata):
+    """Request an approval gate"""
+    hub = _create_cli_hub()
+    try:
+        meta = json.loads(metadata) if metadata else {}
+    except json.JSONDecodeError as exc:
+        click.echo(f"❌ Invalid JSON for --metadata: {exc}", err=True)
+        raise SystemExit(1)
+
+    target_list = [t.strip() for t in targets.split(",") if t.strip()]
+    approval = asyncio.run(
+        hub.approvals.request(
+            task_id=task_id,
+            gate=gate,
+            requested_by=requested_by,
+            targets=target_list,
+            metadata=meta,
+        )
+    )
+    click.echo(f"✅ Approval requested: {approval.approval_id}")
+
+
+@approvals.command("approve")
+@click.argument("approval_id")
+@click.option("--decided-by", default="cli", show_default=True)
+@click.option("--note", default="")
+def approvals_approve(approval_id, decided_by, note):
+    """Approve a pending request"""
+    hub = _create_cli_hub()
+    approval = asyncio.run(hub.approvals.approve(approval_id, decided_by, note or None))
+    if not approval:
+        click.echo("❌ Approval not found", err=True)
+        raise SystemExit(1)
+    click.echo(f"✅ Approved {approval.approval_id}")
+
+
+@approvals.command("reject")
+@click.argument("approval_id")
+@click.option("--decided-by", default="cli", show_default=True)
+@click.option("--note", default="")
+def approvals_reject(approval_id, decided_by, note):
+    """Reject a pending request"""
+    hub = _create_cli_hub()
+    approval = asyncio.run(hub.approvals.reject(approval_id, decided_by, note or None))
+    if not approval:
+        click.echo("❌ Approval not found", err=True)
+        raise SystemExit(1)
+    click.echo(f"✅ Rejected {approval.approval_id}")
+
+
+@plugin.command("list")
+@click.option("-v", "--verbose", is_flag=True, help="Show detailed info")
+def plugin_list(verbose):
+    """List all discovered plugins"""
+    from core.plugin_registry import get_plugin_registry
+    from core.plugin_manifest import load_manifest
+
+    plugins = get_plugin_registry()
+    if not plugins:
+        click.echo("No plugins discovered.")
+        return
+
+    click.echo(f"\n{'Plugin Name':<30} {'Enabled':<10} {'Path'}")
+    click.echo("-" * 80)
+
+    for meta in plugins:
+        enabled = "✓ Yes" if meta.enabled else "✗ No"
+        click.echo(f"{meta.name:<30} {enabled:<10} {meta.path}")
+
+        if verbose:
+            manifest = load_manifest(meta.path)
+            if manifest:
+                click.echo(f"  Version: {manifest.get('version', 'unknown')}")
+                click.echo(f"  Description: {manifest.get('description', 'N/A')}")
+                caps = manifest.get("capabilities", [])
+                if caps:
+                    cap_names = []
+                    for c in caps:
+                        if isinstance(c, dict):
+                            cap_names.append(c.get("name", ""))
+                        else:
+                            cap_names.append(str(c))
+                    click.echo(
+                        f"  Capabilities: {', '.join([c for c in cap_names if c])}"
+                    )
+            else:
+                click.echo("  Manifest: not found")
+            click.echo("")
+
+
+@plugin.command("validate")
+@click.argument("plugin_name", required=False)
+def plugin_validate(plugin_name):
+    """Validate plugin manifests and structure"""
+    from core.plugin_registry import get_plugin_registry
+    from core.plugin_manifest import load_manifest
+
+    plugins = get_plugin_registry()
+    if plugin_name:
+        plugins = [p for p in plugins if p.name == plugin_name]
+
+    if not plugins:
+        click.echo(f"No plugins found matching '{plugin_name}'")
+        return
+
+    click.echo(f"\nValidating {len(plugins)} plugin(s)...\n")
+
+    for meta in plugins:
+        click.echo(f"Validating: {meta.name}")
+
+        manifest = load_manifest(meta.path)
+        if not manifest:
+            click.echo(
+                "  ❌ Manifest not found (aas-plugin.json, manifest.json, or pyproject.toml)"
+            )
+            click.echo("")
+            continue
+
+        required_fields = ["name", "version", "description"]
+        missing_fields = [f for f in required_fields if f not in manifest]
+
+        if missing_fields:
+            click.echo(f"  ❌ Manifest missing fields: {', '.join(missing_fields)}")
+        else:
+            click.echo("  ✓ Manifest valid")
+            click.echo(f"    Name: {manifest.get('name')}")
+            click.echo(f"    Version: {manifest.get('version')}")
+            click.echo(f"    Capabilities: {len(manifest.get('capabilities', []))}")
+
+        click.echo("")
+
+
+@plugin.command("test")
+@click.argument("plugin_name")
+def plugin_test(plugin_name):
+    """Test a specific plugin by loading and starting it"""
+    from core.plugin_manager import PluginManager
+
+    async def run_test():
+        hub = _create_cli_hub()
+        plugin_mgr = PluginManager(hub)
+        discovered = plugin_mgr.discover()
+
+        plugin_found = any(p.meta.name == plugin_name for p in discovered)
+        if not plugin_found:
+            click.echo(f"❌ Plugin '{plugin_name}' not found")
+            click.echo(
+                f"Available plugins: {', '.join(p.meta.name for p in discovered)}"
+            )
+            return 1
+
+        click.echo(f"Starting {plugin_name}...")
+        instance = await plugin_mgr.start_plugin(plugin_name)
+
+        if instance:
+            click.echo(f"✓ {plugin_name} started successfully")
+            if hasattr(instance, "health_check"):
+                try:
+                    health = await instance.health_check()
+                    click.echo(f"Health check: {health}")
+                except Exception as e:
+                    click.echo(f"Health check failed: {e}")
+        else:
+            record = plugin_mgr._registry.get(plugin_name)
+            error = record.error if record else "Unknown error"
+            click.echo(f"❌ Failed to start {plugin_name}: {error}")
+            return 1
+
+        if instance:
+            await plugin_mgr.stop_plugin(plugin_name)
+            click.echo(f"✓ {plugin_name} stopped cleanly")
+        return 0
+
+    import asyncio
+
+    raise SystemExit(asyncio.run(run_test()))
+
+
+@plugin.command("capabilities")
+def plugin_capabilities():
+    """Show all plugin capabilities"""
+    from core.plugin_manager import PluginManager
+
+    hub = _create_cli_hub()
+    plugin_mgr = PluginManager(hub)
+    plugin_mgr.discover()
+    capabilities = plugin_mgr.capabilities.summary()
+
+    if not capabilities:
+        click.echo("No capabilities registered")
+        return
+
+    click.echo("\n" + "=" * 60)
+    click.echo("PLUGIN CAPABILITIES")
+    click.echo("=" * 60 + "\n")
+
+    for cap_name, providers in capabilities.items():
+        click.echo(f"📦 {cap_name}")
+        for provider in providers:
+            click.echo(f"  └─ {provider['plugin']} (v{provider['version']})")
+            contracts = provider.get("contracts", [])
+            if contracts:
+                click.echo(f"     Contracts: {len(contracts)}")
+        click.echo("")
+
+
+@plugin.command("updates")
+@click.argument("plugin_name", required=False)
+def plugin_updates(plugin_name):
+    """Check for plugin updates"""
+
+    async def run_updates():
+        hub = _create_cli_hub()
+        runtime = hub.plugin_runtime
+        updates = await runtime.check_updates(plugin_name)
+        if not updates:
+            click.echo("No plugin updates found.")
+            return 0
+
+        click.echo("\n" + "=" * 80)
+        click.echo("PLUGIN UPDATES")
+        click.echo("=" * 80)
+        click.echo(
+            f"{'ID':<28} {'Update':<8} {'Auto':<6} {'Current':<12} {'Latest':<12}"
+        )
+        click.echo("-" * 80)
+        for update in updates:
+            update_available = "yes" if update.get("update_available") else "no"
+            auto = "yes" if update.get("auto_update") else "no"
+            current = (update.get("current_commit") or "-")[:10]
+            latest = (update.get("latest_commit") or "-")[:10]
+            click.echo(
+                f"{update.get('id', ''):<28} {update_available:<8} {auto:<6} {current:<12} {latest:<12}"
+            )
+        click.echo("")
+        return 0
+
+    import asyncio
+
+    raise SystemExit(asyncio.run(run_updates()))
+
+
+@plugin.command("update")
+@click.argument("plugin_name", required=False)
+@click.option(
+    "--auto",
+    "respect_auto",
+    is_flag=True,
+    help="Only update plugins with auto_update=true in the catalog",
+)
+@click.option("--check", is_flag=True, help="Check for updates without installing")
+def plugin_update(plugin_name, respect_auto, check):
+    """Apply plugin updates"""
+
+    async def run_update():
+        hub = _create_cli_hub()
+        runtime = hub.plugin_runtime
+        if check:
+            updates = await runtime.check_updates(plugin_name)
+            if not updates:
+                click.echo("No plugin updates found.")
+                return 0
+
+            click.echo("\n" + "=" * 80)
+            click.echo("PLUGIN UPDATES")
+            click.echo("=" * 80)
+            click.echo(
+                f"{'ID':<28} {'Update':<8} {'Auto':<6} {'Current':<12} {'Latest':<12}"
+            )
+            click.echo("-" * 80)
+            for update in updates:
+                update_available = "yes" if update.get("update_available") else "no"
+                auto = "yes" if update.get("auto_update") else "no"
+                current = (update.get("current_commit") or "-")[:10]
+                latest = (update.get("latest_commit") or "-")[:10]
+                click.echo(
+                    f"{update.get('id', ''):<28} {update_available:<8} {auto:<6} {current:<12} {latest:<12}"
+                )
+            click.echo("")
+            return 0
+        results = await runtime.update_plugins(
+            plugin_name, respect_auto_update=respect_auto
+        )
+        if not results:
+            click.echo("No plugin updates applied.")
+            return 0
+        click.echo(json.dumps(results, indent=2))
+        return 0
+
+    import asyncio
+
+    raise SystemExit(asyncio.run(run_update()))
+
+
+@plugin.command("discover")
+@click.option("--language", default="python", show_default=True)
+@click.option(
+    "--topics",
+    default="",
+    help="Comma-separated topics (e.g., automation,orchestration)",
+)
+@click.option("--min-stars", type=int, default=5, show_default=True)
+@click.option("--limit", type=int, default=20, show_default=True)
+@click.option(
+    "--export",
+    default="artifacts/repo_candidates.json",
+    show_default=True,
+)
+@click.option(
+    "--query",
+    default=None,
+    help="Custom GitHub search query (overrides language/topics/stars)",
+)
+@click.option(
+    "--bias",
+    is_flag=True,
+    help="Apply automation bias (in:name,description,readme)",
+)
+def plugin_discover(language, topics, min_stars, limit, export, query, bias):
+    """Discover, analyze, and export repositories via Zyte plugin"""
+
+    async def run_discover():
+        hub = _create_cli_hub()
+        from core.plugin_manager import PluginManager
+
+        plugin_mgr = PluginManager(hub)
+        plugin_mgr.discover()
+        instance = await plugin_mgr.start_plugin("zyte_repo_discovery")
+        if not instance:
+            click.echo("❌ zyte_repo_discovery plugin not available")
+            return 1
+
+        service = getattr(instance, "service", None)
+        if service is None:
+            click.echo("❌ Plugin service not exposed")
+            return 1
+
+        topic_list = [t.strip() for t in topics.split(",") if t.strip()] or None
+        repos = await service.discover(
+            language=language,
+            topics=topic_list,
+            min_stars=min_stars,
+            limit=limit,
+            use_bias=bias,
+            custom_query=query,
+        )
+        click.echo(f"Discovered {len(repos)} repos")
+
+        results = await service.analyze_repos(repos, include_recommendations=True)
+        ok = await service.export_analysis(
+            results, format_type="json", destination=export
+        )
+        if ok:
+            click.echo(f"✓ Exported analysis to {export}")
+        await plugin_mgr.stop_plugin("zyte_repo_discovery")
+        return 0
+
+    import asyncio
+
+    raise SystemExit(asyncio.run(run_discover()))
 
 
 # ============================================================================
@@ -1188,7 +2469,7 @@ def agent_roster(ctx):
 
 
 @agent.command("help-request")
-@click.argument("task_id")
+@click.argument("task_id", type=TaskIdParamType())
 @click.argument("session_id")
 @click.option(
     "--type",
@@ -1343,7 +2624,7 @@ def find_agent(ctx, task_desc, tags):
         click.echo("\n✅ Best Match Found:")
         click.echo(f"  Agent: {best_agent['agent_name']}")
         click.echo(f"  Session: {best_agent['session_id']}")
-        click.echo(f"  Match Score: {int(best_agent['match_score']*100)}%")
+        click.echo(f"  Match Score: {int(best_agent['match_score'] * 100)}%")
         click.echo(f"  Current Workload: {best_agent['active_tasks']} task(s)")
 
         caps = best_agent["capabilities"]
@@ -1355,6 +2636,327 @@ def find_agent(ctx, task_desc, tags):
         if ctx.obj["DEBUG"]:
             raise
         sys.exit(1)
+
+
+# ============================================================================
+# Local Agent Host Commands
+# ============================================================================
+
+
+@cli.group("local-agent")
+@click.option(
+    "--host", default=None, help="Local agent host (default: env AAS_LOCAL_AGENT_HOST)"
+)
+@click.option(
+    "--port",
+    type=int,
+    default=None,
+    help="Local agent port (default: env AAS_LOCAL_AGENT_PORT)",
+)
+@click.option(
+    "--token", default=None, help="Auth token (default: env AAS_LOCAL_AGENT_TOKEN)"
+)
+@click.pass_context
+def local_agent(ctx, host, port, token):
+    """Local agent host lifecycle and tunnel control."""
+    ctx.obj["local_agent_host"] = host
+    ctx.obj["local_agent_port"] = port
+    ctx.obj["local_agent_token"] = token
+
+
+def _local_agent_manager(ctx):
+    from core.local_agent_manager import LocalAgentManager
+
+    hub = ctx.obj.get("hub")
+    return LocalAgentManager(hub=hub, workspace_root=PROJECT_ROOT)
+
+
+@local_agent.command("status")
+@click.option("--json", "output_json", is_flag=True, help="Output status as JSON")
+@click.pass_context
+def local_agent_status(ctx, output_json):
+    """Show local agent status."""
+    manager = _local_agent_manager(ctx)
+    status = manager.status(
+        host=ctx.obj.get("local_agent_host"),
+        port=ctx.obj.get("local_agent_port"),
+        token=ctx.obj.get("local_agent_token"),
+        check_http=True,
+    )
+    if output_json:
+        click.echo(json.dumps(status, indent=2))
+        return
+
+    url = f"http://{status['host']}:{status['port']}"
+    process = "running" if status.get("process_running") else "stopped"
+    reachable = status.get("reachable")
+    http_status = (
+        "reachable" if reachable else "unreachable" if reachable is False else "unknown"
+    )
+    click.echo(f"Process: {process} (pid: {status.get('pid')})")
+    click.echo(f"HTTP: {http_status}")
+    click.echo(f"URL: {url}")
+    click.echo(f"PID file: {status.get('pid_file')}")
+    click.echo(f"Log file: {status.get('log_file')}")
+
+
+@local_agent.command("start")
+@click.option("--python", "python_exe", default=None, help="Python executable override")
+@click.option("--log-file", default=None, help="Log file path override")
+@click.option(
+    "--wait/--no-wait", default=True, show_default=True, help="Wait for readiness"
+)
+@click.option("--wait-timeout", default=10.0, show_default=True, help="Seconds to wait")
+@click.option(
+    "--tunnel-provider",
+    default=None,
+    help="Tunnel provider (ngrok/cloudflared/tailscale)",
+)
+@click.option(
+    "--tunnel-enabled/--no-tunnel-enabled",
+    default=None,
+    help="Enable or disable tunnel capability for the host",
+)
+@click.option(
+    "--tunnel-funnel/--no-tunnel-funnel",
+    default=None,
+    help="Enable tailscale funnel when provider is tailscale",
+)
+@click.pass_context
+def local_agent_start(
+    ctx,
+    python_exe,
+    log_file,
+    wait,
+    wait_timeout,
+    tunnel_provider,
+    tunnel_enabled,
+    tunnel_funnel,
+):
+    """Start the local agent host (detached)."""
+    manager = _local_agent_manager(ctx)
+    env_overrides = {}
+    if tunnel_provider:
+        env_overrides["AAS_LOCAL_AGENT_TUNNEL_PROVIDER"] = tunnel_provider
+    if tunnel_enabled is not None:
+        env_overrides["AAS_LOCAL_AGENT_TUNNEL_ENABLED"] = "1" if tunnel_enabled else "0"
+    if tunnel_funnel is not None:
+        env_overrides["AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_FUNNEL"] = (
+            "1" if tunnel_funnel else "0"
+        )
+
+    result = manager.start(
+        host=ctx.obj.get("local_agent_host"),
+        port=ctx.obj.get("local_agent_port"),
+        token=ctx.obj.get("local_agent_token"),
+        python_exe=python_exe,
+        log_file=log_file,
+        wait=wait,
+        wait_timeout=wait_timeout,
+        env_overrides=env_overrides,
+    )
+    if not result.get("ok"):
+        click.echo(f"Local agent start failed: {result}", err=True)
+        sys.exit(1)
+
+    if result.get("status") == "already_running":
+        status = manager.status(
+            host=ctx.obj.get("local_agent_host"),
+            port=ctx.obj.get("local_agent_port"),
+            token=ctx.obj.get("local_agent_token"),
+            check_http=True,
+        )
+        click.echo(f"Local agent already running (pid {status.get('pid')})")
+        click.echo(f"URL: http://{status.get('host')}:{status.get('port')}")
+        return
+
+    ready = "ready" if result.get("ready") else "starting"
+    click.echo(f"Local agent {ready} (pid {result.get('pid')})")
+    click.echo(f"URL: http://{result.get('host')}:{result.get('port')}")
+    if result.get("log_file"):
+        click.echo(f"Log: {result.get('log_file')}")
+
+
+@local_agent.command("stop")
+@click.option("--force", is_flag=True, help="Force kill if graceful stop fails")
+@click.option("--timeout", default=5.0, show_default=True, help="Seconds to wait")
+@click.pass_context
+def local_agent_stop(ctx, force, timeout):
+    """Stop the local agent host."""
+    manager = _local_agent_manager(ctx)
+    result = manager.stop(force=force, timeout=timeout)
+    if not result.get("ok"):
+        status = result.get("status")
+        if status in {"not_running", "stale_pid"}:
+            click.echo(f"Local agent not running ({status})")
+            return
+        click.echo(f"Local agent stop failed: {result}", err=True)
+        sys.exit(1)
+    click.echo(f"Local agent stopped (pid {result.get('pid')})")
+
+
+@local_agent.command("restart")
+@click.option("--python", "python_exe", default=None, help="Python executable override")
+@click.option("--log-file", default=None, help="Log file path override")
+@click.option(
+    "--wait/--no-wait", default=True, show_default=True, help="Wait for readiness"
+)
+@click.option("--wait-timeout", default=10.0, show_default=True, help="Seconds to wait")
+@click.option(
+    "--tunnel-provider",
+    default=None,
+    help="Tunnel provider (ngrok/cloudflared/tailscale)",
+)
+@click.option(
+    "--tunnel-enabled/--no-tunnel-enabled",
+    default=None,
+    help="Enable or disable tunnel capability for the host",
+)
+@click.option(
+    "--tunnel-funnel/--no-tunnel-funnel",
+    default=None,
+    help="Enable tailscale funnel when provider is tailscale",
+)
+@click.pass_context
+def local_agent_restart(
+    ctx,
+    python_exe,
+    log_file,
+    wait,
+    wait_timeout,
+    tunnel_provider,
+    tunnel_enabled,
+    tunnel_funnel,
+):
+    """Restart the local agent host."""
+    manager = _local_agent_manager(ctx)
+    env_overrides = {}
+    if tunnel_provider:
+        env_overrides["AAS_LOCAL_AGENT_TUNNEL_PROVIDER"] = tunnel_provider
+    if tunnel_enabled is not None:
+        env_overrides["AAS_LOCAL_AGENT_TUNNEL_ENABLED"] = "1" if tunnel_enabled else "0"
+    if tunnel_funnel is not None:
+        env_overrides["AAS_LOCAL_AGENT_TUNNEL_TAILSCALE_FUNNEL"] = (
+            "1" if tunnel_funnel else "0"
+        )
+
+    result = manager.restart(
+        host=ctx.obj.get("local_agent_host"),
+        port=ctx.obj.get("local_agent_port"),
+        token=ctx.obj.get("local_agent_token"),
+        python_exe=python_exe,
+        log_file=log_file,
+        wait=wait,
+        wait_timeout=wait_timeout,
+        env_overrides=env_overrides,
+    )
+    if not result.get("ok"):
+        click.echo(f"Local agent restart failed: {result}", err=True)
+        sys.exit(1)
+    click.echo(f"Local agent restarted (pid {result.get('pid')})")
+    click.echo(f"URL: http://{result.get('host')}:{result.get('port')}")
+
+
+@local_agent.command("info")
+@click.option("--json", "output_json", is_flag=True, help="Output info as JSON")
+@click.pass_context
+def local_agent_info(ctx, output_json):
+    """Get local agent system info."""
+    manager = _local_agent_manager(ctx)
+    result = manager.info(
+        host=ctx.obj.get("local_agent_host"),
+        port=ctx.obj.get("local_agent_port"),
+        token=ctx.obj.get("local_agent_token"),
+    )
+    if result.get("ok") is False:
+        click.echo(f"Local agent info failed: {result}", err=True)
+        sys.exit(1)
+    if output_json:
+        click.echo(json.dumps(result, indent=2))
+        return
+    click.echo(f"Host: {result.get('host')}:{result.get('port')}")
+    click.echo(f"Allow shell: {result.get('allow_shell')}")
+    click.echo(f"Read-only: {result.get('read_only')}")
+    click.echo(f"Tunnel enabled: {result.get('tunnel_enabled')}")
+    click.echo(f"Tunnel provider: {result.get('tunnel_provider')}")
+    if result.get("tunnel_public_url"):
+        click.echo(f"Tunnel URL: {result.get('tunnel_public_url')}")
+
+
+@local_agent.command("tunnel-start")
+@click.option(
+    "--provider", default=None, help="Tunnel provider (ngrok/cloudflared/tailscale)"
+)
+@click.option(
+    "--funnel/--no-funnel",
+    default=None,
+    help="Use tailscale funnel when provider is tailscale",
+)
+@click.option("--json", "output_json", is_flag=True, help="Output as JSON")
+@click.pass_context
+def local_agent_tunnel_start(ctx, provider, funnel, output_json):
+    """Start a tunnel for the local agent host."""
+    manager = _local_agent_manager(ctx)
+    result = manager.tunnel_start(
+        provider=provider,
+        funnel=funnel,
+        host=ctx.obj.get("local_agent_host"),
+        port=ctx.obj.get("local_agent_port"),
+        token=ctx.obj.get("local_agent_token"),
+    )
+    if not result.get("ok"):
+        click.echo(f"Tunnel start failed: {result}", err=True)
+        sys.exit(1)
+    if output_json:
+        click.echo(json.dumps(result, indent=2))
+        return
+    click.echo(f"Tunnel running: {result.get('running')}")
+    click.echo(f"Provider: {result.get('provider')}")
+    if result.get("public_url"):
+        click.echo(f"Public URL: {result.get('public_url')}")
+
+
+@local_agent.command("tunnel-stop")
+@click.option("--json", "output_json", is_flag=True, help="Output as JSON")
+@click.pass_context
+def local_agent_tunnel_stop(ctx, output_json):
+    """Stop the local agent tunnel."""
+    manager = _local_agent_manager(ctx)
+    result = manager.tunnel_stop(
+        host=ctx.obj.get("local_agent_host"),
+        port=ctx.obj.get("local_agent_port"),
+        token=ctx.obj.get("local_agent_token"),
+    )
+    if not result.get("ok"):
+        click.echo(f"Tunnel stop failed: {result}", err=True)
+        sys.exit(1)
+    if output_json:
+        click.echo(json.dumps(result, indent=2))
+        return
+    click.echo("Tunnel stopped")
+
+
+@local_agent.command("tunnel-status")
+@click.option("--json", "output_json", is_flag=True, help="Output as JSON")
+@click.pass_context
+def local_agent_tunnel_status(ctx, output_json):
+    """Get tunnel status for the local agent host."""
+    manager = _local_agent_manager(ctx)
+    result = manager.tunnel_status(
+        host=ctx.obj.get("local_agent_host"),
+        port=ctx.obj.get("local_agent_port"),
+        token=ctx.obj.get("local_agent_token"),
+    )
+    if not result.get("ok"):
+        click.echo(f"Tunnel status failed: {result}", err=True)
+        sys.exit(1)
+    if output_json:
+        click.echo(json.dumps(result, indent=2))
+        return
+    click.echo(f"Tunnel running: {result.get('running')}")
+    click.echo(f"Provider: {result.get('provider')}")
+    if result.get("public_url"):
+        click.echo(f"Public URL: {result.get('public_url')}")
 
 
 # ============================================================================
@@ -1379,7 +2981,7 @@ def system_health(ctx, output_json):
             click.echo(json.dumps({**health, "validation": validation}, indent=2))
         else:
             click.echo("\n🏥 AAS System Health Report\n")
-            click.echo(f"{'='*60}")
+            click.echo(f"{'=' * 60}")
             click.echo(f"Timestamp: {health['timestamp']}")
             click.echo(f"Overall:   {health['overall_status'].upper()}")
             click.echo("\nManager Status:")
@@ -1417,6 +3019,19 @@ def system_health(ctx, output_json):
                     f"Batch: {'enabled' if batch.get('enabled') else 'disabled'} | auto-monitor={batch.get('auto_monitor', False)}"
                 )
 
+            local_agent = metrics.get("local_agent", {})
+            if local_agent:
+                la_status = local_agent.get("status", "unknown")
+                la_host = local_agent.get("host")
+                la_port = local_agent.get("port")
+                la_reach = local_agent.get("reachable")
+                la_suffix = ""
+                if la_host and la_port:
+                    la_suffix = f" ({la_host}:{la_port})"
+                if la_reach is False:
+                    la_suffix = f"{la_suffix} unreachable"
+                click.echo(f"Local agent: {la_status}{la_suffix}")
+
             workspace_extra = metrics.get("workspace_extra", {})
             large_files = workspace_extra.get("large_files") or metrics.get(
                 "large_files"
@@ -1426,10 +3041,105 @@ def system_health(ctx, output_json):
                 for lf in large_files:
                     click.echo(f"  - {lf['path']} ({lf['size_mb']} MB)")
 
-            click.echo(f"{'='*60}\n")
+            click.echo(f"{'=' * 60}\n")
 
     except Exception as e:
         click.echo(f"❌ Error getting health status: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+# ============================================================================
+# DevLibrary Evaluation Commands
+# ============================================================================
+
+
+@cli.command("evaluate")
+@click.option(
+    "--workspace",
+    "-w",
+    default=".",
+    help="Path to DevLibrary workspace (default: current directory)",
+)
+@click.option(
+    "--analyzers",
+    "-a",
+    help="Comma-separated list of analyzers to run (default: all)",
+)
+@click.option(
+    "--format",
+    "-f",
+    default="markdown",
+    type=click.Choice(["markdown", "html", "json"]),
+    help="Output format (default: markdown)",
+)
+@click.option("--output", "-o", help="Output file path (default: print to console)")
+@click.option(
+    "--quick", is_flag=True, help="Run quick evaluation with limited analysis"
+)
+@click.option(
+    "--no-tasks", is_flag=True, help="Don't create AAS tasks from recommendations"
+)
+@click.option("--summary-only", is_flag=True, help="Show only summary information")
+@click.pass_context
+def evaluate_workspace(
+    ctx, workspace, analyzers, format, output, quick, no_tasks, summary_only
+):
+    """Evaluate DevLibrary workspace and generate improvement recommendations"""
+    hub = ctx.obj["hub"]
+
+    try:
+        from guild.devlibrary_evaluator.cli import DevLibraryEvaluatorCLI
+
+        analyzer_list = [a.strip() for a in analyzers.split(",")] if analyzers else None
+        evaluator_cli = DevLibraryEvaluatorCLI(hub)
+        exit_code = asyncio.run(
+            evaluator_cli.run_evaluation(
+                workspace_path=workspace,
+                analyzers=analyzer_list,
+                output_format=format,
+                output_path=output,
+                quick_mode=quick,
+                include_tasks=not no_tasks,
+                summary_only=summary_only,
+            )
+        )
+        sys.exit(exit_code)
+    except Exception as e:
+        click.echo(f"❌ Evaluation failed: {e}", err=True)
+        if ctx.obj["DEBUG"]:
+            raise
+        sys.exit(1)
+
+
+@cli.command("evaluate-quick")
+@click.option(
+    "--workspace",
+    "-w",
+    default=".",
+    help="Path to DevLibrary workspace (default: current directory)",
+)
+@click.pass_context
+def evaluate_quick(ctx, workspace):
+    """Run quick DevLibrary evaluation with summary results"""
+    hub = ctx.obj["hub"]
+
+    try:
+        from guild.devlibrary_evaluator.cli import DevLibraryEvaluatorCLI
+
+        evaluator_cli = DevLibraryEvaluatorCLI(hub)
+        exit_code = asyncio.run(
+            evaluator_cli.run_evaluation(
+                workspace_path=workspace,
+                quick_mode=True,
+                include_tasks=False,
+                summary_only=True,
+            )
+        )
+        sys.exit(exit_code)
+    except Exception as e:
+        click.echo(f"❌ Quick evaluation failed: {e}", err=True)
         if ctx.obj["DEBUG"]:
             raise
         sys.exit(1)
@@ -1529,7 +3239,7 @@ def migrate_from_old(ctx):
     click.echo("Old Command → New Command")
     click.echo("=" * 60)
     click.echo("task_manager_cli.py list-unbatched")
-    click.echo("  → aas task list --status=queued")
+    click.echo("  → aas task unbatched")
     click.echo("")
     click.echo("task_manager_cli.py claim")
     click.echo("  → aas task claim")
@@ -1539,6 +3249,15 @@ def migrate_from_old(ctx):
     click.echo("")
     click.echo("task_manager_cli.py workspace-scan")
     click.echo("  → aas workspace scan")
+    click.echo("")
+    click.echo("task_manager_cli.py workspace-duplicates")
+    click.echo("  → aas workspace duplicates --show-paths")
+    click.echo("")
+    click.echo("task_manager_cli.py workspace-report")
+    click.echo("  → aas workspace report")
+    click.echo("")
+    click.echo("task_manager_cli.py detect-runaway")
+    click.echo("  → aas workspace runaway")
     click.echo("")
     click.echo("task_manager_cli.py health")
     click.echo("  → aas health")

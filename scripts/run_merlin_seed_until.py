@@ -9,6 +9,7 @@ import argparse
 import json
 import subprocess
 import time
+import sys
 from pathlib import Path
 from typing import List
 
@@ -34,6 +35,16 @@ def _prompt_count(prompt_set: Path, category: str, max_prompts: int) -> int:
 def _write_status(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
+def _resolve_teachers(raw: str, config_path: Path) -> List[str]:
+    if raw.strip().lower() != "from-config":
+        return [t.strip() for t in raw.split(",") if t.strip()]
+    if not config_path.exists():
+        return []
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    teachers = config.get("teachers", [])
+    return [t for t in teachers if t]
 
 
 def _estimate_eta(start_time: float, current_total: int, target: int) -> dict:
@@ -77,6 +88,16 @@ def main() -> int:
         "--endpoint",
         default="http://127.0.0.1:1234",
         help="LM Studio base URL",
+    )
+    parser.add_argument(
+        "--teachers",
+        default="from-config",
+        help="Comma-separated teachers or 'from-config'",
+    )
+    parser.add_argument(
+        "--config",
+        default="guild/config/model_routing.json",
+        help="Model routing config (for teachers)",
     )
     parser.add_argument(
         "--prompt-set",
@@ -184,10 +205,40 @@ def main() -> int:
     merged_jsonl = Path(args.merged_jsonl)
     merged_parquet = Path(args.merged_parquet)
     status_file = Path(args.status_file)
+    teacher_list = _resolve_teachers(args.teachers, Path(args.config))
     current_total = _count_records(merged_jsonl)
     batch_index = 0
     start_time = time.time()
     history: List[dict] = []
+
+    status_context = {
+        "endpoint": args.endpoint,
+        "teachers": teacher_list or [args.teachers],
+        "prompt_set": str(prompt_set),
+        "prompt_count": batch_prompts,
+        "category": args.category or None,
+        "max_prompts": args.max_prompts or None,
+        "repeat": args.repeat,
+        "sleep": args.sleep,
+        "delay": args.delay,
+        "resource_aware": bool(args.resource_aware),
+        "cpu_max": args.cpu_max if args.resource_aware else None,
+        "mem_max": args.mem_max if args.resource_aware else None,
+        "resource_wait": args.resource_wait if args.resource_aware else None,
+        "merged_jsonl": str(merged_jsonl),
+        "merged_parquet": str(merged_parquet),
+        "merged_inputs": [
+            "guild/data/merlin_distill_seed.jsonl",
+            "guild/data/merlin_distill_seed_guild.jsonl",
+            "guild/data/merlin_distill_seed_single_vl4b.jsonl",
+            "guild/data/merlin_distill_seed_qwen_qwen3-vl-4b.jsonl",
+            "guild/data/merlin_distill_seed_qwen_qwen3-next-80b.jsonl",
+            "guild/data/merlin_distill_seed_google_gemma-3-27b.jsonl",
+            "guild/data/merlin_distill_seed_nousresearch_hermes-4-70b.jsonl",
+            "guild/data/merlin_distill_seed_qwen_qwen3-coder-30b.jsonl",
+            "guild/data/merlin_distill_seed_qwen_qwen3-vl-30b.jsonl",
+        ],
+    }
 
     _write_status(
         status_file,
@@ -197,7 +248,7 @@ def main() -> int:
             "increment": args.increment,
             "current_total": current_total,
             "batch_index": batch_index,
-            "prompt_set": str(prompt_set),
+            **status_context,
             **_estimate_eta(start_time, current_total, args.target),
             **_estimate_eta_rolling(history, args.target),
             "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -213,9 +264,12 @@ def main() -> int:
         print(f"\n=== Batch {batch_index} (current {current_total}/{args.target}) ===")
 
         cmd = [
+            sys.executable,
             str(Path(__file__).parent / "run_merlin_seed_batches.py"),
             "--endpoint",
             args.endpoint,
+            "--teachers",
+            args.teachers,
             "--prompt-set",
             str(prompt_set),
             "--repeat",
@@ -236,12 +290,17 @@ def main() -> int:
         if args.max_prompts:
             cmd.extend(["--max-prompts", str(args.max_prompts)])
 
+        current_total_before = current_total
+        batch_started = time.time()
         result = subprocess.run(cmd, check=False)
+        batch_seconds = round(time.time() - batch_started, 2)
         if result.returncode != 0:
             print("Batch run failed; stopping.")
             return result.returncode
 
+        merge_started = time.time()
         merge_cmd = [
+            sys.executable,
             str(Path(__file__).parent / "merge_distill_dataset.py"),
             "--inputs",
             ",".join(
@@ -249,6 +308,7 @@ def main() -> int:
                     "guild/data/merlin_distill_seed.jsonl",
                     "guild/data/merlin_distill_seed_guild.jsonl",
                     "guild/data/merlin_distill_seed_single_vl4b.jsonl",
+                    "guild/data/merlin_distill_seed_qwen_qwen3-vl-4b.jsonl",
                     "guild/data/merlin_distill_seed_qwen_qwen3-next-80b.jsonl",
                     "guild/data/merlin_distill_seed_google_gemma-3-27b.jsonl",
                     "guild/data/merlin_distill_seed_nousresearch_hermes-4-70b.jsonl",
@@ -266,7 +326,9 @@ def main() -> int:
             print("Merge failed; stopping.")
             return merge_result.returncode
 
+        merge_seconds = round(time.time() - merge_started, 2)
         current_total = _count_records(merged_jsonl)
+        current_total_after = current_total
         history.append({"ts": time.time(), "total": current_total})
         if args.eta_window and len(history) > args.eta_window:
             history = history[-args.eta_window :]
@@ -278,8 +340,19 @@ def main() -> int:
                 "increment": args.increment,
                 "current_total": current_total,
                 "batch_index": batch_index,
-                "prompt_set": str(prompt_set),
                 "elapsed_seconds": int(time.time() - start_time),
+                "last_batch": {
+                    "index": batch_index,
+                    "return_code": result.returncode,
+                    "seconds": batch_seconds,
+                    "current_total_before": current_total_before,
+                    "current_total_after": current_total_after,
+                },
+                "last_merge": {
+                    "return_code": merge_result.returncode,
+                    "seconds": merge_seconds,
+                },
+                **status_context,
                 **_estimate_eta(start_time, current_total, args.target),
                 **_estimate_eta_rolling(history, args.target),
                 "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -299,8 +372,8 @@ def main() -> int:
             "increment": args.increment,
             "current_total": current_total,
             "batch_index": batch_index,
-            "prompt_set": str(prompt_set),
             "elapsed_seconds": int(time.time() - start_time),
+            **status_context,
             **_estimate_eta(start_time, current_total, args.target),
             **_estimate_eta_rolling(history, args.target),
             "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
