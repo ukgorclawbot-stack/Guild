@@ -58,16 +58,27 @@ class JsonRpcStream:
         )
 
     async def handle_incoming(self) -> None:
-        while True:
-            line = await self._reader.readline()
-            if not line:
-                break
-            try:
-                message = json.loads(line.decode("utf-8"))
-            except json.JSONDecodeError:
-                await self._send_error(None, -32700, "Parse error")
-                continue
-            await self._handle_message(message)
+        try:
+            while True:
+                line = await self._reader.readline()
+                if not line:
+                    break
+                try:
+                    message = json.loads(line.decode("utf-8"))
+                except json.JSONDecodeError:
+                    await self._send_error(None, -32700, "Parse error")
+                    continue
+                await self._handle_message(message)
+        finally:
+            # If the stream closes, fail any pending requests so callers do not hang.
+            pending = list(self._pending.items())
+            self._pending.clear()
+            for msg_id, future in pending:
+                if future.done():
+                    continue
+                future.set_exception(
+                    RuntimeError(f"RPC stream closed (pending id={msg_id})")
+                )
 
     async def _handle_message(self, message: Dict[str, Any]) -> None:
         if "method" in message:
@@ -96,9 +107,14 @@ class JsonRpcStream:
         future.set_result(message.get("result"))
 
     async def _handle_request(self, message: Dict[str, Any]) -> None:
-        method = message.get("method")
+        method_raw = message.get("method")
         params = message.get("params")
         msg_id = message.get("id")
+        if not isinstance(method_raw, str) or not method_raw:
+            if msg_id is not None:
+                await self._send_error(msg_id, -32600, "Invalid Request")
+            return
+        method: str = method_raw
         handler = self._handlers.get(method)
         if handler is None:
             if msg_id is not None:

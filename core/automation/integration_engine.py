@@ -762,9 +762,11 @@ class IntegrationEngine:
         if webhook_url:
             payload = {
                 "run_id": run.run_id,
-                "status": run.status.value
-                if hasattr(run.status, "value")
-                else str(run.status),
+                "status": (
+                    run.status.value
+                    if hasattr(run.status, "value")
+                    else str(run.status)
+                ),
                 "goal": run.goal,
                 "quest_id": run.quest_id,
                 "task_ids": list(run.task_ids),
@@ -1394,7 +1396,9 @@ class IntegrationEngine:
             status = getattr(response, "status", response.getcode())
         return {"delivered": True, "status_code": status}
 
-    def _notify_webhook(self, webhook_url: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    def _notify_webhook(
+        self, webhook_url: str, payload: Dict[str, Any]
+    ) -> Dict[str, Any]:
         data = json.dumps(payload, ensure_ascii=True).encode("utf-8")
         request = urllib.request.Request(
             webhook_url, data=data, headers={"Content-Type": "application/json"}

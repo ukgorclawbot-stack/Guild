@@ -29,10 +29,15 @@ class PluginTemplateGenerator:
         description: str = "",
         git_repository: Optional[str] = None,
         dependencies: List[str] = None,
+        hive: str = "aas",
+        visibility: str = "global",
+        exports: Optional[List[str]] = None,
+        kernel: Optional[str] = None,
     ) -> Path:
         """Generate a complete plugin template."""
 
         dependencies = dependencies or []
+        exports = exports or []
 
         # Create plugin directory
         plugin_dir = self.plugins_directory / name
@@ -49,6 +54,10 @@ class PluginTemplateGenerator:
             git_repository=git_repository,
             intelligence_enabled=True,
             mesh_integration=True,
+            hive=hive,
+            visibility=visibility,
+            exports=exports,
+            kernel=kernel,
         )
 
         # Save manifest
@@ -82,6 +91,17 @@ class PluginTemplateGenerator:
             "intelligence_enabled": manifest.intelligence_enabled,
             "mesh_integration": manifest.mesh_integration,
         }
+        hive_payload = {}
+        if manifest.hive:
+            hive_payload["hive"] = manifest.hive
+        if manifest.visibility:
+            hive_payload["visibility"] = manifest.visibility
+        if manifest.exports:
+            hive_payload["exports"] = manifest.exports
+        if manifest.kernel:
+            hive_payload["kernel"] = manifest.kernel
+        if hive_payload:
+            manifest_data["extensions"] = {"aas": hive_payload}
 
         with open(plugin_dir / "manifest.json", "w") as f:
             json.dump(manifest_data, f, indent=2)
@@ -95,21 +115,18 @@ class PluginTemplateGenerator:
         for cap in manifest.capabilities:
             method_name = cap.lower().replace(" ", "_").replace("-", "_")
             if use_integration_stub:
-                capability_methods.append(
-                    """
+                capability_methods.append("""
     async def {method_name}(self, data: Any, context: Dict[str, Any]) -> Any:
         \"\"\"Handle {cap} capability.\"\"\"
         logger.info(f"🔧 Executing {cap} capability")
-        return await self._call_endpoint("{cap}", data, context)"""
-                )
+        return await self._call_endpoint("{cap}", data, context)""")
             else:
-                capability_methods.append(
-                    """
+                capability_methods.append("""
     async def {method_name}(self, data: Any, context: Dict[str, Any]) -> Any:
         \"\"\"Handle {cap} capability.\"\"\"
         logger.info(f"🔧 Executing {cap} capability")
 
-        # TODO: Implement {cap} logic here
+        # TEMPLATE_TODO: Implement {cap} logic here
         result = {{
             "capability": "{cap}",
             "input_data": data,
@@ -117,8 +134,7 @@ class PluginTemplateGenerator:
             "timestamp": datetime.now().isoformat()
         }}
 
-        return result"""
-                )
+        return result""")
 
         capability_mapping = []
         for cap in manifest.capabilities:
@@ -282,7 +298,7 @@ class Plugin(UnifiedPluginBase):
         """Initialize plugin-specific resources."""
         logger.info(f"🚀 Initializing {{self.name}} plugin")
 
-        # TODO: Add initialization logic here
+        # TEMPLATE_TODO: Add initialization logic here
         # Example: Connect to external services, load configuration, etc.
 
         # Load configuration if available
@@ -294,7 +310,7 @@ class Plugin(UnifiedPluginBase):
         """Start plugin-specific services."""
         logger.info(f"▶️ Starting {{self.name}} plugin")
 
-        # TODO: Add startup logic here
+        # TEMPLATE_TODO: Add startup logic here
         # Example: Start background tasks, open connections, etc.
 
         logger.success(f"🚀 {{self.name}} plugin started")
@@ -303,7 +319,7 @@ class Plugin(UnifiedPluginBase):
         """Stop plugin-specific services."""
         logger.info(f"⏹️ Stopping {{self.name}} plugin")
 
-        # TODO: Add cleanup logic here
+        # TEMPLATE_TODO: Add cleanup logic here
         # Example: Close connections, stop background tasks, etc.
 
         logger.success(f"✅ {{self.name}} plugin stopped")
@@ -431,7 +447,7 @@ This plugin is automatically loaded by the AAS Unified Plugin System. It integra
 
 ## Capabilities
 
-{chr(10).join(f"### {cap}{chr(10)}{chr(10)}TODO: Document {cap} capability{chr(10)}" for cap in manifest.capabilities)}
+{chr(10).join(f"### {cap}{chr(10)}{chr(10)}TEMPLATE_TODO: Document {cap} capability{chr(10)}" for cap in manifest.capabilities)}
 
 ## Development
 
@@ -602,6 +618,17 @@ class PluginMigrationTool:
                 "intelligence_enabled": manifest.intelligence_enabled,
                 "mesh_integration": manifest.mesh_integration,
             }
+            hive_payload = {}
+            if manifest.hive:
+                hive_payload["hive"] = manifest.hive
+            if manifest.visibility:
+                hive_payload["visibility"] = manifest.visibility
+            if manifest.exports:
+                hive_payload["exports"] = manifest.exports
+            if manifest.kernel:
+                hive_payload["kernel"] = manifest.kernel
+            if hive_payload:
+                manifest_data["extensions"] = {"aas": hive_payload}
 
             with open(plugin_dir / "manifest.json", "w") as f:
                 json.dump(manifest_data, f, indent=2)

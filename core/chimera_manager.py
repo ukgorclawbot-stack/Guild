@@ -85,8 +85,7 @@ class ChimeraManager:
 
         # 3. Write Chimera Plugin
         with open(chimera_path, "w") as f:
-            f.write(
-                f"""
+            f.write(f"""
 # Chimera Plugin: {name}
 # Lineage: {', '.join(parent_plugin_ids)}
 
@@ -96,8 +95,7 @@ class ChimeraManager:
 
 def register_plugin():
     return "{chimera_id}", {chimera_id}_run
-"""
-            )
+""")
 
         # 4. Update Registry
         self._update_registry(chimera_id, name, parent_plugin_ids)
@@ -241,21 +239,17 @@ def register_plugin():
                     (k for k, v in (data_flow or {}).items() if v == pid), None
                 )
                 if source_mimic:
-                    steps.append(
-                        f"""
+                    steps.append(f"""
     # Data Flow: {source_mimic} -> {pid}
     if results.get('{source_mimic}'):
         contract['mimic_context'] = results['{source_mimic}']
     # Inject shared state into contract
     contract['shared_state'] = shared_state
-    results['{pid}'] = internal_{pid}_run(contract, log_file)"""
-                    )
+    results['{pid}'] = internal_{pid}_run(contract, log_file)""")
                 else:
-                    steps.append(
-                        f"""
+                    steps.append(f"""
     contract['shared_state'] = shared_state
-    results['{pid}'] = internal_{pid}_run(contract, log_file)"""
-                    )
+    results['{pid}'] = internal_{pid}_run(contract, log_file)""")
             orchestration = "\n".join(steps)
 
         return f"""

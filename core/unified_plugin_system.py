@@ -71,6 +71,10 @@ class PluginManifest:
     config_schema: Dict[str, Any] = field(default_factory=dict)
     intelligence_enabled: bool = True
     mesh_integration: bool = True
+    hive: str = "aas"
+    visibility: str = "global"
+    exports: List[str] = field(default_factory=list)
+    kernel: Optional[str] = None
 
 
 class UnifiedPluginBase(IntelligentPluginBase):

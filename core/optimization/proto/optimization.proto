@@ -1,0 +1,176 @@
+syntax = "proto3";
+
+package aas.optimization;
+
+// Service definition for optimized AAS Hub to Maelstrom communication
+service OptimizedCommunication {
+  // Send command batch to Maelstrom
+  rpc SendCommandBatch(CommandBatchRequest) returns (CommandBatchResponse);
+  
+  // Stream game state snapshots from Maelstrom
+  rpc StreamGameState(GameStateRequest) returns (stream GameStateSnapshot);
+  
+  // Send event envelope
+  rpc SendEvent(EventEnvelopeRequest) returns (EventResponse);
+  
+  // Health check
+  rpc HealthCheck(HealthRequest) returns (HealthResponse);
+  
+  // Performance metrics
+  rpc GetPerformanceMetrics(MetricsRequest) returns (MetricsResponse);
+}
+
+// Command batch messages
+message CommandBatchRequest {
+  string schema_name = 1;
+  string schema_version = 2;
+  string issued_utc = 3;
+  repeated Command commands = 4;
+  string correlation_id = 5;
+}
+
+message Command {
+  string type = 1;
+  string target = 2;
+  map<string, string> parameters = 3;
+  int32 priority = 4;
+  string timeout_ms = 5;
+}
+
+message CommandBatchResponse {
+  bool success = 1;
+  string message = 2;
+  string batch_id = 3;
+  int32 commands_accepted = 4;
+  repeated string errors = 5;
+}
+
+// Game state streaming messages
+message GameStateRequest {
+  string component_filter = 1;
+  bool include_ui_state = 2;
+  int32 update_interval_ms = 3;
+}
+
+message GameStateSnapshot {
+  string schema_name = 1;
+  string schema_version = 2;
+  string captured_utc = 3;
+  GameState game_state = 4;
+  UIState ui_state = 5;
+  PerformanceData performance = 6;
+}
+
+message GameState {
+  string player_name = 1;
+  int32 health = 2;
+  int32 mana = 3;
+  Position position = 4;
+  string current_zone = 5;
+  repeated string active_spells = 6;
+  map<string, string> custom_data = 7;
+}
+
+message UIState {
+  repeated UIElement elements = 1;
+  string active_dialog = 2;
+  bool combat_active = 3;
+}
+
+message UIElement {
+  string id = 1;
+  string type = 2;
+  Position position = 3;
+  Size size = 4;
+  bool visible = 5;
+  string text = 6;
+}
+
+message Position {
+  float x = 1;
+  float y = 2;
+  float z = 3;
+}
+
+message Size {
+  float width = 1;
+  float height = 2;
+}
+
+message PerformanceData {
+  float fps = 1;
+  float cpu_usage = 2;
+  float memory_usage_mb = 3;
+  float network_latency_ms = 4;
+}
+
+// Event envelope messages
+message EventEnvelopeRequest {
+  string schema_name = 1;
+  string schema_version = 2;
+  string event_type = 3;
+  string emitted_utc = 4;
+  string trace_id = 5;
+  EventSource source = 6;
+  map<string, string> payload = 7;
+  string correlation_id = 8;
+  string severity = 9;
+}
+
+message EventSource {
+  string service = 1;
+  string component = 2;
+  string instance_id = 3;
+  string plugin = 4;
+}
+
+message EventResponse {
+  bool success = 1;
+  string message = 2;
+  string event_id = 3;
+}
+
+// Health check messages
+message HealthRequest {
+  string component = 1;
+  bool include_metrics = 2;
+}
+
+message HealthResponse {
+  bool healthy = 1;
+  string status = 2;
+  string version = 3;
+  string uptime = 4;
+  map<string, string> details = 5;
+  ComponentMetrics metrics = 6;
+}
+
+// Performance metrics messages
+message MetricsRequest {
+  string component = 1;
+  string time_range = 2;
+  repeated string metric_names = 3;
+}
+
+message MetricsResponse {
+  bool success = 1;
+  repeated MetricData metrics = 2;
+  string collection_time = 3;
+}
+
+message MetricData {
+  string name = 1;
+  double value = 2;
+  string unit = 3;
+  string timestamp = 4;
+  map<string, string> labels = 5;
+}
+
+message ComponentMetrics {
+  float cpu_usage = 1;
+  float memory_usage = 2;
+  float network_latency = 3;
+  float throughput = 4;
+  float error_rate = 5;
+  float cache_hit_rate = 6;
+}

@@ -650,6 +650,170 @@ class TaskManager(ManagerProtocol):
         except Exception as e:
             logger.error(f"Failed to sync task {task.id} to Markdown: {e}")
 
+    @staticmethod
+    def _normalize_priority_label(priority: str) -> str:
+        value = str(priority or "").strip().lower()
+        mapping = {
+            "urgent": "Urgent",
+            "high": "High",
+            "medium": "Medium",
+            "low": "Low",
+        }
+        return mapping.get(value, value.capitalize() or "Medium")
+
+    @staticmethod
+    def _normalize_status_label(status: str) -> str:
+        value = str(status or "").strip().lower().replace("_", " ")
+        mapping = {
+            "queued": "Queued",
+            "in progress": "In Progress",
+            "pending approval": "Pending Approval",
+            "done": "Done",
+            "blocked": "Blocked",
+            "failed": "Failed",
+            "error": "Failed",
+        }
+        return mapping.get(value, value.title() or "Queued")
+
+    @staticmethod
+    def _status_to_enum(status_label: str) -> TaskStatus:
+        normalized = str(status_label or "").strip().lower().replace(" ", "_")
+        mapping = {
+            "queued": TaskStatus.QUEUED,
+            "pending_approval": TaskStatus.PENDING_APPROVAL,
+            "in_progress": TaskStatus.IN_PROGRESS,
+            "done": TaskStatus.DONE,
+            "blocked": TaskStatus.BLOCKED,
+            "failed": TaskStatus.FAILED,
+            "error": TaskStatus.FAILED,
+        }
+        if normalized in mapping:
+            return mapping[normalized]
+        raise ValueError(f"Unsupported status: {status_label}")
+
+    @staticmethod
+    def _normalize_depends(depends_on: Any) -> str:
+        if depends_on is None:
+            return "-"
+        if isinstance(depends_on, list):
+            values = [str(item).strip() for item in depends_on if str(item).strip()]
+            return ",".join(values) if values else "-"
+        value = str(depends_on).strip()
+        return value if value else "-"
+
+    def update_task_fields(
+        self, task_id: str, updates: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        if not self.guild:
+            return {"ok": False, "error": "guild_not_initialized"}
+
+        allowed = {
+            "priority",
+            "status",
+            "assignee",
+            "depends_on",
+            "title",
+            "execution_mode",
+            "approvals",
+            "preferred_role",
+            "domain",
+        }
+        filtered = {k: v for k, v in updates.items() if k in allowed}
+        if not filtered:
+            return {"ok": False, "error": "no_updates"}
+
+        lines, tasks, _ = self.guild.parse_board()
+        target = next((t for t in tasks if t["id"] == task_id), None)
+        if not target:
+            return {"ok": False, "error": "task_not_found"}
+
+        parts = list(target.get("parts", []))
+        while len(parts) < 12:
+            parts.append("-")
+
+        updated = False
+        if "priority" in filtered:
+            parts[1] = self._normalize_priority_label(filtered["priority"])
+            updated = True
+        if "title" in filtered:
+            parts[2] = str(filtered["title"]).strip()
+            updated = True
+        if "depends_on" in filtered:
+            parts[3] = self._normalize_depends(filtered["depends_on"])
+            updated = True
+        if "status" in filtered:
+            parts[4] = self._normalize_status_label(filtered["status"])
+            updated = True
+        if "assignee" in filtered:
+            assignee = (
+                str(filtered["assignee"]).strip() if filtered["assignee"] else "-"
+            )
+            parts[5] = assignee or "-"
+            updated = True
+        if "execution_mode" in filtered:
+            parts[8] = str(filtered["execution_mode"] or "")
+            updated = True
+        if "approvals" in filtered:
+            parts[9] = str(filtered["approvals"] or "")
+            updated = True
+        if "preferred_role" in filtered:
+            parts[10] = str(filtered["preferred_role"] or "")
+            updated = True
+        if "domain" in filtered:
+            parts[11] = str(filtered["domain"] or "")
+            updated = True
+
+        if updated:
+            parts[7] = datetime.now().strftime("%Y-%m-%d")
+            lines[target["index"]] = " | ".join(parts) + "\n"
+            try:
+                with open(self.guild.task_board_path, "w", encoding="utf-8") as f:
+                    f.writelines(lines)
+            except Exception as e:
+                logger.error(f"Failed to update task {task_id} in Markdown: {e}")
+                return {"ok": False, "error": "board_write_failed"}
+
+        db_updated = False
+        with self.db.get_session() as session:
+            task = session.query(Task).filter(Task.id == task_id).first()
+            if task:
+                if "title" in filtered:
+                    task.title = str(filtered["title"]).strip() or task.title
+                if "priority" in filtered:
+                    task.priority = TaskPriority(
+                        str(filtered["priority"]).strip().lower()
+                    )
+                if "status" in filtered:
+                    status_label = self._normalize_status_label(filtered["status"])
+                    task.status = self._status_to_enum(status_label)
+                    if (
+                        task.status == TaskStatus.IN_PROGRESS
+                        and task.started_at is None
+                    ):
+                        task.started_at = datetime.now(timezone.utc)
+                    if task.status == TaskStatus.DONE and task.completed_at is None:
+                        task.completed_at = datetime.now(timezone.utc)
+                if "assignee" in filtered:
+                    assignee = (
+                        str(filtered["assignee"]).strip()
+                        if filtered["assignee"]
+                        else None
+                    )
+                    task.assignee = assignee
+                if "depends_on" in filtered:
+                    deps_value = self._normalize_depends(filtered["depends_on"])
+                    deps_list = (
+                        [d.strip() for d in deps_value.split(",") if d.strip()]
+                        if deps_value and deps_value != "-"
+                        else []
+                    )
+                    task.dependencies = deps_list
+                task.updated_at = datetime.now(timezone.utc)
+                session.commit()
+                db_updated = True
+
+        return {"ok": True, "task_id": task_id, "db_updated": db_updated}
+
     def get_task_status(self, task_id: str) -> Dict[str, Any]:
         """
         Get comprehensive status for a task including batch processing status.
@@ -1217,9 +1381,7 @@ class TaskManager(ManagerProtocol):
                 cycle = cycle[:-1]
             if not cycle:
                 return tuple()
-            rotations = [
-                tuple(cycle[i:] + cycle[:i]) for i in range(len(cycle))
-            ]
+            rotations = [tuple(cycle[i:] + cycle[:i]) for i in range(len(cycle))]
             return min(rotations)
 
         def _dfs(node: str) -> None:
@@ -1250,7 +1412,12 @@ class TaskManager(ManagerProtocol):
             if task_id not in visited:
                 _dfs(task_id)
 
-        ok = not (missing_dependencies or duplicate_dependencies or self_dependencies or cycles)
+        ok = not (
+            missing_dependencies
+            or duplicate_dependencies
+            or self_dependencies
+            or cycles
+        )
         return {
             "ok": ok,
             "total_tasks": len(task_map),
@@ -1563,6 +1730,10 @@ class TaskManager(ManagerProtocol):
                     "depends_on": t.get("depends_on", "-"),
                     "created": t.get("created", "-"),
                     "updated": t.get("updated", "-"),
+                    "execution_mode": t.get("execution_mode", ""),
+                    "approvals": t.get("approvals", ""),
+                    "preferred_role": t.get("preferred_role", ""),
+                    "domain": t.get("domain", ""),
                 }
             )
 

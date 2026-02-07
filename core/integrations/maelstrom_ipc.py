@@ -1,6 +1,5 @@
-from __future__ import annotations
-
 import json
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -23,6 +22,73 @@ class MaelstromIpcClient:
             "issuedUtc": datetime.now(timezone.utc).isoformat(),
             "commands": commands,
         }
+
+    def send_event_envelope(
+        self,
+        event_type: str,
+        payload: Dict[str, Any],
+        source_service: str = "merlin",
+        source_component: str = "session_builder",
+        correlation_id: Optional[str] = None,
+        severity: str = "info",
+        instance_id: Optional[str] = None,
+        plugin: Optional[str] = None,
+    ) -> Path:
+        envelope = self.build_event_envelope(
+            event_type=event_type,
+            payload=payload,
+            source_service=source_service,
+            source_component=source_component,
+            correlation_id=correlation_id,
+            severity=severity,
+            instance_id=instance_id,
+            plugin=plugin,
+        )
+        return self._write_contract("events", envelope, suffix="event")
+
+    def build_event_envelope(
+        self,
+        event_type: str,
+        payload: Dict[str, Any],
+        source_service: str,
+        source_component: str,
+        correlation_id: Optional[str],
+        severity: str,
+        instance_id: Optional[str],
+        plugin: Optional[str],
+    ) -> Dict[str, Any]:
+        source: Dict[str, Any] = {
+            "service": source_service,
+            "component": source_component,
+        }
+        if instance_id:
+            source["instanceId"] = instance_id
+        if plugin:
+            source["plugin"] = plugin
+        emitted = datetime.now(timezone.utc).isoformat()
+        trace_id = uuid.uuid4().hex
+        message_id = uuid.uuid4().hex
+        envelope: Dict[str, Any] = {
+            "schemaName": "EventEnvelope",
+            "schemaVersion": "1.0.0",
+            "kind": "event",
+            "topic": event_type,
+            "message_id": message_id,
+            "event_type": event_type,
+            "emitted_utc": emitted,
+            "trace_id": trace_id,
+            "eventType": event_type,
+            "emittedUtc": emitted,
+            "traceId": trace_id,
+            "source": source,
+            "payload": payload,
+        }
+        if correlation_id:
+            envelope["correlationId"] = correlation_id
+            envelope["correlation_id"] = correlation_id
+        if severity:
+            envelope["severity"] = severity
+        return envelope
 
     def latest_snapshot(self) -> Optional[Dict[str, Any]]:
         snapshots_dir = self.ipc_root / "snapshots" / "outbox"

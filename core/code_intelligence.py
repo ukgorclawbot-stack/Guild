@@ -836,4 +836,3 @@ class CodeIntelligence:
                 )
 
         return results[:limit]
-

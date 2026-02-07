@@ -171,6 +171,12 @@ class BatchResultParser:
             batch.total_duration_ms = (
                 batch.end_time - batch.start_time
             ).total_seconds() * 1000
+            if batch.total_duration_ms <= 0:
+                inferred = max(
+                    (result.duration_ms for result in batch.results),
+                    default=0.0,
+                )
+                batch.total_duration_ms = max(inferred, 1.0)
 
         logger.info(
             f"Finalized batch {batch_id}: "

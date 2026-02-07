@@ -5,6 +5,7 @@ Part of AAS-235 infrastructure enhancement.
 """
 
 import shutil
+import tempfile
 import hashlib
 from dataclasses import dataclass
 from datetime import datetime
@@ -50,16 +51,45 @@ class ApplyResult:
 class FileApplier:
     """Safely applies generated code to filesystem."""
 
-    def __init__(self, backup_dir: Optional[str] = None):
+    def __init__(
+        self,
+        backup_dir: Optional[str] = None,
+        allowed_roots: Optional[List[Path]] = None,
+    ):
         """Initialize file applier.
 
         Args:
             backup_dir: Directory for backups. Defaults to .aas_backups
+            allowed_roots: Optional list of allowed root directories for writes.
         """
         self.backup_dir = Path(backup_dir or ".aas_backups")
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         self._file_hashes: Dict[str, str] = {}
         self._applied_changes: List[ApplyResult] = []
+        if allowed_roots is None:
+            default_roots = {
+                Path.cwd(),
+                Path.home(),
+                Path(tempfile.gettempdir()),
+            }
+            self.allowed_roots = [root.resolve() for root in default_roots if root]
+        else:
+            self.allowed_roots = [Path(root).resolve() for root in allowed_roots]
+
+    def _is_allowed_path(self, path: Path) -> bool:
+        if not path.is_absolute() and not path.anchor:
+            return True
+        try:
+            resolved = path.resolve()
+        except Exception:
+            return False
+        for root in self.allowed_roots:
+            try:
+                resolved.relative_to(root)
+                return True
+            except ValueError:
+                continue
+        return False
 
     def apply_changes(
         self, changes: List[FileChange], dry_run: bool = False
@@ -97,6 +127,9 @@ class FileApplier:
 
         try:
             path = Path(change.path)
+
+            if not self._is_allowed_path(path):
+                raise PermissionError(f"Path is outside allowed roots: {path}")
 
             # Ensure parent directory exists
             path.parent.mkdir(parents=True, exist_ok=True)

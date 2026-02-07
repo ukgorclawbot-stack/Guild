@@ -484,7 +484,7 @@ class GuildHydraIntegrator:
         # Create tasks for each implementation step
         for i, step in enumerate(implementation_steps):
             task_id = await self.guild_core.task_director.create_task(
-                title=f"Implementation Step {i+1}: {step}",
+                title=f"Implementation Step {i + 1}: {step}",
                 description=f"Implementation step for solution {request.solution_id}",
                 priority=(
                     TaskPriority.HIGH if request.priority > 0.8 else TaskPriority.MEDIUM
@@ -508,6 +508,7 @@ class GuildHydraIntegrator:
                     await self.guild_core.agent_coordinator.get_best_agent_for_task(
                         request.required_capabilities,
                         "high" if request.priority > 0.7 else "medium",
+                        request.context,
                     )
                 )
                 if best_agent:

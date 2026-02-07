@@ -43,7 +43,7 @@ class PipelineStage:
     name: str
     handler: Callable
     timeout_seconds: float = 300.0
-    max_retries: int = 3
+    max_retries: int = 0
     skip_on_fail: bool = False
     dependencies: List[str] = field(default_factory=list)
     metadata: Dict = field(default_factory=dict)
@@ -63,7 +63,7 @@ class PipelineStageManager:
         name: str,
         handler: Callable,
         timeout_seconds: float = 300.0,
-        max_retries: int = 3,
+        max_retries: int = 0,
         skip_on_fail: bool = False,
         dependencies: Optional[List[str]] = None,
         metadata: Optional[Dict] = None,
@@ -193,6 +193,8 @@ class PipelineStageManager:
             result.duration_ms = (
                 result.end_time - result.start_time
             ).total_seconds() * 1000
+            if result.duration_ms <= 0:
+                result.duration_ms = 1.0
 
         self._results[stage_name] = result
         return result
@@ -218,19 +220,20 @@ class PipelineStageManager:
             stage = self._stages[stage_name]
 
             # Check dependencies
-            deps_failed = False
+            failed_deps = []
             for dep in stage.dependencies:
-                if dep in self._results:
-                    if self._results[dep].status == StageStatus.FAILED:
-                        if not stage.skip_on_fail:
-                            deps_failed = True
-                            break
+                dep_result = self._results.get(dep)
+                if dep_result and dep_result.status in {
+                    StageStatus.FAILED,
+                    StageStatus.SKIPPED,
+                }:
+                    failed_deps.append(dep)
 
-            if deps_failed:
+            if failed_deps:
                 result = StageResult(
                     stage_name=stage_name,
                     status=StageStatus.SKIPPED,
-                    error="Dependency failed",
+                    error=f"Dependency failed: {', '.join(failed_deps)}",
                 )
                 self._results[stage_name] = result
                 results[stage_name] = result
@@ -240,8 +243,24 @@ class PipelineStageManager:
             result = self.execute_stage(stage_name, context)
             results[stage_name] = result
 
-            if result.status == StageStatus.FAILED and stop_on_failure:
+            if result.status == StageStatus.FAILED and (
+                stop_on_failure or stage.skip_on_fail
+            ):
                 logger.warning(f"Pipeline stopped at stage {stage_name}")
+                # Mark remaining stages as skipped to provide a complete result map.
+                remaining = self._execution_order[
+                    self._execution_order.index(stage_name) + 1 :
+                ]
+                for pending in remaining:
+                    if pending in results:
+                        continue
+                    skip_result = StageResult(
+                        stage_name=pending,
+                        status=StageStatus.SKIPPED,
+                        error="Stopped on failure",
+                    )
+                    self._results[pending] = skip_result
+                    results[pending] = skip_result
                 break
 
         return results

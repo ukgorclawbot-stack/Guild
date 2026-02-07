@@ -3,9 +3,13 @@ from __future__ import annotations
 """NATS event sink for publishing EventEnvelope payloads."""
 
 import asyncio
+import importlib
 import json
+from typing import Any, cast
 
 from loguru import logger
+
+from core.comm.validate import validate_outbound_or_log
 
 from core.event_bus import EventEnvelope, EventSink
 
@@ -23,12 +27,22 @@ class NatsEventSink(EventSink):
     async def publish(self, envelope: EventEnvelope) -> None:
         if not self._available:
             return
+        # Prevent NATS echo loops when a NATS bridge re-emits into the event bus.
+        if getattr(envelope.source, "component", None) == "nats-events-bridge":
+            return
+
+        if not validate_outbound_or_log(envelope.to_dict(), context="nats-event-sink"):
+            return
         await self._ensure_client()
         if not self._client:
             return
-        payload = json.dumps(envelope.to_dict()).encode("utf-8")
+        # `EventEnvelope.to_dict()` includes both legacy camelCase keys and the
+        # universal snake_case keys (kind/topic/message_id/etc).
+        payload = json.dumps(
+            envelope.to_dict(), ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
         try:
-            await self._client.publish(self._subject, payload)
+            await cast(Any, self._client).publish(self._subject, payload)
         except Exception as exc:
             logger.warning(f"NATS publish failed: {exc}")
 
@@ -39,14 +53,17 @@ class NatsEventSink(EventSink):
             if self._client is not None or not self._available:
                 return
             try:
-                import nats
-            except ImportError:
+                mod: Any = importlib.import_module("nats.aio.client")  # type: ignore
+                client_cls = getattr(mod, "Client", None)
+                if client_cls is None:
+                    raise ImportError("nats client missing")
+            except Exception:
                 logger.warning("nats-py not installed; skipping NATS sink")
                 self._available = False
                 return
             try:
-                self._client = nats.aio.client.Client()
-                await self._client.connect(servers=[self._url])
+                self._client = client_cls()
+                await cast(Any, self._client).connect(servers=[self._url])
                 logger.info(f"NATS sink connected: {self._url} ({self._subject})")
             except Exception as exc:
                 logger.warning(f"NATS connection failed: {exc}")

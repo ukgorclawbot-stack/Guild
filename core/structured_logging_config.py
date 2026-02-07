@@ -77,13 +77,11 @@ class StructuredLoggingConfig:
             self.log_file = str(log_dir / f"{self.log_file_prefix}.log")
 
         # Add environment-specific global fields
-        self.global_fields.update(
-            {
-                "environment": os.getenv("AAS_ENVIRONMENT", "development"),
-                "hostname": os.getenv("HOSTNAME", "localhost"),
-                "process_id": os.getpid(),
-            }
+        self.global_fields.setdefault(
+            "environment", os.getenv("AAS_ENVIRONMENT", "development")
         )
+        self.global_fields.setdefault("hostname", os.getenv("HOSTNAME", "localhost"))
+        self.global_fields.setdefault("process_id", os.getpid())
 
 
 def load_config_from_file(config_file: str) -> StructuredLoggingConfig:

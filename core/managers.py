@@ -1,7 +1,8 @@
-from typing import Optional
+from typing import Any, Dict, List, Optional
 import os
 import time
 import contextlib
+import asyncio
 from loguru import logger
 from core.config import AASConfig, load_config
 
@@ -33,12 +34,14 @@ class ManagerHub:
         self._chimera_manager = None
         self._remote_access_manager = None
         self._merlin_manager = None
+        self._local_agent_manager = None
         self._event_bus = None
         self._plugin_manager = None
         self._plugin_runtime = None
         self._plugin_installer = None
         self._orchestrator = None
         self._integration_engine = None
+        self._universalizer = None
         self._health_cache = None
         self._health_cache_at = 0.0
         self._intelligence_coordinator = None
@@ -46,11 +49,33 @@ class ManagerHub:
         self._batch_optimizer = None
         self._contextual_intelligence = None
         self._agent_gateway = None
+        self._ipc_bridge = None
+        self._tool_catalog = None
+        self._approval_manager = None
+        self._ui_self_review_manager = None
+        self._plugin_inventory = None
+        self._capability_router = None
+        self._module_hives = None
+        self._guild_kernel = None
+        self._guild_hive_runtime = None
+        self._self_healing = None
+        self._module_registry = None
+        self._hive_registry = None
+        self._hive_router = None
+        self._shared_intelligence = None
+        self._hive_core = None
+        self._hive_nats_bridge = None
+        self._events_nats_bridge = None
 
     @classmethod
     def create(cls, config: Optional[AASConfig] = None):
         """Factory method for creating hub"""
         return cls(config=config)
+
+    def register_module_kernel(self, module_name: str, kernel: Optional[object] = None):
+        """Register a kernel component for a module hive."""
+        kernel_instance = kernel or self
+        return self.module_hives.register_kernel(module_name, kernel_instance)
 
     @property
     def tasks(self):
@@ -66,7 +91,82 @@ class ManagerHub:
             )
             if self._batch_manager is not None:
                 self._task_manager.batch_manager = self._batch_manager
+            if self._guild_kernel is None:
+                try:
+                    from core.guild_kernel import (
+                        GuildKernel,
+                        MarkdownGuildAdapter,
+                        LinearGuildAdapter,
+                    )
+
+                    self._guild_kernel = GuildKernel(hub=self)
+                    adapter = MarkdownGuildAdapter(
+                        task_manager=self._task_manager,
+                        guild_manager=self._task_manager.guild,
+                    )
+                    self._guild_kernel.register_adapter(adapter, primary=True)
+                    linear_adapter = LinearGuildAdapter(config=self.config)
+                    self._guild_kernel.register_adapter(linear_adapter)
+                    hive = self.module_hives.register_kernel(
+                        "guild", self._guild_kernel
+                    )
+                    hive.register_component(
+                        "markdown_board",
+                        adapter,
+                        capabilities=adapter.get_capabilities(),
+                        kind="plugin",
+                        metadata={"adapter": True},
+                    )
+                    hive.register_component(
+                        "linear_board",
+                        linear_adapter,
+                        capabilities=linear_adapter.get_capabilities(),
+                        kind="plugin",
+                        metadata={"adapter": True},
+                    )
+                    module_hives_enabled = os.getenv(
+                        "AAS_MODULE_HIVES_ENABLED", "true"
+                    ).lower() in {"1", "true", "yes", "on"}
+                    if (
+                        self._guild_hive_runtime is None
+                        and not module_hives_enabled
+                        and os.getenv("AAS_GUILD_HIVE_RUNTIME", "true").lower()
+                        in {"1", "true", "yes", "on"}
+                    ):
+                        from core.module_hive_runtime import ModuleHiveRuntime
+
+                        self._guild_hive_runtime = ModuleHiveRuntime(
+                            hub=self,
+                            module_id="guild",
+                            kernel=self._guild_kernel,
+                            swarm_enabled=True,
+                            verify_interval_sec=20,
+                            repair_backoff_sec=5,
+                            max_recursive_repairs=3,
+                            heartbeat_interval_sec=30,
+                        )
+                        try:
+                            loop = asyncio.get_running_loop()
+                            loop.create_task(self._guild_hive_runtime.start())
+                        except RuntimeError:
+                            logger.debug(
+                                "Guild hive runtime not started (no event loop)."
+                            )
+                except Exception as exc:
+                    logger.warning(f"Failed to initialize guild hive kernel: {exc}")
         return self._task_manager
+
+    @property
+    def guild_kernel(self):
+        if self._guild_kernel is None:
+            _ = self.tasks
+        return self._guild_kernel
+
+    @property
+    def guild_hive_runtime(self):
+        if self._guild_hive_runtime is None:
+            _ = self.tasks
+        return self._guild_hive_runtime
 
     @property
     def guild(self):
@@ -128,19 +228,60 @@ class ManagerHub:
         return self._plugins
 
     @property
+    def hives(self):
+        if self._hive_registry is None:
+            from core.plugin_registry import group_plugins_by_hive
+
+            self._hive_registry = group_plugins_by_hive(self.plugins)
+        return self._hive_registry
+
+    @property
+    def hive_router(self):
+        if self._hive_router is None:
+            from core.hive_router import HiveRouter
+
+            self._hive_router = HiveRouter(self)
+        return self._hive_router
+
+    @property
     def ipc(self):
         """Project Maelstrom IPC Service"""
-        from core.ipc_server import BridgeService
+        if self._ipc_bridge is None:
+            from core.ipc_server import BridgeService
 
-        return BridgeService(db_manager=self.db)
+            self._ipc_bridge = BridgeService(db_manager=self.db, hub=self)
+        return self._ipc_bridge
+
+    @property
+    def approvals(self):
+        if self._approval_manager is None:
+            from core.approval_manager import ApprovalManager
+
+            self._approval_manager = ApprovalManager(hub=self)
+        return self._approval_manager
+
+    @property
+    def ui_self_review(self):
+        if self._ui_self_review_manager is None:
+            from core.ui_self_review import UiSelfReviewManager
+
+            self._ui_self_review_manager = UiSelfReviewManager(
+                workspace_root=self.workspace.workspace_root,
+                config=self.config,
+            )
+        return self._ui_self_review_manager
 
     @property
     def grpc(self):
         """Hub gRPC Service"""
         try:
-            from core.grpc_service import HubServiceHandler
+            import importlib
 
-            return HubServiceHandler(hub_manager=self)
+            module = importlib.import_module("core.grpc_service")
+            handler = getattr(module, "HubServiceHandler", None)
+            if handler is None:
+                return None
+            return handler(hub_manager=self)
         except (ImportError, AttributeError, NameError):
             return None
         except Exception:
@@ -217,12 +358,29 @@ class ManagerHub:
                 except Exception:
                     return {}
 
+            def local_agent_info():
+                try:
+                    return self.local_agent.health_summary()
+                except Exception:
+                    return {}
+
+            def hive_info():
+                try:
+                    registry = getattr(self, "_module_registry", None)
+                    if registry is None:
+                        return {"count": 0, "modules": []}
+                    return registry.status_all()
+                except Exception as exc:
+                    return {"error": str(exc)}
+
             self._health_aggregator = HealthAggregator(
                 db_manager=self.db,
                 task_stats_provider=task_stats,
                 workspace_provider=workspace_info,
                 plugin_provider=plugin_info,
                 batch_provider=batch_info,
+                local_agent_provider=local_agent_info,
+                hive_provider=hive_info,
             )
         return self._health_aggregator
 
@@ -247,7 +405,9 @@ class ManagerHub:
         if self._event_bus is None:
             from core.presets import monitoring_bundle
 
-            context = monitoring_bundle.create_context(service="aas-hub")
+            context = monitoring_bundle.create_context(
+                service="aas-hub", instance_id=getattr(self.config, "instance_id", None)
+            )
             monitoring_bundle.configure_event_bus(context, ws_manager=self.ws)
             self._event_bus = context.event_bus
         return self._event_bus
@@ -260,6 +420,24 @@ class ManagerHub:
 
             self._plugin_manager = PluginManager(hub=self)
         return self._plugin_manager
+
+    @property
+    def universalizer(self):
+        """Universalization service for wrapping legacy plugins."""
+        if self._universalizer is None:
+            from core.universalization import UniversalizationService
+
+            self._universalizer = UniversalizationService(hub=self)
+        return self._universalizer
+
+    @property
+    def module_hives(self):
+        """Registry for module-level hives and swarm coordination."""
+        if self._module_hives is None:
+            from core.module_hive import ModuleHiveRegistry
+
+            self._module_hives = ModuleHiveRegistry(hub=self)
+        return self._module_hives
 
     @property
     def plugin_runtime(self):
@@ -303,12 +481,157 @@ class ManagerHub:
         return self._integration_engine
 
     @property
+    def plugin_inventory(self):
+        if self._plugin_inventory is None:
+            from core.plugin_inventory import PluginInventoryService
+
+            self._plugin_inventory = PluginInventoryService(hub=self)
+        return self._plugin_inventory
+
+    @property
+    def capability_router(self):
+        if self._capability_router is None:
+            from core.capability_router import CapabilityRouter
+
+            self._capability_router = CapabilityRouter(hub=self)
+        return self._capability_router
+
+    @property
     def patch(self):
         if not hasattr(self, "_patch_manager"):
             from core.patch_manager import PatchManager
 
             self._patch_manager = PatchManager(hub=self)
         return self._patch_manager
+
+    @property
+    def self_healing(self):
+        if self._self_healing is None:
+            from core.self_healing_manager import SelfHealingManager
+
+            self._self_healing = SelfHealingManager(config=self.config, db=self.db)
+        return self._self_healing
+
+    @property
+    def shared_intelligence(self):
+        if self._shared_intelligence is None:
+            from core.shared_intelligence_service import get_shared_intelligence_service
+
+            self._shared_intelligence = get_shared_intelligence_service(self)
+        return self._shared_intelligence
+
+    @property
+    def hive_core(self):
+        if self._hive_core is None:
+            from core.hive_evolution import DistributedHiveCore
+
+            self._hive_core = DistributedHiveCore(self)
+        return self._hive_core
+
+    @property
+    def swarm_registry(self):
+        if not hasattr(self, "_swarm_registry"):
+            from core.swarm_node_registry import SwarmNodeRegistry
+
+            self._swarm_registry = SwarmNodeRegistry()
+        return self._swarm_registry
+
+    def register_swarm_node(
+        self,
+        node_id: str,
+        node_type: str = "external_system",
+        capabilities: Optional[List[str]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+        intelligence_level: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        use_hive_core = os.getenv("AAS_HIVE_CORE_ENABLED", "true").lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
+        if use_hive_core:
+            try:
+                node = self.hive_core.upsert_node_from_payload(
+                    node_id=node_id,
+                    node_type=node_type,
+                    capabilities=capabilities or [],
+                    metadata=metadata or {},
+                    intelligence_level=intelligence_level,
+                )
+                return {
+                    "node_id": node.node_id,
+                    "node_type": node.node_type.value,
+                    "capabilities": node.capabilities,
+                    "metadata": node.metadata,
+                }
+            except Exception:
+                pass
+        record = self.swarm_registry.register_node(
+            node_id=node_id,
+            node_type=node_type,
+            capabilities=capabilities or [],
+            metadata=metadata or {},
+        )
+        return {
+            "node_id": record.node_id,
+            "node_type": record.node_type,
+            "capabilities": record.capabilities,
+            "metadata": record.metadata,
+        }
+
+    def heartbeat_swarm_node(
+        self,
+        node_id: str,
+        metadata: Optional[Dict[str, Any]] = None,
+        capabilities: Optional[List[str]] = None,
+        node_type: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        use_hive_core = os.getenv("AAS_HIVE_CORE_ENABLED", "true").lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
+        if use_hive_core:
+            try:
+                self.hive_core.heartbeat_node(
+                    node_id=node_id,
+                    metadata=metadata or {},
+                    capabilities=capabilities,
+                    node_type=node_type,
+                )
+                return {"ok": True, "node_id": node_id}
+            except Exception:
+                pass
+        record = self.swarm_registry.heartbeat(
+            node_id=node_id,
+            metadata=metadata or {},
+            capabilities=capabilities,
+        )
+        return {"ok": True, "node_id": record.node_id}
+
+    def list_swarm_nodes(self) -> List[Dict[str, Any]]:
+        use_hive_core = os.getenv("AAS_HIVE_CORE_ENABLED", "true").lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }
+        if use_hive_core:
+            try:
+                return self.hive_core.list_nodes()
+            except Exception:
+                pass
+        return self.swarm_registry.list_nodes()
+
+    @property
+    def module_registry(self):
+        if self._module_registry is None:
+            from core.module_registry import ModuleRegistry
+
+            self._module_registry = ModuleRegistry(hub=self)
+        return self._module_registry
 
     @property
     def game_mode(self):
@@ -362,6 +685,27 @@ class ManagerHub:
 
             self._merlin_manager = MerlinManager(workspace_root=Path.cwd())
         return self._merlin_manager
+
+    @property
+    def local_agent(self):
+        """Local agent host lifecycle manager."""
+        if self._local_agent_manager is None:
+            from core.local_agent_manager import LocalAgentManager
+            from pathlib import Path
+
+            self._local_agent_manager = LocalAgentManager(
+                hub=self, workspace_root=Path.cwd()
+            )
+        return self._local_agent_manager
+
+    @property
+    def tool_catalog(self):
+        """Tool catalog for proposed tools."""
+        if self._tool_catalog is None:
+            from core.tool_catalog import ToolCatalog
+
+            self._tool_catalog = ToolCatalog()
+        return self._tool_catalog
 
     def set_maelstrom_heartbeat(self, payload: dict) -> None:
         client_id = self._extract_maelstrom_client_id(payload)
@@ -450,6 +794,102 @@ class ManagerHub:
 
         return self._plugin_mesh
 
+    def register_runtime_plugin(self, plugin_id: str, payload: dict) -> None:
+        manifest = payload.get("manifest")
+        if not manifest:
+            capability_entries = []
+            for name in payload.get("capabilities", []) or []:
+                if not name:
+                    continue
+                capability_entries.append(
+                    {
+                        "schemaName": "Capability",
+                        "schemaVersion": "1.0.0",
+                        "name": str(name),
+                        "version": "0.0.0",
+                    }
+                )
+            manifest = {
+                "schemaName": "PluginManifest",
+                "schemaVersion": "1.0.0",
+                "name": plugin_id,
+                "version": payload.get("version") or "0.0.0",
+                "entry": payload.get("entrypoint") or "",
+                "capabilities": capability_entries,
+            }
+
+        if not hasattr(self, "_runtime_capability_plugins"):
+            self._runtime_capability_plugins = set()
+        if plugin_id not in self._runtime_capability_plugins:
+            self.plugin_manager.capabilities.register_from_manifest(plugin_id, manifest)
+            self._runtime_capability_plugins.add(plugin_id)
+
+        try:
+            mesh = self.plugin_mesh
+            if mesh is None:
+                return
+            if plugin_id in mesh.nodes:
+                return
+            from core.plugin_intelligence_mesh import PluginCapability
+
+            mesh_caps = []
+            for cap in manifest.get("capabilities", []):
+                if isinstance(cap, dict):
+                    name = cap.get("name")
+                    description = cap.get("description", "")
+                else:
+                    name = str(cap)
+                    description = ""
+                if not name:
+                    continue
+                mesh_caps.append(
+                    PluginCapability(
+                        name=name,
+                        description=description,
+                        input_schema={"type": "any"},
+                        output_schema={"type": "any"},
+                        complexity_level=0.5,
+                        tags=["runtime"],
+                    )
+                )
+
+            class _RuntimePluginProxy:
+                def __init__(self, name: str, manifest_payload: dict):
+                    self.name = name
+                    self.manifest = manifest_payload
+
+            mesh.register_plugin(
+                plugin_name=plugin_id,
+                plugin_instance=_RuntimePluginProxy(plugin_id, manifest),
+                capabilities=mesh_caps,
+            )
+        except Exception as exc:
+            logger.debug(f"Runtime mesh registration failed for {plugin_id}: {exc}")
+
+        try:
+            capability_names = []
+            for cap in manifest.get("capabilities", []):
+                if isinstance(cap, dict):
+                    name = cap.get("name")
+                else:
+                    name = str(cap)
+                if name:
+                    capability_names.append(str(name))
+            self.register_swarm_node(
+                node_id=f"plugin:{plugin_id}",
+                node_type="plugin_node",
+                capabilities=capability_names,
+                metadata={
+                    "source": "runtime_plugin",
+                    "plugin_id": plugin_id,
+                    "version": manifest.get("version")
+                    if isinstance(manifest, dict)
+                    else None,
+                },
+            )
+        except Exception as exc:
+            logger.debug(f"Runtime swarm registration failed for {plugin_id}: {exc}")
+
     @property
     def plugin_communication_hub(self):
         """Plugin Communication Hub - Manages inter-plugin communication and coordination."""
@@ -457,7 +897,7 @@ class ManagerHub:
             from meta_learning.orchestration.core.plugin_communication_hub import (
                 PluginCommunicationHub,
             )
-            from plugins.enhanced_plugin_system import EnhancedPluginConfig
+            from core.enhanced_plugin_system import EnhancedPluginConfig
 
             # Create configuration for the communication hub
             # EnhancedPluginConfig doesn't have a get() method, so we'll extend it
@@ -515,7 +955,7 @@ class ManagerHub:
     def integration_layer(self):
         """Enhanced Plugin Integration Layer - Revolutionary cross-plugin capability fusion."""
         if not hasattr(self, "_integration_layer"):
-            from plugins.enhanced_plugin_system import EnhancedPluginConfig
+            from core.enhanced_plugin_system import EnhancedPluginConfig
 
             # Create configuration for integration layer
             integration_config = EnhancedPluginConfig()
@@ -631,6 +1071,8 @@ class ManagerHub:
     def _auto_register_plugins_in_mesh(self):
         """Automatically register existing plugins in the intelligence mesh."""
         try:
+            if self._plugin_mesh is None:
+                return
             # Get existing plugins from plugin manager
             if hasattr(self, "_plugin_manager") and self._plugin_manager:
                 for name, record in self._plugin_manager._registry.items():
@@ -705,7 +1147,32 @@ class ManagerHub:
         if self._agent_gateway is not None:
             with contextlib.suppress(Exception):
                 await self._agent_gateway.shutdown()
+        if self._module_registry is not None:
+            with contextlib.suppress(Exception):
+                self._module_registry.flush_dedupe_state()
+        if self._hive_nats_bridge is not None:
+            with contextlib.suppress(Exception):
+                await self._hive_nats_bridge.stop()
+        if self._events_nats_bridge is not None:
+            with contextlib.suppress(Exception):
+                await self._events_nats_bridge.stop()
         logger.info("ManagerHub shutdown completed")
+
+    @property
+    def hive_nats_bridge(self):
+        if self._hive_nats_bridge is None:
+            from core.comm.nats_hive_bridge import NatsHiveBridge
+
+            self._hive_nats_bridge = NatsHiveBridge(hub=self)
+        return self._hive_nats_bridge
+
+    @property
+    def events_nats_bridge(self):
+        if self._events_nats_bridge is None:
+            from core.comm.nats_event_bridge import NatsEventBridge
+
+            self._events_nats_bridge = NatsEventBridge(hub=self)
+        return self._events_nats_bridge
 
     async def initialize_communication_hub(self) -> bool:
         """Initialize the plugin communication hub."""

@@ -32,7 +32,6 @@ from core.batch_manager import BatchManager
 from core.merlin_manager import MerlinManager
 from core.ws_manager import WebSocketManager
 
-
 # ============================================================================
 # 1. PIPELINE TEMPLATE REGISTRATION
 # ============================================================================

@@ -27,6 +27,8 @@ class HealthAggregator:
         workspace_provider: Optional[Callable[[], Dict[str, Any]]] = None,
         plugin_provider: Optional[Callable[[], Dict[str, Any]]] = None,
         batch_provider: Optional[Callable[[], Dict[str, Any]]] = None,
+        local_agent_provider: Optional[Callable[[], Dict[str, Any]]] = None,
+        hive_provider: Optional[Callable[[], Dict[str, Any]]] = None,
     ):
         self.start_time = time.time()
         self._last_latency_check = 0.0
@@ -39,6 +41,8 @@ class HealthAggregator:
         self._workspace_provider = workspace_provider
         self._plugin_provider = plugin_provider
         self._batch_provider = batch_provider
+        self._local_agent_provider = local_agent_provider
+        self._hive_provider = hive_provider
 
     def scan(
         self, autonomous_triage: bool = False, predictive_analysis: bool = False
@@ -179,6 +183,23 @@ class HealthAggregator:
         workspace_extra = safe_call(self._workspace_provider)
         plugin_info = safe_call(self._plugin_provider)
         batch_info = safe_call(self._batch_provider)
+        local_agent_info = safe_call(self._local_agent_provider)
+        hive_info = safe_call(self._hive_provider)
+        hive_status = "unknown"
+        if isinstance(hive_info, dict) and hive_info:
+            if hive_info.get("error"):
+                hive_status = "error"
+            else:
+                modules = hive_info.get("modules") or []
+                if not modules:
+                    hive_status = "idle"
+                else:
+                    degraded = any(
+                        isinstance(module, dict)
+                        and module.get("verification", {}).get("ok") is False
+                        for module in modules
+                    )
+                    hive_status = "degraded" if degraded else "active"
 
         # Calculate uptime
         uptime_seconds = int(time.time() - self.start_time)
@@ -268,6 +289,8 @@ class HealthAggregator:
                 "plugins": plugin_info,
                 "batch": batch_info,
                 "workspace_extra": workspace_extra,
+                "local_agent": local_agent_info,
+                "hives": hive_info,
             },
             "components": {
                 "database": "connected" if db_load != "error" else "error",
@@ -275,6 +298,12 @@ class HealthAggregator:
                 "ipc": ipc_status,
                 "task_manager": "active",
                 "workspace": workspace_status,
+                "local_agent": (
+                    local_agent_info.get("status", "unknown")
+                    if isinstance(local_agent_info, dict)
+                    else "unknown"
+                ),
+                "hives": hive_status,
             },
         }
 

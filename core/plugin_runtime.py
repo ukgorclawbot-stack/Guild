@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional, List
+from typing import Any, Dict, Optional, List, cast
 
 from loguru import logger
 from pydantic import SecretStr
@@ -23,14 +25,18 @@ from core.plugin_repo_catalog import (
     DEFAULT_REPO_CATALOG_PATH,
 )
 from core.plugin_rpc import JsonRpcStream
+from core.plugin_manifest import load_manifest
+from core.plugin_registry import resolve_plugin_path
 
 
 @dataclass
 class PluginRuntimeSpec:
     plugin_id: str
     version: str
-    venv_path: Path
+    python_exe: Path
+    venv_path: Optional[Path] = None
     entry_point: Optional[str] = None
+    source_root: Optional[Path] = None
 
 
 class PluginProcess:
@@ -44,7 +50,7 @@ class PluginProcess:
         self.hello: Optional[Dict[str, Any]] = None
 
     async def start(self) -> None:
-        python_exe = _venv_python(self.spec.venv_path)
+        python_exe = self.spec.python_exe
         cmd = [
             str(python_exe),
             "-m",
@@ -60,6 +66,11 @@ class PluginProcess:
         env["PYTHONPATH"] = os.pathsep.join(
             [str(repo_root), env.get("PYTHONPATH", "")]
         ).strip(os.pathsep)
+        if self.spec.source_root:
+            env.setdefault("AAS_PLUGIN_SOURCE_ROOT", str(self.spec.source_root))
+        manifest_payload = _resolve_runtime_manifest(self.spec.plugin_id)
+        if manifest_payload:
+            env["AAS_PLUGIN_MANIFEST"] = json.dumps(manifest_payload)
 
         self.process = await asyncio.create_subprocess_exec(
             *cmd,
@@ -78,7 +89,9 @@ class PluginProcess:
     async def stop(self, timeout: float = 5.0) -> None:
         if self.rpc:
             try:
-                await self.rpc.send_request("plugin.shutdown")
+                await asyncio.wait_for(
+                    self.rpc.send_request("plugin.shutdown"), timeout=1.5
+                )
             except Exception:
                 pass
         if self.process and self.process.returncode is None:
@@ -109,18 +122,26 @@ class PluginProcess:
                 source_component="plugin-runtime",
                 source_plugin=self.spec.plugin_id,
             )
+            if hasattr(self.hub, "register_runtime_plugin"):
+                try:
+                    self.hub.register_runtime_plugin(self.spec.plugin_id, payload)
+                except Exception as exc:
+                    logger.warning(
+                        f"Failed to register runtime plugin {self.spec.plugin_id}: {exc}"
+                    )
 
     def _register_hub_handlers(self) -> None:
         if not self.rpc:
             return
         hub = self.hub
         plugin_id = self.spec.plugin_id
-        log = logger.bind(plugin=plugin_id)
+        # loguru's logger is dynamically typed; keep typecheckers happy.
+        log: Any = cast(Any, logger).bind(plugin=plugin_id)
 
         async def hub_log(
             level: str, message: str, fields: Optional[Dict[str, Any]] = None
         ) -> Dict[str, Any]:
-            bound = log.bind(**fields) if fields else log
+            bound: Any = cast(Any, log).bind(**fields) if fields else log
             bound.log(level.upper(), message)
             return {"ok": True}
 
@@ -133,6 +154,12 @@ class PluginProcess:
         ) -> Dict[str, Any]:
             if not hub:
                 raise RuntimeError("Hub not available")
+            if trace_id is None and isinstance(payload, dict):
+                trace_id = payload.get("trace_id") or payload.get("traceId")
+            if correlation_id is None and isinstance(payload, dict):
+                correlation_id = payload.get("correlation_id") or payload.get(
+                    "correlationId"
+                )
             hub.events.emit(
                 name,
                 payload or {},
@@ -227,6 +254,24 @@ class PluginProcess:
                 )
             return {"ok": True}
 
+        async def hub_plugin_invoke(
+            plugin_id: str,
+            command: str,
+            args: Optional[Dict[str, Any]] = None,
+        ) -> Any:
+            """Invoke a command on another plugin via the hub runtime.
+
+            This is the supported way for runtime plugins to compose other plugins
+            without importing them.
+            """
+
+            if not hub:
+                raise RuntimeError("Hub not available")
+            runtime = getattr(hub, "plugin_runtime", None)
+            if runtime is None:
+                raise RuntimeError("Plugin runtime not available")
+            return await runtime.invoke_command(plugin_id, command, args=args or {})
+
         self.rpc.add_handler("hub.log", hub_log)
         self.rpc.add_handler("hub.events.emit", hub_events_emit)
         self.rpc.add_handler("hub.agent.message", hub_agent_message)
@@ -234,6 +279,7 @@ class PluginProcess:
         self.rpc.add_handler("hub.secrets.get", hub_secrets_get)
         self.rpc.add_handler("hub.storage.kv_get", hub_storage_kv_get)
         self.rpc.add_handler("hub.storage.kv_put", hub_storage_kv_put)
+        self.rpc.add_handler("hub.plugin.invoke", hub_plugin_invoke)
 
     async def _drain_stderr(self) -> None:
         assert self.process and self.process.stderr
@@ -244,6 +290,17 @@ class PluginProcess:
             logger.warning(
                 f"[plugin:{self.spec.plugin_id}] {line.decode('utf-8').rstrip()}"
             )
+
+
+def _resolve_runtime_manifest(plugin_id: str) -> Optional[Dict[str, Any]]:
+    try:
+        path = resolve_plugin_path(plugin_id) or (Path("plugins") / plugin_id)
+        manifest = load_manifest(path)
+        if manifest:
+            return manifest
+    except Exception as exc:
+        logger.debug(f"Runtime manifest lookup failed for {plugin_id}: {exc}")
+    return None
 
 
 class PluginRuntimeManager:
@@ -267,13 +324,71 @@ class PluginRuntimeManager:
         specs: Dict[str, PluginRuntimeSpec] = {}
         for entry in self.lock.load():
             runtime = entry.get("runtime", {})
+            venv_path = Path(runtime["path"])
             specs[entry["id"]] = PluginRuntimeSpec(
                 plugin_id=entry["id"],
                 version=entry["version"],
-                venv_path=Path(runtime["path"]),
+                python_exe=_venv_python(venv_path),
+                venv_path=venv_path,
                 entry_point=entry.get("entry_point"),
             )
         return specs
+
+    def resolve_spec(self, plugin_id: str) -> Optional[PluginRuntimeSpec]:
+        """Resolve a runtime spec from either installed plugins or in-tree source.
+
+        Installed runtime plugins have an isolated venv. In-tree source plugins run
+        out-of-process using the hub's current python interpreter by default.
+        """
+
+        installed = self.list_installed().get(plugin_id)
+        if installed:
+            return installed
+
+        source_root = resolve_plugin_path(plugin_id)
+        if not source_root:
+            return None
+
+        plugin_root: Path
+        entry: Optional[str] = None
+        version = "0.0.0"
+
+        if source_root.is_file() and source_root.suffix == ".py":
+            plugin_root = source_root.parent
+            entry = str(source_root)
+        else:
+            plugin_root = source_root
+            manifest = None
+            try:
+                manifest = load_manifest(plugin_root)
+            except Exception:
+                manifest = None
+            if manifest:
+                version = str(manifest.get("version") or version)
+                entry = manifest.get("entry")
+            if not entry:
+                entry = "plugin.py"
+
+            # Resolve entry path if it looks like a file.
+            if isinstance(entry, str) and ":" not in entry:
+                entry_path = (plugin_root / entry).resolve()
+                if not entry_path.exists():
+                    entry_path = (plugin_root / "plugin.py").resolve()
+                if not entry_path.exists() or entry_path.suffix != ".py":
+                    return None
+                entry = str(entry_path)
+
+        return PluginRuntimeSpec(
+            plugin_id=plugin_id,
+            version=version,
+            python_exe=Path(sys.executable),
+            venv_path=None,
+            entry_point=str(entry) if entry else None,
+            source_root=plugin_root,
+        )
+
+    def can_start(self, plugin_id: str) -> bool:
+        return self.resolve_spec(plugin_id) is not None
 
     def list_catalog(self) -> List[PluginRepoEntry]:
         return self._get_repo_catalog().list()
@@ -329,10 +444,11 @@ class PluginRuntimeManager:
         self._ensure_auto_update_task()
         if plugin_id in self._processes:
             return self._processes[plugin_id]
-        specs = self.list_installed()
-        spec = specs.get(plugin_id)
+        spec = self.resolve_spec(plugin_id)
         if not spec:
-            raise RuntimeError(f"Plugin not installed: {plugin_id}")
+            raise RuntimeError(
+                f"Plugin not available (installed or source): {plugin_id}"
+            )
         process = PluginProcess(spec, hub=self.hub)
         await process.start()
         self._processes[plugin_id] = process

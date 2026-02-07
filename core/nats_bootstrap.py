@@ -9,7 +9,7 @@ from typing import Optional, Tuple
 from urllib.parse import urlparse
 
 from loguru import logger
-
+from core.process_utils import build_subprocess_kwargs
 
 _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
 
@@ -137,6 +137,7 @@ def ensure_nats_running(config, workspace_root: Path) -> bool:
     env.setdefault("NATS_HTTP_PORT", str(selected_port + 4000))
 
     try:
+        subprocess_kwargs = build_subprocess_kwargs(detached=False)
         if os.name == "nt":
             cmd = [
                 "powershell",
@@ -156,6 +157,8 @@ def ensure_nats_running(config, workspace_root: Path) -> bool:
             timeout=20,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            creationflags=subprocess_kwargs["creationflags"],
+            start_new_session=subprocess_kwargs["start_new_session"],
         )
     except Exception as exc:
         logger.warning(f"NATS autostart failed: {exc}")

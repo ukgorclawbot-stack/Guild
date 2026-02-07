@@ -73,15 +73,13 @@ class MimicManager:
                 logic = self._llm_extract_logic(source_code, target_name)
 
             with open(converted_path, "w") as f:
-                f.write(
-                    f"""
+                f.write(f"""
 def {plugin_id}_run(contract, log_file=None):
     {logic}
 
 def register_plugin():
     return "{plugin_id}", {plugin_id}_run
-"""
-                )
+""")
 
             # Update adapter_registry.json
             registry_path = Path("tools/master_adapter/adapter_registry.json")
@@ -559,14 +557,12 @@ def {plugin_id}_run(contract, log_file=None):
     return True
 """
         with open(converted_path, "w") as f:
-            f.write(
-                f"""
+            f.write(f"""
 {mock_logic}
 
 def register_plugin():
     return "{plugin_id}", {plugin_id}_run
-"""
-            )
+""")
 
         logger.success(f"Mimic: Successfully created shadow plugin for '{target_name}'")
         return {

@@ -388,9 +388,7 @@ class CollectiveIntelligenceEngine:
                 self.hive_core.nodes.items(),
                 key=lambda x: x[1].performance_score,
                 reverse=True,
-            )[
-                :5
-            ]  # Top 5 performers
+            )[:5]  # Top 5 performers
             relevant_nodes.update(node_id for node_id, _ in high_performers)
 
         # Ensure minimum participation
@@ -578,6 +576,134 @@ class DistributedHiveCore(HiveCore):
         except Exception as e:
             logger.error(f"❌ Failed to register Hive node {node_id}: {e}")
             return False
+
+    def _resolve_node_type(self, value: Any) -> HiveNodeType:
+        if isinstance(value, HiveNodeType):
+            return value
+        if not value:
+            return HiveNodeType.EXTERNAL_SYSTEM
+        key = str(value).strip().lower().replace("-", "_")
+        mapping = {
+            "core": HiveNodeType.CORE_HUB,
+            "core_hub": HiveNodeType.CORE_HUB,
+            "plugin": HiveNodeType.PLUGIN_NODE,
+            "plugin_node": HiveNodeType.PLUGIN_NODE,
+            "merlin": HiveNodeType.MERLIN_AGENT,
+            "merlin_agent": HiveNodeType.MERLIN_AGENT,
+            "chimera": HiveNodeType.CHIMERA_SYNTHESIS,
+            "chimera_synthesis": HiveNodeType.CHIMERA_SYNTHESIS,
+            "external": HiveNodeType.EXTERNAL_SYSTEM,
+            "external_system": HiveNodeType.EXTERNAL_SYSTEM,
+            "edge": HiveNodeType.EDGE_GATEWAY,
+            "edge_gateway": HiveNodeType.EDGE_GATEWAY,
+        }
+        return mapping.get(key, HiveNodeType.EXTERNAL_SYSTEM)
+
+    def _resolve_intelligence(self, value: Any) -> HiveIntelligenceLevel:
+        if isinstance(value, HiveIntelligenceLevel):
+            return value
+        if not value:
+            return HiveIntelligenceLevel.ADAPTIVE
+        key = str(value).strip().lower()
+        mapping = {
+            "reactive": HiveIntelligenceLevel.REACTIVE,
+            "adaptive": HiveIntelligenceLevel.ADAPTIVE,
+            "predictive": HiveIntelligenceLevel.PREDICTIVE,
+            "autonomous": HiveIntelligenceLevel.AUTONOMOUS,
+            "collective": HiveIntelligenceLevel.COLLECTIVE,
+            "transcendent": HiveIntelligenceLevel.TRANSCENDENT,
+        }
+        return mapping.get(key, HiveIntelligenceLevel.ADAPTIVE)
+
+    def upsert_node_from_payload(
+        self,
+        node_id: str,
+        node_type: Any,
+        capabilities: Optional[List[str]] = None,
+        metadata: Optional[Dict[str, Any]] = None,
+        intelligence_level: Any = None,
+    ) -> HiveNode:
+        if not node_id:
+            raise ValueError("node_id required")
+        node_type_value = self._resolve_node_type(node_type)
+        intelligence_value = self._resolve_intelligence(intelligence_level)
+        node = self.nodes.get(node_id)
+        created = False
+        if node is None:
+            node = HiveNode(
+                node_id=node_id,
+                node_type=node_type_value,
+                intelligence_level=intelligence_value,
+                capabilities=list(capabilities or []),
+                metadata=dict(metadata or {}),
+            )
+            self.nodes[node_id] = node
+            created = True
+        else:
+            node.node_type = node_type_value
+            node.intelligence_level = intelligence_value
+            if capabilities is not None:
+                node.capabilities = list(capabilities)
+            if metadata:
+                node.metadata.update(metadata)
+        node.last_heartbeat = datetime.now()
+
+        if created:
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(self._announce_node_to_network(node))
+                loop.create_task(self._update_network_topology())
+            except RuntimeError:
+                pass
+        return node
+
+    def heartbeat_node(
+        self,
+        node_id: str,
+        metadata: Optional[Dict[str, Any]] = None,
+        capabilities: Optional[List[str]] = None,
+        node_type: Any = None,
+    ) -> bool:
+        if not node_id:
+            return False
+        node = self.nodes.get(node_id)
+        if node is None:
+            self.upsert_node_from_payload(
+                node_id=node_id,
+                node_type=node_type or HiveNodeType.EXTERNAL_SYSTEM,
+                capabilities=capabilities or [],
+                metadata=metadata or {},
+            )
+            return True
+        if capabilities is not None:
+            node.capabilities = list(capabilities)
+        if metadata:
+            node.metadata.update(metadata)
+        node.last_heartbeat = datetime.now()
+        return True
+
+    def list_nodes(self, stale_after_sec: int = 120) -> List[Dict[str, Any]]:
+        now = datetime.now()
+        entries: List[Dict[str, Any]] = []
+        for node in self.nodes.values():
+            age_sec = (now - node.last_heartbeat).total_seconds()
+            entries.append(
+                {
+                    "node_id": node.node_id,
+                    "node_type": node.node_type.value,
+                    "intelligence_level": node.intelligence_level.value,
+                    "capabilities": node.capabilities,
+                    "current_load": node.current_load,
+                    "performance_score": node.performance_score,
+                    "trust_level": node.trust_level,
+                    "metadata": node.metadata,
+                    "last_heartbeat": node.last_heartbeat.isoformat(),
+                    "age_sec": age_sec,
+                    "status": "online" if age_sec <= stale_after_sec else "stale",
+                }
+            )
+        entries.sort(key=lambda item: item.get("last_heartbeat") or "", reverse=True)
+        return entries
 
     async def create_hive_cluster(
         self,

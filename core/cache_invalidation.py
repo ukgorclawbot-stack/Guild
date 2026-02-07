@@ -27,6 +27,7 @@ class CacheEntry:
     value: Any
     created_at: datetime = field(default_factory=datetime.now)
     accessed_at: datetime = field(default_factory=datetime.now)
+    accessed_seq: int = 0
     ttl_seconds: int = 3600
     access_count: int = 0
     dependencies: Set[str] = field(default_factory=set)
@@ -53,6 +54,14 @@ class CacheInvalidator:
         self._cache: Dict[str, CacheEntry] = {}
         self._dependency_graph: Dict[str, Set[str]] = {}
         self._invalidation_listeners: Dict[str, List[Callable]] = {}
+        self._access_counter = 0
+
+    def _touch(self, entry: CacheEntry, count_access: bool = False) -> None:
+        entry.accessed_at = datetime.now()
+        self._access_counter += 1
+        entry.accessed_seq = self._access_counter
+        if count_access:
+            entry.access_count += 1
 
     def set(
         self,
@@ -63,6 +72,7 @@ class CacheInvalidator:
     ) -> None:
         """Set cache entry."""
         entry = CacheEntry(key=key, value=value, ttl_seconds=ttl_seconds)
+        self._touch(entry)
         if dependencies:
             entry.dependencies = set(dependencies)
             for dep in dependencies:
@@ -84,8 +94,7 @@ class CacheInvalidator:
                 self._invalidate(key)
                 return None
 
-            entry.accessed_at = datetime.now()
-            entry.access_count += 1
+            self._touch(entry, count_access=True)
             return entry.value
         return None
 
@@ -178,7 +187,7 @@ class CacheInvalidator:
 
     def _evict_lru(self) -> None:
         """Evict least recently used."""
-        lru_key = min(self._cache.keys(), key=lambda k: self._cache[k].accessed_at)
+        lru_key = min(self._cache.keys(), key=lambda k: self._cache[k].accessed_seq)
         self._invalidate(lru_key)
 
     def _evict_lfu(self) -> None:

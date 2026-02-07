@@ -5,7 +5,6 @@ from datetime import datetime
 from pathlib import Path
 from loguru import logger
 
-
 # Add project root to path
 project_root = Path(__file__).resolve().parent.parent
 if str(project_root) not in sys.path:
@@ -263,6 +262,7 @@ def main() -> None:
 
     try:
         hub = ManagerHub.create()
+        hub.register_module_kernel("aas", hub)
         health = hub.get_health_summary()
         overall = health.get("overall_status", health.get("status", "unknown"))
         logger.info(f"System Health: {overall}")

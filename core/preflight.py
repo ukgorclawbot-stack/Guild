@@ -98,13 +98,26 @@ def run_preflight(
 
     # Workspace dependency hygiene
     venv_dir = root / ".venv"
+    wsl_venv_dir = root / ".venv_wsl"
+    if os.name != "nt":
+        venv_bin = venv_dir / "bin" / "python"
+        wsl_bin = wsl_venv_dir / "bin" / "python"
+        if (not venv_bin.exists()) and wsl_bin.exists():
+            venv_dir = wsl_venv_dir
     exe_path = Path(sys.executable).resolve()
     current_prefix = Path(sys.prefix).resolve()
+    if os.name == "nt":
+        venv_python = venv_dir / "Scripts" / "python.exe"
+    else:
+        venv_python = venv_dir / "bin" / "python"
     preferred_python = None
 
     # Detect if we are already using the workspace venv even if python resolves to /usr/bin (common on WSL).
     if venv_dir.exists() and current_prefix == venv_dir.resolve():
-        preferred_python = exe_path
+        if venv_python.exists():
+            preferred_python = venv_python
+        else:
+            preferred_python = exe_path
     else:
         if os.name == "nt":
             candidates = [
@@ -155,8 +168,12 @@ def run_preflight(
     if missing:
         req_file = root / "requirements.txt"
         result.issues.append(f"Missing Python modules: {', '.join(missing)}")
+        if os.name == "nt":
+            installer = venv_dir / "Scripts" / "python.exe"
+        else:
+            installer = venv_dir / "bin" / "python"
         result.actions.append(
-            f"Install workspace deps: {root / '.venv' / 'Scripts' / 'python.exe'} -m pip install -r {req_file}"
+            f"Install workspace deps: {installer} -m pip install -r {req_file}"
         )
 
     # Required files/directories

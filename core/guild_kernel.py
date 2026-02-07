@@ -1,0 +1,291 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from loguru import logger
+
+from core.module_hive_runtime import ModuleKernel, VerificationResult
+
+
+class GuildAdapter:
+    adapter_id: str = "adapter"
+    display_name: str = "Guild Adapter"
+
+    def get_capabilities(self) -> List[Dict[str, Any]]:
+        return [
+            {
+                "name": "guild.adapter.status",
+                "description": "Report adapter status",
+                "tags": ["guild", "adapter"],
+            },
+            {
+                "name": "guild.tasks.read",
+                "description": "Read guild tasks",
+                "tags": ["guild", "tasks"],
+            },
+        ]
+
+    def get_status(self) -> Dict[str, Any]:
+        return {
+            "adapter_id": self.adapter_id,
+            "display_name": self.display_name,
+        }
+
+    def list_tasks(self) -> Dict[str, Any]:
+        raise NotImplementedError
+
+    def verify(self) -> VerificationResult:
+        return VerificationResult(ok=True, issues=[], details=self.get_status())
+
+
+class MarkdownGuildAdapter(GuildAdapter):
+    adapter_id = "markdown_board"
+    display_name = "Markdown Guild Board"
+
+    def __init__(self, *, task_manager: Any = None, guild_manager: Any = None) -> None:
+        self.task_manager = task_manager
+        self.guild_manager = guild_manager
+
+    def _board_path(self) -> Optional[Path]:
+        if self.guild_manager and getattr(self.guild_manager, "task_board_path", None):
+            return Path(self.guild_manager.task_board_path)
+        return None
+
+    def get_status(self) -> Dict[str, Any]:
+        path = self._board_path()
+        exists = bool(path and path.exists())
+        updated = None
+        if exists:
+            try:
+                updated = datetime.fromtimestamp(
+                    path.stat().st_mtime, tz=timezone.utc
+                ).isoformat()
+            except Exception:
+                updated = None
+        return {
+            "adapter_id": self.adapter_id,
+            "display_name": self.display_name,
+            "board_path": str(path) if path else None,
+            "board_exists": exists,
+            "last_updated": updated,
+        }
+
+    def list_tasks(self) -> Dict[str, Any]:
+        if self.task_manager is not None:
+            return self.task_manager.get_all_tasks()
+        if not self.guild_manager:
+            return {"tasks": [], "total": 0}
+        _, tasks, _ = self.guild_manager.parse_board()
+        return {"tasks": tasks, "total": len(tasks)}
+
+    def get_capabilities(self) -> List[Dict[str, Any]]:
+        return super().get_capabilities() + [
+            {
+                "name": "guild.adapter.markdown",
+                "description": "Markdown guild board adapter",
+                "tags": ["guild", "adapter", "markdown"],
+            }
+        ]
+
+    def verify(self) -> VerificationResult:
+        status = self.get_status()
+        issues: List[str] = []
+        if not status.get("board_exists"):
+            issues.append("board_missing")
+        return VerificationResult(ok=len(issues) == 0, issues=issues, details=status)
+
+
+class LinearGuildAdapter(GuildAdapter):
+    adapter_id = "linear"
+    display_name = "Linear Board"
+
+    def __init__(self, *, config: Any = None) -> None:
+        self.config = config
+
+    def _configured(self) -> bool:
+        return bool(
+            self.config
+            and getattr(self.config, "linear_api_key", None)
+            and getattr(self.config, "linear_team_id", None)
+        )
+
+    def get_status(self) -> Dict[str, Any]:
+        return {
+            "adapter_id": self.adapter_id,
+            "display_name": self.display_name,
+            "configured": self._configured(),
+            "team_id": getattr(self.config, "linear_team_id", None)
+            if self.config
+            else None,
+        }
+
+    def list_tasks(self) -> Dict[str, Any]:
+        if not self._configured():
+            return {"tasks": [], "total": 0, "source": "linear"}
+        try:
+            from core.adapter_linear import LinearSync
+
+            sync = LinearSync(self.config.linear_api_key)
+            tasks = sync.get_active_tasks(self.config.linear_team_id)
+            mapped = []
+            for item in tasks:
+                mapped.append(
+                    {
+                        "id": item.get("id"),
+                        "title": item.get("title"),
+                        "status": (item.get("status") or {}).get("name"),
+                        "source": "linear",
+                    }
+                )
+            return {"tasks": mapped, "total": len(mapped), "source": "linear"}
+        except Exception as exc:
+            logger.warning(f"Linear adapter failed to list tasks: {exc}")
+            return {"tasks": [], "total": 0, "source": "linear"}
+
+    def get_capabilities(self) -> List[Dict[str, Any]]:
+        return super().get_capabilities() + [
+            {
+                "name": "guild.adapter.linear",
+                "description": "Linear guild board adapter",
+                "tags": ["guild", "adapter", "linear"],
+            }
+        ]
+
+    def verify(self) -> VerificationResult:
+        return VerificationResult(ok=True, issues=[], details=self.get_status())
+
+
+@dataclass
+class GuildKernel(ModuleKernel):
+    hub: Any
+    module_id: str = "guild"
+    display_name: str = "Guild"
+    adapters: List[GuildAdapter] = field(default_factory=list)
+    primary_adapter_id: Optional[str] = None
+
+    def register_adapter(self, adapter: GuildAdapter, *, primary: bool = False) -> None:
+        if adapter is None:
+            return
+        self.adapters.append(adapter)
+        if primary or self.primary_adapter_id is None:
+            self.primary_adapter_id = adapter.adapter_id
+
+    def primary_adapter(self) -> Optional[GuildAdapter]:
+        if not self.adapters:
+            return None
+        if self.primary_adapter_id is None:
+            return self.adapters[0]
+        for adapter in self.adapters:
+            if adapter.adapter_id == self.primary_adapter_id:
+                return adapter
+        return self.adapters[0]
+
+    def capabilities(self) -> List[str]:
+        return [
+            "guild.kernel.health",
+            "guild.kernel.verify",
+            "guild.tasks.read",
+            "guild.tasks.start",
+            "guild.tasks.complete",
+        ]
+
+    def get_capabilities(self) -> List[Dict[str, Any]]:
+        return [
+            {
+                "name": "guild.kernel.health",
+                "description": "Guild kernel health",
+                "tags": ["guild", "kernel"],
+            },
+            {
+                "name": "guild.kernel.verify",
+                "description": "Guild kernel verification",
+                "tags": ["guild", "kernel"],
+            },
+            {
+                "name": "guild.tasks.read",
+                "description": "Read guild tasks",
+                "tags": ["guild", "tasks"],
+            },
+            {
+                "name": "guild.tasks.start",
+                "description": "Start guild task",
+                "tags": ["guild", "tasks"],
+            },
+            {
+                "name": "guild.tasks.complete",
+                "description": "Complete guild task",
+                "tags": ["guild", "tasks"],
+            },
+        ]
+
+    def list_tasks(self) -> Dict[str, Any]:
+        adapter = self.primary_adapter()
+        if adapter is not None:
+            return adapter.list_tasks()
+        if hasattr(self.hub, "tasks"):
+            return self.hub.tasks.get_all_tasks()
+        return {"tasks": [], "total": 0}
+
+    def health(self) -> Dict[str, Any]:
+        adapter = self.primary_adapter()
+        adapter_status = adapter.get_status() if adapter else None
+        payload: Dict[str, Any] = {
+            "module": self.module_id,
+            "adapter": adapter_status,
+        }
+        try:
+            tasks_payload = self.list_tasks()
+            payload["task_total"] = tasks_payload.get("total")
+            payload["status_counts"] = tasks_payload.get("status_counts", {})
+        except Exception as exc:
+            logger.debug(f"Guild kernel failed to load tasks: {exc}")
+        return payload
+
+    def verify(self) -> VerificationResult:
+        adapter = self.primary_adapter()
+        if adapter is None:
+            return VerificationResult(ok=False, issues=["adapter_missing"], details={})
+        return adapter.verify()
+
+    def repair(self, reason: str, attempt: int) -> Dict[str, Any]:
+        adapter = self.primary_adapter()
+        return {
+            "ok": False,
+            "reason": reason,
+            "attempt": attempt,
+            "adapter": adapter.adapter_id if adapter else None,
+        }
+
+    def handle_capability(self, capability: str, args: Dict[str, Any]) -> Any:
+        if capability == "guild.kernel.health":
+            return self.health()
+        if capability == "guild.kernel.verify":
+            result = self.verify()
+            return {
+                "ok": result.ok,
+                "issues": result.issues,
+                "details": result.details,
+            }
+        if capability == "guild.tasks.read":
+            return self.list_tasks()
+        if capability == "guild.tasks.start":
+            task_id = args.get("task_id")
+            actor = args.get("actor_name") or args.get("assignee") or "System"
+            if hasattr(self.hub, "tasks"):
+                return self.hub.tasks.claim_task(
+                    task_id=task_id, actor_name=actor
+                )
+            return {"ok": False, "error": "task_manager_unavailable"}
+        if capability == "guild.tasks.complete":
+            task_id = args.get("task_id")
+            if not task_id:
+                return {"ok": False, "error": "task_id_required"}
+            metrics = args.get("metrics")
+            if hasattr(self.hub, "tasks"):
+                ok = self.hub.tasks.complete_task(task_id, metrics=metrics)
+                return {"ok": bool(ok), "task_id": task_id}
+            return {"ok": False, "error": "task_manager_unavailable"}
+        raise RuntimeError(f"Unsupported capability for guild: {capability}")

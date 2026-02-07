@@ -234,6 +234,10 @@ class IPCConnectionPool:
             health_score=health_score,
         )
 
+    def available_count(self) -> int:
+        """Return number of available connections in the pool."""
+        return self._available_queue.qsize()
+
     async def health_check(self) -> bool:
         """Perform pool health check."""
         try:
@@ -317,3 +321,48 @@ class IPCConnectionPool:
                 "metadata": conn.metadata,
             }
         return None
+
+
+class IPCConnectionPoolManager:
+    """Manage multiple IPC connection pools with simple load balancing."""
+
+    def __init__(self) -> None:
+        self._pools: Dict[str, IPCConnectionPool] = {}
+
+    def register_pool(self, name: str, pool: IPCConnectionPool) -> None:
+        """Register a pool by name."""
+        self._pools[name] = pool
+
+    def get_pool(self, name: str) -> Optional[IPCConnectionPool]:
+        """Get a pool by name."""
+        return self._pools.get(name)
+
+    def pool_names(self) -> List[str]:
+        """List registered pool names."""
+        return list(self._pools.keys())
+
+    def _select_pool(self) -> Optional[IPCConnectionPool]:
+        if not self._pools:
+            return None
+        # Pick the pool with the most available connections.
+        best_pool = max(self._pools.values(), key=lambda pool: pool.available_count())
+        return best_pool
+
+    async def acquire(
+        self, pool_name: Optional[str] = None, timeout: float = 30.0
+    ) -> Optional[PooledConnection]:
+        """Acquire a connection from a specific pool or the best available pool."""
+        pool = self._pools.get(pool_name) if pool_name else self._select_pool()
+        if not pool:
+            return None
+        return await pool.acquire(timeout=timeout)
+
+    async def release(self, pool_name: str, conn: PooledConnection) -> None:
+        """Release a connection back to its pool."""
+        pool = self._pools.get(pool_name)
+        if pool:
+            await pool.release(conn)
+
+    def get_stats(self) -> Dict[str, PoolStats]:
+        """Get statistics for all pools."""
+        return {name: pool.get_stats() for name, pool in self._pools.items()}

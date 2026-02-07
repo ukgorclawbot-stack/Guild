@@ -1,4 +1,4 @@
-from typing import Optional, Any, Literal
+from typing import Optional, Any, Literal, List
 from pydantic import SecretStr, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from loguru import logger
@@ -82,6 +82,11 @@ class AASConfig(BaseSettings):
     )
 
     # ==================== Core Settings ====================
+    instance_id: str = Field(
+        default="primary",
+        alias="AAS_INSTANCE_ID",
+        description="Hub instance identifier used for comm dedupe and routing.",
+    )
     debug_mode: bool = Field(
         default=False,
         alias="DEBUG_MODE",
@@ -96,6 +101,17 @@ class AASConfig(BaseSettings):
         default="plugins/repositories.json",
         alias="PLUGIN_REPO_REGISTRY_PATH",
         description="Path to the plugin repository catalog",
+    )
+    plugin_execution_policy: Literal[
+        "runtime_prefer", "runtime_only", "inproc_only"
+    ] = Field(
+        default="runtime_prefer",
+        alias="AAS_PLUGIN_EXECUTION_POLICY",
+        description=(
+            "Plugin execution policy. runtime_prefer will try out-of-process runtime first "
+            "and fall back to in-process. runtime_only enforces out-of-process (no fallback). "
+            "inproc_only disables runtime invocation (dev/test only)."
+        ),
     )
     plugin_auto_update: bool = Field(
         default=False,
@@ -237,6 +253,31 @@ class AASConfig(BaseSettings):
         alias="AAS_OIDC_ALLOWED_ALGS",
         description="Comma-separated list of allowed JWT algorithms.",
     )
+    github_oauth_client_id: Optional[str] = Field(
+        default=None,
+        alias="GITHUB_OAUTH_CLIENT_ID",
+        description="GitHub OAuth client ID for Mission Control login.",
+    )
+    github_oauth_client_secret: Optional[SecretStr] = Field(
+        default=None,
+        alias="GITHUB_OAUTH_CLIENT_SECRET",
+        description="GitHub OAuth client secret for Mission Control login.",
+    )
+    github_oauth_redirect_uri: Optional[str] = Field(
+        default=None,
+        alias="GITHUB_OAUTH_REDIRECT_URI",
+        description="GitHub OAuth redirect URI for Mission Control login.",
+    )
+    github_oauth_scopes: str = Field(
+        default="read:user user:email",
+        alias="GITHUB_OAUTH_SCOPES",
+        description="GitHub OAuth scopes for Mission Control login.",
+    )
+    github_oauth_authorize_url: str = Field(
+        default="https://github.com/login/oauth/authorize",
+        alias="GITHUB_OAUTH_AUTHORIZE_URL",
+        description="GitHub OAuth authorization endpoint.",
+    )
 
     # ==================== Distribution & Privacy ====================
     is_private_version: bool = Field(
@@ -273,6 +314,11 @@ class AASConfig(BaseSettings):
         alias="ALLOW_SCREENSHOTS",
         description="Allow AI agents to capture screenshots",
     )
+    self_review_enabled: bool = Field(
+        default=True,
+        alias="SELF_REVIEW_ENABLED",
+        description="Enable UI self-review capture tooling",
+    )
 
     # ==================== IPC Settings ====================
     ipc_port: int = Field(
@@ -306,6 +352,26 @@ class AASConfig(BaseSettings):
         default="http://localhost:1234",
         alias="LM_STUDIO_URL",
         description="LM Studio API endpoint for local LLM",
+    )
+    merlin_chat_provider: str = Field(
+        default="auto",
+        alias="MERLIN_CHAT_PROVIDER",
+        description="Preferred provider for Merlin chat (auto, merlin, lm_studio, ollama)",
+    )
+    merlin_chat_model: Optional[str] = Field(
+        default=None,
+        alias="MERLIN_CHAT_MODEL",
+        description="Preferred model for Merlin chat",
+    )
+    ollama_model_pool: List[str] = Field(
+        default_factory=list,
+        alias="OLLAMA_MODEL_POOL",
+        description="Ollama models to keep warm",
+    )
+    lm_studio_model_pool: List[str] = Field(
+        default_factory=list,
+        alias="LM_STUDIO_MODEL_POOL",
+        description="LM Studio models to keep warm",
     )
 
     # ==================== ngrok Development Tunneling ====================

@@ -3,7 +3,7 @@ import contextlib
 import grpc
 import time
 from loguru import logger
-from typing import AsyncIterable, Optional, Set, Any, List
+from typing import AsyncIterable, Optional, Set, Any, List, Dict, Callable
 import json
 import os
 
@@ -26,11 +26,81 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
     Handles high-level commands and game state snapshot streaming.
     """
 
-    def __init__(self, db_manager=None, auth_token: Optional[str] = None):
+    def __init__(
+        self, db_manager=None, auth_token: Optional[str] = None, hub: Any = None
+    ):
         self._latest_snapshot = None
         self._task_subscribers: Set[asyncio.Queue] = set()
         self._db_manager = db_manager or get_db_manager()
         self._auth_token = auth_token or os.getenv("AAS_API_TOKEN")
+        self._hub = hub
+        self._handlers: Dict[str, Callable[..., Any]] = {}
+        if hub is not None and getattr(hub, "_ipc_bridge", None) is None:
+            try:
+                hub._ipc_bridge = self
+            except Exception:
+                pass
+
+    def register_handler(self, command_type: str, handler: Callable[..., Any]) -> None:
+        """Register an in-process handler for IPC commands."""
+        self._handlers[command_type] = handler
+
+    async def dispatch_command(self, command_type: str, payload: Any = None) -> Any:
+        """Public dispatcher for in-process command execution."""
+        return await self._dispatch_command(command_type, payload)
+
+    async def _maybe_await(self, result: Any) -> Any:
+        if asyncio.iscoroutine(result):
+            return await result
+        return result
+
+    async def _invoke_handler(self, handler: Callable[..., Any], payload: Any) -> Any:
+        if payload is None:
+            return await self._maybe_await(handler())
+        if isinstance(payload, dict):
+            try:
+                return await self._maybe_await(handler(**payload))
+            except TypeError:
+                if payload and all(
+                    key in {"command", "action", "capability"} for key in payload
+                ):
+                    return await self._maybe_await(handler())
+                return await self._maybe_await(handler(payload))
+        return await self._maybe_await(handler(payload))
+
+    async def _dispatch_command(self, command_type: str, payload: Any) -> Any:
+        handler = self._handlers.get(command_type)
+        if handler:
+            return await self._invoke_handler(handler, payload)
+
+        if command_type.startswith("game."):
+            if not self._hub or not hasattr(self._hub, "capability_router"):
+                return {
+                    "success": False,
+                    "error": "capability_router_unavailable",
+                    "command": command_type,
+                }
+
+            args: Dict[str, Any]
+            if isinstance(payload, dict):
+                args = dict(payload)
+            elif payload is None:
+                args = {}
+            else:
+                args = {"payload": payload}
+            # Normalize game IPC into the canonical capability surface.
+            args.setdefault("action", command_type)
+            args.setdefault("command", command_type)
+
+            try:
+                result = await self._hub.capability_router.invoke(
+                    "game.command", args=args
+                )
+                return result
+            except Exception as exc:
+                return {"success": False, "error": str(exc), "command": command_type}
+
+        return {"success": False, "error": f"No handler for {command_type}"}
 
     def _check_auth(self, context: grpc.aio.ServicerContext) -> None:
         """Enforce simple token auth if configured."""
@@ -150,10 +220,31 @@ class BridgeService(bridge_pb2_grpc.BridgeServicer if bridge_pb2 else object):
             return None
         self._check_auth(context)
         logger.info(f"Received command from Maelstrom: {request.command_type}")
-        # Logic to route command to AAS plugins
-        return bridge_pb2.CommandResponse(
-            success=True, message="Command received by AAS Hub"
-        )
+        payload_raw = request.payload or ""
+        payload: Any = {}
+        if payload_raw:
+            try:
+                payload = json.loads(payload_raw)
+            except Exception:
+                payload = {"raw": payload_raw}
+
+        try:
+            result = await self._dispatch_command(str(request.command_type), payload)
+        except Exception as exc:
+            result = {"success": False, "error": str(exc)}
+
+        success = True
+        message = ""
+        if isinstance(result, dict):
+            success = bool(result.get("success", True))
+            message = result.get("message") or json.dumps(result, default=str)
+        elif result is None:
+            success = False
+            message = "No response from command handler"
+        else:
+            message = str(result)
+
+        return bridge_pb2.CommandResponse(success=success, message=message)
 
     async def StreamSnapshots(
         self, request: Any, context: grpc.aio.ServicerContext

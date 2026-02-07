@@ -9,7 +9,6 @@ from loguru import logger
 
 from core.automation.integration_engine import PipelineStatus, StageResult, PipelineRun
 
-
 FAILED_BATCH_STATES = {"failed", "expired", "canceled", "cancelled"}
 
 

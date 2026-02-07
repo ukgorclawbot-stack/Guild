@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import json
 import uuid
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Deque, Dict, List, Optional, Set
+from typing import Any, Deque, Dict, List, Optional, Set, cast
 
 from loguru import logger
+
+from core.comm.normalize import normalize_comm_envelope
+from core.comm.validate import validate_inbound_or_log, validate_outbound_or_log
 
 
 def _utc_now() -> datetime:
@@ -31,14 +35,59 @@ class AgentEnvelope:
     payload: Dict[str, Any] = field(default_factory=dict)
     metadata: Dict[str, Any] = field(default_factory=dict)
 
+    # Universal comm fields (top-level) for easier downstream consumption.
+    schema_name: str = "AgentEnvelope"
+    schema_version: str = "1.0.0"
+    kind: str = "agent"
+    topic: Optional[str] = None
+    emitted_utc: Optional[str] = None
+    trace_id: Optional[str] = None
+    correlation_id: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if self.topic is None:
+            safe_type = str(self.message_type or "message").strip().lower()
+            safe_type = safe_type.replace(" ", "_")
+            self.topic = f"agent.{safe_type}" if safe_type else "agent.message"
+        if self.emitted_utc is None:
+            self.emitted_utc = str(self.timestamp)
+
+        meta = self.metadata if isinstance(self.metadata, dict) else {}
+        self.metadata = meta
+
+        # Prefer explicit trace/correlation in metadata, then inner payload.
+        trace = meta.get("trace_id") or meta.get("traceId")
+        corr = meta.get("correlation_id") or meta.get("correlationId")
+        if not trace and isinstance(self.payload, dict):
+            trace = self.payload.get("trace_id") or self.payload.get("traceId")
+            if not corr:
+                corr = self.payload.get("correlation_id") or self.payload.get(
+                    "correlationId"
+                )
+        if self.trace_id is None:
+            self.trace_id = str(trace) if trace else str(self.message_id)
+        if self.correlation_id is None:
+            self.correlation_id = str(corr) if corr else None
+
     def to_dict(self) -> Dict[str, Any]:
         return {
+            "schemaName": self.schema_name,
+            "schemaVersion": self.schema_version,
+            "kind": self.kind,
+            "topic": self.topic,
             "message_id": self.message_id,
+            "messageId": self.message_id,
             "timestamp": self.timestamp,
+            "emitted_utc": self.emitted_utc,
+            "emittedUtc": self.emitted_utc,
             "source": self.source,
             "target": self.target,
             "transport": self.transport,
             "message_type": self.message_type,
+            "trace_id": self.trace_id,
+            "traceId": self.trace_id,
+            "correlation_id": self.correlation_id,
+            "correlationId": self.correlation_id,
             "payload": self.payload,
             "metadata": self.metadata,
         }
@@ -65,20 +114,32 @@ class AgentEnvelope:
             or data.get("target_agent")
             or default_target
         )
-        message_id = data.get("message_id") or data.get("id") or _new_message_id()
-        timestamp = data.get("timestamp") or _iso_now()
+        message_id = data.get("message_id") or data.get("messageId") or data.get("id")
+        timestamp = (
+            data.get("timestamp") or data.get("emitted_utc") or data.get("emittedUtc")
+        )
         message_type = data.get("message_type") or data.get("type") or "message"
         payload = data.get("payload") or data.get("data") or {}
         metadata = data.get("metadata") or {}
+        topic = data.get("topic")
+        emitted_utc = data.get("emitted_utc") or data.get("emittedUtc")
+        trace_id = data.get("trace_id") or data.get("traceId")
+        correlation_id = data.get("correlation_id") or data.get("correlationId")
         return cls(
-            message_id=str(message_id),
-            timestamp=str(timestamp),
+            message_id=str(message_id or _new_message_id()),
+            timestamp=str(timestamp or _iso_now()),
             source=str(source),
             target=str(target) if target is not None else None,
             transport=transport,
             message_type=str(message_type),
-            payload=payload,
-            metadata=metadata,
+            payload=payload if isinstance(payload, dict) else {"raw": payload},
+            metadata=metadata if isinstance(metadata, dict) else {},
+            # AgentEnvelope always carries kind=agent.
+            kind="agent",
+            topic=str(topic) if topic else None,
+            emitted_utc=str(emitted_utc) if emitted_utc else None,
+            trace_id=str(trace_id) if trace_id else None,
+            correlation_id=str(correlation_id) if correlation_id else None,
         )
 
 
@@ -192,8 +253,34 @@ class AgentGateway:
     ) -> AgentEnvelope:
         if agent_id:
             data = dict(data)
-            data["source"] = agent_id
+            # Do not overwrite `source` for comm envelopes (they may have a structured
+            # source object). For true agent envelopes, `source` is expected.
+            if not (
+                isinstance(data, dict)
+                and any(
+                    key in data
+                    for key in (
+                        "schemaName",
+                        "schemaVersion",
+                        "eventType",
+                        "event_type",
+                        "topic",
+                        "traceId",
+                        "trace_id",
+                        "emittedUtc",
+                        "emitted_utc",
+                    )
+                )
+            ):
+                data["source"] = agent_id
             data["agent_id"] = agent_id
+
+        data = self._normalize_inbound_agent_data(
+            data,
+            transport=transport,
+            default_source=agent_id,
+            default_target=None,
+        )
         envelope = AgentEnvelope.from_dict(
             data, transport=transport, default_source=agent_id
         )
@@ -214,6 +301,110 @@ class AgentGateway:
         self._queue_inbound(envelope)
         self._emit_event(envelope)
         return envelope
+
+    def _normalize_inbound_agent_data(
+        self,
+        data: Dict[str, Any],
+        *,
+        transport: str,
+        default_source: Optional[str],
+        default_target: Optional[str],
+    ) -> Dict[str, Any]:
+        """Normalize inbound agent payloads before building an AgentEnvelope.
+
+        Supports:
+        - agent envelopes (message_id/timestamp/source/message_type/payload)
+        - comm envelopes (EventEnvelope/HiveCommEnvelope dicts)
+
+        For comm envelopes, we wrap them into an AgentEnvelope-shaped dict so
+        message_id and timestamp are preserved across file/git/bus ingress.
+        """
+
+        if not isinstance(data, dict):
+            return {"payload": {"raw": str(data)}, "transport": transport}
+
+        # If it already looks like an agent envelope, normalize the inner payload if it
+        # looks like a comm envelope.
+        if (
+            ("message_type" in data or "type" in data)
+            and ("payload" in data or "data" in data)
+            and ("timestamp" in data or "message_id" in data or "id" in data)
+        ):
+            payload = data.get("payload")
+            if isinstance(payload, dict) and any(
+                key in payload
+                for key in (
+                    "schemaName",
+                    "schemaVersion",
+                    "eventType",
+                    "event_type",
+                    "topic",
+                    "traceId",
+                    "trace_id",
+                    "emittedUtc",
+                    "emitted_utc",
+                    "correlationId",
+                    "correlation_id",
+                )
+            ):
+                normalized = normalize_comm_envelope(payload)
+                data = dict(data)
+                data["payload"] = normalized
+                # Adopt comm envelope timestamp/id if missing.
+                data.setdefault("message_id", normalized.get("message_id"))
+                data.setdefault("timestamp", normalized.get("emitted_utc"))
+                meta = data.get("metadata")
+                if not isinstance(meta, dict):
+                    meta = {}
+                meta.setdefault("trace_id", normalized.get("trace_id"))
+                if normalized.get("correlation_id") is not None:
+                    meta.setdefault("correlation_id", normalized.get("correlation_id"))
+                data["metadata"] = meta
+            return data
+
+        # If it looks like a comm envelope, wrap it.
+        if any(
+            key in data
+            for key in (
+                "schemaName",
+                "schemaVersion",
+                "eventType",
+                "event_type",
+                "topic",
+                "traceId",
+                "trace_id",
+                "emittedUtc",
+                "emitted_utc",
+            )
+        ):
+            normalized = normalize_comm_envelope(data)
+            validate_inbound_or_log(normalized, context=f"agent-gateway:{transport}")
+            src_obj = normalized.get("source")
+            src_dict = src_obj if isinstance(src_obj, dict) else {}
+            source = (
+                normalized.get("module_id")
+                or src_dict.get("plugin")
+                or src_dict.get("component")
+                or default_source
+                or "unknown"
+            )
+            message_type = normalized.get("kind") or "event"
+            return {
+                "message_id": normalized.get("message_id"),
+                "timestamp": normalized.get("emitted_utc"),
+                "source": source,
+                "target": default_target,
+                "transport": transport,
+                "message_type": message_type,
+                "payload": normalized,
+                "metadata": {
+                    "trace_id": normalized.get("trace_id"),
+                    "correlation_id": normalized.get("correlation_id"),
+                    "ingress_transport": transport,
+                },
+            }
+
+        return data
 
     async def send_to_agent(
         self,
@@ -314,14 +505,81 @@ class AgentGateway:
         if not hasattr(self.hub, "events"):
             return
         try:
+            trace_id: Optional[str] = None
+            correlation_id: Optional[str] = None
+
+            inner = envelope.payload if isinstance(envelope.payload, dict) else None
+            if isinstance(inner, dict) and any(
+                key in inner
+                for key in (
+                    "schemaName",
+                    "schemaVersion",
+                    "eventType",
+                    "event_type",
+                    "topic",
+                    "traceId",
+                    "trace_id",
+                    "emittedUtc",
+                    "emitted_utc",
+                    "correlationId",
+                    "correlation_id",
+                )
+            ):
+                normalized = normalize_comm_envelope(inner)
+                trace_id = normalized.get("trace_id")
+                correlation_id = normalized.get("correlation_id")
+
+            if not trace_id and isinstance(envelope.metadata, dict):
+                trace_id = envelope.metadata.get("trace_id") or envelope.metadata.get(
+                    "traceId"
+                )
+            if not correlation_id and isinstance(envelope.metadata, dict):
+                correlation_id = envelope.metadata.get(
+                    "correlation_id"
+                ) or envelope.metadata.get("correlationId")
+
+            # Ensure agent messages have a stable trace in the hub even when the
+            # upstream transport doesn't provide one.
+            if not trace_id:
+                trace_id = envelope.message_id
+
             self.hub.events.emit(
                 "agent.message",
                 envelope.to_dict(),
                 source_component="agent-gateway",
                 source_plugin=envelope.source,
+                trace_id=trace_id,
+                correlation_id=correlation_id,
             )
         except Exception as exc:
             logger.debug(f"Agent gateway event emit failed: {exc}")
+
+    def _normalize_outbound_agent_data(
+        self, envelope: AgentEnvelope, *, transport: str
+    ) -> Dict[str, Any]:
+        data_any: Any = envelope.to_dict()
+        data: Dict[str, Any] = (
+            data_any
+            if isinstance(data_any, dict)
+            else {"payload": {"raw": str(data_any)}}
+        )
+        norm_any: Any = self._normalize_inbound_agent_data(
+            data,
+            transport=transport,
+            default_source=envelope.source,
+            default_target=envelope.target,
+        )
+        if not isinstance(norm_any, dict):
+            data = {"payload": {"raw": str(norm_any)}}
+        else:
+            data = norm_any
+        data["transport"] = transport
+        meta: Any = data.get("metadata")
+        if not isinstance(meta, dict):
+            meta = {}
+        meta.setdefault("egress_transport", transport)
+        data["metadata"] = meta
+        return data
 
     def _resolve_transports(
         self, agent_id: str, transports: Optional[List[str]]
@@ -372,7 +630,12 @@ class AgentGateway:
         if not state or not state.ws:
             return
         try:
-            await state.ws.send_text(json.dumps(envelope.to_dict()))
+            data = self._normalize_outbound_agent_data(envelope, transport="ws")
+            if not validate_outbound_or_log(data, context="agent-gateway:ws"):
+                return
+            await state.ws.send_text(
+                json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+            )
         except Exception as exc:
             logger.warning(f"WS send failed for {agent_id}: {exc}")
             state.ws = None
@@ -387,7 +650,10 @@ class AgentGateway:
             safe_timestamp = str(envelope.timestamp).replace(":", "-")
             filename = f"{safe_timestamp}-{envelope.message_id}.json"
             tmp_path = inbox_dir / f".{filename}.tmp"
-            payload = json.dumps(envelope.to_dict(), ensure_ascii=True, indent=2)
+            # Best-effort transport label.
+            transport = "git" if "git" in str(root).lower() else "file"
+            data = self._normalize_outbound_agent_data(envelope, transport=transport)
+            payload = json.dumps(data, ensure_ascii=True, indent=2)
             tmp_path.write_text(payload, encoding="utf-8")
             tmp_path.rename(inbox_dir / filename)
         except Exception as exc:
@@ -441,8 +707,11 @@ class AgentGateway:
         try:
             if not self.hub or not self.hub.plugin_runtime:
                 return
+            data = self._normalize_outbound_agent_data(envelope, transport="plugin")
+            if not validate_outbound_or_log(data, context="agent-gateway:plugin"):
+                return
             await self.hub.plugin_runtime.invoke_command(
-                agent_id, "agent.message", {"message": envelope.to_dict()}
+                agent_id, "agent.message", {"message": data}
             )
         except Exception as exc:
             logger.warning(f"Plugin transport failed for {agent_id}: {exc}")
@@ -469,18 +738,25 @@ class AgentGateway:
         if self._bus_client is not None:
             return True
         try:
-            import nats
-        except ImportError:
+            nats_mod: Any = importlib.import_module("nats")
+            aio_mod = getattr(nats_mod, "aio", None)
+            client_mod = getattr(aio_mod, "client", None)
+            client_cls = getattr(client_mod, "Client", None)
+            if client_cls is None:
+                raise ImportError("nats client missing")
+        except Exception:
             logger.warning("nats-py not installed; agent bus disabled")
             self._bus_available = False
             return False
+
         try:
-            client = nats.aio.client.Client()
-            connect_kwargs = {"servers": [self.config.agent_bus_url]}
+            client: Any = client_cls()
+            connect_kwargs: Dict[str, Any] = {}
+            connect_kwargs["servers"] = [self.config.agent_bus_url]
             token = _resolve_secret(getattr(self.config, "agent_bus_token", None))
             if token:
                 connect_kwargs["token"] = token
-            await client.connect(**connect_kwargs)
+            await cast(Any, client).connect(**connect_kwargs)
         except Exception as exc:
             logger.warning(f"Agent bus connection failed: {exc}")
             return False
@@ -495,7 +771,9 @@ class AgentGateway:
 
         subject = self.config.agent_bus_subject
         try:
-            self._bus_subscription = await client.subscribe(subject, cb=_handle_message)
+            self._bus_subscription = await cast(Any, client).subscribe(
+                subject, cb=_handle_message
+            )
         except Exception as exc:
             logger.warning(f"Agent bus subscribe failed: {exc}")
             return False
@@ -510,8 +788,36 @@ class AgentGateway:
         if not ok or not self._bus_client:
             return
         try:
-            payload = json.dumps(envelope.to_dict()).encode("utf-8")
-            await self._bus_client.publish(self.config.agent_bus_subject, payload)
+            data_any: Any = envelope.to_dict()
+            # Normalize comm envelopes carried as agent payloads.
+            data_any = self._normalize_inbound_agent_data(
+                cast(Dict[str, Any], data_any) if isinstance(data_any, dict) else {},
+                transport="bus",
+                default_source=envelope.source,
+                default_target=envelope.target,
+            )
+
+            data: Dict[str, Any]
+            if not isinstance(data_any, dict):
+                data = {"payload": {"raw": str(data_any)}}
+            else:
+                data = data_any
+            data["transport"] = "bus"
+            meta = data.get("metadata")
+            if not isinstance(meta, dict):
+                meta = {}
+            meta.setdefault("egress_transport", "bus")
+            data["metadata"] = meta
+
+            if not validate_outbound_or_log(data, context="agent-gateway:bus"):
+                return
+
+            payload = json.dumps(
+                data, ensure_ascii=False, separators=(",", ":")
+            ).encode("utf-8")
+            await cast(Any, self._bus_client).publish(
+                self.config.agent_bus_subject, payload
+            )
         except Exception as exc:
             logger.warning(f"Agent bus publish failed: {exc}")
 
@@ -519,7 +825,7 @@ class AgentGateway:
         if self._bus_client is None:
             return
         try:
-            await self._bus_client.drain()
+            await cast(Any, self._bus_client).drain()
         except Exception as exc:
             logger.warning(f"Agent bus drain failed: {exc}")
         self._bus_client = None

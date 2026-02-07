@@ -7,7 +7,6 @@ from typing import Any, Dict, List, Optional
 
 from loguru import logger
 
-
 DEFAULT_REPO_CATALOG_PATH = Path("plugins/repositories.json")
 
 

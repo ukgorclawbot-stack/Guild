@@ -29,7 +29,11 @@ class AuthGate:
         self.auth_mode = getattr(config, "auth_mode", "token")
         self._tokens = self._load_tokens()
         self._oidc = self._build_oidc_validator()
-        self._has_auth = bool(self._tokens) or self._oidc is not None
+        self._oauth_required = bool(
+            getattr(config, "github_oauth_client_id", None)
+            and getattr(config, "github_oauth_client_secret", None)
+        )
+        self._has_auth = bool(self._tokens) or self._oidc is not None or self._oauth_required
         self.exempt_paths = [
             "/",
             "/health",
@@ -38,6 +42,9 @@ class AuthGate:
             "/.well-known/aas-bootstrap",
             "/maelstrom/heartbeat",
             "/ws/events",
+            "/auth/github/url",
+            "/auth/github/callback",
+            "/auth/github/session",
         ]
 
     def is_exempt(self, path: str) -> bool:

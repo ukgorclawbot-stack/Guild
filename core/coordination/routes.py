@@ -69,7 +69,9 @@ def build_coordination_router(hub: Any) -> APIRouter:
     @router.post("/events/emit")
     async def emit_event(payload: dict = _REQUEST_BODY) -> dict[str, Any]:
         """Emit a coordination event to the event bus."""
-        event_ctx = monitoring_bundle.create_context(service="aas-hub")
+        event_ctx = monitoring_bundle.create_context(
+            service="aas-hub", instance_id=getattr(hub.config, "instance_id", None)
+        )
         monitoring_bundle.emit_event(
             event_ctx,
             payload.get("event_type", "coordination.event"),

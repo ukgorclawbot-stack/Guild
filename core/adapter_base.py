@@ -15,6 +15,8 @@ Architecture:
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Optional, List, Callable, Tuple
 from dataclasses import dataclass, field
+from io import BytesIO
+from pathlib import Path
 from enum import Enum
 from loguru import logger
 import asyncio
@@ -131,6 +133,20 @@ class GameAdapter(ABC):
 
         Returns:
             True if window found, False otherwise
+        """
+
+    @abstractmethod
+    async def capture_screenshot(
+        self, region: Optional[Tuple[int, int, int, int]] = None
+    ) -> Optional[bytes]:
+        """
+        Capture a screenshot from the game window.
+
+        Args:
+            region: Optional bounding box (x, y, width, height)
+
+        Returns:
+            Raw image bytes or None if unavailable.
         """
 
     @abstractmethod
@@ -371,6 +387,47 @@ class Wizard101Adapter(GameAdapter):
             logger.error(f"Failed to find Wizard101 window: {e}")
             return False
 
+    async def capture_screenshot(
+        self, region: Optional[Tuple[int, int, int, int]] = None
+    ) -> Optional[bytes]:
+        """Capture a screenshot via the Maelstrom bridge if available."""
+        if not self.config.get("allow_screenshots", True):
+            logger.warning("Screenshot capture disabled by configuration")
+            return None
+        if not self.stub:
+            logger.warning("No gRPC stub available for screenshot capture")
+            return None
+        if not hasattr(self.stub, "CaptureScreenshot"):
+            logger.warning("Maelstrom stub does not support CaptureScreenshot")
+            return None
+
+        try:
+            request: Dict[str, Any] = {}
+            if region:
+                x, y, width, height = region
+                request = {"x": x, "y": y, "width": width, "height": height}
+
+            response = await self.stub.CaptureScreenshot(request)
+            if response is None:
+                return None
+
+            if isinstance(response, (bytes, bytearray)):
+                return bytes(response)
+
+            image_bytes = getattr(response, "image_bytes", None)
+            if image_bytes:
+                return image_bytes
+
+            image_path = getattr(response, "image_path", None)
+            if image_path:
+                path = Path(image_path)
+                if path.exists():
+                    return path.read_bytes()
+        except Exception as exc:
+            logger.error(f"Screenshot capture failed: {exc}")
+
+        return None
+
     async def click(
         self, x: int, y: int, button: str = "left", duration: float = 0.1
     ) -> bool:
@@ -549,6 +606,34 @@ class Win32Adapter(GameAdapter):
         except Exception as e:
             logger.error(f"Failed to find window: {e}")
             return False
+
+    async def capture_screenshot(
+        self, region: Optional[Tuple[int, int, int, int]] = None
+    ) -> Optional[bytes]:
+        """Capture a screenshot using the OS screen grabber."""
+        if not self.config.get("allow_screenshots", True):
+            logger.warning("Screenshot capture disabled by configuration")
+            return None
+        try:
+            from PIL import ImageGrab
+        except Exception:
+            logger.error("Pillow not available; cannot capture screenshots")
+            return None
+
+        try:
+            if region:
+                x, y, width, height = region
+                bbox = (x, y, x + width, y + height)
+                image = ImageGrab.grab(bbox=bbox)
+            else:
+                image = ImageGrab.grab()
+
+            buffer = BytesIO()
+            image.save(buffer, format="PNG")
+            return buffer.getvalue()
+        except Exception as exc:
+            logger.error(f"Screenshot capture failed: {exc}")
+            return None
 
     async def click(
         self, x: int, y: int, button: str = "left", duration: float = 0.1

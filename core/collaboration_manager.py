@@ -172,18 +172,33 @@ class AgentCollaborationManager:
         """
         with self.db.get_session() as session:
             agents = session.query(AgentSession).filter_by(status="active").all()
-            return [
-                {
-                    "session_id": a.id,
-                    "agent_name": a.agent_name,
-                    "agent_version": a.agent_version,
-                    "capabilities": a.capabilities,
-                    "current_task": a.current_task_id,
-                    "active_tasks": a.active_tasks_count,
-                    "last_activity": a.last_activity.isoformat(),
-                }
-                for a in agents
-            ]
+            now = _utc_now()
+            active_agents: List[Dict[str, Any]] = []
+            dirty = False
+            for agent in agents:
+                last_activity = _as_utc(agent.last_activity)
+                interval = int(agent.heartbeat_interval or 300)
+                stale_after = max(interval * 3, 900)
+                if last_activity < now - timedelta(seconds=stale_after):
+                    agent.status = "offline"  # type: ignore
+                    agent.last_activity = now  # type: ignore
+                    dirty = True
+                    continue
+                active_agents.append(
+                    {
+                        "session_id": agent.id,
+                        "agent_name": agent.agent_name,
+                        "agent_version": agent.agent_version,
+                        "capabilities": agent.capabilities,
+                        "current_task": agent.current_task_id,
+                        "active_tasks": agent.active_tasks_count,
+                        "last_activity": agent.last_activity.isoformat(),
+                        "status": agent.status,
+                    }
+                )
+            if dirty:
+                session.commit()
+            return active_agents
 
     def _print_agent_roster(self):
         """Print current agent roster with capabilities."""

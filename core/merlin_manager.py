@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from loguru import logger
+from core.process_utils import build_subprocess_kwargs
 
 
 class MerlinManager:
@@ -84,9 +85,7 @@ class MerlinManager:
         self.runtime_file.parent.mkdir(parents=True, exist_ok=True)
 
         stdout_handle = self.log_file.open("a", encoding="utf-8")
-        creationflags = 0
-        if os.name == "nt":
-            creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        subprocess_kwargs = build_subprocess_kwargs(detached=True)
 
         try:
             process = subprocess.Popen(
@@ -94,7 +93,8 @@ class MerlinManager:
                 cwd=str(self.merlin_root),
                 stdout=stdout_handle,
                 stderr=subprocess.STDOUT,
-                creationflags=creationflags,
+                creationflags=subprocess_kwargs["creationflags"],
+                start_new_session=subprocess_kwargs["start_new_session"],
             )
         except Exception as exc:
             logger.error(f"Merlin start failed: {exc}")

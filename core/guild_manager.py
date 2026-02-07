@@ -90,6 +90,10 @@ class GuildManager:
             # columns: ID, Priority, Title, Depends On, Status, Assignee, Created, Updated
             task_id = parts[0]
             status = parts[4]
+            mode = parts[8] if len(parts) > 8 else ""
+            approvals = parts[9] if len(parts) > 9 else ""
+            preferred_role = parts[10] if len(parts) > 10 else ""
+            domain = parts[11] if len(parts) > 11 else ""
 
             task = {
                 "index": i,
@@ -101,6 +105,10 @@ class GuildManager:
                 "assignee": parts[5],
                 "created": parts[6],
                 "updated": parts[7],
+                "execution_mode": mode,
+                "approvals": approvals,
+                "preferred_role": preferred_role,
+                "domain": domain,
                 "parts": parts,
             }
             tasks.append(task)

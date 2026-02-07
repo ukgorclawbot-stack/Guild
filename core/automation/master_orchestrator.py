@@ -38,9 +38,11 @@ class MasterOrchestrator:
         implement_mode: str = "codegen",
     ) -> None:
         self.hub = hub
-        self.integration_engine = integration_engine or getattr(
-            hub, "integration_engine", None
-        ) or IntegrationEngine(hub)
+        self.integration_engine = (
+            integration_engine
+            or getattr(hub, "integration_engine", None)
+            or IntegrationEngine(hub)
+        )
         self.implementation_engine = implementation_engine or ImplementationEngine(hub)
         self.implement_mode = implement_mode
         self._implement_handler_registered = False
@@ -66,7 +68,9 @@ class MasterOrchestrator:
 
         resolved_batch = batch
         if resolved_batch is None:
-            resolved_batch = False if implement and self.implement_mode == "codegen" else True
+            resolved_batch = (
+                False if implement and self.implement_mode == "codegen" else True
+            )
 
         run: PipelineRun = await self.integration_engine.run_pipeline(
             goal,

@@ -50,6 +50,21 @@ except Exception:
     LOGURU_AVAILABLE = False
 
 
+class _AutoCloseFileHandler(logging.Handler):
+    def __init__(self, filename: str, encoding: str = "utf-8") -> None:
+        super().__init__()
+        self.filename = filename
+        self.encoding = encoding
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            msg = self.format(record)
+            with open(self.filename, "a", encoding=self.encoding) as handle:
+                handle.write(msg + "\n")
+        except Exception:
+            self.handleError(record)
+
+
 class LogLevel(Enum):
     """Log levels for structured logging"""
 
@@ -237,6 +252,7 @@ class StructuredLogger:
         self.rotation = rotation
         self.retention = retention
         self.compression = compression
+        self._loguru_sink_ids: list[int] = []
 
         # Ensure log directory exists
         if self.log_file:
@@ -270,31 +286,37 @@ class StructuredLogger:
         try:
             # Remove default handlers
             loguru_logger.remove()
+            self._loguru_sink_ids = []
 
             # Console handler
             if self.enable_console:
                 if self.json_format:
-                    loguru_logger.add(
+                    sink_id = loguru_logger.add(
                         sys.stdout, format="{message}", serialize=True, level="DEBUG"
                     )
                 else:
-                    loguru_logger.add(
+                    format_string = (
+                        "<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | "
+                        "<level>{level: <8}</level> | "
+                        "<cyan>{extra[agent_id]}</cyan>:"
+                        "<cyan>{extra[workflow_id]}</cyan> | {message}"
+                    )
+                    sink_id = loguru_logger.add(
                         sys.stdout,
-                        format="<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | <level>{level: <8}</level> | <cyan>{extra[agent_id]}</cyan>:<cyan>{extra[workflow_id]}</cyan> | {message}",
+                        format=format_string,
                         level="DEBUG",
                     )
+                self._loguru_sink_ids.append(sink_id)
 
             # File handler
             if self.log_file:
-                loguru_logger.add(
-                    self.log_file,
-                    rotation=self.rotation,
-                    retention=self.retention,
-                    compression=self.compression,
+                sink_id = loguru_logger.add(
+                    lambda message: self._write_loguru_to_file(message),
                     format="{message}",
                     serialize=True,
                     level="DEBUG",
                 )
+                self._loguru_sink_ids.append(sink_id)
 
             self.logger = loguru_logger
         except Exception as e:
@@ -335,10 +357,39 @@ class StructuredLogger:
 
         # File handler
         if self.log_file:
-            file_handler = logging.FileHandler(self.log_file)
+            file_handler = _AutoCloseFileHandler(self.log_file)
             file_handler.setFormatter(formatter)
             file_handler.setLevel(self.log_level)
             self.logger.addHandler(file_handler)
+
+    def _write_loguru_to_file(self, message: Any) -> None:
+        if not self.log_file:
+            return
+        text = str(message)
+        if not text.endswith("\n"):
+            text += "\n"
+        with open(self.log_file, "a", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def close(self) -> None:
+        if LOGURU_AVAILABLE and loguru_logger is not None:
+            for sink_id in self._loguru_sink_ids:
+                try:
+                    loguru_logger.remove(sink_id)
+                except Exception:
+                    pass
+            self._loguru_sink_ids = []
+        if self.logger and hasattr(self.logger, "handlers"):
+            for handler in list(self.logger.handlers):
+                try:
+                    handler.flush()
+                except Exception:
+                    pass
+                try:
+                    handler.close()
+                except Exception:
+                    pass
+                self.logger.removeHandler(handler)
 
     def _create_log_entry(
         self,

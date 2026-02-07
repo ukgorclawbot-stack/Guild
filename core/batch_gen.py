@@ -385,7 +385,13 @@ class TaskGenerator:
         if todo_file.exists():
             try:
                 todos = json.loads(todo_file.read_text())
-                for todo in todos[:3]:  # Top 3 TODOs
+                for todo in todos:
+                    if "TEMPLATE_TODO" in (todo.get("title") or ""):
+                        continue
+                    if "TEMPLATE_TODO" in (todo.get("code") or ""):
+                        continue
+                    if len(issues) >= 3:
+                        break
                     issues.append(
                         {
                             "title": f"TODO: {todo.get('title', 'Unnamed')}",

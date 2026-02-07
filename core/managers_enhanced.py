@@ -57,6 +57,7 @@ class EnhancedManagerHub:
         self._plugin_installer = None
         self._orchestrator = None
         self._integration_engine = None
+        self._ipc_bridge = None
 
         # Guild integration
         self._guild_integration: Optional[GuildIntegration] = None
@@ -129,6 +130,15 @@ class EnhancedManagerHub:
 
             self._batch_manager = BatchManager(self.config, self.ws_manager)
         return self._batch_manager
+
+    @property
+    def ipc(self):
+        """Project Maelstrom IPC Service"""
+        if self._ipc_bridge is None:
+            from core.ipc_server import BridgeService
+
+            self._ipc_bridge = BridgeService(db_manager=self.db, hub=self)
+        return self._ipc_bridge
 
     @property
     def workspace_coordinator(self):

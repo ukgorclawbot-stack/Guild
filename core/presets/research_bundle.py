@@ -259,6 +259,18 @@ async def summarize_research(
     messages = [{"role": "user", "content": prompt}]
 
     text = await llm_complete(context, messages, model=context.model, temperature=0.2)
+    if not text:
+        summary = f"Summary for {query}."
+        findings = []
+        if sources:
+            findings.append(f"Reviewed {len(sources)} sources.")
+        if image_analyses:
+            findings.append(f"Analyzed {len(image_analyses)} images.")
+        if code_results:
+            findings.append(f"Executed {len(code_results)} code tasks.")
+        if not findings:
+            findings = ["No findings available."]
+        return summary, findings, 0.4
     parsed = _safe_json(text)
     if parsed:
         summary = str(parsed.get("summary", "")).strip()
@@ -519,13 +531,17 @@ async def llm_complete(
             logger.warning(f"Responses API failed, falling back to chat: {e}")
 
     if hasattr(context.client, "chat") and hasattr(context.client.chat, "completions"):
-        response = await asyncio.to_thread(
-            context.client.chat.completions.create,
-            model=model_name,
-            messages=messages,
-            temperature=temperature,
-        )
-        return _response_text(response)
+        try:
+            response = await asyncio.to_thread(
+                context.client.chat.completions.create,
+                model=model_name,
+                messages=messages,
+                temperature=temperature,
+            )
+            return _response_text(response)
+        except Exception as e:
+            logger.warning(f"Chat completion failed: {e}")
+            return ""
 
     return ""
 

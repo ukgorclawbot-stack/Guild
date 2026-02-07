@@ -2,18 +2,26 @@ import os
 import json
 import asyncio
 import base64
+import contextlib
+import httpx
+import inspect
+import secrets
+import uuid
+from urllib.parse import urlencode
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, Optional, List
+from asyncio.subprocess import PIPE
 from fastapi import FastAPI, Request, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 from core.managers import ManagerHub
 from core.ws_manager import setup_websocket_routes, manager as ws_manager
 from core.observability import configure_otel
 from core.security.auth import AuthGate
+from core.phase2 import get_phase2_registry
 from core.coordination.routes import build_coordination_router
 
 
@@ -32,16 +40,203 @@ def create_app(hub: ManagerHub) -> FastAPI:
         "valid": None,
         "errors": [],
     }
+    oauth_state_cache: Dict[str, Dict[str, Any]] = {}
     wizwiki_zone_cache: Dict[str, Any] = {"data": None, "path": None}
     schema_path = (
         Path(__file__).resolve().parents[1] / "docs" / "maelstrom_snapshot.schema.json"
     )
+    logs_dir = Path(__file__).resolve().parents[1] / "logs"
+    system_status_path = Path(__file__).resolve().parents[1] / "SYSTEM_STATUS.json"
+    auth_dir = Path(__file__).resolve().parents[1] / "artifacts" / "auth"
+    session_store_path = auth_dir / "sessions.json"
+    ui_imaging_dir = Path(
+        os.getenv(
+            "AAS_UI_IMAGING_DIR",
+            Path(__file__).resolve().parents[1] / "artifacts" / "ui_audits",
+        )
+    )
+    phase2_registry = get_phase2_registry()
+    phase2_component_map = {
+        "window_capture": (phase2_registry.window_capture, "capture_frame"),
+        "input_replay": (phase2_registry.input_replay, "record_event"),
+        "feature_store": (phase2_registry.feature_store, "write_features"),
+        "demo_capture": (phase2_registry.demo_capture, "record_event"),
+        "annotation": (phase2_registry.annotation, "record_annotation"),
+        "dataset_registry": (phase2_registry.dataset_registry, "register_dataset"),
+        "imitation_models": (phase2_registry.imitation_models, "register_model"),
+        "training_pipeline": (phase2_registry.training_pipeline, "run_stage"),
+        "sequence_modeling": (phase2_registry.sequence_modeling, "add_sample"),
+        "action_space": (phase2_registry.action_space, "register_action"),
+        "reward_model": (phase2_registry.reward_model, "record_preference"),
+        "policy_evaluator": (phase2_registry.policy_evaluator, "record_report"),
+        "safety_constraints": (phase2_registry.safety_constraints, "register_rule"),
+        "sim2real": (phase2_registry.sim2real, "record_run"),
+        "active_learning": (phase2_registry.active_learning, "record_failure"),
+        "sandbox": (phase2_registry.sandbox, "record_snapshot"),
+        "human_review": (phase2_registry.human_review, "record_item"),
+        "bc_improvement": (phase2_registry.bc_improvement, "record_variant"),
+        "skills": (phase2_registry.skills, "register_skill"),
+        "curriculum": (phase2_registry.curriculum, "add_stage"),
+        "multi_agent": (phase2_registry.multi_agent, "record_message"),
+        "task_planning": (phase2_registry.task_planning, "record_plan"),
+        "memory": (phase2_registry.memory, "record_memory"),
+        "deployment": (phase2_registry.deployment, "record_deployment"),
+    }
+
+    def _load_session_store() -> Dict[str, Any]:
+        if not session_store_path.exists():
+            return {"tokens": {}}
+        try:
+            data = json.loads(session_store_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and "tokens" in data:
+                return data
+        except Exception as exc:
+            logger.warning(f"Failed to load session store: {exc}")
+        return {"tokens": {}}
+
+    def _persist_session_store(data: Dict[str, Any]) -> None:
+        try:
+            auth_dir.mkdir(parents=True, exist_ok=True)
+            session_store_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        except Exception as exc:
+            logger.warning(f"Failed to persist session store: {exc}")
+
+    def _register_session_token(
+        token: str,
+        *,
+        subject: str,
+        scopes: List[str],
+        provider: str,
+        user: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        store = _load_session_store()
+        tokens = store.setdefault("tokens", {})
+        tokens[token] = {
+            "subject": subject,
+            "scopes": scopes,
+            "provider": provider,
+            "user": user or {},
+            "created_at": datetime.utcnow().isoformat(),
+        }
+        _persist_session_store(store)
+
+    session_store = _load_session_store()
+    for token, entry in session_store.get("tokens", {}).items():
+        scopes = entry.get("scopes") or ["*"]
+        auth_gate._tokens[token] = scopes
+    if auth_gate._tokens:
+        auth_gate._has_auth = True
+
+    def _is_log_file(path: Path) -> bool:
+        name = path.name.lower()
+        return name.endswith((".log", ".err.log", ".out.log", ".json"))
+
+    def _tail_lines(path: Path, max_lines: int, max_bytes: int = 200_000) -> List[str]:
+        if max_lines <= 0:
+            return []
+        try:
+            size = path.stat().st_size
+            read_size = min(size, max_bytes)
+            with path.open("rb") as handle:
+                if size > read_size:
+                    handle.seek(-read_size, os.SEEK_END)
+                data = handle.read().decode("utf-8", errors="replace")
+            lines = data.splitlines()
+            return lines[-max_lines:]
+        except Exception as exc:
+            return [f"[error] {exc}"]
+
+    def _collect_logs(max_files: int, max_lines: int) -> List[Dict[str, Any]]:
+        if not logs_dir.exists():
+            return []
+        files = [
+            path for path in logs_dir.iterdir() if path.is_file() and _is_log_file(path)
+        ]
+        files.sort(key=lambda path: path.stat().st_mtime, reverse=True)
+        payload = []
+        for path in files[:max_files]:
+            try:
+                stats = path.stat()
+                payload.append(
+                    {
+                        "name": path.name,
+                        "path": str(path),
+                        "size_bytes": stats.st_size,
+                        "updated_at": datetime.fromtimestamp(
+                            stats.st_mtime
+                        ).isoformat(),
+                        "tail": _tail_lines(path, max_lines=max_lines),
+                    }
+                )
+            except Exception as exc:
+                payload.append(
+                    {
+                        "name": path.name,
+                        "path": str(path),
+                        "error": str(exc),
+                        "tail": [],
+                    }
+                )
+        return payload
+
+    def _iter_ui_images(limit: int = 50) -> List[Dict[str, Any]]:
+        if not ui_imaging_dir.exists():
+            return []
+        extensions = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+        entries: List[Dict[str, Any]] = []
+        for path in ui_imaging_dir.rglob("*"):
+            if not path.is_file():
+                continue
+            if path.suffix.lower() not in extensions:
+                continue
+            try:
+                stats = path.stat()
+                entries.append(
+                    {
+                        "name": path.name,
+                        "path": str(path.relative_to(ui_imaging_dir)).replace(
+                            "\\", "/"
+                        ),
+                        "size_bytes": stats.st_size,
+                        "updated_at": datetime.fromtimestamp(
+                            stats.st_mtime
+                        ).isoformat(),
+                    }
+                )
+            except Exception as exc:
+                logger.debug(f"Failed to inspect ui image {path}: {exc}")
+        entries.sort(key=lambda item: item.get("updated_at", ""), reverse=True)
+        return entries[:limit]
+
+    def _resolve_ui_image(path_value: str) -> Path:
+        candidate = (ui_imaging_dir / path_value).resolve()
+        try:
+            candidate.relative_to(ui_imaging_dir.resolve())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid path") from exc
+        if not candidate.exists() or not candidate.is_file():
+            raise HTTPException(status_code=404, detail="File not found")
+        return candidate
 
     def _get_agent_gateway():
         gateway = hub.agent_gateway
         if gateway is None:
             raise HTTPException(status_code=503, detail="Agent gateway disabled")
         return gateway
+
+    async def _dispatch_game_automation(
+        command: str, payload: Optional[Dict[str, Any]] = None
+    ) -> Any:
+        try:
+            ipc_bridge = hub.ipc
+        except Exception as exc:
+            logger.error(f"Web: IPC bridge unavailable for game automation: {exc}")
+            raise HTTPException(status_code=503, detail="IPC bridge unavailable")
+        try:
+            return await ipc_bridge.dispatch_command(command, payload or {})
+        except Exception as exc:
+            logger.error(f"Web: Game automation command failed: {exc}")
+            raise HTTPException(status_code=500, detail=str(exc))
 
     # CORS
     app.add_middleware(
@@ -114,6 +309,14 @@ def create_app(hub: ManagerHub) -> FastAPI:
     setup_websocket_routes(app)
     hub.ws = ws_manager
     app.include_router(build_coordination_router(hub))
+
+    # Include optimization endpoints
+    try:
+        from core.web_server_optimization_endpoints import router as optimization_router
+
+        app.include_router(optimization_router)
+    except ImportError as e:
+        logger.warning(f"Could not load optimization endpoints: {e}")
 
     @app.websocket("/ws/agents")
     async def agent_gateway_ws(websocket: WebSocket) -> None:
@@ -237,6 +440,50 @@ def create_app(hub: ManagerHub) -> FastAPI:
             logger.error(f"Web: Raw health check failed: {e}")
             raise HTTPException(status_code=500, detail="Internal health check failure")
 
+    @app.get("/phase2/components")
+    async def phase2_components():
+        return {"components": sorted(phase2_component_map.keys())}
+
+    @app.get("/phase2/telemetry")
+    async def phase2_telemetry():
+        return {"telemetry": phase2_registry.snapshot()}
+
+    @app.get("/phase2/{component}/records")
+    async def phase2_component_records(component: str):
+        entry = phase2_component_map.get(component)
+        if not entry:
+            raise HTTPException(status_code=404, detail="Unknown Phase 2 component")
+        service = entry[0]
+        if not hasattr(service, "list_records"):
+            raise HTTPException(
+                status_code=400, detail="Component does not expose records"
+            )
+        return {"records": service.list_records()}
+
+    @app.get("/phase2/{component}/latest")
+    async def phase2_component_latest(component: str):
+        entry = phase2_component_map.get(component)
+        if not entry:
+            raise HTTPException(status_code=404, detail="Unknown Phase 2 component")
+        service = entry[0]
+        if not hasattr(service, "latest"):
+            raise HTTPException(
+                status_code=400, detail="Component does not expose latest"
+            )
+        return {"record": service.latest()}
+
+    @app.post("/phase2/{component}/record")
+    async def phase2_component_record(component: str, payload: Dict[str, Any]):
+        entry = phase2_component_map.get(component)
+        if not entry:
+            raise HTTPException(status_code=404, detail="Unknown Phase 2 component")
+        service, method_name = entry
+        method = getattr(service, method_name, None)
+        if method is None:
+            raise HTTPException(status_code=400, detail="Component method unavailable")
+        result = method(payload)
+        return {"result": result}
+
     @app.get("/.well-known/aas-runtime", include_in_schema=False)
     async def runtime_info(request: Request):
         runtime_active = Path("artifacts/runtime_active.json")
@@ -272,6 +519,91 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def status():
         return {"status": "ok"}
 
+    @app.get("/hives/status")
+    async def hives_status():
+        if not hasattr(hub, "module_registry"):
+            return {"modules": [], "count": 0}
+        return hub.module_registry.status_all()
+
+    @app.get("/hives/{module_id}/status")
+    async def hive_status(module_id: str):
+        if not hasattr(hub, "module_registry"):
+            return {"error": "module_registry_unavailable", "module_id": module_id}
+        return hub.module_registry.status_one(module_id)
+
+    @app.get("/swarm/nodes/list")
+    async def swarm_nodes_list():
+        try:
+            nodes = hub.list_swarm_nodes()
+            return {"nodes": nodes, "count": len(nodes)}
+        except Exception as e:
+            logger.error(f"Web: Failed to list swarm nodes: {e}")
+            raise HTTPException(status_code=500, detail="Failed to list swarm nodes")
+
+    @app.post("/swarm/nodes/register")
+    async def swarm_nodes_register(request: Request):
+        try:
+            payload = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Invalid registration payload")
+
+        node_id = payload.get("node_id") or payload.get("id")
+        if not node_id:
+            raise HTTPException(status_code=400, detail="node_id required")
+        node_type = payload.get("node_type") or "external_system"
+        capabilities = payload.get("capabilities") or []
+        if not isinstance(capabilities, list):
+            capabilities = []
+        metadata = payload.get("metadata") or {}
+        intelligence_level = payload.get("intelligence_level")
+
+        try:
+            node = hub.register_swarm_node(
+                node_id=str(node_id),
+                node_type=str(node_type),
+                capabilities=[str(cap) for cap in capabilities],
+                metadata=metadata if isinstance(metadata, dict) else {},
+                intelligence_level=intelligence_level,
+            )
+            return {"ok": True, "node": node}
+        except Exception as e:
+            logger.error(f"Web: Failed to register swarm node {node_id}: {e}")
+            raise HTTPException(status_code=500, detail="Failed to register swarm node")
+
+    @app.post("/swarm/nodes/heartbeat")
+    async def swarm_nodes_heartbeat(request: Request):
+        try:
+            payload = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Invalid heartbeat payload")
+
+        node_id = payload.get("node_id") or payload.get("id")
+        if not node_id:
+            raise HTTPException(status_code=400, detail="node_id required")
+        metadata = payload.get("metadata") or {}
+        capabilities = payload.get("capabilities")
+        node_type = payload.get("node_type")
+
+        try:
+            result = hub.heartbeat_swarm_node(
+                node_id=str(node_id),
+                metadata=metadata if isinstance(metadata, dict) else {},
+                capabilities=capabilities if isinstance(capabilities, list) else None,
+                node_type=str(node_type) if node_type else None,
+            )
+            return {"ok": True, "result": result}
+        except Exception as e:
+            logger.error(f"Web: Failed to heartbeat swarm node {node_id}: {e}")
+            raise HTTPException(
+                status_code=500, detail="Failed to heartbeat swarm node"
+            )
+
     @app.get("/tasks")
     async def list_tasks():
         try:
@@ -279,6 +611,100 @@ def create_app(hub: ManagerHub) -> FastAPI:
         except Exception as e:
             logger.error(f"Web: Failed to list tasks: {e}")
             raise HTTPException(status_code=500, detail="Failed to retrieve tasks")
+
+    @app.get("/guild/tasks")
+    async def list_guild_tasks():
+        try:
+            return hub.tasks.get_all_tasks()
+        except Exception as e:
+            logger.error(f"Web: Failed to list guild tasks: {e}")
+            raise HTTPException(
+                status_code=500, detail="Failed to retrieve guild tasks"
+            )
+
+    @app.get("/guild/status")
+    async def guild_status():
+        try:
+            kernel = hub.guild_kernel
+            adapter = kernel.primary_adapter() if kernel else None
+            runtime = hub.guild_hive_runtime
+            if runtime is None and hasattr(hub, "module_registry"):
+                try:
+                    runtime = hub.module_registry.hives.get("guild")
+                except Exception:
+                    runtime = None
+            adapters = [item.get_status() for item in kernel.adapters] if kernel else []
+            hive = None
+            if hasattr(hub, "module_hives"):
+                hive = hub.module_hives.hives.get("guild")
+            return {
+                "ok": True,
+                "kernel": kernel.health() if kernel else None,
+                "adapter": adapter.get_status() if adapter else None,
+                "adapters": adapters,
+                "runtime": runtime.status() if runtime else None,
+                "hive": hive.status() if hive else None,
+            }
+        except Exception as e:
+            logger.error(f"Web: Failed to load guild status: {e}")
+            raise HTTPException(
+                status_code=500, detail="Failed to retrieve guild status"
+            )
+
+    @app.get("/tasks/{task_id}")
+    async def get_task(task_id: str):
+        try:
+            payload = hub.tasks.get_all_tasks()
+            tasks = payload.get("tasks", [])
+            task = next((t for t in tasks if t.get("id") == task_id), None)
+            if not task:
+                raise HTTPException(status_code=404, detail="Task not found")
+            return {"ok": True, "task": task}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to fetch task {task_id}: {e}")
+            raise HTTPException(status_code=500, detail="Failed to retrieve task")
+
+    @app.get("/guild/tasks/{task_id}")
+    async def get_guild_task(task_id: str):
+        try:
+            payload = hub.tasks.get_all_tasks()
+            tasks = payload.get("tasks", [])
+            task = next((t for t in tasks if t.get("id") == task_id), None)
+            if not task:
+                raise HTTPException(status_code=404, detail="Task not found")
+            return {"ok": True, "task": task}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to fetch guild task {task_id}: {e}")
+            raise HTTPException(status_code=500, detail="Failed to retrieve guild task")
+
+    @app.post("/guild/tasks/{task_id}/update")
+    async def update_guild_task(task_id: str, request: Request):
+        try:
+            payload = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="Invalid update payload")
+
+        try:
+            result = hub.tasks.update_task_fields(task_id, payload)
+            if not result.get("ok"):
+                error = result.get("error", "update_failed")
+                if error == "task_not_found":
+                    raise HTTPException(status_code=404, detail="Task not found")
+                raise HTTPException(status_code=400, detail=error)
+            task = hub.tasks.get_task_status(task_id)
+            return {"ok": True, "task": task, "result": result}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to update guild task {task_id}: {e}")
+            raise HTTPException(status_code=500, detail="Failed to update guild task")
 
     @app.get("/quests")
     async def list_quests():
@@ -556,16 +982,165 @@ def create_app(hub: ManagerHub) -> FastAPI:
     @app.get("/plugins/list")
     async def list_plugins():
         try:
-            installed = hub.plugin_runtime.list_installed()
-            running = hub.plugin_runtime.list_running()
-            plugins = []
-            for pid, spec in installed.items():
-                plugins.append(
-                    {"id": pid, "version": spec.version, "running": pid in running}
+            plugins = hub.plugin_inventory.list_nodes()
+            for plugin in plugins:
+                plugin.setdefault(
+                    "runtime_installed", plugin.get("source") == "runtime"
                 )
             return {"plugins": plugins}
         except Exception as e:
             logger.error(f"Web: Failed to list plugins: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    async def _invoke_plugin_command(
+        plugin_id: str, command: str, args: Optional[Dict[str, Any]] = None
+    ) -> Any:
+        args = args or {}
+        runtime = getattr(hub, "plugin_runtime", None)
+        if runtime is not None:
+            try:
+                installed = runtime.list_installed()
+                if plugin_id in installed:
+                    return await runtime.invoke_command(plugin_id, command, args)
+            except Exception:
+                pass
+
+        manager = hub.plugin_manager
+        manager.discover()
+        instance = manager.get_plugin(plugin_id)
+        if instance is None:
+            instance = await manager.start_plugin(plugin_id)
+        if instance is None:
+            raise HTTPException(status_code=404, detail="Plugin not found")
+        commands = getattr(instance, "commands", None)
+        if callable(commands):
+            commands = commands()
+        if not isinstance(commands, dict) or command not in commands:
+            raise HTTPException(status_code=404, detail="Command not found")
+        handler = commands[command]
+        try:
+            result = handler(**args)
+        except TypeError:
+            result = handler(args)
+        if asyncio.iscoroutine(result) or inspect.isawaitable(result):
+            result = await result
+        return result
+
+    @app.post("/plugins/{plugin_id}/command")
+    async def invoke_plugin_command(plugin_id: str, request: Request):
+        body = await request.json()
+        command = body.get("command")
+        args = body.get("args") or {}
+        if not command:
+            raise HTTPException(status_code=400, detail="command is required")
+        try:
+            result = await _invoke_plugin_command(plugin_id, command, args)
+            return {"ok": True, "result": result}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to invoke plugin command: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/plugins/inventory")
+    async def plugin_inventory():
+        try:
+            return {"plugins": hub.plugin_inventory.list_nodes()}
+        except Exception as e:
+            logger.error(f"Web: Failed to list plugin inventory: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/plugins/status")
+    async def plugin_inventory_status():
+        try:
+            return {"status": hub.plugin_inventory.status()}
+        except Exception as e:
+            logger.error(f"Web: Failed to get plugin inventory status: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/capabilities")
+    async def capability_registry():
+        try:
+            return {"capabilities": hub.plugin_inventory.list_capabilities()}
+        except Exception as e:
+            logger.error(f"Web: Failed to list capabilities: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/capabilities/providers")
+    async def capability_providers():
+        try:
+            providers: Dict[str, List[Dict[str, Any]]] = {}
+            summary = {
+                "modules": 0,
+                "plugin_local": 0,
+                "plugin_runtime": 0,
+                "capabilities": 0,
+            }
+
+            module_registry = getattr(hub, "module_registry", None)
+            if module_registry is not None:
+                summary["modules"] = len(module_registry.hives)
+                for module_id, hive in module_registry.hives.items():
+                    try:
+                        caps = (
+                            hive.kernel.capabilities() if hive and hive.kernel else []
+                        )
+                    except Exception:
+                        caps = []
+                    if not caps:
+                        continue
+                    provider = {
+                        "id": module_id,
+                        "type": "module",
+                        "display_name": getattr(hive.kernel, "display_name", module_id)
+                        if hive and getattr(hive, "kernel", None)
+                        else module_id,
+                        "module_id": module_id,
+                    }
+                    for cap in caps:
+                        if not cap:
+                            continue
+                        providers.setdefault(cap, []).append(provider)
+
+            plugin_local_ids: set[str] = set()
+            plugin_runtime_ids: set[str] = set()
+            try:
+                nodes = hub.plugin_inventory.list_nodes()
+            except Exception:
+                nodes = []
+            for node in nodes:
+                node_id = node.get("id")
+                if not node_id:
+                    continue
+                source = str(node.get("source") or "").lower()
+                provider_type = (
+                    "plugin_runtime" if source == "runtime" else "plugin_local"
+                )
+                if provider_type == "plugin_runtime":
+                    plugin_runtime_ids.add(node_id)
+                else:
+                    plugin_local_ids.add(node_id)
+                caps = node.get("capabilities") or []
+                if not caps:
+                    continue
+                provider = {
+                    "id": node_id,
+                    "type": provider_type,
+                    "source": source,
+                    "display_name": node.get("name") or node_id,
+                    "hive": node.get("hive"),
+                }
+                for cap in caps:
+                    if not cap:
+                        continue
+                    providers.setdefault(cap, []).append(provider)
+
+            summary["plugin_local"] = len(plugin_local_ids)
+            summary["plugin_runtime"] = len(plugin_runtime_ids)
+            summary["capabilities"] = len(providers)
+            return {"providers": providers, "summary": summary}
+        except Exception as e:
+            logger.error(f"Web: Failed to list capability providers: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
     @app.post("/plugins/{plugin_id}/start")
@@ -627,9 +1202,14 @@ def create_app(hub: ManagerHub) -> FastAPI:
             raise HTTPException(status_code=500, detail=str(e))
 
     @app.get("/plugins/updates")
-    async def list_plugin_updates(plugin_id: Optional[str] = None):
+    async def list_plugin_updates(
+        plugin_id: Optional[str] = None,
+        respect_auto_update: bool = False,
+    ):
         try:
             updates = await hub.plugin_runtime.check_updates(plugin_id=plugin_id)
+            if respect_auto_update:
+                updates = [u for u in updates if u.get("auto_update")]
             return {"updates": updates}
         except Exception as e:
             logger.error(f"Web: Failed to check plugin updates: {e}")
@@ -639,15 +1219,41 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def apply_plugin_updates(request: Request):
         try:
             body = await request.json()
-            plugin_id = body.get("id")
-            auto_only = bool(body.get("auto_only", False))
+            plugin_id = body.get("id") or body.get("plugin_id")
+            respect_auto_update = bool(
+                body.get("respect_auto_update") or body.get("auto_only")
+            )
+            check_only = bool(body.get("check_only") or body.get("check"))
+            if check_only:
+                updates = await hub.plugin_runtime.check_updates(plugin_id=plugin_id)
+                if respect_auto_update:
+                    updates = [u for u in updates if u.get("auto_update")]
+                return {"updates": updates}
             results = await hub.plugin_runtime.update_plugins(
-                plugin_id=plugin_id, respect_auto_update=auto_only
+                plugin_id=plugin_id, respect_auto_update=respect_auto_update
             )
             return {"ok": True, "results": results}
         except Exception as e:
             logger.error(f"Web: Failed to apply plugin updates: {e}")
             raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/game_automation/imitation/status")
+    async def game_imitation_status():
+        return await _dispatch_game_automation("game.imitation.status", {})
+
+    @app.post("/game_automation/imitation/start")
+    async def game_imitation_start(request: Request):
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if body is not None and not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="Payload must be a JSON object")
+        return await _dispatch_game_automation("game.imitation.start", body or {})
+
+    @app.post("/game_automation/imitation/stop")
+    async def game_imitation_stop():
+        return await _dispatch_game_automation("game.imitation.stop", {})
 
     @app.get("/knowledge/memory")
     async def get_shared_memory():
@@ -785,24 +1391,791 @@ def create_app(hub: ManagerHub) -> FastAPI:
             logger.error(f"Web: Failed to get workspace context: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
+    def _normalize_llm_base(value: Optional[str], fallback: str) -> str:
+        return (value or fallback).rstrip("/")
+
+    def _coerce_chat_history(raw: Any, max_items: int = 12) -> List[Dict[str, str]]:
+        if not isinstance(raw, list):
+            return []
+        messages: List[Dict[str, str]] = []
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            role = str(item.get("role") or "").strip().lower()
+            content = str(item.get("content") or "").strip()
+            if not role or not content:
+                continue
+            if role not in {"user", "assistant", "system"}:
+                continue
+            messages.append({"role": role, "content": content})
+            if len(messages) >= max_items:
+                break
+        return messages
+
+    def _extract_chat_text(payload: Any) -> str:
+        if isinstance(payload, dict):
+            for key in ("response", "reply", "message", "content", "text"):
+                value = payload.get(key)
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+            # OpenAI-style response
+            choices = payload.get("choices")
+            if isinstance(choices, list) and choices:
+                first = choices[0] or {}
+                if isinstance(first, dict):
+                    message = first.get("message")
+                    if isinstance(message, dict):
+                        content = message.get("content")
+                        if isinstance(content, str) and content.strip():
+                            return content.strip()
+                    text = first.get("text")
+                    if isinstance(text, str) and text.strip():
+                        return text.strip()
+        if isinstance(payload, str):
+            return payload.strip()
+        return ""
+
+    def _local_agent_base(payload: Optional[Dict[str, Any]] = None) -> str:
+        payload = payload or {}
+        host = payload.get("local_agent_host") or os.getenv(
+            "AAS_LOCAL_AGENT_HOST", "127.0.0.1"
+        )
+        port = payload.get("local_agent_port") or os.getenv(
+            "AAS_LOCAL_AGENT_PORT", "8031"
+        )
+        return f"http://{host}:{port}"
+
+    def _local_agent_token(payload: Optional[Dict[str, Any]] = None) -> Optional[str]:
+        payload = payload or {}
+        return payload.get("local_agent_token") or os.getenv("AAS_LOCAL_AGENT_TOKEN")
+
+    def _strip_local_agent_fields(payload: Dict[str, Any]) -> Dict[str, Any]:
+        reserved = {
+            "via",
+            "local_agent_host",
+            "local_agent_port",
+            "local_agent_token",
+        }
+        return {key: value for key, value in payload.items() if key not in reserved}
+
+    async def _iter_local_agent_stream(path: str, payload: Dict[str, Any]):
+        body = _strip_local_agent_fields(payload)
+        body["stream"] = True
+        base = _local_agent_base(payload)
+        token = _local_agent_token(payload)
+        headers = {"Accept": "text/event-stream", "Content-Type": "application/json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        async with httpx.AsyncClient(timeout=None) as client:
+            async with client.stream(
+                "POST", f"{base}{path}", json=body, headers=headers
+            ) as response:
+                response.raise_for_status()
+                async for chunk in response.aiter_bytes():
+                    if chunk:
+                        yield chunk
+
+    async def _local_agent_post_json(
+        path: str, payload: Dict[str, Any], timeout_s: float = 60.0
+    ) -> Dict[str, Any]:
+        body = _strip_local_agent_fields(payload)
+        base = _local_agent_base(payload)
+        token = _local_agent_token(payload)
+        headers = {"Accept": "application/json", "Content-Type": "application/json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            res = await client.post(f"{base}{path}", json=body, headers=headers)
+            res.raise_for_status()
+            if not res.content:
+                return {}
+            return res.json()
+
+    def _docker_cli_cmd(args: List[str]) -> List[str]:
+        script = Path.cwd() / "scripts" / "docker.sh"
+        if script.exists():
+            return ["bash", str(script), *args]
+        return ["docker", *args]
+
+    def _stream_local_agent(path: str, payload: Dict[str, Any]) -> StreamingResponse:
+        return StreamingResponse(
+            _iter_local_agent_stream(path, payload), media_type="text/event-stream"
+        )
+
+    async def _fetch_json(url: str, timeout_s: float = 6.0) -> dict:
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            res = await client.get(url)
+            res.raise_for_status()
+            return res.json()
+
+    async def _invoke_integration(
+        capability: str,
+        payload: Optional[Dict[str, Any]] = None,
+        provider: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        try:
+            result = await hub.capability_router.invoke(
+                capability, args=payload or {}, provider=provider
+            )
+            return {"ok": True, "result": result}
+        except Exception as exc:
+            logger.error(f"Web: Integration invoke failed for {capability}: {exc}")
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    async def _list_ollama_models() -> list:
+        base = _normalize_llm_base(hub.config.ollama_url, "http://localhost:11434")
+        data = await _fetch_json(f"{base}/api/tags", timeout_s=4.0)
+        return data.get("models", []) if isinstance(data, dict) else []
+
+    async def _list_lm_studio_models() -> list:
+        base = _normalize_llm_base(hub.config.lm_studio_url, "http://localhost:1234")
+        data = await _fetch_json(f"{base}/v1/models", timeout_s=4.0)
+        if isinstance(data, dict):
+            return data.get("data") or data.get("models") or []
+        return []
+
+    @app.get("/llm/ollama/models")
+    async def list_ollama_models():
+        base = _normalize_llm_base(hub.config.ollama_url, "http://localhost:11434")
+        try:
+            models = await _list_ollama_models()
+            return {
+                "success": True,
+                "provider": "ollama",
+                "url": base,
+                "models": models,
+            }
+        except Exception as exc:
+            return {
+                "success": False,
+                "provider": "ollama",
+                "url": base,
+                "models": [],
+                "error": str(exc),
+            }
+
+    @app.get("/llm/lm-studio/models")
+    async def list_lm_studio_models():
+        base = _normalize_llm_base(hub.config.lm_studio_url, "http://localhost:1234")
+        try:
+            models = await _list_lm_studio_models()
+            return {
+                "success": True,
+                "provider": "lm_studio",
+                "url": base,
+                "models": models,
+            }
+        except Exception as exc:
+            return {
+                "success": False,
+                "provider": "lm_studio",
+                "url": base,
+                "models": [],
+                "error": str(exc),
+            }
+
+    @app.post("/llm/warm")
+    async def warm_llm_models(request: Request):
+        body = await request.json()
+        provider = (body.get("provider") or "").strip().lower()
+        payload_models = body.get("models") if isinstance(body, dict) else None
+        results: List[Dict[str, Any]] = []
+
+        async def warm_ollama(models: List[str]) -> None:
+            if not models:
+                return
+            base = _normalize_llm_base(hub.config.ollama_url, "http://localhost:11434")
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                for model_name in models:
+                    try:
+                        chat_payload = {
+                            "model": model_name,
+                            "messages": [{"role": "user", "content": "warmup"}],
+                            "stream": False,
+                        }
+                        res = await client.post(f"{base}/api/chat", json=chat_payload)
+                        if res.status_code >= 400:
+                            gen_payload = {
+                                "model": model_name,
+                                "prompt": "warmup",
+                                "stream": False,
+                            }
+                            res = await client.post(
+                                f"{base}/api/generate", json=gen_payload
+                            )
+                        res.raise_for_status()
+                        results.append(
+                            {"provider": "ollama", "model": model_name, "ok": True}
+                        )
+                    except Exception as exc:
+                        results.append(
+                            {
+                                "provider": "ollama",
+                                "model": model_name,
+                                "ok": False,
+                                "error": str(exc),
+                            }
+                        )
+
+        async def warm_lm_studio(models: List[str]) -> None:
+            if not models:
+                return
+            base = _normalize_llm_base(
+                hub.config.lm_studio_url, "http://localhost:1234"
+            )
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                for model_name in models:
+                    try:
+                        payload = {
+                            "model": model_name,
+                            "messages": [{"role": "user", "content": "warmup"}],
+                            "temperature": 0.2,
+                        }
+                        res = await client.post(
+                            f"{base}/v1/chat/completions", json=payload
+                        )
+                        res.raise_for_status()
+                        results.append(
+                            {
+                                "provider": "lm_studio",
+                                "model": model_name,
+                                "ok": True,
+                            }
+                        )
+                    except Exception as exc:
+                        results.append(
+                            {
+                                "provider": "lm_studio",
+                                "model": model_name,
+                                "ok": False,
+                                "error": str(exc),
+                            }
+                        )
+
+        if provider:
+            models = payload_models if isinstance(payload_models, list) else []
+            if provider == "ollama":
+                await warm_ollama([str(m) for m in models])
+            elif provider in {"lm_studio", "lm-studio"}:
+                await warm_lm_studio([str(m) for m in models])
+            else:
+                raise HTTPException(status_code=400, detail="Unknown provider")
+        else:
+            ollama_models = body.get("ollama_models") or []
+            lm_studio_models = body.get("lm_studio_models") or []
+            if isinstance(ollama_models, list):
+                await warm_ollama([str(m) for m in ollama_models])
+            if isinstance(lm_studio_models, list):
+                await warm_lm_studio([str(m) for m in lm_studio_models])
+
+        return {"ok": True, "results": results}
+
+    @app.get("/integrations/lmstudio/status")
+    async def integration_lmstudio_status(
+        provider: str | None = None,
+        local_agent_host: str | None = None,
+        local_agent_port: int | None = None,
+        local_agent_token: str | None = None,
+    ):
+        payload = {
+            "local_agent_host": local_agent_host,
+            "local_agent_port": local_agent_port,
+            "local_agent_token": local_agent_token,
+        }
+        payload = {k: v for k, v in payload.items() if v is not None}
+        return await _invoke_integration("lmstudio.status", payload, provider)
+
+    @app.get("/integrations/lmstudio/models")
+    async def integration_lmstudio_models(
+        provider: str | None = None,
+        via: str | None = None,
+        local_agent_host: str | None = None,
+        local_agent_port: int | None = None,
+        local_agent_token: str | None = None,
+    ):
+        payload = {
+            "via": via,
+            "local_agent_host": local_agent_host,
+            "local_agent_port": local_agent_port,
+            "local_agent_token": local_agent_token,
+        }
+        payload = {k: v for k, v in payload.items() if v is not None}
+        return await _invoke_integration("lmstudio.models", payload, provider)
+
+    @app.get("/integrations/lmstudio/models/download/status")
+    async def integration_lmstudio_models_download_status(
+        provider: str | None = None,
+        via: str | None = None,
+        local_agent_host: str | None = None,
+        local_agent_port: int | None = None,
+        local_agent_token: str | None = None,
+    ):
+        payload = {
+            "via": via,
+            "local_agent_host": local_agent_host,
+            "local_agent_port": local_agent_port,
+            "local_agent_token": local_agent_token,
+        }
+        payload = {k: v for k, v in payload.items() if v is not None}
+        return await _invoke_integration(
+            "lmstudio.models.download.status", payload, provider
+        )
+
+    @app.post("/integrations/lmstudio/models/{action}")
+    async def integration_lmstudio_model_action(action: str, request: Request):
+        body = await request.json()
+        action = action.strip().lower()
+        if action not in {"load", "unload", "download"}:
+            raise HTTPException(status_code=400, detail="invalid lmstudio action")
+        return await _invoke_integration(f"lmstudio.models.{action}", body)
+
+    @app.post("/integrations/lmstudio/chat")
+    async def integration_lmstudio_chat(request: Request):
+        body = await request.json()
+        return await _invoke_integration("lmstudio.chat", body)
+
+    @app.post("/integrations/lmstudio/openai/responses")
+    async def integration_lmstudio_openai_responses(request: Request):
+        body = await request.json()
+        return await _invoke_integration("lmstudio.openai.responses", body)
+
+    @app.post("/integrations/lmstudio/anthropic/messages")
+    async def integration_lmstudio_anthropic_messages(request: Request):
+        body = await request.json()
+        return await _invoke_integration("lmstudio.anthropic.messages", body)
+
+    @app.post("/integrations/lmstudio/proxy")
+    async def integration_lmstudio_proxy(request: Request):
+        body = await request.json()
+        return await _invoke_integration("lmstudio.proxy", body)
+
+    @app.post("/integrations/lmstudio/openai/responses/stream")
+    async def integration_lmstudio_openai_responses_stream(request: Request):
+        body = await request.json()
+        return _stream_local_agent("/lmstudio/openai/responses", body)
+
+    @app.post("/integrations/lmstudio/proxy/stream")
+    async def integration_lmstudio_proxy_stream(request: Request):
+        body = await request.json()
+        return _stream_local_agent("/lmstudio/proxy", body)
+
+    async def _ws_stream_local_agent(
+        websocket: WebSocket, request_id: str, path: str, payload: Dict[str, Any]
+    ) -> None:
+        try:
+            async for chunk in _iter_local_agent_stream(path, payload):
+                text = chunk.decode("utf-8", errors="ignore")
+                if text:
+                    await websocket.send_json(
+                        {"type": "stream", "id": request_id, "data": text}
+                    )
+            await websocket.send_json({"type": "done", "id": request_id})
+        except Exception as exc:
+            await websocket.send_json(
+                {"type": "error", "id": request_id, "error": str(exc)}
+            )
+
+    async def _ws_json_local_agent(
+        websocket: WebSocket, request_id: str, path: str, payload: Dict[str, Any]
+    ) -> None:
+        try:
+            data = await _local_agent_post_json(path, payload)
+            await websocket.send_json(
+                {"type": "response", "id": request_id, "data": data}
+            )
+        except Exception as exc:
+            await websocket.send_json(
+                {"type": "error", "id": request_id, "error": str(exc)}
+            )
+
+    @app.websocket("/integrations/lmstudio/ws")
+    async def integration_lmstudio_ws(websocket: WebSocket) -> None:
+        await websocket.accept()
+        try:
+            while True:
+                message = await websocket.receive_json()
+                req_type = message.get("type")
+                request_id = message.get("id") or uuid.uuid4().hex
+                payload = message.get("payload") or {}
+                stream = bool(message.get("stream") or payload.get("stream"))
+
+                if req_type == "ping":
+                    await websocket.send_json({"type": "pong", "id": request_id})
+                    continue
+                if req_type in {"openai_chat", "openai-chat"}:
+                    if stream:
+                        await _ws_stream_local_agent(
+                            websocket,
+                            request_id,
+                            "/lmstudio/openai/chat-completions",
+                            payload,
+                        )
+                    else:
+                        await _ws_json_local_agent(
+                            websocket,
+                            request_id,
+                            "/lmstudio/openai/chat-completions",
+                            payload,
+                        )
+                    continue
+                if req_type in {"openai_responses", "openai-responses"}:
+                    if stream:
+                        await _ws_stream_local_agent(
+                            websocket,
+                            request_id,
+                            "/lmstudio/openai/responses",
+                            payload,
+                        )
+                    else:
+                        await _ws_json_local_agent(
+                            websocket,
+                            request_id,
+                            "/lmstudio/openai/responses",
+                            payload,
+                        )
+                    continue
+                if req_type in {"anthropic_messages", "anthropic-messages"}:
+                    if stream:
+                        await _ws_stream_local_agent(
+                            websocket,
+                            request_id,
+                            "/lmstudio/anthropic/messages",
+                            payload,
+                        )
+                    else:
+                        await _ws_json_local_agent(
+                            websocket,
+                            request_id,
+                            "/lmstudio/anthropic/messages",
+                            payload,
+                        )
+                    continue
+                if req_type == "proxy":
+                    if stream:
+                        await _ws_stream_local_agent(
+                            websocket, request_id, "/lmstudio/proxy", payload
+                        )
+                    else:
+                        await _ws_json_local_agent(
+                            websocket, request_id, "/lmstudio/proxy", payload
+                        )
+                    continue
+
+                await websocket.send_json(
+                    {"type": "error", "id": request_id, "error": "Unknown type"}
+                )
+        except WebSocketDisconnect:
+            return
+
+    @app.get("/integrations/docker/status")
+    async def integration_docker_status(
+        provider: str | None = None,
+        via: str | None = None,
+        local_agent_host: str | None = None,
+        local_agent_port: int | None = None,
+        local_agent_token: str | None = None,
+    ):
+        payload = {
+            "via": via,
+            "local_agent_host": local_agent_host,
+            "local_agent_port": local_agent_port,
+            "local_agent_token": local_agent_token,
+        }
+        payload = {k: v for k, v in payload.items() if v is not None}
+        return await _invoke_integration("docker.status", payload, provider)
+
+    @app.get("/integrations/docker/ps")
+    async def integration_docker_ps(
+        provider: str | None = None,
+        via: str | None = None,
+        all: bool = False,
+        local_agent_host: str | None = None,
+        local_agent_port: int | None = None,
+        local_agent_token: str | None = None,
+    ):
+        payload = {
+            "all": all,
+            "via": via,
+            "local_agent_host": local_agent_host,
+            "local_agent_port": local_agent_port,
+            "local_agent_token": local_agent_token,
+        }
+        payload = {k: v for k, v in payload.items() if v is not None}
+        return await _invoke_integration("docker.ps", payload, provider)
+
+    @app.get("/integrations/docker/images")
+    async def integration_docker_images(
+        provider: str | None = None,
+        via: str | None = None,
+        all: bool = False,
+        local_agent_host: str | None = None,
+        local_agent_port: int | None = None,
+        local_agent_token: str | None = None,
+    ):
+        payload = {
+            "all": all,
+            "via": via,
+            "local_agent_host": local_agent_host,
+            "local_agent_port": local_agent_port,
+            "local_agent_token": local_agent_token,
+        }
+        payload = {k: v for k, v in payload.items() if v is not None}
+        return await _invoke_integration("docker.images", payload, provider)
+
+    @app.get("/integrations/docker/stats")
+    async def integration_docker_stats(
+        provider: str | None = None,
+        via: str | None = None,
+        all: bool = False,
+        local_agent_host: str | None = None,
+        local_agent_port: int | None = None,
+        local_agent_token: str | None = None,
+    ):
+        payload = {
+            "all": all,
+            "via": via,
+            "local_agent_host": local_agent_host,
+            "local_agent_port": local_agent_port,
+            "local_agent_token": local_agent_token,
+        }
+        payload = {k: v for k, v in payload.items() if v is not None}
+        return await _invoke_integration("docker.stats", payload, provider)
+
+    @app.post("/integrations/docker/logs")
+    async def integration_docker_logs(request: Request):
+        body = await request.json()
+        return await _invoke_integration("docker.logs", body)
+
+    @app.get("/integrations/docker/logs/stream")
+    async def integration_docker_logs_stream(
+        container: str,
+        tail: int | None = 200,
+        since: str | None = None,
+        timestamps: bool = False,
+        via: str | None = None,
+    ):
+        if via and via == "local_agent":
+            raise HTTPException(
+                status_code=400, detail="streaming not supported via local_agent"
+            )
+        if not container:
+            raise HTTPException(status_code=400, detail="container required")
+
+        args = ["logs", "-f"]
+        if timestamps:
+            args.append("--timestamps")
+        if tail is not None:
+            args.extend(["--tail", str(tail)])
+        if since:
+            args.extend(["--since", str(since)])
+        args.append(container)
+        cmd = _docker_cli_cmd(args)
+
+        async def iter_logs():
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    *cmd, stdout=PIPE, stderr=PIPE
+                )
+            except FileNotFoundError:
+                yield b"event: error\ndata: docker_cli_not_found\n\n"
+                return
+            try:
+                while True:
+                    line = await proc.stdout.readline()
+                    if not line:
+                        break
+                    text = line.decode("utf-8", errors="ignore").rstrip("\r\n")
+                    if text:
+                        yield f"data: {text}\n\n".encode("utf-8")
+                stderr = await proc.stderr.read()
+                if stderr:
+                    detail = stderr.decode("utf-8", errors="ignore")
+                    if detail:
+                        yield f"event: error\ndata: {detail}\n\n".encode("utf-8")
+            except asyncio.CancelledError:
+                pass
+            finally:
+                if proc.returncode is None:
+                    with contextlib.suppress(Exception):
+                        proc.terminate()
+                        await proc.wait()
+
+        return StreamingResponse(iter_logs(), media_type="text/event-stream")
+
+    @app.post("/integrations/docker/inspect")
+    async def integration_docker_inspect(request: Request):
+        body = await request.json()
+        return await _invoke_integration("docker.inspect", body)
+
+    @app.post("/integrations/docker/exec")
+    async def integration_docker_exec(request: Request):
+        body = await request.json()
+        return await _invoke_integration("docker.exec", body)
+
+    @app.post("/integrations/docker/compose/{action}")
+    async def integration_docker_compose(action: str, request: Request):
+        body = await request.json()
+        action = action.strip().lower()
+        if action not in {"up", "down", "ps", "logs", "build", "pull"}:
+            raise HTTPException(status_code=400, detail="invalid compose action")
+        capability = f"docker.compose.{action}"
+        return await _invoke_integration(capability, body)
+
     @app.post("/merlin/chat")
     async def merlin_chat(request: Request):
         try:
             body = await request.json()
-            message = body.get("message")
+            message = str(body.get("message") or "").strip()
             if not message:
                 raise HTTPException(status_code=400, detail="Message is required")
 
-            # Simple echo/stub for now, or integrate with MerlinManager if it has chat
-            # For a full evolution, this would call an LLM with Merlin's context
-            response = (
-                f"Merlin received: '{message}'. I am analyzing the neural patterns."
+            provider = (
+                str(
+                    body.get("provider")
+                    or getattr(hub.config, "merlin_chat_provider", None)
+                    or "auto"
+                )
+                .strip()
+                .lower()
             )
+            model = (
+                body.get("model")
+                or getattr(hub.config, "merlin_chat_model", None)
+                or None
+            )
+            system_prompt = body.get("system_prompt")
+            history = _coerce_chat_history(body.get("history"))
 
-            # If MerlinManager has a chat method, use it:
-            # response = await hub.merlin.chat(message)
+            async def call_merlin_service() -> Optional[str]:
+                try:
+                    from core.integrations.merlin_client import MerlinClient
 
-            return {"response": response}
+                    client = MerlinClient()
+                    result = await asyncio.to_thread(
+                        client.chat, message, body.get("user_id", "dashboard")
+                    )
+                    if isinstance(result, dict) and result.get("success"):
+                        return _extract_chat_text(result.get("data"))
+                except Exception:
+                    return None
+                return None
+
+            async def call_lm_studio(selected_model: Optional[str]) -> Optional[str]:
+                base = _normalize_llm_base(
+                    hub.config.lm_studio_url, "http://localhost:1234"
+                )
+                resolved_model = selected_model
+                if not resolved_model:
+                    models = await _list_lm_studio_models()
+                    if models:
+                        candidate = models[0]
+                        if isinstance(candidate, dict):
+                            resolved_model = candidate.get("id")
+                        elif isinstance(candidate, str):
+                            resolved_model = candidate
+                if not resolved_model:
+                    return None
+                messages = []
+                if system_prompt:
+                    messages.append({"role": "system", "content": str(system_prompt)})
+                messages.extend(history)
+                messages.append({"role": "user", "content": message})
+                payload = {
+                    "model": resolved_model,
+                    "messages": messages,
+                    "temperature": float(body.get("temperature", 0.7)),
+                }
+                async with httpx.AsyncClient(timeout=20.0) as client:
+                    res = await client.post(f"{base}/v1/chat/completions", json=payload)
+                    res.raise_for_status()
+                    data = res.json()
+                return _extract_chat_text(data)
+
+            async def call_ollama(selected_model: Optional[str]) -> Optional[str]:
+                base = _normalize_llm_base(
+                    hub.config.ollama_url, "http://localhost:11434"
+                )
+                resolved_model = selected_model
+                if not resolved_model:
+                    models = await _list_ollama_models()
+                    if models:
+                        candidate = models[0]
+                        if isinstance(candidate, dict):
+                            resolved_model = candidate.get("name")
+                        elif isinstance(candidate, str):
+                            resolved_model = candidate
+                if not resolved_model:
+                    return None
+                messages = []
+                if system_prompt:
+                    messages.append({"role": "system", "content": str(system_prompt)})
+                messages.extend(history)
+                messages.append({"role": "user", "content": message})
+                payload = {
+                    "model": resolved_model,
+                    "messages": messages,
+                    "stream": False,
+                }
+                async with httpx.AsyncClient(timeout=20.0) as client:
+                    try:
+                        res = await client.post(f"{base}/api/chat", json=payload)
+                        res.raise_for_status()
+                        data = res.json()
+                        return _extract_chat_text(data.get("message") or data)
+                    except httpx.HTTPError:
+                        # Fallback to generate endpoint for older Ollama builds
+                        prompt = "\n".join([m["content"] for m in messages])
+                        gen_payload = {
+                            "model": resolved_model,
+                            "prompt": prompt,
+                            "stream": False,
+                        }
+                        res = await client.post(
+                            f"{base}/api/generate", json=gen_payload
+                        )
+                        res.raise_for_status()
+                        data = res.json()
+                        return _extract_chat_text(data)
+
+            chosen_provider = provider
+            response_text: Optional[str] = None
+
+            if provider == "auto":
+                try:
+                    models = await _list_lm_studio_models()
+                    if models:
+                        response_text = await call_lm_studio(model)
+                        chosen_provider = "lm_studio"
+                except Exception:
+                    response_text = None
+                if not response_text:
+                    try:
+                        models = await _list_ollama_models()
+                        if models:
+                            response_text = await call_ollama(model)
+                            chosen_provider = "ollama"
+                    except Exception:
+                        response_text = None
+                if not response_text:
+                    response_text = await call_merlin_service()
+                    chosen_provider = "merlin"
+            elif provider == "lm_studio":
+                response_text = await call_lm_studio(model)
+            elif provider == "ollama":
+                response_text = await call_ollama(model)
+            else:
+                response_text = await call_merlin_service()
+
+            if not response_text:
+                raise HTTPException(status_code=502, detail="Merlin chat unavailable")
+
+            return {
+                "response": response_text,
+                "provider": chosen_provider,
+                "model": model,
+            }
+        except HTTPException:
+            raise
         except Exception as e:
             logger.error(f"Web: Merlin chat failed: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -810,10 +2183,74 @@ def create_app(hub: ManagerHub) -> FastAPI:
     @app.post("/tasks/{task_id}/start")
     async def start_task(task_id: str, actor: str = "Dashboard"):
         try:
+            approval = hub.approvals.get_for_task(task_id, "execute")
+            if approval and approval.status != "approved":
+                return {
+                    "ok": False,
+                    "error": "execute gate pending approval",
+                    "approval_id": approval.approval_id,
+                }
             success = hub.tasks.claim_task(task_id=task_id, actor_name=actor)
             return {"ok": success}
         except Exception as e:
             logger.error(f"Web: Failed to start task {task_id}: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/guild/tasks/{task_id}/start")
+    async def start_guild_task(task_id: str, actor: str = "Dashboard"):
+        try:
+            approval = hub.approvals.get_for_task(task_id, "execute")
+            if approval and approval.status != "approved":
+                return {
+                    "ok": False,
+                    "error": "execute gate pending approval",
+                    "approval_id": approval.approval_id,
+                }
+            success = hub.tasks.claim_task(task_id=task_id, actor_name=actor)
+            return {"ok": success}
+        except Exception as e:
+            logger.error(f"Web: Failed to start guild task {task_id}: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/research")
+    async def run_research(request: Request):
+        try:
+            payload = await request.json()
+            query = payload.get("query")
+            if not query:
+                raise HTTPException(status_code=400, detail="query is required")
+
+            image_paths = payload.get("image_paths") or []
+            if isinstance(image_paths, str):
+                image_paths = [image_paths]
+            code_snippets = payload.get("code_snippets") or []
+            if isinstance(code_snippets, str):
+                code_snippets = [code_snippets]
+
+            from core.multimodal_research_service import (
+                MultiModalResearchService,
+                ResearchRequest,
+            )
+
+            service = MultiModalResearchService(config=hub.config, db=hub.db)
+            request_obj = ResearchRequest(
+                query=query,
+                include_web_search=bool(payload.get("include_web_search", True)),
+                include_code_analysis=bool(payload.get("include_code_analysis", False)),
+                image_paths=image_paths or None,
+                code_snippets=code_snippets or None,
+                max_sources=int(payload.get("max_sources", 3)),
+                output_format=payload.get("output_format", "markdown"),
+                use_local_vision=bool(payload.get("use_local_vision", False)),
+                store_to_knowledge=bool(payload.get("store_to_knowledge", False)),
+                metadata=payload.get("metadata") or {},
+            )
+            result = await service.run(request_obj)
+            return {"ok": True, **result.to_dict()}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to run research: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
     @app.post("/tasks/{task_id}/complete")
@@ -823,6 +2260,15 @@ def create_app(hub: ManagerHub) -> FastAPI:
             return {"ok": success}
         except Exception as e:
             logger.error(f"Web: Failed to complete task {task_id}: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/guild/tasks/{task_id}/complete")
+    async def complete_guild_task(task_id: str):
+        try:
+            success = hub.tasks.complete_task(task_id)
+            return {"ok": success}
+        except Exception as e:
+            logger.error(f"Web: Failed to complete guild task {task_id}: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
     @app.post("/tasks/claim")
@@ -880,6 +2326,87 @@ def create_app(hub: ManagerHub) -> FastAPI:
             logger.error(f"Web: Failed to claim task intelligently: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
+    @app.get("/approvals")
+    async def list_approvals(
+        status: Optional[str] = None, task_id: Optional[str] = None
+    ):
+        """List approval requests."""
+        try:
+            approvals = hub.approvals.list(status=status, task_id=task_id)
+            return {"ok": True, "approvals": [a.to_dict() for a in approvals]}
+        except Exception as e:
+            logger.error(f"Web: Failed to list approvals: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/approvals/{approval_id}")
+    async def get_approval(approval_id: str):
+        """Get a specific approval request."""
+        approval = hub.approvals.get(approval_id)
+        if not approval:
+            raise HTTPException(status_code=404, detail="Approval not found")
+        return {"ok": True, "approval": approval.to_dict()}
+
+    @app.post("/approvals/request")
+    async def request_approval(request: Request):
+        """Request an approval gate for a task."""
+        try:
+            body = await request.json()
+            task_id = body.get("task_id")
+            gate = body.get("gate") or "claim"
+            requested_by = body.get("requested_by", "web")
+            targets = body.get("targets") or []
+            metadata = body.get("metadata") or {}
+            if not task_id:
+                raise HTTPException(status_code=400, detail="task_id is required")
+
+            approval = await hub.approvals.request(
+                task_id=task_id,
+                gate=gate,
+                requested_by=requested_by,
+                targets=targets,
+                metadata=metadata,
+            )
+            return {"ok": True, "approval": approval.to_dict()}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to request approval: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/approvals/{approval_id}/approve")
+    async def approve_request(approval_id: str, request: Request):
+        """Approve a pending request."""
+        try:
+            body = await request.json()
+            decided_by = body.get("decided_by", "web")
+            note = body.get("note")
+            approval = await hub.approvals.approve(approval_id, decided_by, note)
+            if not approval:
+                raise HTTPException(status_code=404, detail="Approval not found")
+            return {"ok": True, "approval": approval.to_dict()}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to approve request: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/approvals/{approval_id}/reject")
+    async def reject_request(approval_id: str, request: Request):
+        """Reject a pending request."""
+        try:
+            body = await request.json()
+            decided_by = body.get("decided_by", "web")
+            note = body.get("note")
+            approval = await hub.approvals.reject(approval_id, decided_by, note)
+            if not approval:
+                raise HTTPException(status_code=404, detail="Approval not found")
+            return {"ok": True, "approval": approval.to_dict()}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Failed to reject request: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
     @app.get("/plugins/mesh/status")
     async def get_plugin_mesh_status():
         """Get the current status of the Plugin Intelligence Mesh."""
@@ -907,6 +2434,61 @@ def create_app(hub: ManagerHub) -> FastAPI:
         except Exception as e:
             logger.error(f"Web: Failed to get plugin recommendations: {e}")
             raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/registry/nodes")
+    async def registry_nodes():
+        try:
+            return {"nodes": hub.plugin_inventory.list_nodes()}
+        except Exception as e:
+            logger.error(f"Web: Failed to list registry nodes: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/registry/capabilities")
+    async def registry_capabilities():
+        try:
+            return {"capabilities": hub.plugin_inventory.list_capabilities()}
+        except Exception as e:
+            logger.error(f"Web: Failed to list registry capabilities: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/registry/status")
+    async def registry_status():
+        try:
+            return {"status": hub.plugin_inventory.status()}
+        except Exception as e:
+            logger.error(f"Web: Failed to list registry status: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/capabilities/invoke")
+    async def invoke_capability(payload: Dict[str, Any]):
+        try:
+            capability = payload.get("capability")
+            if not capability:
+                raise HTTPException(status_code=400, detail="capability required")
+            args = payload.get("args") or {}
+            provider = payload.get("provider")
+            result = await hub.capability_router.invoke(
+                capability, args=args, provider=provider
+            )
+            return {"ok": True, "result": result}
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Web: Capability invoke failed: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/ui-imaging/list")
+    async def ui_imaging_list(limit: int = 50):
+        try:
+            return {"images": _iter_ui_images(limit=max(1, min(limit, 200)))}
+        except Exception as e:
+            logger.error(f"Web: Failed to list ui images: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/ui-imaging/file")
+    async def ui_imaging_file(path: str):
+        file_path = _resolve_ui_image(path)
+        return FileResponse(file_path)
 
     @app.post("/plugins/mesh/collaborate")
     async def request_plugin_collaboration(
@@ -1154,6 +2736,136 @@ def create_app(hub: ManagerHub) -> FastAPI:
             "mimic": mimic_results,
         }
 
+    @app.get("/local-agent/status")
+    async def local_agent_status(host: str | None = None, port: int | None = None):
+        return hub.local_agent.status(host=host, port=port, check_http=True)
+
+    @app.post("/local-agent/start")
+    async def local_agent_start(request: Request):
+        body = await request.json()
+        result = hub.local_agent.start(
+            host=body.get("host"),
+            port=body.get("port"),
+            token=body.get("token"),
+            python_exe=body.get("python_exe"),
+            log_file=body.get("log_file"),
+            detached=body.get("detached", True),
+            wait=body.get("wait", False),
+            wait_timeout=body.get("wait_timeout", 10.0),
+            env_overrides=body.get("env_overrides"),
+        )
+        return result
+
+    @app.post("/local-agent/stop")
+    async def local_agent_stop(request: Request):
+        body = await request.json()
+        return hub.local_agent.stop(
+            force=body.get("force", False),
+            timeout=body.get("timeout", 5.0),
+        )
+
+    @app.post("/local-agent/restart")
+    async def local_agent_restart(request: Request):
+        body = await request.json()
+        return hub.local_agent.restart(
+            host=body.get("host"),
+            port=body.get("port"),
+            token=body.get("token"),
+            python_exe=body.get("python_exe"),
+            log_file=body.get("log_file"),
+            detached=body.get("detached", True),
+            wait=body.get("wait", False),
+            wait_timeout=body.get("wait_timeout", 10.0),
+            env_overrides=body.get("env_overrides"),
+        )
+
+    @app.get("/local-agent/info")
+    async def local_agent_info(host: str | None = None, port: int | None = None):
+        return hub.local_agent.info(host=host, port=port)
+
+    @app.post("/local-agent/tunnel/start")
+    async def local_agent_tunnel_start(request: Request):
+        body = await request.json()
+        return hub.local_agent.tunnel_start(
+            provider=body.get("provider"),
+            funnel=body.get("funnel"),
+            host=body.get("host"),
+            port=body.get("port"),
+            token=body.get("token"),
+            roots=body.get("roots"),
+            require_security=body.get("require_security", True),
+        )
+
+    @app.post("/local-agent/tunnel/stop")
+    async def local_agent_tunnel_stop(request: Request):
+        body = await request.json()
+        return hub.local_agent.tunnel_stop(
+            host=body.get("host"),
+            port=body.get("port"),
+            token=body.get("token"),
+        )
+
+    @app.get("/local-agent/tunnel/status")
+    async def local_agent_tunnel_status(
+        host: str | None = None, port: int | None = None, token: str | None = None
+    ):
+        return hub.local_agent.tunnel_status(host=host, port=port, token=token)
+
+    @app.get("/tools/catalog")
+    async def list_tool_catalog():
+        return {"tools": hub.tool_catalog.list_tools()}
+
+    @app.get("/tools/catalog/{tool_id}")
+    async def get_tool_catalog(tool_id: str):
+        tool = hub.tool_catalog.get_tool(tool_id)
+        if not tool:
+            raise HTTPException(status_code=404, detail="tool not found")
+        return tool
+
+    @app.post("/tools/catalog")
+    async def add_tool_catalog(request: Request):
+        body = await request.json()
+        tool_id = body.get("tool_id")
+        name = body.get("name")
+        owner = body.get("owner")
+        if not tool_id or not name or not owner:
+            raise HTTPException(status_code=400, detail="tool_id, name, owner required")
+        return hub.tool_catalog.add_tool(
+            tool_id=tool_id,
+            name=name,
+            owner=owner,
+            status=body.get("status", "proposed"),
+            metadata=body.get("metadata"),
+        )
+
+    @app.post("/tools/catalog/{tool_id}/status")
+    async def update_tool_status(tool_id: str, request: Request):
+        body = await request.json()
+        status = body.get("status")
+        if not status:
+            raise HTTPException(status_code=400, detail="status required")
+        tool = hub.tool_catalog.update_status(tool_id, status)
+        if not tool:
+            raise HTTPException(status_code=404, detail="tool not found")
+        return tool
+
+    @app.get("/optimization/savings-report")
+    async def optimization_savings_report(
+        component_id: str | None = None, save: bool = False
+    ):
+        from core.optimization.savings_report import OptimizationSavingsReporter
+
+        reporter = OptimizationSavingsReporter()
+        components = (
+            [c.strip() for c in component_id.split(",") if c.strip()]
+            if component_id
+            else None
+        )
+        report = reporter.build_report(components)
+        if save:
+            report["saved_path"] = reporter.save_report(report)
+        return report
+
     def _resolve_snapshot_path() -> Path | None:
         snapshot_path = os.getenv("MAELSTROM_SNAPSHOT_PATH")
         candidates = [
@@ -1165,6 +2877,137 @@ def create_app(hub: ManagerHub) -> FastAPI:
             if candidate and candidate.exists():
                 return candidate
         return None
+
+    swarm_proposals_path = Path("artifacts") / "swarm_proposals.json"
+    swarm_seed = [
+        {
+            "id": "PROP-001",
+            "title": "Optimize IPC Latency",
+            "description": "Merlin detected 15ms overhead in gRPC calls. Proposing buffer optimization.",
+            "votes": {"yes": 2, "no": 0},
+            "status": "voting",
+        },
+        {
+            "id": "PROP-002",
+            "title": "Auto-Scale Plugin Workers",
+            "description": "High task volume detected. Proposing 2 additional worker threads.",
+            "votes": {"yes": 1, "no": 0},
+            "status": "voting",
+        },
+    ]
+
+    def _normalize_swarm_proposal(raw: Dict[str, Any]) -> Dict[str, Any]:
+        votes = raw.get("votes") or {}
+        return {
+            "id": raw.get("id"),
+            "title": raw.get("title", "Untitled proposal"),
+            "description": raw.get("description", ""),
+            "votes": {
+                "yes": int(votes.get("yes") or 0),
+                "no": int(votes.get("no") or 0),
+            },
+            "status": raw.get("status", "voting"),
+            "task_id": raw.get("task_id"),
+            "task_error": raw.get("task_error"),
+            "decided_at": raw.get("decided_at"),
+        }
+
+    def _load_swarm_proposals() -> List[Dict[str, Any]]:
+        proposals: List[Dict[str, Any]] = []
+        if swarm_proposals_path.exists():
+            try:
+                payload = json.loads(swarm_proposals_path.read_text(encoding="utf-8"))
+                raw = payload.get("proposals") if isinstance(payload, dict) else payload
+                if isinstance(raw, list):
+                    proposals = [_normalize_swarm_proposal(item or {}) for item in raw]
+            except Exception as exc:
+                logger.warning(f"Swarm: Failed to read proposals: {exc}")
+        if not proposals:
+            proposals = [_normalize_swarm_proposal(item) for item in swarm_seed]
+            _save_swarm_proposals(proposals)
+        return proposals
+
+    def _save_swarm_proposals(proposals: List[Dict[str, Any]]) -> None:
+        try:
+            swarm_proposals_path.parent.mkdir(parents=True, exist_ok=True)
+            swarm_proposals_path.write_text(
+                json.dumps({"proposals": proposals}, indent=2),
+                encoding="utf-8",
+            )
+        except Exception as exc:
+            logger.warning(f"Swarm: Failed to persist proposals: {exc}")
+
+    bot_automations_path = Path("artifacts") / "automation" / "automations.json"
+
+    def _normalize_bot_automation(raw: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "id": raw.get("id"),
+            "label": raw.get("label") or raw.get("name") or raw.get("id"),
+            "description": raw.get("description", ""),
+            "enabled": bool(raw.get("enabled")),
+            "updated_at": raw.get("updated_at"),
+            "source": raw.get("source") or "custom",
+        }
+
+    def _load_bot_automations() -> List[Dict[str, Any]]:
+        automations: List[Dict[str, Any]] = []
+        if bot_automations_path.exists():
+            try:
+                payload = json.loads(bot_automations_path.read_text(encoding="utf-8"))
+                raw = (
+                    payload.get("automations") if isinstance(payload, dict) else payload
+                )
+                if isinstance(raw, list):
+                    automations = [
+                        _normalize_bot_automation(item or {}) for item in raw
+                    ]
+            except Exception as exc:
+                logger.warning(f"Bot: Failed to read automations: {exc}")
+        return automations
+
+    def _save_bot_automations(automations: List[Dict[str, Any]]) -> None:
+        try:
+            bot_automations_path.parent.mkdir(parents=True, exist_ok=True)
+            bot_automations_path.write_text(
+                json.dumps({"automations": automations}, indent=2),
+                encoding="utf-8",
+            )
+        except Exception as exc:
+            logger.warning(f"Bot: Failed to persist automations: {exc}")
+
+    def _build_builtin_automations() -> List[Dict[str, Any]]:
+        return [
+            {
+                "id": "batch_auto_monitor",
+                "label": "Batch Auto Monitor",
+                "description": "Auto-scan and submit OpenAI batch jobs.",
+                "enabled": bool(getattr(hub.config, "batch_auto_monitor", False)),
+                "source": "config",
+            }
+        ]
+
+    async def _set_builtin_automation(automation_id: str, enabled: bool) -> bool:
+        if automation_id != "batch_auto_monitor":
+            return False
+        hub.config.batch_auto_monitor = enabled
+        from core.db_repositories import ConfigRepository
+
+        with hub.db.get_session() as session:
+            ConfigRepository.set(
+                session, "batch_auto_monitor", enabled, value_type="bool"
+            )
+        if hub.ws:
+            await hub.ws.broadcast(
+                {
+                    "event_type": "AUTO_MONITOR_TOGGLED",
+                    "enabled": enabled,
+                    "timestamp": datetime.now().isoformat(),
+                }
+            )
+        logger.info(
+            f"Batch auto-monitor {'enabled' if enabled else 'disabled'} (bot automation toggle)"
+        )
+        return True
 
     def _has_encryption_key() -> bool:
         if os.getenv("AAS_ENCRYPTION_KEY"):
@@ -1605,6 +3448,26 @@ def create_app(hub: ManagerHub) -> FastAPI:
         )
         return data
 
+    def _resolve_entry_point(
+        script_dir: Path, entry_point: str | None
+    ) -> tuple[str | None, bool]:
+        if not entry_point:
+            return None, False
+        entry_path = script_dir / entry_point
+        if entry_path.exists():
+            return entry_point, True
+        # Attempt a shallow nested lookup (common for external archives).
+        for child in script_dir.iterdir():
+            if not child.is_dir():
+                continue
+            nested = child / entry_point
+            if nested.exists():
+                try:
+                    return str(nested.relative_to(script_dir)), True
+                except Exception:
+                    return entry_point, True
+        return entry_point, False
+
     @app.get("/maelstrom/scripts", tags=["Maelstrom"])
     async def maelstrom_scripts(client_id: str | None = None):
         """Expose script library inventory and status."""
@@ -1629,15 +3492,29 @@ def create_app(hub: ManagerHub) -> FastAPI:
                 continue
 
             validation_errors = []
+            setup_notes = []
             if not manifest.get("name"):
                 validation_errors.append("Name is required")
-            entry_point = manifest.get("entry_point")
+            kind = _derive_kind(manifest)
+            entry_point, entry_exists = _resolve_entry_point(
+                script_dir, manifest.get("entry_point")
+            )
             if not entry_point:
-                validation_errors.append("Entry point is required")
-            else:
-                entry_full = script_dir / entry_point
-                if not entry_full.exists():
+                if kind == "native":
+                    validation_errors.append("Entry point is required")
+                else:
+                    note_label = "External" if kind == "external" else "Reference"
+                    setup_notes.append(
+                        f"{note_label} entry point not bundled; open source to continue."
+                    )
+            elif not entry_exists:
+                if kind == "native":
                     validation_errors.append("Entry point missing")
+                else:
+                    note_label = "External" if kind == "external" else "Reference"
+                    setup_notes.append(
+                        f"{note_label} entry point not bundled; open source to continue."
+                    )
 
             scripts.append(
                 {
@@ -1654,7 +3531,8 @@ def create_app(hub: ManagerHub) -> FastAPI:
                     "root_path": str(script_dir),
                     "package": None,
                     "validation_errors": validation_errors,
-                    "kind": _derive_kind(manifest),
+                    "setup_notes": setup_notes,
+                    "kind": kind,
                 }
             )
 
@@ -1678,6 +3556,10 @@ def create_app(hub: ManagerHub) -> FastAPI:
             run_state = "Ready"
             if entry["validation_errors"]:
                 run_state = "Needs setup"
+            elif entry.get("kind") == "external":
+                run_state = "External"
+            elif entry.get("kind") == "reference":
+                run_state = "Reference"
             if active_script and entry.get("name") == active_script and script_running:
                 run_state = "Running"
             entry["run_state"] = run_state
@@ -1821,6 +3703,18 @@ def create_app(hub: ManagerHub) -> FastAPI:
                 "bots": [],
             }
 
+        heartbeat = hub.get_maelstrom_heartbeat() or {}
+        payload = heartbeat.get("payload") if isinstance(heartbeat, dict) else None
+        if isinstance(payload, dict):
+            snapshot = payload
+        else:
+            snapshot = heartbeat if isinstance(heartbeat, dict) else {}
+        active_bot = _get_case(snapshot, "ActiveBot", "activeBot", "botId", "bot_id")
+        bot_running = bool(
+            _get_case(snapshot, "BotRunning", "botRunning", "bot_running")
+        )
+        maelstrom_online = bool(snapshot)
+
         def parse_bot(
             file_name: str, fallback_id: str, fallback_name: str
         ) -> dict | None:
@@ -1838,11 +3732,17 @@ def create_app(hub: ManagerHub) -> FastAPI:
             if not name_match:
                 text_match = re.search(r'Text\s*=\s*"([^"]+)"', text)
                 name_match = text_match
+            bot_id = id_match.group(1) if id_match else fallback_id
+            status = "offline"
+            if maelstrom_online:
+                status = "idle"
+            if active_bot and bot_id == active_bot:
+                status = "running" if bot_running or maelstrom_online else "offline"
             return {
-                "bot_id": id_match.group(1) if id_match else fallback_id,
+                "bot_id": bot_id,
                 "name": name_match.group(1) if name_match else fallback_name,
                 "source_file": str(path),
-                "status": "unknown",
+                "status": status,
             }
 
         bots = []
@@ -1987,10 +3887,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
 
         return {"url": url, "message": "LM Studio URL updated successfully"}
 
-    @app.get("/config/all")
-    async def get_all_config():
-        """Get all public configuration."""
-
+    def _public_config() -> Dict[str, Any]:
         ngrok_configured = bool(
             hub.config.ngrok_auth_token or hub.config.ngrok_authtoken
         )
@@ -2018,8 +3915,13 @@ def create_app(hub: ManagerHub) -> FastAPI:
             "autonomy_level": hub.config.autonomy_level,
             "require_consent": hub.config.require_consent,
             "allow_screenshots": hub.config.allow_screenshots,
+            "self_review_enabled": getattr(hub.config, "self_review_enabled", True),
             "ollama_url": hub.config.ollama_url,
             "lm_studio_url": hub.config.lm_studio_url,
+            "merlin_chat_provider": getattr(hub.config, "merlin_chat_provider", "auto"),
+            "merlin_chat_model": getattr(hub.config, "merlin_chat_model", None),
+            "ollama_model_pool": getattr(hub.config, "ollama_model_pool", []),
+            "lm_studio_model_pool": getattr(hub.config, "lm_studio_model_pool", []),
             "batch_auto_monitor": hub.config.batch_auto_monitor,
             "responses_api_enabled": hub.config.responses_api_enabled,
             "enable_web_search": hub.config.enable_web_search,
@@ -2037,6 +3939,111 @@ def create_app(hub: ManagerHub) -> FastAPI:
             "fake_maelstrom_stream": _fake_maelstrom_enabled(),
         }
 
+    @app.get("/config/all")
+    async def get_all_config():
+        """Get all public configuration."""
+        return _public_config()
+
+    @app.get("/support/bundle")
+    async def support_bundle(
+        request: Request,
+        include_logs: bool = True,
+        max_lines: int = 200,
+        max_files: int = 8,
+    ):
+        ctx = getattr(request.state, "auth", None) or auth_gate.authenticate_request(
+            request
+        )
+        allowed = {"monitoring:read", "support:read"}
+        if "*" not in ctx.scopes and not allowed.intersection(ctx.scopes):
+            raise HTTPException(
+                status_code=403, detail="Missing scope: monitoring:read"
+            )
+
+        max_lines = max(0, min(max_lines, 1000))
+        max_files = max(0, min(max_files, 25))
+
+        try:
+            tasks_payload = hub.tasks.get_all_tasks()
+        except Exception:
+            tasks_payload = {"tasks": [], "total": 0, "status_counts": {}}
+
+        try:
+            agents_payload = (
+                hub.collaboration.get_active_agents() if hub.collaboration else []
+            )
+        except Exception:
+            agents_payload = []
+
+        try:
+            health_payload = await asyncio.to_thread(hub.get_health_summary)
+        except Exception as exc:
+            health_payload = {"error": str(exc)}
+
+        system_status = None
+        if system_status_path.exists():
+            try:
+                system_status = json.loads(
+                    system_status_path.read_text(encoding="utf-8")
+                )
+            except Exception as exc:
+                system_status = {"error": str(exc)}
+
+        return {
+            "generated_at": datetime.utcnow().isoformat() + "Z",
+            "config": _public_config(),
+            "health": health_payload,
+            "tasks": {
+                "total": tasks_payload.get("total", 0),
+                "status_counts": tasks_payload.get("status_counts", {}),
+            },
+            "agents": {
+                "total": len(agents_payload),
+                "active": sum(
+                    1 for agent in agents_payload if agent.get("active_tasks", 0) > 0
+                ),
+            },
+            "system_status": system_status,
+            "logs": (
+                _collect_logs(max_files=max_files, max_lines=max_lines)
+                if include_logs
+                else []
+            ),
+        }
+
+    @app.get("/ui/self-review/latest")
+    async def ui_self_review_latest(request: Request):
+        auth_gate.require_scope(request, "monitoring:read")
+        manager = hub.ui_self_review
+        path = getattr(manager, "latest_manifest_path", None)
+        if not path or not Path(path).exists():
+            return {}
+        try:
+            return json.loads(Path(path).read_text(encoding="utf-8"))
+        except Exception as exc:
+            return {"error": f"Failed to read latest self-review manifest: {exc}"}
+
+    @app.post("/ui/self-review/run")
+    async def ui_self_review_run(request: Request):
+        auth_gate.require_scope(request, "monitoring:write")
+        if not getattr(hub.config, "self_review_enabled", True):
+            raise HTTPException(status_code=403, detail="Self-review is disabled")
+        if not hub.config.allow_screenshots:
+            raise HTTPException(status_code=403, detail="Screenshots are disabled")
+        payload = await request.json()
+        result = await asyncio.to_thread(
+            hub.ui_self_review.run,
+            target=payload.get("target", "mission_control"),
+            app_path=payload.get("app_path"),
+            window_title=payload.get("window_title"),
+            panels=payload.get("panels"),
+            screens=payload.get("screens"),
+            dpi_scales=payload.get("dpi_scales"),
+            close_on_finish=payload.get("close_on_finish", True),
+            output_tag=payload.get("output_tag"),
+        )
+        return result
+
     @app.get("/monitoring/state")
     async def monitoring_state(request: Request):
         auth_gate.require_scope(request, "monitoring:read")
@@ -2050,7 +4057,9 @@ def create_app(hub: ManagerHub) -> FastAPI:
         from core.presets import monitoring_bundle
 
         payload = await request.json()
-        context = monitoring_bundle.create_context(service="aas-hub")
+        context = monitoring_bundle.create_context(
+            service="aas-hub", instance_id=getattr(hub.config, "instance_id", None)
+        )
         monitoring_bundle.emit_event(
             context,
             payload.get("event_type", "monitoring.event"),
@@ -2129,6 +4138,8 @@ def create_app(hub: ManagerHub) -> FastAPI:
             value_type = "bool"
         elif isinstance(value, int):
             value_type = "int"
+        elif isinstance(value, (list, dict)):
+            value_type = "json"
 
         with hub.db.get_session() as session:
             ConfigRepository.set(session, key, value, value_type=value_type)
@@ -2150,6 +4161,254 @@ def create_app(hub: ManagerHub) -> FastAPI:
             "value": value,
             "message": "Configuration updated successfully",
         }
+
+    @app.get("/auth/github/url")
+    async def github_oauth_url(request: Request, client_state: str | None = None):
+        """Return the GitHub OAuth authorization URL (or fallback login URL)."""
+        client_id = getattr(hub.config, "github_oauth_client_id", None)
+        authorize_url = (
+            getattr(hub.config, "github_oauth_authorize_url", None)
+            or "https://github.com/login/oauth/authorize"
+        )
+        if not client_id:
+            return {
+                "configured": False,
+                "url": "https://github.com/login",
+                "message": "GitHub OAuth not configured (missing GITHUB_OAUTH_CLIENT_ID).",
+            }
+
+        redirect_uri = getattr(hub.config, "github_oauth_redirect_uri", None)
+        if not redirect_uri:
+            redirect_uri = str(request.base_url) + "auth/github/callback"
+        scopes = getattr(hub.config, "github_oauth_scopes", None) or ""
+        state = client_state or secrets.token_urlsafe(16)
+        oauth_state_cache[state] = {
+            "created_at": datetime.utcnow().isoformat(),
+            "status": "pending",
+            "token": None,
+            "user": None,
+            "error": None,
+        }
+        params = {
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
+            "scope": scopes,
+            "state": state,
+        }
+        poll_url = str(request.base_url) + f"auth/github/session?state={state}"
+        return {
+            "configured": True,
+            "url": f"{authorize_url}?{urlencode(params)}",
+            "redirect_uri": redirect_uri,
+            "state": state,
+            "poll_url": poll_url,
+        }
+
+    @app.get("/auth/github/session")
+    async def github_oauth_session(
+        request: Request, state: str | None = None, consume: bool = False
+    ):
+        """Check the OAuth session state and return a token when ready."""
+        if not state:
+            raise HTTPException(status_code=400, detail="Missing state")
+        entry = oauth_state_cache.get(state)
+        if not entry:
+            return {"status": "unknown"}
+        status = entry.get("status") or "pending"
+        payload = {
+            "status": status,
+            "error": entry.get("error"),
+            "user": entry.get("user"),
+            "token": entry.get("token"),
+        }
+        if consume and status == "ready":
+            oauth_state_cache.pop(state, None)
+        return payload
+
+    @app.get("/auth/github/callback", response_class=HTMLResponse)
+    async def github_oauth_callback(
+        request: Request,
+        code: str | None = None,
+        state: str | None = None,
+        error: str | None = None,
+    ):
+        """Capture GitHub OAuth callback data and exchange for a session token."""
+        payload = {
+            "received_at": datetime.utcnow().isoformat(),
+            "code": code,
+            "state": state,
+            "error": error,
+        }
+
+        entry = oauth_state_cache.get(state) if state else None
+        if entry is None and state:
+            entry = {
+                "created_at": datetime.utcnow().isoformat(),
+                "status": "pending",
+                "token": None,
+                "user": None,
+                "error": None,
+            }
+            oauth_state_cache[state] = entry
+
+        if error:
+            if entry is not None:
+                entry.update({"status": "error", "error": error})
+            headline = "GitHub login error"
+            sub = "The authorization request returned an error."
+        elif not code:
+            if entry is not None:
+                entry.update({"status": "error", "error": "missing_code"})
+            headline = "GitHub login incomplete"
+            sub = "Missing authorization code in the callback."
+        else:
+            client_id = getattr(hub.config, "github_oauth_client_id", None)
+            secret_raw = getattr(hub.config, "github_oauth_client_secret", None)
+            client_secret = (
+                secret_raw.get_secret_value()
+                if hasattr(secret_raw, "get_secret_value")
+                else secret_raw
+            )
+            if not client_id or not client_secret:
+                if entry is not None:
+                    entry.update({"status": "error", "error": "missing_client_secret"})
+                headline = "GitHub login not configured"
+                sub = "Missing OAuth client ID or secret."
+            else:
+                redirect_uri = getattr(hub.config, "github_oauth_redirect_uri", None)
+                if not redirect_uri:
+                    redirect_uri = str(request.base_url) + "auth/github/callback"
+                token_payload = {
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "code": code,
+                    "redirect_uri": redirect_uri,
+                    "state": state,
+                }
+                access_token = None
+                token_error = None
+                user: Dict[str, Any] = {}
+                try:
+                    async with httpx.AsyncClient(timeout=10) as client:
+                        token_res = await client.post(
+                            "https://github.com/login/oauth/access_token",
+                            data=token_payload,
+                            headers={"Accept": "application/json"},
+                        )
+                        token_data = token_res.json()
+                        access_token = token_data.get("access_token")
+                        token_error = token_data.get("error") or token_data.get(
+                            "error_description"
+                        )
+                        if access_token:
+                            user_res = await client.get(
+                                "https://api.github.com/user",
+                                headers={
+                                    "Accept": "application/vnd.github+json",
+                                    "Authorization": f"Bearer {access_token}",
+                                },
+                            )
+                            if user_res.status_code == 200:
+                                user = user_res.json()
+                            email_res = await client.get(
+                                "https://api.github.com/user/emails",
+                                headers={
+                                    "Accept": "application/vnd.github+json",
+                                    "Authorization": f"Bearer {access_token}",
+                                },
+                            )
+                            if email_res.status_code == 200:
+                                emails = email_res.json()
+                                primary = next(
+                                    (
+                                        item
+                                        for item in emails
+                                        if item.get("primary") and item.get("email")
+                                    ),
+                                    None,
+                                )
+                                if primary and primary.get("email"):
+                                    user.setdefault("email", primary["email"])
+                except Exception as exc:
+                    token_error = str(exc)
+
+                if not access_token:
+                    if entry is not None:
+                        entry.update(
+                            {
+                                "status": "error",
+                                "error": token_error or "token_exchange_failed",
+                            }
+                        )
+                    headline = "GitHub login failed"
+                    sub = token_error or "Token exchange failed."
+                else:
+                    session_token = secrets.token_urlsafe(32)
+                    subject = f"github:{user.get('login') or user.get('id') or 'user'}"
+                    scopes = ["*"]
+                    _register_session_token(
+                        session_token,
+                        subject=subject,
+                        scopes=scopes,
+                        provider="github",
+                        user=user,
+                    )
+                    auth_gate._tokens[session_token] = scopes
+                    auth_gate._has_auth = True
+                    if entry is not None:
+                        entry.update(
+                            {
+                                "status": "ready",
+                                "token": session_token,
+                                "user": user,
+                                "error": None,
+                            }
+                        )
+                    payload["token"] = session_token
+                    payload["user"] = user
+                    headline = "GitHub login complete"
+                    sub = "Authorization succeeded. You can return to Mission Control."
+
+        try:
+            auth_dir.mkdir(parents=True, exist_ok=True)
+            (auth_dir / "github_oauth_callback.json").write_text(
+                json.dumps(payload, indent=2),
+                encoding="utf-8",
+            )
+        except Exception as exc:
+            logger.warning(f"Failed to persist GitHub OAuth callback: {exc}")
+
+        body = f"""
+        <html>
+          <head>
+            <title>Mission Control GitHub Login</title>
+            <style>
+              body {{ font-family: Arial, sans-serif; background:#0f172a; color:#e2e8f0; padding:32px; }}
+              .card {{ background:#111827; border:1px solid #1e293b; border-radius:12px; padding:24px; max-width:720px; }}
+              h1 {{ margin:0 0 12px 0; font-size:20px; }}
+              p {{ margin:0 0 16px 0; color:#94a3b8; }}
+              pre {{ background:#0b1220; padding:12px; border-radius:8px; color:#e2e8f0; overflow:auto; }}
+            </style>
+          </head>
+          <body>
+            <div class="card">
+              <h1>{headline}</h1>
+              <p>{sub}</p>
+              <pre>{json.dumps(payload, indent=2)}</pre>
+              <p>You can close this window and return to Mission Control.</p>
+            </div>
+          </body>
+        </html>
+        """
+        response = HTMLResponse(body)
+        if entry and entry.get("token"):
+            response.set_cookie(
+                "aas_token",
+                entry["token"],
+                httponly=True,
+                samesite="lax",
+            )
+        return response
 
     # ===== File Access =====
 
@@ -2293,7 +4552,13 @@ def create_app(hub: ManagerHub) -> FastAPI:
         if not hub.batch_manager:
             return {"error": "Batch API not configured"}
 
-        active = hub.batch_manager.list_active_batches()
+        active = []
+        try:
+            active = await asyncio.wait_for(
+                asyncio.to_thread(hub.batch_manager.list_active_batches), timeout=3.0
+            )
+        except Exception as exc:
+            logger.warning(f"Batch status lookup failed or timed out: {exc}")
 
         # Calculate mock cost savings based on completed tasks
         # In a real scenario, we'd track tokens and compare pricing
@@ -2310,6 +4575,38 @@ def create_app(hub: ManagerHub) -> FastAPI:
             "configured": True,
             "auto_monitor_enabled": hub.config.batch_auto_monitor,
             "cost_savings": savings,
+        }
+
+    @app.get("/batch/summary")
+    async def batch_summary():
+        """Return aggregate batch monitoring stats without hitting remote APIs."""
+        summary_path = Path("artifacts/batch/monitor_state.json")
+        if summary_path.exists():
+            try:
+                payload = json.loads(summary_path.read_text(encoding="utf-8"))
+                stats = payload.get("stats") or {}
+                return {
+                    "batches_submitted": stats.get("batches_submitted", 0),
+                    "batches_completed": stats.get("batches_completed", 0),
+                    "tasks_processed": stats.get("tasks_processed", 0),
+                    "total_cost_saved": stats.get("total_cost_saved", 0),
+                }
+            except Exception as exc:
+                logger.warning(f"Failed to read batch summary: {exc}")
+
+        # Fallback: base summary on active batches (no remote calls).
+        active = []
+        try:
+            active = await asyncio.wait_for(
+                asyncio.to_thread(hub.batch_manager.list_active_batches), timeout=2.0
+            )
+        except Exception:
+            active = []
+        return {
+            "batches_submitted": len(active),
+            "batches_completed": 0,
+            "tasks_processed": 0,
+            "total_cost_saved": 0,
         }
 
     @app.get("/batch/auto-monitor")
@@ -2458,33 +4755,93 @@ def create_app(hub: ManagerHub) -> FastAPI:
 
     @app.get("/swarm/proposals")
     async def list_swarm_proposals():
-        # Autonomous evolution proposals generated by Merlin
-        return {
-            "proposals": [
-                {
-                    "id": "PROP-001",
-                    "title": "Optimize IPC Latency",
-                    "description": "Merlin detected 15ms overhead in gRPC calls. Proposing buffer optimization.",
-                    "votes": {"yes": 2, "no": 0},
-                    "status": "voting",
-                },
-                {
-                    "id": "PROP-002",
-                    "title": "Auto-Scale Plugin Workers",
-                    "description": "High task volume detected. Proposing 2 additional worker threads.",
-                    "votes": {"yes": 1, "no": 0},
-                    "status": "voting",
-                },
-            ]
-        }
+        proposals = _load_swarm_proposals()
+        return {"proposals": proposals}
+
+    @app.get("/bot/api/automations")
+    async def list_bot_automations():
+        custom = _load_bot_automations()
+        builtins = _build_builtin_automations()
+        builtin_ids = {item["id"] for item in builtins if item.get("id")}
+        merged = builtins + [
+            item for item in custom if item.get("id") not in builtin_ids
+        ]
+        return {"automations": merged}
+
+    @app.put("/bot/api/automations/{automation_id}")
+    async def update_bot_automation(automation_id: str, request: Request):
+        body = await request.json()
+        enabled = bool(body.get("enabled"))
+        if await _set_builtin_automation(automation_id, enabled):
+            builtins = {item["id"]: item for item in _build_builtin_automations()}
+            return {"ok": True, "automation": builtins.get(automation_id)}
+        automations = _load_bot_automations()
+        entry = next(
+            (item for item in automations if item.get("id") == automation_id), None
+        )
+        if entry is None:
+            entry = {
+                "id": automation_id,
+                "label": automation_id.replace("-", " ").replace("_", " ").title(),
+            }
+            automations.append(entry)
+        entry["enabled"] = enabled
+        entry["updated_at"] = datetime.utcnow().isoformat()
+        _save_bot_automations(automations)
+        return {"ok": True, "automation": _normalize_bot_automation(entry)}
 
     @app.post("/swarm/vote")
     async def swarm_vote(request: Request):
         body = await request.json()
         proposal_id = body.get("id")
-        vote = body.get("vote")  # "yes" or "no"
+        vote = body.get("vote")
+        if not proposal_id or vote not in {"yes", "no"}:
+            raise HTTPException(status_code=400, detail="Invalid proposal vote")
+        proposals = _load_swarm_proposals()
+        proposal = next((p for p in proposals if p.get("id") == proposal_id), None)
+        if not proposal:
+            raise HTTPException(status_code=404, detail="Proposal not found")
+        votes = proposal.get("votes") or {}
+        yes_votes = int(votes.get("yes") or 0)
+        no_votes = int(votes.get("no") or 0)
+        if vote == "yes":
+            yes_votes += 1
+        else:
+            no_votes += 1
+        proposal["votes"] = {"yes": yes_votes, "no": no_votes}
+        status = (proposal.get("status") or "voting").lower()
+        task_id = proposal.get("task_id")
+        if status == "voting":
+            if vote == "yes":
+                proposal["status"] = "accepted"
+                proposal["decided_at"] = datetime.utcnow().isoformat()
+                if not task_id:
+                    try:
+                        task_id = hub.tasks.add_task(
+                            priority="medium",
+                            title=f"Swarm Proposal: {proposal.get('title', 'Untitled')}",
+                            description=(
+                                f"{proposal.get('description', '')}\n\n"
+                                f"Source proposal: {proposal_id}"
+                            ),
+                        )
+                        proposal["task_id"] = task_id
+                    except Exception as exc:
+                        logger.error(
+                            f"Swarm: Failed to create task for {proposal_id}: {exc}"
+                        )
+                        proposal["task_error"] = str(exc)
+            else:
+                proposal["status"] = "rejected"
+                proposal["decided_at"] = datetime.utcnow().isoformat()
+        _save_swarm_proposals(proposals)
         logger.info(f"Swarm: Human operator voted {vote} on {proposal_id}")
-        return {"ok": True, "message": "Vote recorded in swarm consensus"}
+        return {
+            "ok": True,
+            "message": "Vote recorded in swarm consensus",
+            "proposal": proposal,
+            "task_id": task_id,
+        }
 
     # ===== Shared Intelligence Service Endpoints =====
 
