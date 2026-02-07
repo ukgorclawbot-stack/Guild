@@ -1,9 +1,22 @@
 import os
+import tempfile
 import pytest
 import asyncio
 from typing import Any, Dict, Optional
 from core.managers import ManagerHub
 from core.adapter_base import GameAdapter, AdapterCapabilities, GameState, AdapterState
+
+
+def _ensure_posix_tmpdir() -> None:
+    current = tempfile.gettempdir()
+    if current.startswith("/mnt/"):
+        os.environ["TMPDIR"] = "/tmp"
+        os.environ.pop("TEMP", None)
+        os.environ.pop("TMP", None)
+        tempfile.tempdir = None
+
+
+_ensure_posix_tmpdir()
 
 
 class MockAdapter(GameAdapter):

@@ -17,7 +17,6 @@ from meta_learning.synthesis.validation import ValidationLevel, ValidationResult
 from meta_learning.strategy.strategy import LearningStrategy
 from meta_learning.core.types import AlgorithmType, Domain
 
-
 # Configure logging for tests
 logging.basicConfig(level=logging.WARNING)
 

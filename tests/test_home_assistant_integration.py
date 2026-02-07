@@ -44,7 +44,6 @@ from core.home_assistant_websocket import (
 
 from core.multimodal_vision import AnalysisResult, AnalysisType
 
-
 # ============================================================================
 # Fixtures
 # ============================================================================

@@ -29,7 +29,6 @@ from meta_learning.orchestration.core.evolution_controller import (
     OptimizationCandidate,
 )
 
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Fixtures
 # ─────────────────────────────────────────────────────────────────────────────

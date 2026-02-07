@@ -26,7 +26,6 @@ from core.linear_api_client import (
 )
 from core.linear_webhook import LinearWebhookHandler, WebhookEvent, WebhookEventType
 
-
 # ============================================================================
 # Fixtures
 # ============================================================================

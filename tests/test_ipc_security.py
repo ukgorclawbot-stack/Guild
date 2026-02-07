@@ -20,7 +20,6 @@ from core.ipc_encryption import (
     EncryptionKeyDerivation,
 )
 
-
 # ============================ AUTHENTICATION TESTS ============================
 
 

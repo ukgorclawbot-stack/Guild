@@ -113,9 +113,7 @@ class TestHardcodedStringLinter:
 
     def test_scan_file_with_hardcoded_strings(self):
         """Test scanning file with hardcoded strings."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('message = "Hello, World!"\n')
             f.write('error = "An error occurred"\n')
             f.flush()
@@ -135,9 +133,7 @@ class TestHardcodedStringLinter:
 
     def test_scan_file_excludes_short_strings(self):
         """Test that short strings are excluded."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('x = "hi"\n')
             f.write('y = "ok"\n')
             f.flush()
@@ -157,9 +153,7 @@ class TestHardcodedStringLinter:
 
     def test_scan_file_excludes_urls(self):
         """Test that URLs are excluded."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('url = "https://example.com/api"\n')
             f.flush()
             temp_path = f.name
@@ -178,9 +172,7 @@ class TestHardcodedStringLinter:
 
     def test_scan_file_excludes_identifiers(self):
         """Test that identifiers are excluded."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('name = "user_id_12345"\n')
             f.flush()
             temp_path = f.name
@@ -215,9 +207,7 @@ class TestHardcodedStringLinter:
 
     def test_get_issues_all(self, linter):
         """Test getting all issues."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('msg = "Hardcoded message"\n')
             f.flush()
             temp_path = f.name
@@ -235,9 +225,7 @@ class TestHardcodedStringLinter:
 
     def test_get_issues_by_severity(self, linter):
         """Test filtering issues by severity."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('error_msg = "Error occurred"\n')
             f.flush()
             temp_path = f.name
@@ -255,18 +243,14 @@ class TestHardcodedStringLinter:
 
     def test_get_issues_by_type(self, linter):
         """Test filtering issues by type."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('msg = "A long message that should be detected"\n')
             f.flush()
             temp_path = f.name
 
         try:
             linter.scan_file(temp_path)
-            string_issues = linter.get_issues(
-                issue_type=IssueType.HARDCODED_STRING
-            )
+            string_issues = linter.get_issues(issue_type=IssueType.HARDCODED_STRING)
 
             assert len(string_issues) >= 0
         finally:
@@ -277,9 +261,7 @@ class TestHardcodedStringLinter:
 
     def test_get_file_issues(self, linter):
         """Test getting issues for specific file."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('x = "Test value"\n')
             f.flush()
             temp_path = f.name
@@ -297,9 +279,7 @@ class TestHardcodedStringLinter:
 
     def test_calculate_statistics(self, linter):
         """Test statistics calculation."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('msg = "Hardcoded message"\n')
             f.flush()
             temp_path = f.name
@@ -332,9 +312,7 @@ class TestHardcodedStringLinter:
 
         linter.register_callback("file_scanned", callback)
 
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('msg = "Test"\n')
             f.flush()
             temp_path = f.name
@@ -350,9 +328,7 @@ class TestHardcodedStringLinter:
 
     def test_export_report(self, linter):
         """Test report export."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('msg = "Test message"\n')
             f.flush()
             temp_path = f.name
@@ -373,9 +349,7 @@ class TestHardcodedStringLinter:
 
     def test_clear_linter(self, linter):
         """Test clearing linter state."""
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".py", delete=False
-        ) as f:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False) as f:
             f.write('msg = "This is a longer test message"\n')
             f.flush()
             temp_path = f.name

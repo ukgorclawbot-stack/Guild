@@ -86,6 +86,23 @@ def generate_learning_strategy(draw):
     )
 
 
+@st.composite
+def strategies_with_metrics(draw):
+    """Generate strategies with matching performance metrics lists."""
+    count = draw(st.integers(min_value=2, max_value=8))
+    strategies = draw(
+        st.lists(generate_learning_strategy(), min_size=count, max_size=count)
+    )
+    metrics_per_strategy = draw(
+        st.lists(
+            st.lists(generate_performance_metrics(), min_size=1, max_size=5),
+            min_size=count,
+            max_size=count,
+        )
+    )
+    return strategies, metrics_per_strategy
+
+
 class TestPerformanceAnalysisProperties:
     """Property-based tests for performance analysis functionality."""
 
@@ -235,22 +252,16 @@ class TestPerformanceAnalysisProperties:
 
     # Feature: meta-learning-architecture, Property 3: Correct Strategy Ranking
     @given(
-        strategies=st.lists(generate_learning_strategy(), min_size=2, max_size=8),
-        metrics_per_strategy=st.lists(
-            st.lists(generate_performance_metrics(), min_size=1, max_size=5),
-            min_size=2,
-            max_size=8,
-        ),
+        data=strategies_with_metrics(),
     )
     @settings(max_examples=30, deadline=None)
-    def test_correct_strategy_ranking_property(self, strategies, metrics_per_strategy):
+    def test_correct_strategy_ranking_property(self, data):
         """
         Property 3: Correct Strategy Ranking
         For any set of strategies with performance metrics, the system should rank
         them correctly by effectiveness according to measured performance.
         """
-        # Ensure we have matching numbers of strategies and metrics
-        assume(len(strategies) == len(metrics_per_strategy))
+        strategies, metrics_per_strategy = data
 
         # Create fresh analyzer for this test run
         analyzer, temp_dir = self._create_fresh_analyzer()
@@ -487,22 +498,17 @@ class TestPerformanceAnalysisProperties:
                 metrics_b
             ), "Sample size B should match metrics count"
 
-            # Verify comparison consistency - if we swap strategies, winner should change
-            # (unless they're exactly equal, which is very unlikely with random data)
+            # Verify comparison consistency - with best-winner selection, swapping
+            # should preserve the winner (unless they're exactly equal).
             reverse_comparison = analyzer.compare_strategies(
                 strategy_b.id, strategy_a.id
             )
 
             if abs(comparison.overall_score_difference) > 0.001:  # Not exactly equal
-                # Winner should be swapped in reverse comparison
-                if comparison.winner == strategy_a.id:
-                    assert (
-                        reverse_comparison.winner == strategy_b.id
-                    ), "Reverse comparison should have opposite winner"
-                else:
-                    assert (
-                        reverse_comparison.winner == strategy_a.id
-                    ), "Reverse comparison should have opposite winner"
+                # Winner should be consistent in reverse comparison
+                assert (
+                    reverse_comparison.winner == comparison.winner
+                ), "Reverse comparison should preserve the winner"
 
                 # Score differences should have opposite signs
                 assert (

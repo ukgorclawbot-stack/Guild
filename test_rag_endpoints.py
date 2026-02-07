@@ -62,9 +62,7 @@ async def test_rag_endpoints():
             ) as resp:
                 if resp.status == 200:
                     data = await resp.json()
-                    print(
-                        f"   [OK] Ingested: {data['chunks_created']} chunks"
-                    )
+                    print(f"   [OK] Ingested: {data['chunks_created']} chunks")
                 else:
                     print(f"   [FAIL] Ingestion failed: {resp.status}")
         except Exception as e:

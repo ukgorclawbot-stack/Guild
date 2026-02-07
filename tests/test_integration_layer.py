@@ -40,9 +40,8 @@ from meta_learning.orchestration.integration.integration_utils import (
     ValidationResult,
     calculate_improvement,
 )
-from plugins.enhanced_plugin_system import EnhancedPluginConfig
+from core.enhanced_plugin_system import EnhancedPluginConfig
 from core.managers import ManagerHub
-
 
 # Fixtures
 

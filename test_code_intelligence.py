@@ -201,12 +201,8 @@ def test_code_intelligence():
     print("-" * 40)
 
     # Analyze performance metrics
-    successful_searches = [
-        r for r in search_results_summary if r["results_count"] > 0
-    ]
-    search_success_rate = (
-        len(successful_searches) / len(search_results_summary) * 100
-    )
+    successful_searches = [r for r in search_results_summary if r["results_count"] > 0]
+    search_success_rate = len(successful_searches) / len(search_results_summary) * 100
 
     successful_completions = [
         r for r in completion_results_summary if r["completions_count"] > 0
@@ -259,8 +255,8 @@ def test_code_intelligence():
     # Calculate overall success score
     analysis_score = min(
         100,
-        (analysis_results["analyzed_files"] / 
-         max(analysis_results["total_files"], 1)) * 100,
+        (analysis_results["analyzed_files"] / max(analysis_results["total_files"], 1))
+        * 100,
     )
     search_score = search_success_rate
     completion_score = completion_success_rate
@@ -277,7 +273,7 @@ def test_code_intelligence():
     status_s = "[OK]" if search_score > 70 else "[WARN]"
     status_c = "[OK]" if completion_score > 70 else "[WARN]"
     status_w = "[OK]" if context_score > 80 else "[WARN]"
-    
+
     print(f"   - Codebase Analysis: {status_a} {analysis_score:.1f}%")
     print(f"   - Code Search: {status_s} {search_score:.1f}%")
     print(f"   - Code Completions: {status_c} {completion_score:.1f}%")
