@@ -167,6 +167,9 @@ docs/strategies/synth_*/
 .vs/
 dashboard/src-tauri/target/
 
+# Local git worktrees
+worktrees/
+
 # Additional local venvs
 .venv-playwright/
 .venv-voice/
