@@ -2,6 +2,28 @@
 
 AAS serves as the **central integration hub** for the Aaroneous Dev Library, enabling cross-project communication via **schema-validated IPC** (Inter-Process Communication). It provides a reliable, versioned contract system for components to exchange data without tight coupling.
 
+## Start Here (10 minutes)
+- **New to AAS?** Begin with `docs/START_HERE.md` for a single-path setup.
+- **Want the UI?** See `dashboard/README.md` for the Mission Control dashboard.
+
+Quick path:
+```bash
+python -m venv .venv
+source .venv/bin/activate  # Windows: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt -c constraints.txt
+python scripts/aas_cli.py setup
+python scripts/aas_orchestrator.py launch
+python scripts/aas_cli.py health
+```
+
+Optional CLI alias:
+```bash
+./scripts/aas health
+```
+```powershell
+.\scripts\aas.ps1 health
+```
+
 ## Unified Ecosystem Architecture
 - **AAS Hub (Python):** The central orchestrator for plugins, AI assistance, and home server management.
 - **Project Maelstrom (C#):** Located in `game_manager/maelstrom`, handling memory-level state and UI automation.
@@ -105,6 +127,30 @@ python scripts/plugin_cli.py validate
 python scripts/plugin_cli.py capabilities
 ```
 
+### Plugin APIs (Hub)
+
+The hub exposes a unified inventory + capability registry and a generic command
+invocation endpoint:
+
+```bash
+# Unified inventory (local + runtime + submodules)
+curl http://localhost:8000/plugins/inventory
+
+# Inventory status
+curl http://localhost:8000/plugins/status
+
+# Capability registry
+curl http://localhost:8000/capabilities
+
+# Invoke a plugin command
+curl -X POST http://localhost:8000/plugins/capability_registry/command \
+  -H "Content-Type: application/json" \
+  -d '{"command":"capability.registry.echo","args":{"message":"hello"}}'
+```
+
+Legacy endpoints remain for compatibility but should be migrated:
+`/plugins/list`, `/registry/nodes`, `/registry/status`, `/registry/capabilities`.
+
 ### Available Plugins
 
 Key plugins in the ecosystem:
@@ -118,9 +164,9 @@ Key plugins in the ecosystem:
 - **playwright_automation**: Browser automation for web scraping
 
 See `plugins/` directory for full list. Each plugin includes:
-- `aas-plugin.json`: Manifest with capabilities, version, dependencies
+- `aas-plugin.json` or `manifest.json`: Manifest with capabilities, version, dependencies
 - `README.md`: Usage documentation and integration guide
-- `config.schema.json`: Configuration schema for validation
+- `config.schema.json` (if applicable): Configuration schema for validation
 
 ### Plugin Configuration
 
@@ -171,6 +217,13 @@ the Hub with runtime registry support:
 
 ```powershell
 python scripts/aas_orchestrator.py launch
+```
+
+## Docker Quick Start
+Run the Hub + NATS with Docker Compose:
+
+```bash
+docker compose up --build
 ```
 
 Runtime discovery is available at `/.well-known/aas-runtime` once the Hub is up.
