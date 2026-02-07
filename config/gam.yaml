@@ -1,0 +1,11 @@
+gam:
+  api_version: "1.0"
+  decision_latency_ms: 50
+  model:
+    default_version: "1.0.0"
+    canary_ratio: 0.1
+  safety:
+    risk_threshold: 0.7
+  scaling:
+    min_instances: 1
+    max_instances: 5

@@ -1,0 +1,89 @@
+# AAS Optimization Configuration - Production Profile
+# Optimized settings for production deployment
+
+# Profile information
+profile_name: "production"
+environment: "production"
+version: "1.0.0"
+
+# Communication protocol configurations
+communication_protocols:
+  - protocol_type: "grpc"
+    endpoint: "localhost:50051"
+    serialization: "protobuf"
+    compression: true
+    encryption: true
+    connection_pool_size: 50  # Higher for production
+  
+  - protocol_type: "http"
+    endpoint: "http://localhost:8001"
+    serialization: "binary"   # Binary for production performance
+    compression: true
+    encryption: true          # Encryption enabled for production
+    connection_pool_size: 100 # Higher for production
+
+# Cache configurations - More aggressive caching for production
+cache_configurations:
+  - cache_type: "intelligence"
+    ttl_seconds: 600  # 10 minutes - longer for production
+    max_size_mb: 2048 # 2GB for production
+    eviction_policy: "adaptive"
+    compression_enabled: true
+    predictive_loading: true
+  
+  - cache_type: "api_response"
+    ttl_seconds: 300  # 5 minutes - longer for production
+    max_size_mb: 1024 # 1GB for production
+    eviction_policy: "lru"
+    compression_enabled: true
+    predictive_loading: true
+  
+  - cache_type: "plugin_data"
+    ttl_seconds: 900  # 15 minutes - longer for production
+    max_size_mb: 512
+    eviction_policy: "lfu"
+    compression_enabled: true
+    predictive_loading: true
+
+# Batch processing configuration - Larger batches for production
+batch_processing_config:
+  max_batch_size: 100  # Larger batches
+  timeout_seconds: 60  # Longer timeout
+  similarity_threshold: 0.9  # Higher threshold for production
+  enabled: true
+
+# Auto-scaling policies - More aggressive scaling for production
+scaling_policies:
+  - metric_name: "cpu_usage"
+    scale_up_threshold: 70.0   # Lower threshold for faster scaling
+    scale_down_threshold: 25.0
+    min_instances: 2           # Minimum 2 instances for HA
+    max_instances: 20          # Higher max for production
+    cooldown_seconds: 180      # Faster scaling
+  
+  - metric_name: "memory_usage"
+    scale_up_threshold: 75.0
+    scale_down_threshold: 30.0
+    min_instances: 2
+    max_instances: 15
+    cooldown_seconds: 300
+
+# Monitoring configuration - More frequent monitoring for production
+monitoring_config:
+  collection_interval_seconds: 2.0  # More frequent collection
+  retention_days: 90                # Longer retention
+  alert_thresholds:
+    cpu_usage: 80.0                 # Lower thresholds for production
+    memory_usage: 75.0
+    network_latency: 500.0          # Lower latency threshold
+    error_rate: 1.0                 # Lower error rate threshold
+    cache_hit_rate: 85.0            # Higher cache hit rate requirement
+  enabled_metrics:
+    - "cpu_usage"
+    - "memory_usage"
+    - "network_latency"
+    - "throughput"
+    - "error_rate"
+    - "cache_hit_rate"
+    - "disk_io"
+    - "network_io"

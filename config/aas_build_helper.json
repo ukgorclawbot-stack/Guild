@@ -1,0 +1,10 @@
+{
+  "stopOnFailure": false,
+  "timeoutSec": 120,
+  "commands": [
+    { "name": "format (black)", "command": "./.venv/bin/python -m black .", "timeoutSec": 600 },
+    { "name": "lint (flake8)", "command": "./.venv/bin/python -m flake8 ." },
+    { "name": "typecheck (mypy)", "command": "./.venv/bin/python -m mypy ." },
+    { "name": "tests (pytest)", "command": "./.venv/bin/python -m pytest" }
+  ]
+}
