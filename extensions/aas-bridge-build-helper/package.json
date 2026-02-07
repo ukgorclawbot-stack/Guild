@@ -1,0 +1,30 @@
+{
+  "name": "aas-bridge-build-helper",
+  "displayName": "AAS Bridge Build Helper",
+  "description": "Run build checks via the AAS Bridge API.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:aasBridgeBuildHelper.run",
+    "onCommand:aasBridgeBuildHelper.sanity"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "aasBridgeBuildHelper.run",
+        "title": "AAS Bridge Build Helper: Run"
+      },
+      {
+        "command": "aasBridgeBuildHelper.sanity",
+        "title": "AAS Bridge Build Helper: API Sanity"
+      }
+    ]
+  }
+}

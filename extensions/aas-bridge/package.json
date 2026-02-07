@@ -1,0 +1,306 @@
+{
+  "name": "aas-bridge",
+  "displayName": "AAS Bridge",
+  "description": "Bridge VS Code to the AAS Local Agent Host",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:aasBridge.chat",
+    "onCommand:aasBridge.chatRaw",
+    "onCommand:aasBridge.chatWithSelection",
+    "onCommand:aasBridge.copySessionId",
+    "onCommand:aasBridge.fsDelete",
+    "onCommand:aasBridge.fsList",
+    "onCommand:aasBridge.fsMkdir",
+    "onCommand:aasBridge.fsRead",
+    "onCommand:aasBridge.fsStat",
+    "onCommand:aasBridge.fsWrite",
+    "onCommand:aasBridge.logNote",
+    "onCommand:aasBridge.newSession",
+    "onCommand:aasBridge.openLogsFolder",
+    "onCommand:aasBridge.openSessionLog",
+    "onCommand:aasBridge.readFile",
+    "onCommand:aasBridge.request",
+    "onCommand:aasBridge.runTool",
+    "onCommand:aasBridge.selfTest",
+    "onCommand:aasBridge.setSessionId",
+    "onCommand:aasBridge.showSessionMenu",
+    "onCommand:aasBridge.startSession",
+    "onCommand:aasBridge.stopSession",
+    "onCommand:aasBridge.toggleSession",
+    "onCommand:aasBridge.tool",
+    "onCommand:aasBridge.writeFile",
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "aasBridge.runTool",
+        "title": "AAS: Run Tool Command"
+      },
+      {
+        "command": "aasBridge.chat",
+        "title": "AAS: Chat"
+      },
+      {
+        "command": "aasBridge.readFile",
+        "title": "AAS: Read File"
+      },
+      {
+        "command": "aasBridge.writeFile",
+        "title": "AAS: Write File"
+      },
+      {
+        "command": "aasBridge.startSession",
+        "title": "AAS: Start Session Logging"
+      },
+      {
+        "command": "aasBridge.stopSession",
+        "title": "AAS: Stop Session Logging"
+      },
+      {
+        "command": "aasBridge.toggleSession",
+        "title": "AAS: Toggle Session Logging"
+      },
+      {
+        "command": "aasBridge.newSession",
+        "title": "AAS: New Session"
+      },
+      {
+        "command": "aasBridge.copySessionId",
+        "title": "AAS: Copy Session ID"
+      },
+      {
+        "command": "aasBridge.setSessionId",
+        "title": "AAS: Set Session ID"
+      },
+      {
+        "command": "aasBridge.openSessionLog",
+        "title": "AAS: Open Session Log"
+      },
+      {
+        "command": "aasBridge.openLogsFolder",
+        "title": "AAS: Open Logs Folder"
+      },
+      {
+        "command": "aasBridge.showSessionMenu",
+        "title": "AAS: Session Menu"
+      },
+      {
+        "command": "aasBridge.logNote",
+        "title": "AAS: Log Note"
+      },
+      {
+        "command": "aasBridge.chatWithSelection",
+        "title": "AAS: Chat With Selection"
+      },
+      {
+        "command": "aasBridge.selfTest",
+        "title": "AAS: Self Test"
+      },
+      {
+        "command": "aasBridge.request",
+        "title": "AAS: API Request"
+      },
+      {
+        "command": "aasBridge.tool",
+        "title": "AAS: API Tool"
+      },
+      {
+        "command": "aasBridge.fsRead",
+        "title": "AAS: API FS Read"
+      },
+      {
+        "command": "aasBridge.fsWrite",
+        "title": "AAS: API FS Write"
+      },
+      {
+        "command": "aasBridge.fsList",
+        "title": "AAS: API FS List"
+      },
+      {
+        "command": "aasBridge.fsStat",
+        "title": "AAS: API FS Stat"
+      },
+      {
+        "command": "aasBridge.fsDelete",
+        "title": "AAS: API FS Delete"
+      },
+      {
+        "command": "aasBridge.fsMkdir",
+        "title": "AAS: API FS Mkdir"
+      },
+      {
+        "command": "aasBridge.chatRaw",
+        "title": "AAS: API Chat"
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "AAS Bridge",
+      "properties": {
+        "aasBridge.baseUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8031",
+          "description": "Base URL for the AAS local agent host."
+        },
+        "aasBridge.token": {
+          "type": "string",
+          "default": "",
+          "description": "AAS local agent token."
+        },
+        "aasBridge.timeoutSec": {
+          "type": "number",
+          "default": 120,
+          "description": "Timeout in seconds for tool commands."
+        },
+        "aasBridge.defaultModel": {
+          "type": "string",
+          "default": "",
+          "description": "Optional model name to send with /chat."
+        },
+        "aasBridge.session.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable session logging."
+        },
+        "aasBridge.session.logDir": {
+          "type": "string",
+          "default": "artifacts/merlin/events",
+          "description": "Directory for session event logs."
+        },
+        "aasBridge.session.captureFileContents": {
+          "type": "boolean",
+          "default": false,
+          "description": "Capture full file contents on save."
+        },
+        "aasBridge.session.captureCommandInputs": {
+          "type": "boolean",
+          "default": true,
+          "description": "Capture command/chat inputs in logs."
+        },
+        "aasBridge.session.maxContentChars": {
+          "type": "number",
+          "default": 4000,
+          "description": "Max characters stored per logged field."
+        },
+        "aasBridge.session.redactPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Regex patterns to redact from logged text."
+        },
+        "aasBridge.session.logWorkspaceEvents": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log workspace open events."
+        },
+        "aasBridge.session.logFileSaves": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log file save events."
+        },
+        "aasBridge.session.logDebugSessions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log debug session start/stop."
+        },
+        "aasBridge.session.logTasks": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log task start/end events."
+        },
+        "aasBridge.session.logTerminals": {
+          "type": "boolean",
+          "default": false,
+          "description": "Log terminal open/close events."
+        },
+        "aasBridge.session.logWorkspaceChanges": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log workspace folder add/remove events."
+        },
+        "aasBridge.session.logFileOpens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log file open/close events."
+        },
+        "aasBridge.session.logFileRenames": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log file rename events."
+        },
+        "aasBridge.session.logFileCreates": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log file create events."
+        },
+        "aasBridge.session.logFileDeletes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log file delete events."
+        },
+        "aasBridge.session.logEditorFocus": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log editor focus changes."
+        },
+        "aasBridge.api.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable API access for other extensions."
+        }
+      }
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "aasBridge.request",
+          "when": "false"
+        },
+        {
+          "command": "aasBridge.fsList",
+          "when": "false"
+        },
+        {
+          "command": "aasBridge.fsDelete",
+          "when": "false"
+        },
+        {
+          "command": "aasBridge.fsWrite",
+          "when": "false"
+        },
+        {
+          "command": "aasBridge.fsStat",
+          "when": "false"
+        },
+        {
+          "command": "aasBridge.fsMkdir",
+          "when": "false"
+        },
+        {
+          "command": "aasBridge.chatRaw",
+          "when": "false"
+        },
+        {
+          "command": "aasBridge.tool",
+          "when": "false"
+        },
+        {
+          "command": "aasBridge.fsRead",
+          "when": "false"
+        }
+      ]
+    }
+  },
+  "types": "./api.d.ts"
+}
