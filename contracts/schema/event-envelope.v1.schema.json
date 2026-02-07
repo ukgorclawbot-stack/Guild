@@ -1,32 +1,38 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://aas.local/contracts/event-envelope/v1",
   "title": "EventEnvelope v1",
   "type": "object",
-  "additionalProperties": false,
-  "required": ["schemaName", "schemaVersion", "eventType", "emittedUtc", "traceId", "source", "payload"],
+  "additionalProperties": true,
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "kind",
+    "topic",
+    "message_id",
+    "emitted_utc",
+    "trace_id",
+    "payload",
+    "source"
+  ],
   "properties": {
     "schemaName": { "const": "EventEnvelope" },
     "schemaVersion": { "const": "1.0.0" },
-    "eventType": { "type": "string", "minLength": 1 },
-    "emittedUtc": { "type": "string", "format": "date-time" },
-    "traceId": { "type": "string", "minLength": 1 },
-    "correlationId": { "type": "string" },
-    "severity": { "type": "string", "enum": ["debug", "info", "warning", "error"] },
-    "source": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["service", "component"],
-      "properties": {
-        "service": { "type": "string" },
-        "component": { "type": "string" },
-        "instanceId": { "type": "string" },
-        "plugin": { "type": "string" }
-      }
-    },
-    "payload": {
-      "type": "object",
-      "additionalProperties": true
-    }
+    "kind": { "type": "string" },
+    "topic": { "type": "string" },
+    "message_id": { "type": "string", "minLength": 1 },
+    "emitted_utc": { "type": "string" },
+    "trace_id": { "type": "string", "minLength": 1 },
+    "correlation_id": { "type": ["string", "null"] },
+    "payload": { "type": "object" },
+    "source": { "type": "object" },
+
+    "event_type": { "type": "string" },
+    "severity": { "type": "string" },
+
+    "eventType": { "type": "string" },
+    "emittedUtc": { "type": "string" },
+    "traceId": { "type": "string" },
+    "correlationId": { "type": ["string", "null"] }
   }
 }

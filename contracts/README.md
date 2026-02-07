@@ -1,8 +1,12 @@
 # Contract Hygiene & Validation
 
 All contracts must:
-- Use JSON Schema (draft 2020-12) in `contracts/schema/`
-- Provide at least one example in `contracts/examples/` that validates against the schema
+- Use JSON Schema in `contracts/schema/`
+  - Payload contracts should use draft 2020-12.
+  - Envelope/boundary contracts may use Draft 7 when runtime validation tooling requires it.
+- Provide at least one example under `contracts/examples/` that validates against the schema
+  - `*.example.json` is the canonical payload fixture naming.
+  - `*.sample.json` is typically used for `contracts validate` discovery.
 - Be registered in `contracts/contracts.json`
 - Prefer additive/backwards-compatible changes; breaking changes require a new schema version
 

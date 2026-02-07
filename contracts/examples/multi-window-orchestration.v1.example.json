@@ -1,0 +1,15 @@
+{
+  "schemaName": "MultiWindowOrchestration",
+  "schemaVersion": "1.0.0",
+  "session_id": "mw-session-001",
+  "windows": [
+    {
+      "window_id": "w1",
+      "workspace_path": "C:/Dev library/AaroneousAutomationSuite",
+      "editor_path": "code",
+      "contract_path": "handoff/task.md"
+    }
+  ],
+  "mode": "parallel",
+  "on_failure": "retry_failed"
+}

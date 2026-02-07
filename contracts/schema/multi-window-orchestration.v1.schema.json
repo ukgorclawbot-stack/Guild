@@ -1,6 +1,6 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://aas.local/schemas/multi-window-orchestration.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/multi-window-orchestration/v1",
   "title": "MultiWindowOrchestration",
   "description": "Schema for orchestrating multiple editor windows with OpenCode agents for parallel task execution",
   "type": "object",
@@ -13,8 +13,7 @@
     },
     "schemaVersion": {
       "type": "string",
-      "pattern": "^\\d+\\.\\d+\\.\\d+$",
-      "default": "1.0.0",
+      "const": "1.0.0",
       "description": "Schema version in semver format"
     },
     "session_id": {
