@@ -27,6 +27,12 @@ Set environment variables:
 python tools/opencode_autopilot/autopilot.py --state .opencode/autopilot_state.template.json --time-budget-min 60
 ```
 
+For the current web refactor loop:
+
+```powershell
+python tools/opencode_autopilot/autopilot.py --state .opencode/states/refactor_web_server.state.json --time-budget-min 120
+```
+
 Notes:
 - Create a working branch first; do not run on `master`.
 - The runner writes `autopilot_state.json` and `PAUSED.md` (ignored by git).
