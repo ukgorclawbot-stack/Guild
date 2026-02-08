@@ -197,3 +197,4 @@ runtime_plugins/
 .opencode/_autopilot.patch
 .opencode/_commit_msg.txt
 .opencode/STOP
+.opencode/runs/

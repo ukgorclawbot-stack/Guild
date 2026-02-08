@@ -242,9 +242,6 @@ def _maybe_load_dotenv() -> None:
     This keeps secrets out of git while enabling unattended runs.
     """
 
-    if os.getenv("OPENAI_API_KEY"):
-        return
-
     root = _repo_root()
     for name in (".env", ".env.local"):
         path = root / name
@@ -308,10 +305,15 @@ def _openai_api_key(base_url: str) -> str:
     3) OPENAI_API_KEY
     """
 
-    explicit = os.getenv("OPENCODE_AUTOPILOT_API_KEY")
+    explicit = os.getenv("OPENCODE_AUTOPILOT_API_KEY") or os.getenv(
+        "OPENCODE_AUTOPILOT_LLM_TOKEN"
+    )
     if explicit:
         return explicit
-    if _looks_like_local_agent_host(base_url):
+
+    # Prefer Local Agent Host token when hitting a non-OpenAI host.
+    host = (urlparse(base_url).hostname or "").lower()
+    if host and host not in {"api.openai.com"}:
         token = os.getenv("AAS_LOCAL_AGENT_TOKEN")
         if token:
             return token
@@ -688,6 +690,17 @@ def main() -> int:
     while time.time() < deadline and iterations < state.max_iterations:
         iterations += 1
 
+        # Refuse to proceed with a dirty worktree at the start of an iteration.
+        # This prevents accidentally committing unrelated local edits.
+        dirty = _backend_git(backend, "status --porcelain=v1").strip()
+        if dirty:
+            _write_text(
+                pause_path,
+                "PAUSED: worktree is not clean at iteration start\n\n" + dirty + "\n",
+            )
+            _write_checkpoint(run_state_path, state, commit=None, summary="Paused")
+            return 2
+
         if backend.exists(str(stop_path)):
             _write_checkpoint(run_state_path, state, commit=None, summary="Stopped")
             return 0
@@ -708,6 +721,7 @@ def main() -> int:
             "no",
             "off",
         }
+        review_text = ""
         if review_enabled:
             ok, review = _review_patch(
                 model=model,
@@ -715,6 +729,7 @@ def main() -> int:
                 commit_msg=commit_msg,
                 patch=patch,
             )
+            review_text = review
             if not ok:
                 _write_text(
                     pause_path,
@@ -727,6 +742,24 @@ def main() -> int:
                     summary="Paused (drift review)",
                 )
                 return 2
+
+        # Persist the model output for audit/debug (never committed).
+        try:
+            ts = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            audit_path = Path(".opencode") / "runs" / f"{ts}-iter{iterations}.txt"
+            audit_path.parent.mkdir(parents=True, exist_ok=True)
+            audit_path.write_text(
+                "COMMIT:\n"
+                + commit_msg
+                + "\n\nPATCH:\n"
+                + patch
+                + "\n\nRAW_OUTPUT:\n"
+                + output
+                + ("\n\nREVIEW:\n" + review_text if review_enabled else ""),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
 
         if commit_msg.strip().upper() == "PAUSE":
             # Apply the pause diff if provided.

@@ -26,6 +26,7 @@ Optional overrides:
 
 - `OPENCODE_AUTOPILOT_BASE_URL` (overrides `OPENAI_BASE_URL`)
 - `OPENCODE_AUTOPILOT_API_KEY` (overrides `OPENAI_API_KEY`)
+- `OPENCODE_AUTOPILOT_LLM_TOKEN` (alias of `OPENCODE_AUTOPILOT_API_KEY`)
 
 Local Agent Host integration:
 
