@@ -184,6 +184,10 @@ If you want `/inference/models/load` to launch a `llama.cpp` OpenAI-compatible s
 set:
 - `AAS_INFERENCE_LLAMA_CPP_SERVER_BIN` to your `server.exe` path
 
+Alternatively, you can run the OpenAI-compatible server from `llama-cpp-python`:
+- Install: `pip install 'llama-cpp-python[server]'`
+- Use `backendType=llama_cpp_python_server` with `modelPath` pointing at a `.gguf`
+
 ### Tunnel
 - `AAS_LOCAL_AGENT_TUNNEL_ENABLED` (default `true`)
 - `AAS_LOCAL_AGENT_TUNNEL_PROVIDER` (`ngrok`, `cloudflared`, `tailscale`)

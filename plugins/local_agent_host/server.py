@@ -1824,13 +1824,13 @@ def create_app() -> FastAPI:
 
     @app.post("/inference/models/load")
     def inference_models_load(
-        payload: InferenceModelLoadPayload, _: None = Depends(_verify_token)
+        payload: InferenceModelLoadPayload, auth: None = Depends(_verify_token)
     ) -> Dict[str, Any]:
         if not _state.config.allow_shell:
             raise HTTPException(status_code=403, detail="Shell execution disabled")
 
         backend_type = str(payload.backendType or "").strip()
-        if backend_type not in {"stub", "llama_cpp_server"}:
+        if backend_type not in {"stub", "llama_cpp_server", "llama_cpp_python_server"}:
             raise HTTPException(status_code=400, detail="Unsupported backendType")
 
         port = int(payload.port) if payload.port else _free_port()
@@ -1872,7 +1872,7 @@ def create_app() -> FastAPI:
                     )
                 except HTTPException:
                     continue
-            models, _ = scan_models(
+            models, _truncated = scan_models(
                 roots=safe_roots,
                 extensions=[".gguf", ".safetensors"],
                 max_depth=6,
@@ -1927,6 +1927,91 @@ def create_app() -> FastAPI:
 
             _wait_http_ready(
                 f"http://127.0.0.1:{port}/health",
+                timeout_sec=int(payload.waitReadySec or 0),
+            )
+
+            with _state.inference_lock:
+                _state.inference_backends[backend_id] = {
+                    "backendId": backend_id,
+                    "unitId": unit_id,
+                    "openaiBaseUrl": openai_base_url,
+                    "openaiHeaders": headers,
+                }
+                if payload.setActive:
+                    _state.inference_active_backend_id = backend_id
+                    _state.inference_active_openai_base_url = openai_base_url
+                    _state.inference_active_openai_headers = headers
+                _state.persist_inference_state()
+
+            return _inference_backend_status_payload(
+                backend_id=backend_id,
+                openai_base_url=openai_base_url,
+                unit_id=unit_id,
+                unit_status=unit_status,
+                active=bool(payload.setActive),
+            )
+
+        if backend_type == "llama_cpp_python_server":
+            if model_path is None:
+                raise HTTPException(status_code=400, detail="Missing modelPath/modelId")
+            _ensure_allowed_path(model_path, _state.config.allowed_roots)
+            if not model_path.exists() or not model_path.is_file():
+                raise HTTPException(status_code=404, detail="Model file not found")
+
+            extra = [str(x) for x in (payload.extraArgs or [])]
+            from plugins.local_agent_host.runtime_units import RuntimeUnitSpec
+
+            spec = RuntimeUnitSpec(
+                unit_id=unit_id,
+                command=sys.executable,
+                args=[
+                    "-m",
+                    "llama_cpp.server",
+                    "--model",
+                    str(model_path),
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                    *extra,
+                ],
+                cwd=None,
+                env={},
+                kill_tree=True,
+                job_object=False,
+                capture_logs=True,
+            )
+
+            if payload.dryRun:
+                return _inference_backend_status_payload(
+                    backend_id=backend_id,
+                    openai_base_url=openai_base_url,
+                    unit_id=unit_id,
+                    unit_status=None,
+                    active=bool(payload.setActive),
+                )
+
+            # Preflight check: ensure llama-cpp-python server module exists.
+            try:
+                import importlib.util
+
+                if importlib.util.find_spec("llama_cpp.server") is None:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="llama_cpp.server not available (install llama-cpp-python[server])",
+                    )
+            except HTTPException:
+                raise
+            except Exception:
+                raise HTTPException(
+                    status_code=400,
+                    detail="llama_cpp.server not available (install llama-cpp-python[server])",
+                )
+
+            handle = _state.units.run(spec, timeout_sec=None)
+            unit_status = _runtime_unit_status_payload(handle)
+            _wait_http_ready(
+                f"http://127.0.0.1:{port}/v1/models",
                 timeout_sec=int(payload.waitReadySec or 0),
             )
 
