@@ -194,6 +194,16 @@ class InferenceBackendActivatePayload(BaseModel):
     backendId: str
 
 
+class InferenceBackendStopPayload(BaseModel):
+    backendId: str
+    clearActiveIfMatches: bool = True
+
+
+class InferenceBackendRemovePayload(BaseModel):
+    backendId: str
+    clearActiveIfMatches: bool = True
+
+
 class InferenceActiveClearPayload(BaseModel):
     clear: bool = True
 
@@ -1514,6 +1524,87 @@ def create_app() -> FastAPI:
             unit_status=unit_status,
             active=active,
         )
+
+    @app.get("/inference/backend/list")
+    def inference_backend_list(_: None = Depends(_verify_token)) -> Dict[str, Any]:
+        items: list[Dict[str, Any]] = []
+        for backend_id, record in sorted(_state.inference_backends.items()):
+            openai_base_url = str(record.get("openaiBaseUrl") or "").strip()
+            unit_id = str(record.get("unitId") or "").strip() or None
+            unit_status = None
+            if unit_id:
+                unit_status = _runtime_unit_status_payload(_state.units.status(unit_id))
+            active = _state.inference_active_openai_base_url == openai_base_url
+            items.append(
+                _inference_backend_status_payload(
+                    backend_id=backend_id,
+                    openai_base_url=openai_base_url,
+                    unit_id=unit_id,
+                    unit_status=unit_status,
+                    active=active,
+                )
+            )
+        return {
+            "schemaName": "InferenceBackendStatusList",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "items": items,
+        }
+
+    @app.post("/inference/backend/stop")
+    def inference_backend_stop(
+        payload: InferenceBackendStopPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        backend_id = str(payload.backendId).strip()
+        if not backend_id:
+            raise HTTPException(status_code=400, detail="Missing backendId")
+        record = _state.inference_backends.get(backend_id)
+        if not record:
+            raise HTTPException(status_code=404, detail="Backend not found")
+        unit_id = str(record.get("unitId") or "").strip() or None
+        openai_base_url = str(record.get("openaiBaseUrl") or "").strip()
+
+        if unit_id:
+            _state.units.stop(unit_id)
+
+        if (
+            payload.clearActiveIfMatches
+            and _state.inference_active_openai_base_url == openai_base_url
+        ):
+            _state.inference_active_openai_base_url = None
+            _state.inference_active_openai_headers = None
+
+        unit_status = None
+        if unit_id:
+            unit_status = _runtime_unit_status_payload(_state.units.status(unit_id))
+        active = _state.inference_active_openai_base_url == openai_base_url
+        return _inference_backend_status_payload(
+            backend_id=backend_id,
+            openai_base_url=openai_base_url,
+            unit_id=unit_id,
+            unit_status=unit_status,
+            active=active,
+        )
+
+    @app.post("/inference/backend/remove")
+    def inference_backend_remove(
+        payload: InferenceBackendRemovePayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        backend_id = str(payload.backendId).strip()
+        if not backend_id:
+            raise HTTPException(status_code=400, detail="Missing backendId")
+        record = _state.inference_backends.get(backend_id)
+        if not record:
+            raise HTTPException(status_code=404, detail="Backend not found")
+        openai_base_url = str(record.get("openaiBaseUrl") or "").strip()
+        if (
+            payload.clearActiveIfMatches
+            and _state.inference_active_openai_base_url == openai_base_url
+        ):
+            _state.inference_active_openai_base_url = None
+            _state.inference_active_openai_headers = None
+        del _state.inference_backends[backend_id]
+        return {"ok": True, "backendId": backend_id}
 
     @app.post("/inference/backend/run-stub")
     def inference_backend_run_stub(
