@@ -41,7 +41,7 @@
 - `core/intelligence_grpc_service.py` - High-performance gRPC interface
 
 ### **Integration Points** ✅
-- `core/managers.py` - ManagerHub with intelligence properties
+- `core/managers/hub.py` - ManagerHub with intelligence properties
 - `core/web_server.py` - REST API endpoints (`/intelligence/*`)
 - `Merlin/merlin_intelligence_integration.py` - Merlin integration
 

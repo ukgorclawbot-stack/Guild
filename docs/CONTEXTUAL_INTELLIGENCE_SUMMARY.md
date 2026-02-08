@@ -280,7 +280,7 @@ Your AAS now has **complete environmental awareness**. It knows:
 - **Contextual Intelligence Core**: `core/contextual_intelligence.py`
 - **Shared Intelligence Service**: `core/shared_intelligence_service.py` ⭐ **NEW**
 - **Intelligence Client Library**: `core/intelligence_client.py` ⭐ **NEW**
-- **Enhanced ManagerHub**: `core/managers.py` (contextual_intelligence property)
+- **Enhanced ManagerHub**: `core/managers/hub.py` (contextual_intelligence property)
 - **Shared Intelligence Architecture**: `docs/SHARED_INTELLIGENCE_ARCHITECTURE.md` ⭐ **NEW**
 
 ### **API Endpoints (NEW)**

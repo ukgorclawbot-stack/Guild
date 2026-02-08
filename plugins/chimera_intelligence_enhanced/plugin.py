@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any, Dict, Optional
+import importlib
 
 from loguru import logger
 
@@ -53,9 +54,38 @@ class Plugin(UnifiedPluginBase):
                 plugin_id, capability_name, args=payload
             )
         plugins_client = getattr(hub, "plugins", None)
-        if plugins_client is None or not hasattr(plugins_client, "invoke"):
-            raise RuntimeError("hub plugin invoke not available")
-        return await plugins_client.invoke(plugin_id, capability_name, args=payload)
+        if plugins_client is not None and hasattr(plugins_client, "invoke"):
+            return await plugins_client.invoke(plugin_id, capability_name, args=payload)
+
+        # Fallback: direct in-process import for lightweight test hubs.
+        cache_attr = "_autoscrap" if plugin_id == "autoscrap_mimic" else "_sysadmin"
+        target = getattr(self, cache_attr)
+        if target is None:
+            module = importlib.import_module(f"plugins.{plugin_id}.plugin")
+            factory = getattr(module, "create_plugin", None)
+            if callable(factory):
+                target = factory(hub)
+            else:
+                cls = getattr(module, "Plugin", None)
+                if not callable(cls):
+                    raise RuntimeError("hub plugin invoke not available")
+                try:
+                    target = cls(hub=hub)
+                except TypeError:
+                    target = cls(hub)
+            setattr(self, cache_attr, target)
+            if hasattr(target, "initialize"):
+                await target.initialize()
+
+        if hasattr(target, "execute_capability"):
+            return await target.execute_capability(
+                payload, {"capability": capability_name}
+            )
+        if hasattr(target, "_execute_capability_impl"):
+            return await target._execute_capability_impl(
+                capability_name, payload, {"capability": capability_name}
+            )
+        raise RuntimeError("hub plugin invoke not available")
 
     def _resolve_hub_plugin(self, payload: Dict[str, Any]) -> Any:
         name = payload.get("plugin") or payload.get("name")

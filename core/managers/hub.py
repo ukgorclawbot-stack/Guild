@@ -80,80 +80,9 @@ class ManagerHub:
     @property
     def tasks(self):
         if self._task_manager is None:
-            from core.task_manager import TaskManager
+            from core.managers.tasks import build_task_manager
 
-            self._task_manager = TaskManager(
-                config=self.config,
-                db=self.db,
-                workspace=self.workspace,
-                batch=self._batch_manager,
-                ws=self.ws,
-            )
-            if self._batch_manager is not None:
-                self._task_manager.batch_manager = self._batch_manager
-            if self._guild_kernel is None:
-                try:
-                    from core.guild_kernel import (
-                        GuildKernel,
-                        MarkdownGuildAdapter,
-                        LinearGuildAdapter,
-                    )
-
-                    self._guild_kernel = GuildKernel(hub=self)
-                    adapter = MarkdownGuildAdapter(
-                        task_manager=self._task_manager,
-                        guild_manager=self._task_manager.guild,
-                    )
-                    self._guild_kernel.register_adapter(adapter, primary=True)
-                    linear_adapter = LinearGuildAdapter(config=self.config)
-                    self._guild_kernel.register_adapter(linear_adapter)
-                    hive = self.module_hives.register_kernel(
-                        "guild", self._guild_kernel
-                    )
-                    hive.register_component(
-                        "markdown_board",
-                        adapter,
-                        capabilities=adapter.get_capabilities(),
-                        kind="plugin",
-                        metadata={"adapter": True},
-                    )
-                    hive.register_component(
-                        "linear_board",
-                        linear_adapter,
-                        capabilities=linear_adapter.get_capabilities(),
-                        kind="plugin",
-                        metadata={"adapter": True},
-                    )
-                    module_hives_enabled = os.getenv(
-                        "AAS_MODULE_HIVES_ENABLED", "true"
-                    ).lower() in {"1", "true", "yes", "on"}
-                    if (
-                        self._guild_hive_runtime is None
-                        and not module_hives_enabled
-                        and os.getenv("AAS_GUILD_HIVE_RUNTIME", "true").lower()
-                        in {"1", "true", "yes", "on"}
-                    ):
-                        from core.module_hive_runtime import ModuleHiveRuntime
-
-                        self._guild_hive_runtime = ModuleHiveRuntime(
-                            hub=self,
-                            module_id="guild",
-                            kernel=self._guild_kernel,
-                            swarm_enabled=True,
-                            verify_interval_sec=20,
-                            repair_backoff_sec=5,
-                            max_recursive_repairs=3,
-                            heartbeat_interval_sec=30,
-                        )
-                        try:
-                            loop = asyncio.get_running_loop()
-                            loop.create_task(self._guild_hive_runtime.start())
-                        except RuntimeError:
-                            logger.debug(
-                                "Guild hive runtime not started (no event loop)."
-                            )
-                except Exception as exc:
-                    logger.warning(f"Failed to initialize guild hive kernel: {exc}")
+            self._task_manager = build_task_manager(self)
         return self._task_manager
 
     @property

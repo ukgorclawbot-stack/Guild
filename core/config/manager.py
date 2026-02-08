@@ -7,6 +7,8 @@ from pathlib import Path
 import json
 import os
 
+from core.paths import repo_root
+
 
 def find_workspace_env(start: Optional[Path] = None) -> Optional[Path]:
     """
@@ -18,7 +20,7 @@ def find_workspace_env(start: Optional[Path] = None) -> Optional[Path]:
         env_file = candidate / ".env"
         if env_file.exists():
             return env_file
-    fallback = Path(__file__).resolve().parent.parent / ".env"
+    fallback = repo_root() / ".env"
     return fallback if fallback.exists() else None
 
 
@@ -550,8 +552,16 @@ def load_config(use_db: bool = True) -> AASConfig:
         SystemExit: If critical configuration (OPENAI_API_KEY) is missing
     """
     try:
+        # Keep tests hermetic: don't implicitly load developer-local `.env` or
+        # DB-backed overrides when running under pytest.
+        if os.getenv("PYTEST_CURRENT_TEST"):
+            if not os.getenv("AAS_TEST_ALLOW_DOTENV"):
+                os.environ.setdefault("AAS_SKIP_DOTENV", "1")
+            if not os.getenv("AAS_TEST_ALLOW_DB"):
+                use_db = False
+
         env_path = find_workspace_env()
-        if env_path:
+        if env_path and not os.getenv("AAS_SKIP_DOTENV"):
             load_dotenv(dotenv_path=env_path, override=False)
             try:
                 # Keep Pydantic aware of the env file we loaded for consistency

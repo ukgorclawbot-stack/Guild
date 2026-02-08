@@ -18,6 +18,13 @@ from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 from core.managers import ManagerHub
+from core.paths import (
+    artifacts_dir,
+    docs_dir,
+    logs_dir as repo_logs_dir,
+    public_dir as repo_public_dir,
+    repo_root,
+)
 from core.ws_manager import setup_websocket_routes, manager as ws_manager
 from core.observability import configure_otel
 from core.security.auth import AuthGate
@@ -42,17 +49,15 @@ def create_app(hub: ManagerHub) -> FastAPI:
     }
     oauth_state_cache: Dict[str, Dict[str, Any]] = {}
     wizwiki_zone_cache: Dict[str, Any] = {"data": None, "path": None}
-    schema_path = (
-        Path(__file__).resolve().parents[1] / "docs" / "maelstrom_snapshot.schema.json"
-    )
-    logs_dir = Path(__file__).resolve().parents[1] / "logs"
-    system_status_path = Path(__file__).resolve().parents[1] / "SYSTEM_STATUS.json"
-    auth_dir = Path(__file__).resolve().parents[1] / "artifacts" / "auth"
+    schema_path = docs_dir() / "maelstrom_snapshot.schema.json"
+    logs_dir = repo_logs_dir()
+    system_status_path = repo_root() / "SYSTEM_STATUS.json"
+    auth_dir = artifacts_dir() / "auth"
     session_store_path = auth_dir / "sessions.json"
     ui_imaging_dir = Path(
         os.getenv(
             "AAS_UI_IMAGING_DIR",
-            Path(__file__).resolve().parents[1] / "artifacts" / "ui_audits",
+            artifacts_dir() / "ui_audits",
         )
     )
     phase2_registry = get_phase2_registry()
@@ -246,7 +251,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
         allow_headers=["*"],
     )
 
-    public_dir = Path(__file__).resolve().parents[1] / "public"
+    public_dir = repo_public_dir()
     public_index = public_dir / "index.html"
 
     @app.get("/", include_in_schema=False)

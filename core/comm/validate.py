@@ -3,22 +3,15 @@ from __future__ import annotations
 import json
 import os
 from functools import lru_cache
-from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 from loguru import logger
 
-
-def _repo_root() -> Path:
-    return Path(__file__).resolve().parent.parent.parent
-
-
-def _contracts_schema_dir() -> Path:
-    return _repo_root() / "contracts" / "schema"
+from core.paths import contracts_schema_dir
 
 
 def _read_schema(name: str) -> Dict[str, Any]:
-    path = _contracts_schema_dir() / name
+    path = contracts_schema_dir() / name
     return json.loads(path.read_text(encoding="utf-8"))
 
 

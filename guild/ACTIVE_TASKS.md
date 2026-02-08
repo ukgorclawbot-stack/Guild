@@ -1197,7 +1197,7 @@ Updated: 2026-02-03 22:22 UTC
 | MAS-053 | Medium | Federated learning: 100+ nodes | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
 | MAS-054 | Medium | Federated nodes: 10,000+ active participants | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
 | DGR-043 | Medium | File dialog integration | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/DESKTOP_GUI_ROADMAP.md |
-| W2AP-021 | Medium | Fix `core/agents.py` message serialization | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | lm-studio-parallel-agents/WEEK1_2_ACTION_PLAN.md |
+| W2AP-021 | Medium | Fix `core/agents/` message serialization | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | lm-studio-parallel-agents/WEEK1_2_ACTION_PLAN.md |
 | W2AP-022 | Medium | Fix `core/async_parallel_bridge_demo.py` executor usage | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | lm-studio-parallel-agents/WEEK1_2_ACTION_PLAN.md |
 | IMP-027 | Medium | Fix critical error handling issues | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | _archive/ProjectMaelstrom/archive/tmp_master/mcp/mcp-windows-automation-master/IMPROVEMENT_PLAN.md |
 | MAS-055 | Medium | Follow the Autonomous Handoff Protocol (AHP) | - | Queued | Unassigned | 2026-02-01 | 2026-02-01 | AaroneousAutomationSuite/docs/MASTER_ROADMAP.md |
