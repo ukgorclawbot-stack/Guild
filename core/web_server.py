@@ -15,7 +15,6 @@ from asyncio.subprocess import PIPE
 from fastapi import FastAPI, Request, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
-from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 from core.managers import ManagerHub
 from core.paths import (
@@ -33,6 +32,7 @@ from core.coordination.routes import build_coordination_router
 from core.web.public import register_public_routes
 from core.web.middleware import (
     register_auth_middleware,
+    register_cors_middleware,
     register_honeybadger_middleware,
 )
 
@@ -248,13 +248,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
             logger.error(f"Web: Game automation command failed: {exc}")
             raise HTTPException(status_code=500, detail=str(exc))
 
-    # CORS
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    register_cors_middleware(app)
 
     public_dir = repo_public_dir()
     register_public_routes(app, public_dir=public_dir)

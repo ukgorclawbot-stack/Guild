@@ -4,6 +4,7 @@ from typing import Any, Callable, Awaitable
 
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 
 
 def register_auth_middleware(app: FastAPI, *, auth_gate: Any) -> None:
@@ -55,3 +56,18 @@ def register_honeybadger_middleware(app: FastAPI) -> None:
         except Exception as exc:
             _notify_honeybadger(request, exc)
             raise
+
+
+def register_cors_middleware(
+    app: FastAPI,
+    *,
+    allow_origins: list[str] | None = None,
+    allow_methods: list[str] | None = None,
+    allow_headers: list[str] | None = None,
+) -> None:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allow_origins or ["*"],
+        allow_methods=allow_methods or ["*"],
+        allow_headers=allow_headers or ["*"],
+    )
