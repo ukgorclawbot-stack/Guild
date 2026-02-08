@@ -72,6 +72,34 @@ This will:
 - Optionally check CPU/RAM usage (if `psutil` is installed)
 - Start autopilot, and request a clean stop if you become active again
 
+## Guild-Driven Idle Scheduling (Claim Tasks)
+
+If you want autopilot to claim work from the consolidated Guild task board
+(`guild/ACTIVE_TASKS.md`) and only run when the machine is idle (Windows), use:
+
+```powershell
+".venv/Scripts/python" scripts/guild_idle_scheduler.py --idle-seconds 600 --time-budget-min 60 --iterations 2
+```
+
+Notes:
+- By default, it claims Medium/Low queued tasks with dependencies satisfied.
+- It runs autopilot in a dedicated git worktree per slot (default: `worktrees/autopilot-slot-<slot>`),
+  so the task-board edit in your main worktree does not cause autopilot to pause.
+- The scheduler writes generated per-task objective/state under `.opencode/runs/` (gitignored).
+
+Completion signaling:
+- When autopilot believes the task is complete, it should create a file at:
+  `artifacts/guild/<TASK_ID>/DONE.md` (gitignored).
+- On a successful run, the scheduler will mark the task `Done` in `guild/ACTIVE_TASKS.md` if that marker exists.
+
+Useful flags:
+- `--slot 2` to run a second parallel scheduler slot
+- `--slot-status` to show what the slot is currently working on
+- `--reset-slot` to clear a stuck slot state (does not edit the board)
+- `--dry-run` to show what would be claimed/resumed
+- `--claim-only` to claim + prepare worktree/branch/state without running autopilot
+- `--force` to bypass idle/CPU/memory gating (for testing)
+
 For the current web refactor loop:
 
 ```powershell

@@ -1,0 +1,1069 @@
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any, Optional, Tuple
+
+
+_DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(_DEFAULT_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_DEFAULT_REPO_ROOT))
+
+
+def _is_windows() -> bool:
+    return os.name == "nt"
+
+
+def _get_idle_seconds_windows() -> Optional[float]:
+    # Windows-only: GetLastInputInfo + GetTickCount
+    try:
+        import ctypes
+
+        class LASTINPUTINFO(ctypes.Structure):
+            _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
+
+        info = LASTINPUTINFO()
+        info.cbSize = ctypes.sizeof(LASTINPUTINFO)
+        if ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info)) == 0:
+            return None
+        tick = ctypes.windll.kernel32.GetTickCount()
+        elapsed_ms = int(tick) - int(info.dwTime)
+        if elapsed_ms < 0:
+            # TickCount wraps; clamp.
+            elapsed_ms = 0
+        return float(elapsed_ms) / 1000.0
+    except Exception:
+        return None
+
+
+def get_idle_seconds() -> Optional[float]:
+    if _is_windows():
+        return _get_idle_seconds_windows()
+    return None
+
+
+def get_resource_snapshot() -> Tuple[Optional[float], Optional[float]]:
+    """Return (cpu_percent, mem_percent) if psutil available, else (None, None)."""
+
+    try:
+        import psutil  # type: ignore
+
+        cpu = float(psutil.cpu_percent(interval=1.0))
+        mem = float(psutil.virtual_memory().percent)
+        return cpu, mem
+    except Exception:
+        return None, None
+
+
+def _run_git(
+    repo_root: Path, args: list[str], *, check: bool = True
+) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["git", *args],
+        cwd=str(repo_root),
+        text=True,
+        capture_output=True,
+        check=check,
+    )
+
+
+def _git_stdout(repo_root: Path, args: list[str]) -> str:
+    p = _run_git(repo_root, args, check=True)
+    return (p.stdout or "").strip()
+
+
+def _is_worktree_clean(repo_root: Path) -> bool:
+    out = _git_stdout(repo_root, ["status", "--porcelain=v1"])
+    return out.strip() == ""
+
+
+def _ensure_dir(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
+
+
+def _slot_state_path(repo_root: Path, slot: int) -> Path:
+    return (
+        repo_root
+        / ".opencode"
+        / "runs"
+        / "scheduler"
+        / "slots"
+        / f"slot-{int(slot)}.json"
+    )
+
+
+def _load_slot_state(repo_root: Path, slot: int) -> dict[str, Any]:
+    path = _slot_state_path(repo_root, slot)
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _save_slot_state(repo_root: Path, slot: int, payload: dict[str, Any]) -> None:
+    path = _slot_state_path(repo_root, slot)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def _clear_slot_state(repo_root: Path, slot: int) -> None:
+    path = _slot_state_path(repo_root, slot)
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def _touch_stop(repo_root: Path) -> None:
+    stop_path = repo_root / ".opencode" / "STOP"
+    stop_path.parent.mkdir(parents=True, exist_ok=True)
+    stop_path.write_text("stop\n", encoding="utf-8")
+
+
+def _clear_stop(repo_root: Path) -> None:
+    stop_path = repo_root / ".opencode" / "STOP"
+    try:
+        stop_path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def _acquire_lock(repo_root: Path, lock_name: str) -> Optional[Path]:
+    """Best-effort lock via exclusive create.
+
+    Returns the lock path if acquired, else None.
+    """
+
+    # Put locks under .opencode/runs/ so the default repo .gitignore ignores them.
+    lock_dir = repo_root / ".opencode" / "runs" / "locks"
+    lock_dir.mkdir(parents=True, exist_ok=True)
+    lock_path = lock_dir / f"{lock_name}.lock"
+    try:
+        fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        try:
+            payload = {
+                "pid": os.getpid(),
+                "ts": time.time(),
+                "argv": sys.argv,
+            }
+            os.write(fd, (json.dumps(payload) + "\n").encode("utf-8"))
+        finally:
+            os.close(fd)
+        return lock_path
+    except FileExistsError:
+        return None
+
+
+def _release_lock(lock_path: Optional[Path]) -> None:
+    if not lock_path:
+        return
+    try:
+        lock_path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def _safe_branch_name(task_id: str) -> str:
+    # Keep it simple and filesystem-friendly.
+    cleaned = "".join(ch if (ch.isalnum() or ch in "-_/.") else "-" for ch in task_id)
+    cleaned = cleaned.strip("-/.")
+    return cleaned.lower() or "task"
+
+
+def _default_base_ref(repo_root: Path) -> str:
+    for candidate in ("master", "main"):
+        p = _run_git(
+            repo_root, ["show-ref", "--verify", f"refs/heads/{candidate}"], check=False
+        )
+        if p.returncode == 0:
+            return candidate
+    return "HEAD"
+
+
+def _ensure_branch(repo_root: Path, *, branch: str, base_ref: str) -> None:
+    existing = _run_git(repo_root, ["branch", "--list", branch], check=False)
+    if (existing.stdout or "").strip():
+        return
+    # Create branch without checking it out (keeps the current worktree untouched).
+    _run_git(repo_root, ["branch", branch, base_ref], check=True)
+
+
+def _worktree_add(repo_root: Path, *, path: Path, branch: str) -> None:
+    _ensure_dir(path.parent)
+    if path.exists():
+        return
+    _run_git(repo_root, ["worktree", "add", str(path), branch], check=True)
+
+
+def _worktree_checkout(worktree_root: Path, *, branch: str) -> None:
+    _run_git(worktree_root, ["checkout", branch], check=True)
+
+
+def _looks_like_worktree_dir(path: Path) -> bool:
+    # In a git worktree, `.git` is typically a file pointing at the real gitdir.
+    return (path / ".git").exists()
+
+
+def _prepare_slot_worktree(
+    *,
+    repo_root: Path,
+    slot: int,
+    branch: str,
+    worktree_root: Optional[str],
+) -> Path:
+    if worktree_root:
+        wt_root = Path(str(worktree_root)).resolve()
+    else:
+        wt_root = (repo_root / "worktrees" / f"autopilot-slot-{int(slot)}").resolve()
+
+    if wt_root.exists():
+        if not _looks_like_worktree_dir(wt_root):
+            raise RuntimeError(
+                f"Worktree path exists but is not a git worktree: {wt_root}"
+            )
+        # Reuse existing slot worktree, but require it to be clean.
+        if not _is_worktree_clean(wt_root):
+            raise RuntimeError(f"Slot worktree is not clean: {wt_root}")
+        _worktree_checkout(wt_root, branch=branch)
+        return wt_root
+
+    _worktree_add(repo_root, path=wt_root, branch=branch)
+    return wt_root
+
+
+def _ensure_task_files(
+    *,
+    run_root: Path,
+    artifact_root: Path,
+    task_id: str,
+    title: str,
+    time_budget_minutes: int,
+    max_iterations: int,
+) -> tuple[str, str]:
+    objective_file = _write_task_objective(
+        run_root,
+        artifact_root=artifact_root,
+        task_id=task_id,
+        title=title,
+    )
+    tmpl = _load_state_template(run_root)
+    base_allow = list(tmpl.get("allow_paths") or [])
+    allow_paths = _compute_allow_paths(title, base_allow)
+    state_file = _write_task_state(
+        run_root,
+        task_id=task_id,
+        objective_file=objective_file,
+        allow_paths=allow_paths,
+        time_budget_minutes=int(time_budget_minutes),
+        max_iterations=int(max_iterations),
+    )
+    return objective_file, state_file
+
+
+def _load_state_template(repo_root: Path) -> dict[str, Any]:
+    path = repo_root / ".opencode" / "autopilot_state.template.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _looks_like_docs_task(title: str) -> bool:
+    t = (title or "").strip().lower()
+    if "docs/" in t:
+        return True
+    if t.endswith(".md"):
+        return True
+    if "documentation" in t or "readme" in t or "getting started" in t:
+        return True
+    return False
+
+
+def _compute_allow_paths(title: str, base_allow_paths: list[str]) -> list[str]:
+    if _looks_like_docs_task(title):
+        # Keep objective/state edits within docs + basic project metadata.
+        return [
+            "docs/",
+            "README.md",
+            "CONTRIBUTING.md",
+            ".gitignore",
+        ]
+    return list(base_allow_paths)
+
+
+def _task_run_dir(run_root: Path, task_id: str) -> Path:
+    return run_root / ".opencode" / "runs" / "tasks" / _safe_branch_name(task_id)
+
+
+def _write_task_objective(
+    objective_root: Path, *, artifact_root: Path, task_id: str, title: str
+) -> str:
+    # Put generated files under .opencode/runs/ so they are ignored on branches
+    # that only ignore the default autopilot audit directory.
+    obj_dir = _task_run_dir(objective_root, task_id)
+    obj_dir.mkdir(parents=True, exist_ok=True)
+    path = obj_dir / "objective.md"
+
+    done_abs = artifact_root / "artifacts" / "guild" / task_id / "DONE.md"
+    pause_abs = artifact_root / "artifacts" / "guild" / task_id / "PAUSE_REPORT.md"
+    done_marker = Path(os.path.relpath(done_abs, start=objective_root)).as_posix()
+    pause_marker = Path(os.path.relpath(pause_abs, start=objective_root)).as_posix()
+    content = "\n".join(
+        [
+            f"# Task Objective: {task_id}",
+            "",
+            f"Title: {title}",
+            "",
+            "## Goal",
+            "",
+            "Implement the task in a small, safe batch. Prefer behavior-preserving refactors and minimal diffs.",
+            "",
+            "## Non-Negotiable Invariants",
+            "",
+            "- Keep these import surfaces stable:",
+            "  - `core.web_server.create_app`",
+            "  - `from core.managers import ManagerHub`",
+            "  - `from core.config import load_config, AASConfig`",
+            "- Architecture boundaries must remain clean:",
+            "  - Core must not import plugins; plugins must not import each other.",
+            "- Do not commit secrets (`.env`, keys, tokens).",
+            "",
+            "## Working Style",
+            "",
+            "- Keep commits small (<= 10 files changed, <= ~400 net lines).",
+            "- If the task is ambiguous, requires credentials, or needs product decisions: pause and write a short report.",
+            "- When you believe the task is complete, write a completion marker (this path is gitignored):",
+            f"  - `{done_marker}`",
+            "- If you must pause, write a pause report (this path is gitignored):",
+            f"  - `{pause_marker}`",
+            "",
+        ]
+    )
+    path.write_text(content + "\n", encoding="utf-8")
+    return path.as_posix()
+
+
+def _task_artifact_dir(artifact_root: Path, task_id: str) -> Path:
+    return artifact_root / "artifacts" / "guild" / task_id
+
+
+def _is_task_done(artifact_root: Path, task_id: str) -> bool:
+    return (_task_artifact_dir(artifact_root, task_id) / "DONE.md").exists()
+
+
+def _copy_pause_report(*, run_root: Path, artifact_root: Path, task_id: str) -> None:
+    paused_path = run_root / ".opencode" / "PAUSED.md"
+    if not paused_path.exists():
+        return
+    try:
+        content = paused_path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return
+    dest = _task_artifact_dir(artifact_root, task_id) / "PAUSE_REPORT.md"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        dest.write_text(content, encoding="utf-8")
+    except Exception:
+        return
+
+
+def _write_task_state(
+    repo_root: Path,
+    *,
+    task_id: str,
+    objective_file: str,
+    allow_paths: list[str],
+    time_budget_minutes: int,
+    max_iterations: int,
+) -> str:
+    state_dir = _task_run_dir(repo_root, task_id)
+    state_dir.mkdir(parents=True, exist_ok=True)
+    path = state_dir / "state.json"
+
+    tmpl = _load_state_template(repo_root)
+    tmpl["objective_file"] = objective_file
+    tmpl["allow_paths"] = allow_paths
+    tmpl["time_budget_minutes"] = int(time_budget_minutes)
+    tmpl["max_iterations"] = int(max_iterations)
+
+    path.write_text(json.dumps(tmpl, indent=2) + "\n", encoding="utf-8")
+    return path.as_posix()
+
+
+def _select_next_task(
+    *,
+    tasks: list[dict[str, Any]],
+    status_map: dict[str, str],
+    actor_name: str,
+    allowed_priorities: set[str],
+    require_unassigned: bool,
+) -> Optional[dict[str, Any]]:
+    priority_order = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
+    eligible: list[dict[str, Any]] = []
+    actor_norm = actor_name.strip().lower()
+
+    for t in tasks:
+        if str(t.get("status") or "").strip().lower() != "queued":
+            continue
+
+        pr = str(t.get("priority") or "").strip().lower()
+        if allowed_priorities and pr not in allowed_priorities:
+            continue
+
+        if require_unassigned:
+            assignee = str(t.get("assignee") or "").strip().lower()
+            if assignee not in {"", "-", "unassigned", actor_norm}:
+                continue
+
+        deps = str(t.get("depends_on") or "").strip()
+        if deps and deps != "-":
+            dep_ids = [d.strip() for d in deps.split(",") if d.strip()]
+            unmet = [
+                d
+                for d in dep_ids
+                if str(status_map.get(d) or "").strip().lower() != "done"
+            ]
+            if unmet:
+                continue
+
+        eligible.append(t)
+
+    if not eligible:
+        return None
+
+    eligible.sort(
+        key=lambda x: (
+            priority_order.get(str(x.get("priority") or "").strip().lower(), 9),
+            int(x.get("index") or 0),
+        )
+    )
+    return eligible[0]
+
+
+def _claim_task_markdown(
+    repo_root: Path,
+    *,
+    board_path: str,
+    task_id: str,
+    actor_name: str,
+) -> bool:
+    # Use GuildManager for consistent parsing + write formatting.
+    from core.guild_manager import GuildManager
+
+    gm = GuildManager(task_board_path=board_path, artifact_dir="artifacts/guild")
+    return gm.update_task_fields(
+        task_id, {"status": "In Progress", "assignee": actor_name}
+    )
+
+
+def _run_autopilot_once(
+    *,
+    repo_root: Path,
+    python_exe: str,
+    state: str,
+    time_budget_min: int,
+    iterations: int,
+    env_overrides: dict[str, str],
+    monitor_idle: bool,
+    idle_threshold_sec: int,
+    poll_sec: int,
+) -> int:
+    cmd = [
+        python_exe,
+        str(repo_root / "tools" / "opencode_autopilot" / "autopilot.py"),
+        "--state",
+        state,
+        "--time-budget-min",
+        str(time_budget_min),
+        "--iterations",
+        str(iterations),
+    ]
+
+    env = os.environ.copy()
+    env.update(env_overrides)
+
+    proc = subprocess.Popen(cmd, cwd=str(repo_root), env=env)
+    try:
+        if not monitor_idle:
+            return int(proc.wait())
+
+        while True:
+            rc = proc.poll()
+            if rc is not None:
+                return int(rc)
+            idle = get_idle_seconds()
+            if idle is not None and idle < float(idle_threshold_sec):
+                _touch_stop(repo_root)
+            time.sleep(max(1, int(poll_sec)))
+    finally:
+        _clear_stop(repo_root)
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Claim a Guild task and run autopilot when the machine is idle."
+    )
+    parser.add_argument("--repo-root", default=".")
+    parser.add_argument("--board", default="guild/ACTIVE_TASKS.md")
+    parser.add_argument(
+        "--actor", default=os.getenv("AAS_AUTOPILOT_ACTOR") or "Autopilot"
+    )
+    parser.add_argument(
+        "--python",
+        default=os.getenv("OPENCODE_AUTOPILOT_PYTHON")
+        or os.getenv("PYTHON")
+        or sys.executable,
+    )
+    parser.add_argument("--time-budget-min", type=int, default=60)
+    parser.add_argument("--iterations", type=int, default=2)
+    parser.add_argument("--idle-seconds", type=int, default=600)
+    parser.add_argument("--poll-seconds", type=int, default=15)
+    parser.add_argument("--max-cpu", type=float, default=70.0)
+    parser.add_argument("--max-mem", type=float, default=85.0)
+    parser.add_argument(
+        "--monitor-idle",
+        action="store_true",
+        default=True,
+        help="While autopilot runs, stop it when user becomes active.",
+    )
+    parser.add_argument("--no-monitor-idle", dest="monitor_idle", action="store_false")
+    parser.add_argument(
+        "--once",
+        action="store_true",
+        default=False,
+        help="Run a single idle-triggered cycle, then exit.",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        default=False,
+        help="Bypass idle/CPU/memory gating (useful for testing).",
+    )
+    parser.add_argument(
+        "--task-id",
+        default=None,
+        help="If set, claim this task id instead of selecting the next.",
+    )
+    parser.add_argument(
+        "--branch-prefix",
+        default="autopilot/",
+        help="Prefix for the task branch name.",
+    )
+    parser.add_argument(
+        "--base-ref",
+        default=None,
+        help="Git ref to base new task branches on (default: master/main if present).",
+    )
+    parser.add_argument(
+        "--slot",
+        type=int,
+        default=1,
+        help="Scheduler slot id (use multiple slots for parallel worktrees).",
+    )
+    parser.add_argument(
+        "--slot-status",
+        action="store_true",
+        default=False,
+        help="Print current slot state and exit.",
+    )
+    parser.add_argument(
+        "--reset-slot",
+        action="store_true",
+        default=False,
+        help="Clear the slot state file (does not modify the board).",
+    )
+    parser.add_argument(
+        "--use-worktree",
+        action="store_true",
+        default=True,
+        help="Run autopilot in a separate git worktree (recommended).",
+    )
+    parser.add_argument(
+        "--no-worktree",
+        dest="use_worktree",
+        action="store_false",
+        help="Run autopilot in the current worktree (unsafe if board edits are tracked).",
+    )
+    parser.add_argument(
+        "--worktree-root",
+        default=None,
+        help="Worktree path (default: worktrees/autopilot-slot-<slot>).",
+    )
+    parser.add_argument(
+        "--allow-priorities",
+        default="medium,low",
+        help="Comma-separated priorities eligible for unattended claiming (default: medium,low).",
+    )
+    parser.add_argument(
+        "--allow-assigned",
+        action="store_true",
+        default=False,
+        help="Allow claiming tasks already assigned to someone else.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help="Select/print a task but do not claim or run autopilot.",
+    )
+    parser.add_argument(
+        "--claim-only",
+        action="store_true",
+        default=False,
+        help="Claim a task and prepare branch/worktree/objective/state, but do not run autopilot.",
+    )
+
+    # Pass-through env knobs
+    parser.add_argument("--llm-base-url", default=None)
+    parser.add_argument("--llm-token", default=None)
+    parser.add_argument("--exec-mode", default=None)
+    parser.add_argument("--exec-base-url", default=None)
+    parser.add_argument("--exec-token", default=None)
+    parser.add_argument("--model", default=None)
+
+    args = parser.parse_args(argv)
+
+    repo_root = Path(args.repo_root).resolve()
+    board_path = str(args.board)
+
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+
+    if not (repo_root / "tools" / "opencode_autopilot" / "autopilot.py").exists():
+        raise SystemExit("Missing tools/opencode_autopilot/autopilot.py")
+
+    if not _is_windows():
+        raise SystemExit("Idle detection is currently Windows-only in this script.")
+
+    lock = _acquire_lock(repo_root, f"guild_idle_scheduler_slot_{int(args.slot)}")
+    if lock is None:
+        # Another scheduler instance is running.
+        return 0
+
+    try:
+        if bool(args.reset_slot):
+            _clear_slot_state(repo_root, int(args.slot))
+            print(f"Cleared slot state: {_slot_state_path(repo_root, int(args.slot))}")
+            return 0
+
+        if bool(args.slot_status):
+            state = _load_slot_state(repo_root, int(args.slot))
+            if not state:
+                print(f"Slot {int(args.slot)}: (empty)")
+            else:
+                print(json.dumps(state, indent=2))
+            return 0
+
+        allowed_priorities = {
+            p.strip().lower()
+            for p in str(args.allow_priorities).split(",")
+            if p.strip()
+        }
+
+        env_overrides: dict[str, str] = {}
+        if args.llm_base_url:
+            env_overrides["OPENCODE_AUTOPILOT_BASE_URL"] = str(args.llm_base_url)
+        if args.llm_token:
+            env_overrides["OPENCODE_AUTOPILOT_LLM_TOKEN"] = str(args.llm_token)
+        if args.exec_mode:
+            env_overrides["OPENCODE_AUTOPILOT_EXEC_MODE"] = str(args.exec_mode)
+        if args.exec_base_url:
+            env_overrides["OPENCODE_AUTOPILOT_EXEC_BASE_URL"] = str(args.exec_base_url)
+        if args.exec_token:
+            env_overrides["OPENCODE_AUTOPILOT_EXEC_TOKEN"] = str(args.exec_token)
+        if args.model:
+            env_overrides["OPENCODE_AUTOPILOT_MODEL"] = str(args.model)
+
+        from core.guild_manager import GuildManager
+
+        gm = GuildManager(task_board_path=board_path, artifact_dir="artifacts/guild")
+
+        while True:
+            idle = get_idle_seconds()
+            cpu, mem = get_resource_snapshot()
+            can_run_idle = idle is not None and idle >= float(args.idle_seconds)
+            can_run_cpu = cpu is None or cpu <= float(args.max_cpu)
+            can_run_mem = mem is None or mem <= float(args.max_mem)
+
+            if bool(args.force):
+                can_run_idle = True
+                can_run_cpu = True
+                can_run_mem = True
+
+            if can_run_idle and can_run_cpu and can_run_mem:
+                # If this slot already owns a task, resume it instead of claiming
+                # additional in-progress work.
+                slot_state = _load_slot_state(repo_root, int(args.slot))
+                owned_task_id = str(slot_state.get("task_id") or "").strip()
+                owned_title = str(slot_state.get("title") or "").strip()
+                owned_branch = str(slot_state.get("branch") or "").strip()
+                owned_worktree = str(slot_state.get("worktree") or "").strip()
+                owned_state_file = str(slot_state.get("state_file") or "").strip()
+
+                if owned_task_id and owned_branch:
+                    if args.task_id and str(args.task_id).strip() != owned_task_id:
+                        msg = (
+                            f"Slot {int(args.slot)} is busy with {owned_task_id}"
+                            + (f" ({owned_title})" if owned_title else "")
+                            + "; refusing to switch tasks."
+                        )
+                        if args.dry_run:
+                            print(msg)
+                            return 0
+                        if args.once:
+                            print(msg)
+                            return 2
+                        time.sleep(max(5, int(args.poll_seconds)))
+                        continue
+
+                    if args.dry_run:
+                        print(f"Would resume: {owned_task_id} - {owned_title}")
+                        return 0
+
+                    if _is_task_done(repo_root, owned_task_id):
+                        done_lock = _acquire_lock(repo_root, "guild_claim")
+                        try:
+                            if done_lock is None:
+                                # Another slot is updating the board; try again later.
+                                pass
+                            else:
+                                gm.update_task_fields(
+                                    owned_task_id,
+                                    {"status": "Done", "assignee": str(args.actor)},
+                                )
+                        finally:
+                            _release_lock(done_lock)
+                        if done_lock is not None:
+                            _clear_slot_state(repo_root, int(args.slot))
+                        if args.once:
+                            return 0
+                        time.sleep(max(5, int(args.poll_seconds)))
+                        continue
+
+                    run_root = repo_root
+                    if bool(args.use_worktree):
+                        try:
+                            run_root = _prepare_slot_worktree(
+                                repo_root=repo_root,
+                                slot=int(args.slot),
+                                branch=owned_branch,
+                                worktree_root=owned_worktree or args.worktree_root,
+                            )
+                        except Exception as exc:
+                            _copy_pause_report(
+                                run_root=repo_root,
+                                artifact_root=repo_root,
+                                task_id=owned_task_id,
+                            )
+                            try:
+                                dest = (
+                                    _task_artifact_dir(repo_root, owned_task_id)
+                                    / "PAUSE_REPORT.md"
+                                )
+                                dest.parent.mkdir(parents=True, exist_ok=True)
+                                existing = ""
+                                if dest.exists():
+                                    existing = dest.read_text(
+                                        encoding="utf-8", errors="replace"
+                                    )
+                                dest.write_text(
+                                    existing
+                                    + "\n\nWORKTREE_ERROR:\n"
+                                    + str(exc)
+                                    + "\n",
+                                    encoding="utf-8",
+                                )
+                            except Exception:
+                                pass
+                            if args.once:
+                                return 2
+                            time.sleep(max(5, int(args.poll_seconds)))
+                            continue
+                    else:
+                        _run_git(repo_root, ["checkout", owned_branch], check=True)
+
+                    if not _is_worktree_clean(run_root):
+                        _copy_pause_report(
+                            run_root=run_root,
+                            artifact_root=repo_root,
+                            task_id=owned_task_id,
+                        )
+                        if args.once:
+                            return 2
+                        time.sleep(max(5, int(args.poll_seconds)))
+                        continue
+
+                    # Ensure state exists (or recreate it) in the run worktree.
+                    if not owned_state_file:
+                        _, owned_state_file = _ensure_task_files(
+                            run_root=run_root,
+                            artifact_root=repo_root,
+                            task_id=owned_task_id,
+                            title=owned_title,
+                            time_budget_minutes=int(args.time_budget_min),
+                            max_iterations=int(args.iterations),
+                        )
+                        slot_state["state_file"] = owned_state_file
+                        _save_slot_state(repo_root, int(args.slot), slot_state)
+
+                    if bool(args.claim_only):
+                        print(
+                            "Prepared task "
+                            + owned_task_id
+                            + " on branch "
+                            + owned_branch
+                            + " in "
+                            + str(run_root)
+                        )
+                        return 0
+
+                    rc = _run_autopilot_once(
+                        repo_root=run_root,
+                        python_exe=str(args.python),
+                        state=owned_state_file,
+                        time_budget_min=int(args.time_budget_min),
+                        iterations=int(args.iterations),
+                        env_overrides=env_overrides,
+                        monitor_idle=bool(args.monitor_idle),
+                        idle_threshold_sec=int(args.idle_seconds),
+                        poll_sec=int(args.poll_seconds),
+                    )
+
+                    slot_state["last_rc"] = int(rc)
+                    slot_state["last_run_ts"] = time.time()
+                    _save_slot_state(repo_root, int(args.slot), slot_state)
+
+                    if int(rc) != 0:
+                        _copy_pause_report(
+                            run_root=run_root,
+                            artifact_root=repo_root,
+                            task_id=owned_task_id,
+                        )
+                    else:
+                        if _is_task_done(repo_root, owned_task_id):
+                            done_lock = _acquire_lock(repo_root, "guild_claim")
+                            try:
+                                if done_lock is None:
+                                    pass
+                                else:
+                                    gm.update_task_fields(
+                                        owned_task_id,
+                                        {"status": "Done", "assignee": str(args.actor)},
+                                    )
+                            finally:
+                                _release_lock(done_lock)
+                            if done_lock is not None:
+                                _clear_slot_state(repo_root, int(args.slot))
+
+                    if args.once:
+                        return int(rc)
+
+                    time.sleep(max(5, int(args.poll_seconds)))
+                    continue
+
+                claim_lock = _acquire_lock(repo_root, "guild_claim")
+                if claim_lock is None:
+                    time.sleep(max(5, int(args.poll_seconds)))
+                    continue
+
+                selected: Optional[dict[str, Any]] = None
+                task_id = ""
+                title = ""
+                branch = ""
+                try:
+                    _, tasks, status_map = gm.parse_board()
+                    if args.task_id:
+                        selected = next(
+                            (t for t in tasks if t.get("id") == args.task_id), None
+                        )
+                    else:
+                        selected = _select_next_task(
+                            tasks=tasks,
+                            status_map=status_map,
+                            actor_name=str(args.actor),
+                            allowed_priorities=allowed_priorities,
+                            require_unassigned=not bool(args.allow_assigned),
+                        )
+
+                    if not selected:
+                        if args.once:
+                            return 0
+                        time.sleep(max(5, int(args.poll_seconds)))
+                        continue
+
+                    task_id = str(selected.get("id") or "").strip()
+                    title = str(selected.get("title") or "").strip()
+                    if not task_id:
+                        if args.once:
+                            return 0
+                        time.sleep(max(5, int(args.poll_seconds)))
+                        continue
+
+                    branch = str(args.branch_prefix) + _safe_branch_name(task_id)
+
+                    if args.dry_run:
+                        print(f"Would claim: {task_id} - {title}")
+                        return 0
+
+                    ok = _claim_task_markdown(
+                        repo_root,
+                        board_path=board_path,
+                        task_id=task_id,
+                        actor_name=str(args.actor),
+                    )
+                    if not ok:
+                        if args.once:
+                            return 0
+                        time.sleep(max(5, int(args.poll_seconds)))
+                        continue
+                finally:
+                    _release_lock(claim_lock)
+
+                base_ref = str(args.base_ref).strip() if args.base_ref else ""
+                if not base_ref:
+                    base_ref = _default_base_ref(repo_root)
+                _ensure_branch(repo_root, branch=branch, base_ref=base_ref)
+
+                run_root = repo_root
+                if bool(args.use_worktree):
+                    try:
+                        run_root = _prepare_slot_worktree(
+                            repo_root=repo_root,
+                            slot=int(args.slot),
+                            branch=branch,
+                            worktree_root=args.worktree_root,
+                        )
+                    except Exception as exc:
+                        _copy_pause_report(
+                            run_root=repo_root,
+                            artifact_root=repo_root,
+                            task_id=task_id,
+                        )
+                        # Append the specific worktree error into the pause report.
+                        try:
+                            dest = (
+                                _task_artifact_dir(repo_root, task_id)
+                                / "PAUSE_REPORT.md"
+                            )
+                            dest.parent.mkdir(parents=True, exist_ok=True)
+                            existing = ""
+                            if dest.exists():
+                                existing = dest.read_text(
+                                    encoding="utf-8", errors="replace"
+                                )
+                            dest.write_text(
+                                (existing + "\n\nWORKTREE_ERROR:\n" + str(exc) + "\n"),
+                                encoding="utf-8",
+                            )
+                        except Exception:
+                            pass
+                        if args.once:
+                            return 2
+                        time.sleep(max(5, int(args.poll_seconds)))
+                        continue
+                else:
+                    _run_git(repo_root, ["checkout", branch], check=True)
+
+                # Autopilot requires a clean worktree at iteration start.
+                if not _is_worktree_clean(run_root):
+                    _copy_pause_report(
+                        run_root=run_root,
+                        artifact_root=repo_root,
+                        task_id=task_id,
+                    )
+                    if args.once:
+                        return 2
+                    time.sleep(max(5, int(args.poll_seconds)))
+                    continue
+
+                objective_file, state_file = _ensure_task_files(
+                    run_root=run_root,
+                    artifact_root=repo_root,
+                    task_id=task_id,
+                    title=title,
+                    time_budget_minutes=int(args.time_budget_min),
+                    max_iterations=int(args.iterations),
+                )
+
+                # Slot ownership: persist so we resume instead of claiming more.
+                _save_slot_state(
+                    repo_root,
+                    int(args.slot),
+                    {
+                        "task_id": task_id,
+                        "title": title,
+                        "branch": branch,
+                        "worktree": str(run_root) if bool(args.use_worktree) else "",
+                        "objective_file": objective_file,
+                        "state_file": state_file,
+                        "claimed_ts": time.time(),
+                        "slot": int(args.slot),
+                    },
+                )
+
+                if bool(args.claim_only):
+                    print(
+                        "Prepared task "
+                        + task_id
+                        + " on branch "
+                        + branch
+                        + " in "
+                        + str(run_root)
+                    )
+                    return 0
+
+                rc = _run_autopilot_once(
+                    repo_root=run_root,
+                    python_exe=str(args.python),
+                    state=state_file,
+                    time_budget_min=int(args.time_budget_min),
+                    iterations=int(args.iterations),
+                    env_overrides=env_overrides,
+                    monitor_idle=bool(args.monitor_idle),
+                    idle_threshold_sec=int(args.idle_seconds),
+                    poll_sec=int(args.poll_seconds),
+                )
+
+                if int(rc) != 0:
+                    _copy_pause_report(
+                        run_root=run_root,
+                        artifact_root=repo_root,
+                        task_id=task_id,
+                    )
+                else:
+                    if _is_task_done(repo_root, task_id):
+                        done_lock = _acquire_lock(repo_root, "guild_claim")
+                        try:
+                            if done_lock is None:
+                                # Another slot is updating the board; keep slot state
+                                # so we can retry on the next cycle.
+                                pass
+                            else:
+                                gm.update_task_fields(
+                                    task_id,
+                                    {"status": "Done", "assignee": str(args.actor)},
+                                )
+                        finally:
+                            _release_lock(done_lock)
+                        if done_lock is not None:
+                            _clear_slot_state(repo_root, int(args.slot))
+
+                if args.once:
+                    return int(rc)
+
+                # Backoff between cycles.
+                time.sleep(max(5, int(args.poll_seconds)))
+            else:
+                if args.once:
+                    return 0
+                time.sleep(max(5, int(args.poll_seconds)))
+    finally:
+        _release_lock(lock)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -82,6 +82,7 @@ class GuildManager:
         for i, line in enumerate(lines):
             if "|" not in line or "---" in line:
                 continue
+            outer_pipes = line.lstrip().startswith("|") and line.rstrip().endswith("|")
             parts = [p.strip() for p in line.strip().strip("|").split("|")]
             if len(parts) < 8:
                 continue
@@ -90,6 +91,8 @@ class GuildManager:
             # columns: ID, Priority, Title, Depends On, Status, Assignee, Created, Updated
             task_id = parts[0]
             status = parts[4]
+            # NOTE: Many boards use column 8 as "Sources". Older boards may have
+            # execution-mode style metadata in extra columns.
             mode = parts[8] if len(parts) > 8 else ""
             approvals = parts[9] if len(parts) > 9 else ""
             preferred_role = parts[10] if len(parts) > 10 else ""
@@ -106,15 +109,24 @@ class GuildManager:
                 "created": parts[6],
                 "updated": parts[7],
                 "execution_mode": mode,
+                "sources": parts[8] if len(parts) > 8 else "",
                 "approvals": approvals,
                 "preferred_role": preferred_role,
                 "domain": domain,
                 "parts": parts,
+                "outer_pipes": outer_pipes,
             }
             tasks.append(task)
             status_map[task_id] = status
 
         return lines, tasks, status_map
+
+    @staticmethod
+    def _format_row(parts: List[str], *, outer_pipes: bool) -> str:
+        row = " | ".join([p.strip() for p in parts])
+        if outer_pipes:
+            return f"| {row} |\n"
+        return row + "\n"
 
     def get_blocked_tasks(self) -> List[Dict[str, Any]]:
         """Returns tasks that are queued but have unmet dependencies."""
@@ -175,7 +187,9 @@ class GuildManager:
 
         parts[7] = datetime.datetime.now().strftime("%Y-%m-%d")
 
-        lines[target["index"]] = " | ".join(parts) + "\n"
+        lines[target["index"]] = self._format_row(
+            parts, outer_pipes=bool(target.get("outer_pipes"))
+        )
 
         with open(self.task_board_path, "w", encoding="utf-8") as f:
             f.writelines(lines)
@@ -215,13 +229,61 @@ class GuildManager:
         import datetime
 
         parts[7] = datetime.datetime.now().strftime("%Y-%m-%d")
-        lines[target["index"]] = " | ".join(parts) + "\n"
+        lines[target["index"]] = self._format_row(
+            parts, outer_pipes=bool(target.get("outer_pipes"))
+        )
 
         with open(self.task_board_path, "w", encoding="utf-8") as f:
             f.writelines(lines)
 
         self._ensure_artifacts(target["id"], target["title"], actor_name)
         return {"id": target["id"], "title": target["title"]}
+
+    def update_task_fields(self, task_id: str, updates: Dict[str, Any]) -> bool:
+        """Update a task row in the Markdown board.
+
+        Supported fields (when present in the table):
+        - status (column 5)
+        - assignee (column 6)
+        - priority (column 2)
+        - depends_on (column 4)
+        - title (column 3)
+
+        Always updates the "Updated" column (8) when possible.
+        """
+
+        lines, tasks, _ = self.parse_board()
+        target = next((t for t in tasks if t["id"] == task_id), None)
+        if not target:
+            return False
+
+        parts = list(target.get("parts") or [])
+        if len(parts) < 8:
+            return False
+
+        if "priority" in updates and len(parts) > 1:
+            parts[1] = str(updates["priority"]).strip() or parts[1]
+        if "title" in updates and len(parts) > 2:
+            parts[2] = str(updates["title"]).strip() or parts[2]
+        if "depends_on" in updates and len(parts) > 3:
+            parts[3] = str(updates["depends_on"]).strip() or parts[3]
+        if "status" in updates and len(parts) > 4:
+            parts[4] = str(updates["status"]).strip() or parts[4]
+        if "assignee" in updates and len(parts) > 5:
+            parts[5] = str(updates["assignee"]).strip() or parts[5]
+
+        # Updated column is typically index 7 ("Updated").
+        if len(parts) > 7:
+            import datetime
+
+            parts[7] = datetime.datetime.now().strftime("%Y-%m-%d")
+
+        lines[target["index"]] = self._format_row(
+            parts, outer_pipes=bool(target.get("outer_pipes"))
+        )
+        with open(self.task_board_path, "w", encoding="utf-8") as f:
+            f.writelines(lines)
+        return True
 
     def _ensure_artifacts(self, task_id: str, title: str, assignee: str) -> None:
         """Create artifact directory and README for a claimed task."""
