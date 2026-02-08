@@ -49,6 +49,28 @@ For the current web refactor loop:
 python tools/opencode_autopilot/autopilot.py --state .opencode/states/refactor_web_server.state.json --time-budget-min 120
 ```
 
+## Run Via `tools/opencode_adapter` (Contract-Driven)
+
+If you already use the OpenCode adapter contract pipeline, you can invoke autopilot
+as an explicit agent chain step.
+
+Example (PowerShell):
+
+```powershell
+".venv/Scripts/python" tools/opencode_adapter/opencode_adapter.py --generate-template CommandBatch artifacts/autopilot_contract.json
+# Edit artifacts/autopilot_contract.json and add:
+#   "autopilot": {
+#     "state": ".opencode/states/refactor_web_server.state.json",
+#     "time_budget_min": 120,
+#     "iterations": 999,
+#     "OPENCODE_AUTOPILOT_REVIEW": 1
+#   }
+".venv/Scripts/python" tools/opencode_adapter/opencode_adapter.py artifacts/autopilot_contract.json --agent-chain autopilot
+```
+
+Notes:
+- The adapter loads optional plugins; use the repo `.venv` for best results.
+
 Notes:
 - Create a working branch first; do not run on `master`.
 - The runner writes `autopilot_state.json` and `PAUSED.md` (ignored by git).
