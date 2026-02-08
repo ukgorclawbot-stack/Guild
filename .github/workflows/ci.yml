@@ -19,7 +19,11 @@ jobs:
           if [ -f requirements.lock ]; then
             python -m pip install -r requirements.lock
           else
-            python -m pip install -r requirements.txt
+            if [ -f constraints.txt ]; then
+              python -m pip install -r requirements.txt -c constraints.txt
+            else
+              python -m pip install -r requirements.txt
+            fi
           fi
           python -m pip install pytest pytest-cov
       - name: Check architecture boundaries (no new violations)
@@ -50,14 +54,14 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Restore
-        run: dotnet restore .\AaroneousAutomationSuite\AaroneousAutomationSuite.sln
+        run: dotnet restore .\AaroneousAutomationSuite.sln
       - name: Build
-        run: dotnet build .\AaroneousAutomationSuite\AaroneousAutomationSuite.sln -c Release --no-restore
+        run: dotnet build .\AaroneousAutomationSuite.sln -c Release --no-restore
       - name: Validate contracts
-        run: .\AaroneousAutomationSuite\eng\validate-contracts.ps1 -Configuration Release
+        run: .\eng\validate-contracts.ps1 -Configuration Release
 
       - name: IPC router smoke
-        run: .\AaroneousAutomationSuite\eng\ipc-router.ps1 -Once
+        run: .\eng\ipc-router.ps1 -Once
 
       - name: IPC router test
-        run: .\AaroneousAutomationSuite\eng\ipc-test.ps1
+        run: .\eng\ipc-test.ps1

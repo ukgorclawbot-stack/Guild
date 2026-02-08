@@ -79,6 +79,6 @@ repos:
         files: ^dashboard/
       - id: changed-plugins-smoke
         name: Changed plugins smoke (pre-push)
-        entry: python3 scripts/changed_plugin_tests.py --base origin/main
+        entry: python3 scripts/changed_plugin_tests.py
         language: system
         stages: [pre-push]
