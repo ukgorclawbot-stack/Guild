@@ -30,6 +30,11 @@ from core.observability import configure_otel
 from core.security.auth import AuthGate
 from core.phase2 import get_phase2_registry
 from core.coordination.routes import build_coordination_router
+from core.web.public import register_public_routes
+from core.web.middleware import (
+    register_auth_middleware,
+    register_honeybadger_middleware,
+)
 
 
 def create_app(hub: ManagerHub) -> FastAPI:
@@ -252,63 +257,10 @@ def create_app(hub: ManagerHub) -> FastAPI:
     )
 
     public_dir = repo_public_dir()
-    public_index = public_dir / "index.html"
+    register_public_routes(app, public_dir=public_dir)
 
-    @app.get("/", include_in_schema=False)
-    async def public_home():
-        if public_index.exists():
-            return HTMLResponse(public_index.read_text(encoding="utf-8"))
-        return HTMLResponse(
-            "<!doctype html><html><head><meta charset='utf-8'>"
-            "<title>Aaroneous Automation Suite</title></head>"
-            "<body><h1>Aaroneous Automation Suite</h1>"
-            "<p>Hub: <a href='https://hub.aaroneous.me'>hub.aaroneous.me</a></p>"
-            "</body></html>"
-        )
-
-    @app.middleware("http")
-    async def enforce_token(request: Request, call_next):
-        if not auth_gate.is_exempt(request.url.path):
-            auth_gate.authenticate_request(request)
-        response = await call_next(request)
-        return response
-
-    @app.middleware("http")
-    async def report_honeybadger(request: Request, call_next):
-        try:
-            return await call_next(request)
-        except HTTPException as exc:
-            if exc.status_code < 500:
-                raise
-            _notify_honeybadger(request, exc)
-            raise
-        except RequestValidationError:
-            raise
-        except Exception as exc:
-            _notify_honeybadger(request, exc)
-            raise
-
-    def _notify_honeybadger(request: Request, exc: Exception) -> None:
-        try:
-            from core.integrations.honeybadger import (
-                honeybadger_configured,
-                notify_honeybadger_exception,
-            )
-        except Exception:
-            return
-        if not honeybadger_configured():
-            return
-        context = {
-            "path": request.url.path,
-            "method": request.method,
-            "client": request.client.host if request.client else None,
-            "query": request.url.query or None,
-        }
-        notify_honeybadger_exception(
-            exc,
-            context=context,
-            tags=["fastapi", "aas-hub"],
-        )
+    register_auth_middleware(app, auth_gate=auth_gate)
+    register_honeybadger_middleware(app)
 
     # WebSocket routes
     setup_websocket_routes(app)
