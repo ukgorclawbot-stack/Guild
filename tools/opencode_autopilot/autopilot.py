@@ -10,6 +10,7 @@ import shlex
 import subprocess
 import sys
 import time
+from urllib.parse import urlparse
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -142,6 +143,66 @@ def _maybe_load_dotenv() -> None:
             continue
 
 
+def _openai_base_url() -> str:
+    """Resolve a base URL for the Responses API.
+
+    Supports both `https://api.openai.com` and `https://api.openai.com/v1` style.
+    """
+
+    return (
+        os.getenv("OPENCODE_AUTOPILOT_BASE_URL")
+        or os.getenv("OPENAI_BASE_URL")
+        or "https://api.openai.com"
+    )
+
+
+def _looks_like_local_agent_host(base_url: str) -> bool:
+    try:
+        parsed = urlparse(base_url)
+    except Exception:
+        return False
+    host = (parsed.hostname or "").lower()
+    if host not in {"127.0.0.1", "localhost"}:
+        return False
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        expected = int(os.getenv("AAS_LOCAL_AGENT_PORT", "8031"))
+    except ValueError:
+        expected = 8031
+    return port == expected
+
+
+def _openai_api_key(base_url: str) -> str:
+    """Resolve an API key/token.
+
+    Precedence:
+    1) OPENCODE_AUTOPILOT_API_KEY
+    2) If base_url looks like Local Agent Host: AAS_LOCAL_AGENT_TOKEN
+    3) OPENAI_API_KEY
+    """
+
+    explicit = os.getenv("OPENCODE_AUTOPILOT_API_KEY")
+    if explicit:
+        return explicit
+    if _looks_like_local_agent_host(base_url):
+        token = os.getenv("AAS_LOCAL_AGENT_TOKEN")
+        if token:
+            return token
+    key = os.getenv("OPENAI_API_KEY")
+    if key:
+        return key
+    raise SystemExit(
+        "No API key found (set OPENCODE_AUTOPILOT_API_KEY or OPENAI_API_KEY)"
+    )
+
+
+def _responses_url(base_url: str) -> str:
+    base = base_url.rstrip("/")
+    if base.endswith("/v1"):
+        return base + "/responses"
+    return base + "/v1/responses"
+
+
 def _load_state_template(path: Path) -> State:
     raw = json.loads(_read_text(path))
     return State(
@@ -238,11 +299,9 @@ def _net_lines(numstat: List[Tuple[int, int, str]]) -> int:
 
 def _call_openai(*, model: str, system: str, user: str) -> str:
     _maybe_load_dotenv()
-    api_key = os.getenv("OPENAI_API_KEY")
-    if not api_key:
-        raise SystemExit("OPENAI_API_KEY is not set")
-    base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com")
-    url = base_url.rstrip("/") + "/v1/responses"
+    base_url = _openai_base_url()
+    api_key = _openai_api_key(base_url)
+    url = _responses_url(base_url)
 
     payload = {
         "model": model,
@@ -417,6 +476,7 @@ def main() -> int:
 
     run_state_path = Path(".opencode") / "autopilot_state.json"
     pause_path = Path(".opencode") / "PAUSED.md"
+    stop_path = Path(".opencode") / "STOP"
 
     t0 = time.time()
     deadline = t0 + (state.time_budget_minutes * 60)
@@ -424,6 +484,10 @@ def main() -> int:
 
     while time.time() < deadline and iterations < state.max_iterations:
         iterations += 1
+
+        if stop_path.exists():
+            _write_checkpoint(run_state_path, state, commit=None, summary="Stopped")
+            return 0
 
         # Re-ground every loop.
         objective = _read_text(objective_path)

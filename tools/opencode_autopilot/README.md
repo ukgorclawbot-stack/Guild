@@ -22,9 +22,20 @@ Set environment variables:
 - `OPENCODE_AUTOPILOT_MODEL` (optional, default: `gpt-5.3-codex`)
 - `OPENAI_BASE_URL` (optional)
 
+Optional overrides:
+
+- `OPENCODE_AUTOPILOT_BASE_URL` (overrides `OPENAI_BASE_URL`)
+- `OPENCODE_AUTOPILOT_API_KEY` (overrides `OPENAI_API_KEY`)
+
+Local Agent Host integration:
+
+- If `OPENCODE_AUTOPILOT_BASE_URL`/`OPENAI_BASE_URL` points to `http://127.0.0.1:8031` (or `AAS_LOCAL_AGENT_PORT`),
+  the runner will automatically prefer `AAS_LOCAL_AGENT_TOKEN` as the bearer token.
+
 Notes:
 - If `OPENAI_API_KEY` is not present in the process environment, the runner will
   attempt to load it from a repo-local `.env` or `.env.local`.
+- Create `.opencode/STOP` to request a clean stop between iterations.
 
 ## Run
 
