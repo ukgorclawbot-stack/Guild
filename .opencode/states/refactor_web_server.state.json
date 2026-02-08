@@ -20,8 +20,9 @@
   "max_files_changed": 10,
   "max_net_lines": 400,
   "acceptance_gate": [
-    ".venv/Scripts/python scripts/check_architecture_boundaries.py --fail-on-new",
-    ".venv/Scripts/python -m pytest -q tests/test_config.py tests/test_adapter_plugins.py tests/test_envelope_contracts_validate.py"
+    "\".venv/Scripts/python\" scripts/check_architecture_boundaries.py --fail-on-new",
+    "\".venv/Scripts/python\" -m pytest -q tests/test_config.py tests/test_adapter_plugins.py tests/test_envelope_contracts_validate.py",
+    "\".venv/Scripts/python\" -c \"from core.managers import ManagerHub; from core.web_server import create_app; hub=ManagerHub.create(); create_app(hub); print('ok')\""
   ],
   "model": "gpt-5.3-codex",
   "max_iterations": 9999,

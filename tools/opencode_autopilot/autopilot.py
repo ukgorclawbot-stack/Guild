@@ -6,6 +6,7 @@ import fnmatch
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -31,6 +32,15 @@ Rules:
 """
 
 
+REVIEW_SYSTEM = """You are OpenCode Autopilot Drift Reviewer.
+
+Given the objective and the proposed commit+patch, decide if it is aligned.
+
+Output exactly one word on the first line: PASS or PAUSE.
+If PAUSE, provide 3-8 lines explaining the drift/blocker.
+"""
+
+
 @dataclass
 class State:
     objective_file: str
@@ -47,9 +57,21 @@ class State:
 
 
 def _run(cmd: str, *, check: bool = True) -> subprocess.CompletedProcess:
+    shell_meta = {"|", "&", ">", "<"}
+    use_shell = any(ch in cmd for ch in shell_meta)
+    if use_shell:
+        return subprocess.run(
+            cmd,
+            shell=True,
+            text=True,
+            capture_output=True,
+            check=check,
+        )
+
+    args = shlex.split(cmd, posix=(os.name != "nt"))
     return subprocess.run(
-        cmd,
-        shell=True,
+        args,
+        shell=False,
         text=True,
         capture_output=True,
         check=check,
@@ -57,7 +79,15 @@ def _run(cmd: str, *, check: bool = True) -> subprocess.CompletedProcess:
 
 
 def _git(cmd: str, *, check: bool = True) -> str:
-    return _run(f"git {cmd}", check=check).stdout
+    # Avoid `shell=True` for git commands.
+    args = ["git", *shlex.split(cmd, posix=(os.name != "nt"))]
+    return subprocess.run(
+        args,
+        shell=False,
+        text=True,
+        capture_output=True,
+        check=check,
+    ).stdout
 
 
 def _repo_root() -> Path:
@@ -76,6 +106,40 @@ def _read_text(path: Path) -> str:
 def _write_text(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def _maybe_load_dotenv() -> None:
+    """Load OPENAI_API_KEY from repo-local .env if not in process env.
+
+    This keeps secrets out of git while enabling unattended runs.
+    """
+
+    if os.getenv("OPENAI_API_KEY"):
+        return
+
+    root = _repo_root()
+    for name in (".env", ".env.local"):
+        path = root / name
+        if not path.exists() or not path.is_file():
+            continue
+        try:
+            for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = raw.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.lower().startswith("export "):
+                    line = line[7:].strip()
+                if "=" not in line:
+                    continue
+                key, val = line.split("=", 1)
+                key = key.strip()
+                val = val.strip().strip("\"'")
+                if not key:
+                    continue
+                # Do not overwrite process-provided env vars.
+                os.environ.setdefault(key, val)
+        except Exception:
+            continue
 
 
 def _load_state_template(path: Path) -> State:
@@ -173,6 +237,7 @@ def _net_lines(numstat: List[Tuple[int, int, str]]) -> int:
 
 
 def _call_openai(*, model: str, system: str, user: str) -> str:
+    _maybe_load_dotenv()
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise SystemExit("OPENAI_API_KEY is not set")
@@ -220,6 +285,23 @@ def _parse_model_output(text: str) -> Tuple[str, str]:
         raise ValueError("Missing ```diff fenced block")
     patch = m.group(1)
     return commit_msg, patch
+
+
+def _review_patch(
+    *, model: str, objective: str, commit_msg: str, patch: str
+) -> Tuple[bool, str]:
+    prompt = (
+        "Objective:\n"
+        + objective.strip()
+        + "\n\nProposed commit:\n"
+        + commit_msg.strip()
+        + "\n\nProposed patch (unified diff):\n\n"
+        + patch.strip()
+        + "\n"
+    )
+    out = _call_openai(model=model, system=REVIEW_SYSTEM, user=prompt)
+    first = (out.splitlines()[0].strip() if out else "").upper()
+    return first == "PASS", out
 
 
 def _apply_patch(patch: str) -> None:
@@ -352,6 +434,33 @@ def main() -> int:
         output = _call_openai(model=model, system=DEFAULT_SYSTEM, user=prompt)
         commit_msg, patch = _parse_model_output(output)
 
+        # Second-pass drift review (default on).
+        review_enabled = os.getenv("OPENCODE_AUTOPILOT_REVIEW", "1").lower() not in {
+            "0",
+            "false",
+            "no",
+            "off",
+        }
+        if review_enabled:
+            ok, review = _review_patch(
+                model=model,
+                objective=objective,
+                commit_msg=commit_msg,
+                patch=patch,
+            )
+            if not ok:
+                _write_text(
+                    pause_path,
+                    "PAUSED: drift review failed\n\n" + review.strip() + "\n",
+                )
+                _write_checkpoint(
+                    run_state_path,
+                    state,
+                    commit=None,
+                    summary="Paused (drift review)",
+                )
+                return 2
+
         if commit_msg.strip().upper() == "PAUSE":
             # Apply the pause diff if provided.
             if patch.strip():
@@ -362,7 +471,15 @@ def main() -> int:
             return 2
 
         # Apply patch.
-        _apply_patch(patch)
+        try:
+            _apply_patch(patch)
+        except Exception as exc:
+            _write_text(
+                pause_path,
+                f"PAUSED: patch apply failed\n\n{exc}\n",
+            )
+            _write_checkpoint(run_state_path, state, commit=None, summary="Paused")
+            return 2
 
         # Scope checks.
         changed = _changed_files()
@@ -393,17 +510,33 @@ def main() -> int:
             return 3
 
         # Gates.
-        _run_gate(state.acceptance_gate)
+        try:
+            _run_gate(state.acceptance_gate)
+        except Exception as exc:
+            _write_text(
+                pause_path,
+                "PAUSED: acceptance gate failed\n\n" + str(exc) + "\n",
+            )
+            _write_checkpoint(run_state_path, state, commit=None, summary="Paused")
+            return 2
 
         # Commit + push.
-        sha = _stage_and_commit(commit_msg, state.deny_globs)
-        _push()
-        _write_checkpoint(
-            run_state_path,
-            state,
-            commit=sha,
-            summary=f"Committed {sha[:8]}: {commit_msg}",
-        )
+        try:
+            sha = _stage_and_commit(commit_msg, state.deny_globs)
+            _push()
+            _write_checkpoint(
+                run_state_path,
+                state,
+                commit=sha,
+                summary=f"Committed {sha[:8]}: {commit_msg}",
+            )
+        except Exception as exc:
+            _write_text(
+                pause_path,
+                "PAUSED: commit/push failed\n\n" + str(exc) + "\n",
+            )
+            _write_checkpoint(run_state_path, state, commit=None, summary="Paused")
+            return 2
 
     _write_checkpoint(run_state_path, state, commit=None, summary="Time budget reached")
     return 0

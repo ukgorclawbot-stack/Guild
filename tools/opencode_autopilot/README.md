@@ -18,8 +18,13 @@ multi-hour refactor sessions in safe, test-gated batches.
 Set environment variables:
 
 - `OPENAI_API_KEY` (required)
+- `OPENCODE_AUTOPILOT_REVIEW` (optional, default: `1`) enables an extra drift review pass
 - `OPENCODE_AUTOPILOT_MODEL` (optional, default: `gpt-5.3-codex`)
 - `OPENAI_BASE_URL` (optional)
+
+Notes:
+- If `OPENAI_API_KEY` is not present in the process environment, the runner will
+  attempt to load it from a repo-local `.env` or `.env.local`.
 
 ## Run
 
