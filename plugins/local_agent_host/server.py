@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import socket
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -175,6 +177,33 @@ class InferenceModelsListPayload(BaseModel):
     extensions: Optional[list[str]] = None
     maxDepth: int = 4
     maxEntries: int = 200
+
+
+class InferenceBackendRunPayload(BaseModel):
+    backendId: str
+    openaiBaseUrl: str
+    openaiHeaders: Optional[Dict[str, str]] = None
+    unitSpec: RuntimeUnitSpecPayload
+    timeoutSec: Optional[int] = None
+    captureLogs: bool = True
+    dryRun: bool = False
+    setActive: bool = True
+
+
+class InferenceBackendActivatePayload(BaseModel):
+    backendId: str
+
+
+class InferenceActiveClearPayload(BaseModel):
+    clear: bool = True
+
+
+class InferenceStubRunPayload(BaseModel):
+    backendId: str = "stub"
+    modelId: str = "aas-stub"
+    port: Optional[int] = None
+    setActive: bool = True
+    dryRun: bool = False
 
 
 def _env_first(*names: str) -> Optional[str]:
@@ -682,11 +711,15 @@ class TunnelManager:
                 return
 
     def _start_output_reader(self) -> None:
-        if not self._process or not self._process.stdout:
+        proc = self._process
+        stdout = None if proc is None else proc.stdout
+        if stdout is None:
             return
 
+        stdout_any: Any = stdout
+
         def _reader() -> None:
-            for raw in self._process.stdout:  # type: ignore[assignment]
+            for raw in stdout_any:
                 if not raw:
                     continue
                 try:
@@ -953,6 +986,11 @@ class LocalAgentState:
         )
         self.units = RuntimeUnitRunner(base_dir=units_dir)
 
+        # Inference backend registry (MVP): in-memory, per-process.
+        self.inference_active_openai_base_url: Optional[str] = None
+        self.inference_active_openai_headers: Optional[Dict[str, str]] = None
+        self.inference_backends: Dict[str, Dict[str, Any]] = {}
+
 
 _state = LocalAgentState(load_config())
 
@@ -1033,6 +1071,29 @@ def _runtime_unit_status_payload(handle: Any) -> Dict[str, Any]:
     }
 
 
+def _inference_backend_status_payload(
+    *,
+    backend_id: str,
+    openai_base_url: str,
+    unit_id: Optional[str],
+    unit_status: Optional[Dict[str, Any]],
+    active: bool,
+) -> Dict[str, Any]:
+    payload: Dict[str, Any] = {
+        "schemaName": "InferenceBackendStatus",
+        "schemaVersion": "1.0.0",
+        "generatedUtc": datetime.now(timezone.utc).isoformat(),
+        "backendId": backend_id,
+        "openaiBaseUrl": openai_base_url,
+        "active": bool(active),
+        "unitId": unit_id,
+        "extensions": {},
+    }
+    if unit_status is not None:
+        payload["unitStatus"] = unit_status
+    return payload
+
+
 def _chunk_to_text(chunk: Any) -> str:
     if chunk is None:
         return ""
@@ -1043,6 +1104,29 @@ def _chunk_to_text(chunk: Any) -> str:
     if isinstance(chunk, (bytes, bytearray)):
         return bytes(chunk).decode("utf-8", errors="ignore")
     return str(chunk)
+
+
+def _openai_v1_base_url() -> str:
+    # Allow AAS to switch /v1 proxies to an AAS-managed inference backend.
+    return (
+        _state.inference_active_openai_base_url
+        or _state.config.lmstudio_openai_base_url
+    )
+
+
+def _openai_v1_headers() -> Dict[str, str]:
+    if _state.inference_active_openai_base_url:
+        # Do not leak LM Studio auth headers to non-LMStudio providers.
+        return dict(_state.inference_active_openai_headers or {})
+    return _lmstudio_headers(_state.config)
+
+
+def _free_port() -> int:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", 0))
+    _, port = sock.getsockname()
+    sock.close()
+    return int(port)
 
 
 async def _handle_chat(payload: Dict[str, Any]) -> Any:
@@ -1269,8 +1353,15 @@ def create_app() -> FastAPI:
         )
 
         roots = payload.roots or default_model_roots()
+        safe_roots: list[str] = []
+        for r in roots:
+            try:
+                resolved = _ensure_allowed_path(Path(r), _state.config.allowed_roots)
+                safe_roots.append(str(resolved))
+            except HTTPException:
+                continue
         models, truncated = scan_models(
-            roots=roots,
+            roots=safe_roots,
             extensions=payload.extensions,
             max_depth=int(payload.maxDepth),
             max_entries=int(payload.maxEntries),
@@ -1279,7 +1370,7 @@ def create_app() -> FastAPI:
             "schemaName": "InferenceModelsListResult",
             "schemaVersion": "1.0.0",
             "generatedUtc": datetime.now(timezone.utc).isoformat(),
-            "roots": roots,
+            "roots": safe_roots,
             "truncated": bool(truncated),
             "models": [
                 {
@@ -1294,6 +1385,207 @@ def create_app() -> FastAPI:
             ],
             "extensions": {},
         }
+
+    @app.get("/inference/active")
+    def inference_active(_: None = Depends(_verify_token)) -> Dict[str, Any]:
+        return {
+            "active_openai_base_url": _state.inference_active_openai_base_url,
+            "default_openai_base_url": _state.config.lmstudio_openai_base_url,
+        }
+
+    @app.post("/inference/active/clear")
+    def inference_active_clear(
+        payload: InferenceActiveClearPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if payload.clear:
+            _state.inference_active_openai_base_url = None
+            _state.inference_active_openai_headers = None
+        return {
+            "ok": True,
+            "active_openai_base_url": _state.inference_active_openai_base_url,
+        }
+
+    @app.post("/inference/backend/run")
+    def inference_backend_run(
+        payload: InferenceBackendRunPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if not _state.config.allow_shell:
+            raise HTTPException(status_code=403, detail="Shell execution disabled")
+
+        backend_id = str(payload.backendId).strip()
+        if not backend_id:
+            raise HTTPException(status_code=400, detail="Missing backendId")
+        openai_base_url = str(payload.openaiBaseUrl).strip()
+        if not openai_base_url:
+            raise HTTPException(status_code=400, detail="Missing openaiBaseUrl")
+
+        from plugins.local_agent_host.runtime_units import RuntimeUnitSpec
+
+        cwd = payload.unitSpec.cwd
+        if cwd:
+            _ensure_allowed_path(Path(cwd), _state.config.allowed_roots)
+
+        spec = RuntimeUnitSpec(
+            unit_id=str(payload.unitSpec.unitId),
+            command=str(payload.unitSpec.command),
+            args=[str(a) for a in (payload.unitSpec.args or [])],
+            cwd=str(cwd) if cwd else None,
+            env={str(k): str(v) for k, v in (payload.unitSpec.env or {}).items()},
+            kill_tree=bool(payload.unitSpec.killTree),
+            job_object=bool(payload.unitSpec.jobObject),
+            capture_logs=bool(payload.captureLogs),
+        )
+
+        if payload.dryRun:
+            return _inference_backend_status_payload(
+                backend_id=backend_id,
+                openai_base_url=openai_base_url,
+                unit_id=spec.unit_id,
+                unit_status=None,
+                active=bool(payload.setActive),
+            )
+
+        handle = _state.units.run(spec, timeout_sec=payload.timeoutSec)
+        unit_status = _runtime_unit_status_payload(handle)
+
+        headers = {str(k): str(v) for k, v in (payload.openaiHeaders or {}).items()}
+
+        _state.inference_backends[backend_id] = {
+            "backendId": backend_id,
+            "unitId": spec.unit_id,
+            "openaiBaseUrl": openai_base_url,
+            "openaiHeaders": headers,
+        }
+        if payload.setActive:
+            _state.inference_active_openai_base_url = openai_base_url
+            _state.inference_active_openai_headers = headers
+
+        return _inference_backend_status_payload(
+            backend_id=backend_id,
+            openai_base_url=openai_base_url,
+            unit_id=spec.unit_id,
+            unit_status=unit_status,
+            active=bool(payload.setActive),
+        )
+
+    @app.post("/inference/backend/activate")
+    def inference_backend_activate(
+        payload: InferenceBackendActivatePayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        backend_id = str(payload.backendId).strip()
+        if not backend_id:
+            raise HTTPException(status_code=400, detail="Missing backendId")
+        record = _state.inference_backends.get(backend_id)
+        if not record:
+            raise HTTPException(status_code=404, detail="Backend not found")
+        openai_base_url = str(record.get("openaiBaseUrl") or "").strip()
+        headers = record.get("openaiHeaders") or {}
+        if not openai_base_url:
+            raise HTTPException(status_code=400, detail="Backend missing openaiBaseUrl")
+        _state.inference_active_openai_base_url = openai_base_url
+        _state.inference_active_openai_headers = {
+            str(k): str(v) for k, v in headers.items()
+        }
+        return {
+            "ok": True,
+            "backendId": backend_id,
+            "openaiBaseUrl": openai_base_url,
+        }
+
+    @app.get("/inference/backend/status/{backend_id}")
+    def inference_backend_status(
+        backend_id: str, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        backend_id = str(backend_id).strip()
+        record = _state.inference_backends.get(backend_id)
+        if not record:
+            raise HTTPException(status_code=404, detail="Backend not found")
+        unit_id = str(record.get("unitId") or "").strip() or None
+        openai_base_url = str(record.get("openaiBaseUrl") or "").strip()
+        unit_status = None
+        if unit_id:
+            h = _state.units.status(unit_id)
+            unit_status = _runtime_unit_status_payload(h)
+        active = _state.inference_active_openai_base_url == openai_base_url
+        return _inference_backend_status_payload(
+            backend_id=backend_id,
+            openai_base_url=openai_base_url,
+            unit_id=unit_id,
+            unit_status=unit_status,
+            active=active,
+        )
+
+    @app.post("/inference/backend/run-stub")
+    def inference_backend_run_stub(
+        payload: InferenceStubRunPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if not _state.config.allow_shell:
+            raise HTTPException(status_code=403, detail="Shell execution disabled")
+
+        backend_id = str(payload.backendId).strip() or "stub"
+        model_id = str(payload.modelId).strip() or "aas-stub"
+        port = int(payload.port) if payload.port else _free_port()
+        openai_base_url = f"http://127.0.0.1:{port}/v1"
+        unit_id = f"inference.stub.{backend_id}"
+
+        if payload.dryRun:
+            return _inference_backend_status_payload(
+                backend_id=backend_id,
+                openai_base_url=openai_base_url,
+                unit_id=unit_id,
+                unit_status=None,
+                active=bool(payload.setActive),
+            )
+
+        # Prefer running with the same Python executable as the host.
+        # Ensure repo root is on PYTHONPATH for `-m plugins.*` in dev runs.
+        py_exe = sys.executable
+        cwd = str(Path.cwd().resolve())
+        _ensure_allowed_path(Path(cwd), _state.config.allowed_roots)
+        env = {"PYTHONPATH": cwd}
+
+        from plugins.local_agent_host.runtime_units import RuntimeUnitSpec
+
+        spec = RuntimeUnitSpec(
+            unit_id=unit_id,
+            command=py_exe,
+            args=[
+                "-m",
+                "plugins.local_agent_host.inference_stub_server",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+                "--model-id",
+                model_id,
+            ],
+            cwd=cwd,
+            env=env,
+            kill_tree=True,
+            job_object=True,
+            capture_logs=False,
+        )
+
+        handle = _state.units.run(spec, timeout_sec=None)
+        unit_status = _runtime_unit_status_payload(handle)
+
+        _state.inference_backends[backend_id] = {
+            "backendId": backend_id,
+            "unitId": unit_id,
+            "openaiBaseUrl": openai_base_url,
+            "openaiHeaders": {},
+        }
+        if payload.setActive:
+            _state.inference_active_openai_base_url = openai_base_url
+            _state.inference_active_openai_headers = {}
+
+        return _inference_backend_status_payload(
+            backend_id=backend_id,
+            openai_base_url=openai_base_url,
+            unit_id=unit_id,
+            unit_status=unit_status,
+            active=bool(payload.setActive),
+        )
 
     @app.post("/chat")
     async def chat(request: Request, _: None = Depends(_verify_token)) -> Any:
@@ -1413,8 +1705,8 @@ def create_app() -> FastAPI:
         else:
             stream = False
         params = dict(request.query_params) or None
-        url = _join_url(_state.config.lmstudio_openai_base_url, path)
-        headers = _lmstudio_headers(_state.config)
+        url = _join_url(_openai_v1_base_url(), path)
+        headers = _openai_v1_headers()
         if stream:
             return await _proxy_stream(
                 request.method,
