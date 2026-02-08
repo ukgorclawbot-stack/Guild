@@ -12,6 +12,9 @@ from pathlib import Path
 
 try:
     import jsonschema
+
+    if not hasattr(jsonschema, "validate"):
+        raise ImportError("jsonschema.validate missing (incorrect module on sys.path).")
 except ImportError:
     print("Please install jsonschema: pip install jsonschema", file=sys.stderr)
     sys.exit(1)
@@ -146,7 +149,14 @@ def load_plugins(plugin_dir="tools/opencode_adapter/plugins"):
                 if spec is None or spec.loader is None:
                     continue
                 module = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(module)
+                try:
+                    spec.loader.exec_module(module)
+                except Exception as exc:
+                    print(
+                        f"[plugin] Skipping {file} (import failed): {exc}",
+                        file=sys.stderr,
+                    )
+                    continue
                 if hasattr(module, "register_agent"):
                     agent_name, agent_func = module.register_agent()
                     plugins[agent_name] = agent_func
@@ -753,3 +763,90 @@ def with_retry(
 # def my_opencode_task(contract, log_file=None):
 #     # Your OpenCode task logic here
 #     return True
+
+
+def _parse_agent_chain(value: Optional[str]) -> Optional[list[str]]:
+    if not value:
+        return None
+    parts = [p.strip() for p in value.split(",")]
+    parts = [p for p in parts if p]
+    return parts or None
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="AAS OpenCode Adapter")
+    parser.add_argument(
+        "contract",
+        nargs="?",
+        help="Path to a contract JSON file (e.g. contracts/examples/*.json)",
+    )
+    parser.add_argument("--dry-run", action="store_true", default=False)
+    parser.add_argument("--log", dest="log_file", default=None)
+    parser.add_argument("--notify", dest="notify_method", default="console")
+    parser.add_argument(
+        "--agent-chain",
+        default=None,
+        help="Comma-separated chain of agent names (e.g. 'autopilot,opencode')",
+    )
+    parser.add_argument(
+        "--generate-template",
+        nargs=2,
+        metavar=("SCHEMA", "OUTPUT"),
+        help="Generate a contract template",
+    )
+    parser.add_argument(
+        "--status-endpoint",
+        type=int,
+        default=None,
+        help="Run a status endpoint on localhost:<port>",
+    )
+
+    ns = parser.parse_args(argv)
+
+    if ns.status_endpoint:
+        status_endpoint(port=ns.status_endpoint)
+        return 0
+
+    if ns.generate_template:
+        schema_name, output_path = ns.generate_template
+        generate_contract_template(schema_name, output_path)
+        return 0
+
+    if not ns.contract:
+        parser.print_help()
+        return 2
+
+    chain = _parse_agent_chain(ns.agent_chain)
+    if chain:
+        with open(ns.contract, "r", encoding="utf-8") as f:
+            contract = json.load(f)
+        try:
+            contract = transform_contract_pre(contract)
+            validate_contract_multi_version(contract)
+        except Exception as exc:
+            print(f"Contract validation failed: {exc}", file=sys.stderr)
+            return 2
+        if ns.dry_run:
+            print("Dry-run: contract validated, no agent invoked.")
+            return 0
+        ok = run_agent_chain(
+            contract,
+            chain,
+            log_file=ns.log_file,
+            notify_method=ns.notify_method,
+        )
+        return 0 if ok else 1
+
+    run_with_fallback(
+        ns.contract,
+        dry_run=ns.dry_run,
+        log_file=ns.log_file,
+        notify_method=ns.notify_method,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
