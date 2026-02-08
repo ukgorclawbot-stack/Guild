@@ -190,3 +190,8 @@ tools/pwsh/powershell-linux-x64.tar.gz
 # Local plugin install registry
 plugins.lock
 runtime_plugins/
+
+# OpenCode autopilot local state
+.opencode/autopilot_state.json
+.opencode/PAUSED.md
+.opencode/_autopilot.patch

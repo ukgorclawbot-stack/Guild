@@ -1,0 +1,32 @@
+# OpenCode Autopilot (Repo-Local Runner)
+
+This folder contains a small, repo-local "autopilot" runner that can execute
+multi-hour refactor sessions in safe, test-gated batches.
+
+## What It Does
+
+- Re-reads a durable objective every loop: `.opencode/OBJECTIVE.md`
+- Captures repo state (`git status/diff/log`)
+- Asks an LLM for a small unified diff patch + commit message
+- Applies the patch (`git apply`)
+- Runs acceptance gates
+- Commits + pushes to the current branch
+- Writes a checkpoint report under `.opencode/`
+
+## Setup
+
+Set environment variables:
+
+- `OPENAI_API_KEY` (required)
+- `OPENCODE_AUTOPILOT_MODEL` (optional, default: `gpt-5.3-codex`)
+- `OPENAI_BASE_URL` (optional)
+
+## Run
+
+```powershell
+python tools/opencode_autopilot/autopilot.py --state .opencode/autopilot_state.template.json --time-budget-min 60
+```
+
+Notes:
+- Create a working branch first; do not run on `master`.
+- The runner writes `autopilot_state.json` and `PAUSED.md` (ignored by git).
