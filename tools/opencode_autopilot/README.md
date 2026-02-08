@@ -87,6 +87,17 @@ Example (PowerShell):
 Notes:
 - The adapter loads optional plugins; use the repo `.venv` for best results.
 
+## OpenCode Fork Integration
+
+If you're using an AAS fork of the upstream OpenCode CLI, you can expose autopilot
+as a first-class command:
+
+```bash
+opencode autopilot --state .opencode/states/refactor_web_server.state.json --time-budget-min 120
+```
+
+This is implemented as a thin wrapper that runs the repo-local Python runner.
+
 Notes:
 - Create a working branch first; do not run on `master`.
 - The runner writes `autopilot_state.json` and `PAUSED.md` (ignored by git).
