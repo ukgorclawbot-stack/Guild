@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -248,7 +249,11 @@ def _ensure_task_files(
     time_budget_minutes: int,
     max_iterations: int,
 ) -> tuple[str, str]:
-    sources = _collect_source_paths(run_root, sources_raw)
+    sources = _collect_source_paths(
+        run_root=run_root,
+        artifact_root=artifact_root,
+        sources_raw=sources_raw,
+    )
     objective_file = _write_task_objective(
         run_root,
         artifact_root=artifact_root,
@@ -304,17 +309,80 @@ def _normalize_source_path(p: str) -> str:
     return p.strip().lstrip("/")
 
 
-def _collect_source_paths(run_root: Path, sources_raw: str) -> list[str]:
+def _resolve_source_file(
+    *, run_root: Path, artifact_root: Path, canonical_path: str
+) -> Optional[Path]:
+    p = str(canonical_path or "").strip().replace("\\", "/")
+    if not p:
+        return None
+    # Skip secrets and env files.
+    if p == ".env" or p.startswith(".env."):
+        return None
+    if p.startswith("secrets/"):
+        return None
+
+    if p.startswith("artifacts/"):
+        candidate = artifact_root / p
+    else:
+        candidate = run_root / p
+    if candidate.exists() and candidate.is_file():
+        return candidate
+    return None
+
+
+def _expand_source_hints(
+    *, run_root: Path, artifact_root: Path, canonical_path: str
+) -> list[str]:
+    """If a source is a deprecated redirect stub, add the referenced targets."""
+
+    p = str(canonical_path or "").strip().replace("\\", "/")
+    resolved = _resolve_source_file(
+        run_root=run_root, artifact_root=artifact_root, canonical_path=p
+    )
+    if resolved is None:
+        return []
+    try:
+        content = resolved.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return []
+
+    out: list[str] = []
+    patterns = [
+        r"consolidated into `([^`]+)`",
+        r"Guild master roadmap lives at `([^`]+)`",
+    ]
+    for pat in patterns:
+        for m in re.finditer(pat, content, flags=re.IGNORECASE):
+            target = _normalize_source_path(m.group(1))
+            if not target:
+                continue
+            out.append(target)
+    return out
+
+
+def _collect_source_paths(
+    *, run_root: Path, artifact_root: Path, sources_raw: str
+) -> list[str]:
     out: list[str] = []
     for raw in _split_sources(sources_raw):
         p = _normalize_source_path(raw)
         if not p:
             continue
-        # Skip artifacts and other generated paths.
-        if p.startswith("artifacts/"):
-            continue
-        if (run_root / p).exists():
+        if _resolve_source_file(
+            run_root=run_root, artifact_root=artifact_root, canonical_path=p
+        ):
             out.append(p)
+            # Expand common "redirect" stubs (deprecated roadmap files).
+            for hint in _expand_source_hints(
+                run_root=run_root, artifact_root=artifact_root, canonical_path=p
+            ):
+                if hint and hint not in out:
+                    if _resolve_source_file(
+                        run_root=run_root,
+                        artifact_root=artifact_root,
+                        canonical_path=hint,
+                    ):
+                        out.append(hint)
     return out
 
 
@@ -341,7 +409,7 @@ def _excerpt_text_around_match(
 
 
 def _source_context_block(
-    *, run_root: Path, task_id: str, title: str, sources: list[str]
+    *, run_root: Path, artifact_root: Path, task_id: str, title: str, sources: list[str]
 ) -> str:
     if not sources:
         return ""
@@ -351,8 +419,13 @@ def _source_context_block(
     max_total_chars = 8000
     max_per_file_chars = 2200
     for rel in sources[:6]:
+        resolved = _resolve_source_file(
+            run_root=run_root, artifact_root=artifact_root, canonical_path=rel
+        )
+        if resolved is None:
+            continue
         try:
-            content = (run_root / rel).read_text(encoding="utf-8", errors="replace")
+            content = resolved.read_text(encoding="utf-8", errors="replace")
         except Exception:
             continue
 
@@ -426,6 +499,7 @@ def _write_task_objective(
 
     context_block = _source_context_block(
         run_root=objective_root,
+        artifact_root=artifact_root,
         task_id=task_id,
         title=title,
         sources=sources,
