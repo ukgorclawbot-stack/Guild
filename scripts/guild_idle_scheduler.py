@@ -350,6 +350,8 @@ def _expand_source_hints(
     patterns = [
         r"consolidated into `([^`]+)`",
         r"Guild master roadmap lives at `([^`]+)`",
+        r"\*\*Original file\*\*:\s*`([^`]+)`",
+        r"\*\*Archived to\*\*:\s*`([^`]+)`",
     ]
     for pat in patterns:
         for m in re.finditer(pat, content, flags=re.IGNORECASE):
@@ -742,6 +744,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="Bypass idle/CPU/memory gating (useful for testing).",
     )
     parser.add_argument(
+        "--preview",
+        action="store_true",
+        default=False,
+        help="Generate objective/state for a task without claiming or running autopilot.",
+    )
+    parser.add_argument(
         "--task-id",
         default=None,
         help="If set, claim this task id instead of selecting the next.",
@@ -879,6 +887,52 @@ def main(argv: Optional[list[str]] = None) -> int:
         from core.guild_manager import GuildManager
 
         gm = GuildManager(task_board_path=board_path, artifact_dir="artifacts/guild")
+
+        if bool(args.preview):
+            _, tasks, status_map = gm.parse_board()
+            selected: Optional[dict[str, Any]] = None
+            if args.task_id:
+                selected = next((t for t in tasks if t.get("id") == args.task_id), None)
+            else:
+                selected = _select_next_task(
+                    tasks=tasks,
+                    status_map=status_map,
+                    actor_name=str(args.actor),
+                    allowed_priorities=allowed_priorities,
+                    require_unassigned=not bool(args.allow_assigned),
+                )
+            if not selected:
+                print("No eligible task to preview")
+                return 0
+
+            task_id = str(selected.get("id") or "").strip()
+            title = str(selected.get("title") or "").strip()
+            sources_raw = str(
+                selected.get("sources") or selected.get("execution_mode") or ""
+            ).strip()
+            if not task_id:
+                print("No task id available to preview")
+                return 0
+
+            objective_file, state_file = _ensure_task_files(
+                run_root=repo_root,
+                artifact_root=repo_root,
+                task_id=task_id,
+                title=title,
+                sources_raw=sources_raw,
+                time_budget_minutes=int(args.time_budget_min),
+                max_iterations=int(args.iterations),
+            )
+            print(f"Preview task: {task_id} - {title}")
+            print(f"Objective: {objective_file}")
+            print(f"State: {state_file}")
+            print(
+                'Run: ".venv/Scripts/python" tools/opencode_autopilot/autopilot.py --state '
+                + state_file
+                + " --time-budget-min "
+                + str(int(args.time_budget_min))
+            )
+            return 0
 
         while True:
             idle = get_idle_seconds()
