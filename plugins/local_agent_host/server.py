@@ -31,6 +31,14 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+
+def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8031
 
@@ -997,9 +1005,79 @@ class LocalAgentState:
         self.units = RuntimeUnitRunner(base_dir=units_dir)
 
         # Inference backend registry (MVP): in-memory, per-process.
+        self.inference_lock = threading.Lock()
+        self.inference_state_path = (
+            Path(
+                os.getenv(
+                    "AAS_LOCAL_AGENT_INFERENCE_STATE_FILE",
+                    "artifacts/local_agent/inference_state.json",
+                )
+            )
+            .expanduser()
+            .resolve()
+        )
+
+        self.inference_active_backend_id: Optional[str] = None
         self.inference_active_openai_base_url: Optional[str] = None
         self.inference_active_openai_headers: Optional[Dict[str, str]] = None
         self.inference_backends: Dict[str, Dict[str, Any]] = {}
+
+        self._load_inference_state()
+
+    def _load_inference_state(self) -> None:
+        path = self.inference_state_path
+        if not path.exists():
+            return
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            return
+        active_backend_id = str(payload.get("activeBackendId") or "").strip() or None
+        backends = payload.get("backends") or {}
+        if isinstance(backends, dict):
+            for backend_id, record in backends.items():
+                if not isinstance(record, dict):
+                    continue
+                bid = str(backend_id).strip()
+                if not bid:
+                    continue
+                unit_id = str(record.get("unitId") or "").strip()
+                openai_base_url = str(record.get("openaiBaseUrl") or "").strip()
+                if not unit_id or not openai_base_url:
+                    continue
+                self.inference_backends[bid] = {
+                    "backendId": bid,
+                    "unitId": unit_id,
+                    "openaiBaseUrl": openai_base_url,
+                    "openaiHeaders": {},
+                }
+
+        self.inference_active_backend_id = active_backend_id
+        if active_backend_id and active_backend_id in self.inference_backends:
+            record = self.inference_backends[active_backend_id]
+            self.inference_active_openai_base_url = (
+                str(record.get("openaiBaseUrl") or "").strip() or None
+            )
+            self.inference_active_openai_headers = {}
+
+    def persist_inference_state(self) -> None:
+        payload: Dict[str, Any] = {
+            "schemaName": "LocalAgentInferenceState",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "activeBackendId": self.inference_active_backend_id,
+            "backends": {
+                backend_id: {
+                    "unitId": str(record.get("unitId") or "").strip(),
+                    "openaiBaseUrl": str(record.get("openaiBaseUrl") or "").strip(),
+                }
+                for backend_id, record in sorted(self.inference_backends.items())
+            },
+        }
+        try:
+            _atomic_write_json(self.inference_state_path, payload)
+        except Exception:
+            pass
 
 
 _state = LocalAgentState(load_config())
@@ -1408,8 +1486,11 @@ def create_app() -> FastAPI:
         payload: InferenceActiveClearPayload, _: None = Depends(_verify_token)
     ) -> Dict[str, Any]:
         if payload.clear:
-            _state.inference_active_openai_base_url = None
-            _state.inference_active_openai_headers = None
+            with _state.inference_lock:
+                _state.inference_active_backend_id = None
+                _state.inference_active_openai_base_url = None
+                _state.inference_active_openai_headers = None
+                _state.persist_inference_state()
         return {
             "ok": True,
             "active_openai_base_url": _state.inference_active_openai_base_url,
@@ -1460,15 +1541,18 @@ def create_app() -> FastAPI:
 
         headers = {str(k): str(v) for k, v in (payload.openaiHeaders or {}).items()}
 
-        _state.inference_backends[backend_id] = {
-            "backendId": backend_id,
-            "unitId": spec.unit_id,
-            "openaiBaseUrl": openai_base_url,
-            "openaiHeaders": headers,
-        }
-        if payload.setActive:
-            _state.inference_active_openai_base_url = openai_base_url
-            _state.inference_active_openai_headers = headers
+        with _state.inference_lock:
+            _state.inference_backends[backend_id] = {
+                "backendId": backend_id,
+                "unitId": spec.unit_id,
+                "openaiBaseUrl": openai_base_url,
+                "openaiHeaders": headers,
+            }
+            if payload.setActive:
+                _state.inference_active_backend_id = backend_id
+                _state.inference_active_openai_base_url = openai_base_url
+                _state.inference_active_openai_headers = headers
+            _state.persist_inference_state()
 
         return _inference_backend_status_payload(
             backend_id=backend_id,
@@ -1485,17 +1569,21 @@ def create_app() -> FastAPI:
         backend_id = str(payload.backendId).strip()
         if not backend_id:
             raise HTTPException(status_code=400, detail="Missing backendId")
-        record = _state.inference_backends.get(backend_id)
+        with _state.inference_lock:
+            record = _state.inference_backends.get(backend_id)
         if not record:
             raise HTTPException(status_code=404, detail="Backend not found")
         openai_base_url = str(record.get("openaiBaseUrl") or "").strip()
         headers = record.get("openaiHeaders") or {}
         if not openai_base_url:
             raise HTTPException(status_code=400, detail="Backend missing openaiBaseUrl")
-        _state.inference_active_openai_base_url = openai_base_url
-        _state.inference_active_openai_headers = {
-            str(k): str(v) for k, v in headers.items()
-        }
+        with _state.inference_lock:
+            _state.inference_active_backend_id = backend_id
+            _state.inference_active_openai_base_url = openai_base_url
+            _state.inference_active_openai_headers = {
+                str(k): str(v) for k, v in headers.items()
+            }
+            _state.persist_inference_state()
         return {
             "ok": True,
             "backendId": backend_id,
@@ -1558,7 +1646,8 @@ def create_app() -> FastAPI:
         backend_id = str(payload.backendId).strip()
         if not backend_id:
             raise HTTPException(status_code=400, detail="Missing backendId")
-        record = _state.inference_backends.get(backend_id)
+        with _state.inference_lock:
+            record = _state.inference_backends.get(backend_id)
         if not record:
             raise HTTPException(status_code=404, detail="Backend not found")
         unit_id = str(record.get("unitId") or "").strip() or None
@@ -1567,12 +1656,16 @@ def create_app() -> FastAPI:
         if unit_id:
             _state.units.stop(unit_id)
 
-        if (
-            payload.clearActiveIfMatches
-            and _state.inference_active_openai_base_url == openai_base_url
-        ):
-            _state.inference_active_openai_base_url = None
-            _state.inference_active_openai_headers = None
+        if payload.clearActiveIfMatches:
+            with _state.inference_lock:
+                if (
+                    _state.inference_active_backend_id == backend_id
+                    or _state.inference_active_openai_base_url == openai_base_url
+                ):
+                    _state.inference_active_backend_id = None
+                    _state.inference_active_openai_base_url = None
+                    _state.inference_active_openai_headers = None
+                    _state.persist_inference_state()
 
         unit_status = None
         if unit_id:
@@ -1593,17 +1686,22 @@ def create_app() -> FastAPI:
         backend_id = str(payload.backendId).strip()
         if not backend_id:
             raise HTTPException(status_code=400, detail="Missing backendId")
-        record = _state.inference_backends.get(backend_id)
+        with _state.inference_lock:
+            record = _state.inference_backends.get(backend_id)
         if not record:
             raise HTTPException(status_code=404, detail="Backend not found")
         openai_base_url = str(record.get("openaiBaseUrl") or "").strip()
-        if (
-            payload.clearActiveIfMatches
-            and _state.inference_active_openai_base_url == openai_base_url
-        ):
-            _state.inference_active_openai_base_url = None
-            _state.inference_active_openai_headers = None
-        del _state.inference_backends[backend_id]
+        with _state.inference_lock:
+            if payload.clearActiveIfMatches and (
+                _state.inference_active_backend_id == backend_id
+                or _state.inference_active_openai_base_url == openai_base_url
+            ):
+                _state.inference_active_backend_id = None
+                _state.inference_active_openai_base_url = None
+                _state.inference_active_openai_headers = None
+            if backend_id in _state.inference_backends:
+                del _state.inference_backends[backend_id]
+            _state.persist_inference_state()
         return {"ok": True, "backendId": backend_id}
 
     @app.post("/inference/backend/run-stub")
@@ -1653,22 +1751,27 @@ def create_app() -> FastAPI:
             cwd=cwd,
             env=env,
             kill_tree=True,
-            job_object=True,
+            # For long-running inference backends, prefer not binding lifecycle
+            # to the host process (JobObject kill-on-close).
+            job_object=False,
             capture_logs=False,
         )
 
         handle = _state.units.run(spec, timeout_sec=None)
         unit_status = _runtime_unit_status_payload(handle)
 
-        _state.inference_backends[backend_id] = {
-            "backendId": backend_id,
-            "unitId": unit_id,
-            "openaiBaseUrl": openai_base_url,
-            "openaiHeaders": {},
-        }
-        if payload.setActive:
-            _state.inference_active_openai_base_url = openai_base_url
-            _state.inference_active_openai_headers = {}
+        with _state.inference_lock:
+            _state.inference_backends[backend_id] = {
+                "backendId": backend_id,
+                "unitId": unit_id,
+                "openaiBaseUrl": openai_base_url,
+                "openaiHeaders": {},
+            }
+            if payload.setActive:
+                _state.inference_active_backend_id = backend_id
+                _state.inference_active_openai_base_url = openai_base_url
+                _state.inference_active_openai_headers = {}
+            _state.persist_inference_state()
 
         return _inference_backend_status_payload(
             backend_id=backend_id,
