@@ -198,3 +198,6 @@ runtime_plugins/
 .opencode/_commit_msg.txt
 .opencode/STOP
 .opencode/runs/
+
+# Autopilot idle scheduler
+artifacts/_autopilot_contract.json

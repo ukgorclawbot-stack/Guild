@@ -59,6 +59,19 @@ Notes:
 python tools/opencode_autopilot/autopilot.py --state .opencode/autopilot_state.template.json --time-budget-min 60
 ```
 
+## Idle-Based Scheduling (Local Machine)
+
+For unattended, idle-triggered runs on Windows:
+
+```powershell
+".venv/Scripts/python" scripts/idle_autopilot.py --state .opencode/states/refactor_web_server.state.json --time-budget-min 120 --idle-seconds 600
+```
+
+This will:
+- Wait until no user input has occurred for `--idle-seconds`
+- Optionally check CPU/RAM usage (if `psutil` is installed)
+- Start autopilot, and request a clean stop if you become active again
+
 For the current web refactor loop:
 
 ```powershell
