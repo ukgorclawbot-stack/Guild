@@ -1,14 +1,11 @@
-"""
-OpenCode Multi-Window Plugin for AAS
+"""OpenCode Multi-Window Plugin for AAS.
 
 This plugin enables parallel OpenCode agent execution across multiple editor windows,
-with support for labor retry mechanisms and window session management.
+with support for window session management.
 
-Features:
-- Spawn multiple VSCode/editor instances
-- Manage window positions and states
-- Session persistence for crash recovery
-- Inter-window coordination via contracts
+It can be used in two ways:
+- As a plugin loaded by `tools/opencode_adapter/opencode_adapter.py` via register_agent().
+- As a standalone CLI to spawn a configurable multi-window session.
 """
 
 import os
@@ -20,9 +17,31 @@ import platform
 from typing import Dict, List, Optional, Any, Tuple
 from pathlib import Path
 from dataclasses import dataclass, asdict
-from loguru import logger
+
+try:
+    from loguru import logger
+except Exception:  # pragma: no cover
+
+    class _FallbackLogger:
+        def info(self, msg):
+            print(msg)
+
+        def warning(self, msg):
+            print(msg)
+
+        def error(self, msg):
+            print(msg, file=sys.stderr)
+
+        def debug(self, msg):
+            return
+
+    logger = _FallbackLogger()
 
 # Platform-specific window management
+win32gui = None  # type: ignore[assignment]
+win32con = None  # type: ignore[assignment]
+win32process = None  # type: ignore[assignment]
+
 if platform.system() == "Windows":
     try:
         import win32gui
@@ -180,6 +199,10 @@ class WindowManager:
         if not WINDOWS_AVAILABLE:
             return None
 
+        # Local import to satisfy type-checkers when pywin32 isn't installed.
+        import win32gui  # type: ignore
+        import win32process  # type: ignore
+
         def callback(hwnd, results):
             _, found_pid = win32process.GetWindowThreadProcessId(hwnd)
             if found_pid == pid and win32gui.IsWindowVisible(hwnd):
@@ -196,6 +219,10 @@ class WindowManager:
         """Set window position and size (Windows only)"""
         if not WINDOWS_AVAILABLE:
             return
+
+        # Local import to satisfy type-checkers when pywin32 isn't installed.
+        import win32con  # type: ignore
+        import win32gui  # type: ignore
 
         try:
             x, y = position
@@ -351,30 +378,95 @@ def register_agent():
     return "multi_window", multi_window_agent
 
 
-if __name__ == "__main__":
-    # Test the multi-window plugin
-    test_contract = {
+def _default_windows(
+    *,
+    count: int,
+    editor_path: str,
+    workspace_path: str,
+    width: int,
+    height: int,
+    start_x: int,
+    start_y: int,
+    extensions: list[str],
+) -> list[dict[str, Any]]:
+    windows = []
+    for i in range(max(1, count)):
+        windows.append(
+            {
+                "window_id": f"window-{i + 1}",
+                "editor_path": editor_path,
+                "workspace_path": workspace_path,
+                "position": [start_x + (width * i), start_y],
+                "size": [width, height],
+                "extensions": list(extensions),
+            }
+        )
+    return windows
+
+
+def _build_contract_from_args(args) -> Dict[str, Any]:
+    import time
+
+    session_id = args.session_id or f"session-{int(time.time())}"
+    extensions = []
+    if args.extensions:
+        extensions = [e.strip() for e in args.extensions.split(",") if e.strip()]
+    windows = _default_windows(
+        count=args.count,
+        editor_path=args.editor,
+        workspace_path=args.workspace,
+        width=args.width,
+        height=args.height,
+        start_x=args.start_x,
+        start_y=args.start_y,
+        extensions=extensions,
+    )
+    return {
         "schemaName": "MultiWindowOrchestration",
-        "session_id": "test-session",
-        "windows": [
-            {
-                "window_id": "window-1",
-                "editor_path": "code",
-                "workspace_path": ".",
-                "position": [0, 0],
-                "size": [960, 1080],
-                "extensions": ["github.copilot"],
-            },
-            {
-                "window_id": "window-2",
-                "editor_path": "code",
-                "workspace_path": ".",
-                "position": [960, 0],
-                "size": [960, 1080],
-                "extensions": ["github.copilot"],
-            },
-        ],
-        "mode": "parallel",
+        "schemaVersion": "1.0.0",
+        "session_id": session_id,
+        "windows": windows,
+        "mode": args.mode,
     }
 
-    multi_window_agent(test_contract, log_file="test_multi_window.log")
+
+def _cli(argv: Optional[list[str]] = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Spawn a multi-window editor session")
+    parser.add_argument("--session-id", default=None)
+    parser.add_argument("--count", type=int, default=2)
+    parser.add_argument("--editor", default="code")
+    parser.add_argument("--workspace", default=".")
+    parser.add_argument(
+        "--mode", default="parallel", choices=["parallel", "sequential"]
+    )
+    parser.add_argument("--width", type=int, default=960)
+    parser.add_argument("--height", type=int, default=1080)
+    parser.add_argument("--start-x", type=int, default=0)
+    parser.add_argument("--start-y", type=int, default=0)
+    parser.add_argument(
+        "--extensions",
+        default="",
+        help="Comma-separated VSCode extension IDs to install/load",
+    )
+    parser.add_argument("--contract", default=None, help="Path to contract JSON")
+    parser.add_argument("--log", dest="log_file", default=None)
+    parser.add_argument("--dry-run", action="store_true", default=False)
+    args = parser.parse_args(argv)
+
+    if args.contract:
+        contract = json.loads(Path(args.contract).read_text(encoding="utf-8"))
+    else:
+        contract = _build_contract_from_args(args)
+
+    if args.dry_run:
+        print(json.dumps(contract, indent=2))
+        return 0
+
+    ok = multi_window_agent(contract, log_file=args.log_file)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(_cli())
