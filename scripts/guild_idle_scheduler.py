@@ -244,18 +244,23 @@ def _ensure_task_files(
     artifact_root: Path,
     task_id: str,
     title: str,
+    sources_raw: str,
     time_budget_minutes: int,
     max_iterations: int,
 ) -> tuple[str, str]:
+    sources = _collect_source_paths(run_root, sources_raw)
     objective_file = _write_task_objective(
         run_root,
         artifact_root=artifact_root,
         task_id=task_id,
         title=title,
+        sources=sources,
     )
     tmpl = _load_state_template(run_root)
     base_allow = list(tmpl.get("allow_paths") or [])
-    allow_paths = _compute_allow_paths(title, base_allow)
+    allow_paths = _compute_allow_paths(
+        title=title, base_allow_paths=base_allow, sources=sources
+    )
     state_file = _write_task_state(
         run_root,
         task_id=task_id,
@@ -283,8 +288,105 @@ def _looks_like_docs_task(title: str) -> bool:
     return False
 
 
-def _compute_allow_paths(title: str, base_allow_paths: list[str]) -> list[str]:
-    if _looks_like_docs_task(title):
+def _split_sources(raw: str) -> list[str]:
+    if not raw:
+        return []
+    parts = [p.strip() for p in str(raw).split(",")]
+    return [p for p in parts if p]
+
+
+def _normalize_source_path(p: str) -> str:
+    p = str(p or "").strip().replace("\\", "/")
+    if p.startswith("./"):
+        p = p[2:]
+    if p.startswith("AaroneousAutomationSuite/"):
+        p = p[len("AaroneousAutomationSuite/") :]
+    return p.strip().lstrip("/")
+
+
+def _collect_source_paths(run_root: Path, sources_raw: str) -> list[str]:
+    out: list[str] = []
+    for raw in _split_sources(sources_raw):
+        p = _normalize_source_path(raw)
+        if not p:
+            continue
+        # Skip artifacts and other generated paths.
+        if p.startswith("artifacts/"):
+            continue
+        if (run_root / p).exists():
+            out.append(p)
+    return out
+
+
+def _excerpt_text_around_match(
+    text: str, needle: str, *, context_lines: int = 16, max_lines: int = 120
+) -> str:
+    if not text:
+        return ""
+    lines = text.splitlines()
+    needle_l = needle.lower()
+    hit = None
+    for idx, ln in enumerate(lines):
+        if needle_l in ln.lower():
+            hit = idx
+            break
+    if hit is None:
+        return "\n".join(lines[:max_lines])
+    start = max(0, hit - context_lines)
+    end = min(len(lines), hit + context_lines + 1)
+    snippet = lines[start:end]
+    if len(snippet) > max_lines:
+        snippet = snippet[:max_lines]
+    return "\n".join(snippet)
+
+
+def _source_context_block(
+    *, run_root: Path, task_id: str, title: str, sources: list[str]
+) -> str:
+    if not sources:
+        return ""
+    blocks: list[str] = []
+    # Hard caps to keep objective sizes reasonable.
+    total_chars = 0
+    max_total_chars = 8000
+    max_per_file_chars = 2200
+    for rel in sources[:6]:
+        try:
+            content = (run_root / rel).read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            continue
+
+        excerpt = ""
+        if task_id:
+            excerpt = _excerpt_text_around_match(content, task_id)
+        if not excerpt and title:
+            excerpt = _excerpt_text_around_match(content, title)
+        if not excerpt:
+            excerpt = "\n".join(content.splitlines()[:80])
+        excerpt = excerpt.strip()
+        if not excerpt:
+            continue
+        if len(excerpt) > max_per_file_chars:
+            excerpt = excerpt[:max_per_file_chars].rstrip() + "\n..."
+
+        chunk = f"### {rel}\n\n```text\n{excerpt}\n```"
+        if total_chars + len(chunk) > max_total_chars:
+            break
+        blocks.append(chunk)
+        total_chars += len(chunk)
+
+    if not blocks:
+        return ""
+    return "\n\n".join(blocks)
+
+
+def _compute_allow_paths(
+    *, title: str, base_allow_paths: list[str], sources: list[str]
+) -> list[str]:
+    docs_hint = _looks_like_docs_task(title) or any(
+        p.startswith("docs/") for p in sources
+    )
+    if docs_hint:
         # Keep objective/state edits within docs + basic project metadata.
         return [
             "docs/",
@@ -300,7 +402,12 @@ def _task_run_dir(run_root: Path, task_id: str) -> Path:
 
 
 def _write_task_objective(
-    objective_root: Path, *, artifact_root: Path, task_id: str, title: str
+    objective_root: Path,
+    *,
+    artifact_root: Path,
+    task_id: str,
+    title: str,
+    sources: list[str],
 ) -> str:
     # Put generated files under .opencode/runs/ so they are ignored on branches
     # that only ignore the default autopilot audit directory.
@@ -312,12 +419,29 @@ def _write_task_objective(
     pause_abs = artifact_root / "artifacts" / "guild" / task_id / "PAUSE_REPORT.md"
     done_marker = Path(os.path.relpath(done_abs, start=objective_root)).as_posix()
     pause_marker = Path(os.path.relpath(pause_abs, start=objective_root)).as_posix()
+
+    sources_lines: list[str] = []
+    if sources:
+        sources_lines = ["## Sources", ""] + [f"- `{p}`" for p in sources] + [""]
+
+    context_block = _source_context_block(
+        run_root=objective_root,
+        task_id=task_id,
+        title=title,
+        sources=sources,
+    )
+    context_lines: list[str] = []
+    if context_block:
+        context_lines = ["## Context (Excerpts)", "", context_block, ""]
+
     content = "\n".join(
         [
             f"# Task Objective: {task_id}",
             "",
             f"Title: {title}",
             "",
+            *sources_lines,
+            *context_lines,
             "## Goal",
             "",
             "Implement the task in a small, safe batch. Prefer behavior-preserving refactors and minimal diffs.",
@@ -703,6 +827,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 owned_branch = str(slot_state.get("branch") or "").strip()
                 owned_worktree = str(slot_state.get("worktree") or "").strip()
                 owned_state_file = str(slot_state.get("state_file") or "").strip()
+                owned_sources_raw = str(slot_state.get("sources_raw") or "").strip()
 
                 if owned_task_id and owned_branch:
                     if args.task_id and str(args.task_id).strip() != owned_task_id:
@@ -804,6 +929,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                             artifact_root=repo_root,
                             task_id=owned_task_id,
                             title=owned_title,
+                            sources_raw=owned_sources_raw,
                             time_budget_minutes=int(args.time_budget_min),
                             max_iterations=int(args.iterations),
                         )
@@ -874,6 +1000,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                 task_id = ""
                 title = ""
                 branch = ""
+                sources_raw = ""
                 try:
                     _, tasks, status_map = gm.parse_board()
                     if args.task_id:
@@ -897,6 +1024,9 @@ def main(argv: Optional[list[str]] = None) -> int:
 
                     task_id = str(selected.get("id") or "").strip()
                     title = str(selected.get("title") or "").strip()
+                    sources_raw = str(
+                        selected.get("sources") or selected.get("execution_mode") or ""
+                    ).strip()
                     if not task_id:
                         if args.once:
                             return 0
@@ -985,6 +1115,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                     artifact_root=repo_root,
                     task_id=task_id,
                     title=title,
+                    sources_raw=sources_raw,
                     time_budget_minutes=int(args.time_budget_min),
                     max_iterations=int(args.iterations),
                 )
@@ -998,6 +1129,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                         "title": title,
                         "branch": branch,
                         "worktree": str(run_root) if bool(args.use_worktree) else "",
+                        "sources_raw": sources_raw,
                         "objective_file": objective_file,
                         "state_file": state_file,
                         "claimed_ts": time.time(),
