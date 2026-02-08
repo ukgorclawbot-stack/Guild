@@ -9,6 +9,7 @@ FastAPI HTTP + WebSocket host that exposes a local agent with shell execution, f
 - Queue-based command runner (`/queue/*`)
 - LM Studio proxying (native v1 + OpenAI/Anthropic compat) with streaming support
 - Generic LM Studio proxy (`/lmstudio/proxy`) over HTTP + WS
+- AAS-managed inference backends (optional): start/switch a local OpenAI-compatible backend without LM Studio
 - Tunnel providers: ngrok, cloudflared, tailscale
 
 ## Run
@@ -78,6 +79,28 @@ Endpoints:
 - `POST /v1/embeddings`
 - `GET /v1/models`
 
+These endpoints proxy to LM Studio by default, but can be switched to an AAS-managed backend
+via the inference control-plane endpoints (`/inference/*`).
+
+### Inference backend control plane
+
+Endpoints:
+- `POST /inference/models/list`
+- `POST /inference/models/load`
+- `GET /inference/active`
+- `POST /inference/active/clear`
+- `POST /inference/backend/run`
+- `POST /inference/backend/run-stub`
+- `POST /inference/backend/activate`
+- `GET /inference/backend/status/{backend_id}`
+- `GET /inference/backend/list`
+- `POST /inference/backend/stop`
+- `POST /inference/backend/remove`
+
+Notes:
+- `/inference/models/list` and `/inference/models/load` enforce `AAS_LOCAL_AGENT_ROOTS`.
+- Use `AAS_LOCAL_AGENT_INFERENCE_STATE_FILE` to persist backend registry across restarts.
+
 Example:
 ```bash
 curl -s   -H "Authorization: Bearer $AAS_LOCAL_AGENT_TOKEN"   -H "Content-Type: application/json"   http://127.0.0.1:8031/v1/chat/completions   -d '{"model":"your-model","messages":[{"role":"user","content":"hi"}]}'
@@ -136,6 +159,7 @@ Supported `type` values on `/ws`:
 - `AAS_LOCAL_AGENT_ROOTS` (default `cwd`, comma-separated allowlist)
 - `AAS_LOCAL_AGENT_ALLOWED_EXTENSIONS` (optional allowlist)
 - `AAS_LOCAL_AGENT_DENIED_EXTENSIONS` (optional denylist)
+- `AAS_LOCAL_AGENT_INFERENCE_STATE_FILE` (default `artifacts/local_agent/inference_state.json`)
 
 ### Queue
 - `AAS_LOCAL_AGENT_QUEUE_ENABLED` (default `true`)
@@ -153,6 +177,12 @@ Supported `type` values on `/ws`:
 - `LMSTUDIO_ANTHROPIC_BASE_URL` (default `http://localhost:1234/v1`)
 
 Legacy env names `LM_STUDIO_*` are also accepted.
+
+### Native inference backend (llama.cpp server)
+
+If you want `/inference/models/load` to launch a `llama.cpp` OpenAI-compatible server directly,
+set:
+- `AAS_INFERENCE_LLAMA_CPP_SERVER_BIN` to your `server.exe` path
 
 ### Tunnel
 - `AAS_LOCAL_AGENT_TUNNEL_ENABLED` (default `true`)

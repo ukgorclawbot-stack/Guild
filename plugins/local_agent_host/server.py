@@ -224,6 +224,24 @@ class InferenceStubRunPayload(BaseModel):
     dryRun: bool = False
 
 
+class InferenceModelLoadPayload(BaseModel):
+    backendType: str = "llama_cpp_server"
+    backendId: Optional[str] = None
+
+    modelId: Optional[str] = None
+    modelPath: Optional[str] = None
+    modelRoots: Optional[list[str]] = None
+
+    port: Optional[int] = None
+    openaiHeaders: Optional[Dict[str, str]] = None
+    serverBin: Optional[str] = None
+    extraArgs: Optional[list[str]] = None
+
+    setActive: bool = True
+    waitReadySec: int = 0
+    dryRun: bool = False
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -1217,6 +1235,29 @@ def _free_port() -> int:
     return int(port)
 
 
+def _env_first_stripped(*names: str) -> Optional[str]:
+    for name in names:
+        v = os.getenv(name)
+        if v and v.strip():
+            return v.strip()
+    return None
+
+
+def _wait_http_ready(url: str, *, timeout_sec: int) -> bool:
+    if timeout_sec <= 0:
+        return True
+    deadline = time.time() + int(timeout_sec)
+    while time.time() < deadline:
+        try:
+            # Avoid importing requests; stdlib is enough.
+            with urlopen(url, timeout=1) as resp:
+                if 200 <= int(resp.status) < 500:
+                    return True
+        except Exception:
+            time.sleep(0.1)
+    return False
+
+
 async def _handle_chat(payload: Dict[str, Any]) -> Any:
     stream = bool(payload.get("stream"))
     if _state.config.lmstudio_api_mode == "native_v1":
@@ -1771,6 +1812,223 @@ def create_app() -> FastAPI:
                 _state.inference_active_backend_id = backend_id
                 _state.inference_active_openai_base_url = openai_base_url
                 _state.inference_active_openai_headers = {}
+            _state.persist_inference_state()
+
+        return _inference_backend_status_payload(
+            backend_id=backend_id,
+            openai_base_url=openai_base_url,
+            unit_id=unit_id,
+            unit_status=unit_status,
+            active=bool(payload.setActive),
+        )
+
+    @app.post("/inference/models/load")
+    def inference_models_load(
+        payload: InferenceModelLoadPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if not _state.config.allow_shell:
+            raise HTTPException(status_code=403, detail="Shell execution disabled")
+
+        backend_type = str(payload.backendType or "").strip()
+        if backend_type not in {"stub", "llama_cpp_server"}:
+            raise HTTPException(status_code=400, detail="Unsupported backendType")
+
+        port = int(payload.port) if payload.port else _free_port()
+        if port < 1 or port > 65535:
+            raise HTTPException(status_code=400, detail="Invalid port")
+
+        backend_id = str(payload.backendId).strip() if payload.backendId else ""
+        if not backend_id:
+            # Prefer modelId, then modelPath stem, else generic.
+            if payload.modelId:
+                backend_id = str(payload.modelId).strip()
+            elif payload.modelPath:
+                backend_id = Path(str(payload.modelPath)).stem
+            else:
+                backend_id = f"backend-{port}"
+
+        openai_base_url = f"http://127.0.0.1:{port}/v1"
+        headers = {str(k): str(v) for k, v in (payload.openaiHeaders or {}).items()}
+        safe_backend_id = re.sub(r"[^A-Za-z0-9._-]+", "-", backend_id).strip("-._")
+        unit_id = f"inference.{backend_type}.{safe_backend_id}"
+
+        # Resolve model path if needed.
+        model_path: Optional[Path] = None
+        if payload.modelPath:
+            model_path = Path(str(payload.modelPath)).expanduser().resolve()
+        elif payload.modelId:
+            # Best-effort lookup by scanning configured roots.
+            from plugins.local_agent_host.inference_registry import (
+                default_model_roots,
+                scan_models,
+            )
+
+            roots = payload.modelRoots or default_model_roots()
+            safe_roots: list[str] = []
+            for r in roots:
+                try:
+                    safe_roots.append(
+                        str(_ensure_allowed_path(Path(r), _state.config.allowed_roots))
+                    )
+                except HTTPException:
+                    continue
+            models, _ = scan_models(
+                roots=safe_roots,
+                extensions=[".gguf", ".safetensors"],
+                max_depth=6,
+                max_entries=500,
+            )
+            mid = str(payload.modelId).strip()
+            for m in models:
+                if m.model_id == mid:
+                    model_path = Path(m.path).expanduser().resolve()
+                    break
+
+        if backend_type == "stub":
+            # Stub does not require model path.
+            if payload.dryRun:
+                return _inference_backend_status_payload(
+                    backend_id=backend_id,
+                    openai_base_url=openai_base_url,
+                    unit_id=unit_id,
+                    unit_status=None,
+                    active=bool(payload.setActive),
+                )
+
+            # Launch the stub server as a unit.
+            py_exe = sys.executable
+            cwd = str(Path.cwd().resolve())
+            _ensure_allowed_path(Path(cwd), _state.config.allowed_roots)
+            env = {"PYTHONPATH": cwd}
+
+            from plugins.local_agent_host.runtime_units import RuntimeUnitSpec
+
+            spec = RuntimeUnitSpec(
+                unit_id=unit_id,
+                command=py_exe,
+                args=[
+                    "-m",
+                    "plugins.local_agent_host.inference_stub_server",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(port),
+                    "--model-id",
+                    str(payload.modelId or "aas-stub"),
+                ],
+                cwd=cwd,
+                env=env,
+                kill_tree=True,
+                job_object=False,
+                capture_logs=False,
+            )
+            handle = _state.units.run(spec, timeout_sec=None)
+            unit_status = _runtime_unit_status_payload(handle)
+
+            _wait_http_ready(
+                f"http://127.0.0.1:{port}/health",
+                timeout_sec=int(payload.waitReadySec or 0),
+            )
+
+            with _state.inference_lock:
+                _state.inference_backends[backend_id] = {
+                    "backendId": backend_id,
+                    "unitId": unit_id,
+                    "openaiBaseUrl": openai_base_url,
+                    "openaiHeaders": headers,
+                }
+                if payload.setActive:
+                    _state.inference_active_backend_id = backend_id
+                    _state.inference_active_openai_base_url = openai_base_url
+                    _state.inference_active_openai_headers = headers
+                _state.persist_inference_state()
+
+            return _inference_backend_status_payload(
+                backend_id=backend_id,
+                openai_base_url=openai_base_url,
+                unit_id=unit_id,
+                unit_status=unit_status,
+                active=bool(payload.setActive),
+            )
+
+        # llama_cpp_server
+        if model_path is None:
+            raise HTTPException(status_code=400, detail="Missing modelPath/modelId")
+        _ensure_allowed_path(model_path, _state.config.allowed_roots)
+        if not model_path.exists() or not model_path.is_file():
+            raise HTTPException(status_code=404, detail="Model file not found")
+
+        server_bin = (
+            str(payload.serverBin).strip()
+            if payload.serverBin
+            else (
+                _env_first_stripped(
+                    "AAS_INFERENCE_LLAMA_CPP_SERVER_BIN", "AAS_LLAMA_CPP_SERVER_BIN"
+                )
+                or ""
+            )
+        )
+        if not server_bin:
+            raise HTTPException(
+                status_code=400,
+                detail="Missing serverBin (set AAS_INFERENCE_LLAMA_CPP_SERVER_BIN)",
+            )
+        server_path = Path(server_bin).expanduser().resolve()
+        _ensure_allowed_path(server_path, _state.config.allowed_roots)
+        if not server_path.exists():
+            raise HTTPException(status_code=404, detail="serverBin not found")
+
+        extra = [str(x) for x in (payload.extraArgs or [])]
+        args = [
+            "--model",
+            str(model_path),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            *extra,
+        ]
+
+        from plugins.local_agent_host.runtime_units import RuntimeUnitSpec
+
+        spec = RuntimeUnitSpec(
+            unit_id=unit_id,
+            command=str(server_path),
+            args=args,
+            cwd=None,
+            env={},
+            kill_tree=True,
+            job_object=False,
+            capture_logs=True,
+        )
+
+        if payload.dryRun:
+            return _inference_backend_status_payload(
+                backend_id=backend_id,
+                openai_base_url=openai_base_url,
+                unit_id=unit_id,
+                unit_status=None,
+                active=bool(payload.setActive),
+            )
+
+        handle = _state.units.run(spec, timeout_sec=None)
+        unit_status = _runtime_unit_status_payload(handle)
+        _wait_http_ready(
+            f"http://127.0.0.1:{port}/v1/models",
+            timeout_sec=int(payload.waitReadySec or 0),
+        )
+
+        with _state.inference_lock:
+            _state.inference_backends[backend_id] = {
+                "backendId": backend_id,
+                "unitId": unit_id,
+                "openaiBaseUrl": openai_base_url,
+                "openaiHeaders": headers,
+            }
+            if payload.setActive:
+                _state.inference_active_backend_id = backend_id
+                _state.inference_active_openai_base_url = openai_base_url
+                _state.inference_active_openai_headers = headers
             _state.persist_inference_state()
 
         return _inference_backend_status_payload(
