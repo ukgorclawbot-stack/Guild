@@ -149,6 +149,27 @@ class ProxyRequest(BaseModel):
     base_url: Optional[str] = None
 
 
+class RuntimeUnitSpecPayload(BaseModel):
+    unitId: str
+    command: str
+    args: list[str] = Field(default_factory=list)
+    cwd: Optional[str] = None
+    env: Dict[str, str] = Field(default_factory=dict)
+    killTree: bool = True
+    jobObject: bool = True
+
+
+class RuntimeUnitRunPayload(BaseModel):
+    spec: RuntimeUnitSpecPayload
+    timeoutSec: Optional[int] = None
+    captureLogs: bool = True
+    dryRun: bool = False
+
+
+class RuntimeUnitStopPayload(BaseModel):
+    unitId: str
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -916,6 +937,15 @@ class LocalAgentState:
         self.queue = QueueManager(config)
         self.logger = LocalAgentLogger(config)
 
+        from plugins.local_agent_host.runtime_units import RuntimeUnitRunner
+
+        units_dir = (
+            Path(os.getenv("AAS_LOCAL_AGENT_UNITS_DIR", "artifacts/local_agent/units"))
+            .expanduser()
+            .resolve()
+        )
+        self.units = RuntimeUnitRunner(base_dir=units_dir)
+
 
 _state = LocalAgentState(load_config())
 
@@ -979,6 +1009,33 @@ def _ws_token(websocket: WebSocket) -> Optional[str]:
         if len(parts) == 2 and parts[0].lower() == "bearer":
             return parts[1].strip()
     return websocket.headers.get("x-local-agent-token")
+
+
+def _runtime_unit_status_payload(handle: Any) -> Dict[str, Any]:
+    return {
+        "schemaName": "RuntimeUnitStatus",
+        "schemaVersion": "1.0.0",
+        "generatedUtc": datetime.now(timezone.utc).isoformat(),
+        "unitId": getattr(handle, "unit_id", None) or getattr(handle, "unitId", ""),
+        "state": getattr(handle, "state", "unknown"),
+        "pid": getattr(handle, "pid", None),
+        "startedUtc": getattr(handle, "started_utc", None),
+        "endedUtc": getattr(handle, "ended_utc", None),
+        "exitCode": getattr(handle, "exit_code", None),
+        "logDir": getattr(handle, "log_dir", None),
+    }
+
+
+def _chunk_to_text(chunk: Any) -> str:
+    if chunk is None:
+        return ""
+    if isinstance(chunk, str):
+        return chunk
+    if isinstance(chunk, memoryview):
+        return chunk.tobytes().decode("utf-8", errors="ignore")
+    if isinstance(chunk, (bytes, bytearray)):
+        return bytes(chunk).decode("utf-8", errors="ignore")
+    return str(chunk)
 
 
 async def _handle_chat(payload: Dict[str, Any]) -> Any:
@@ -1139,6 +1196,61 @@ def create_app() -> FastAPI:
         return _run_shell_command(
             payload.command, payload.timeout_sec, _state.config.max_output_chars
         )
+
+    @app.post("/runtime/unit/run")
+    def runtime_unit_run(
+        payload: RuntimeUnitRunPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if not _state.config.allow_shell:
+            raise HTTPException(status_code=403, detail="Shell execution disabled")
+
+        from plugins.local_agent_host.runtime_units import RuntimeUnitSpec
+
+        cwd = payload.spec.cwd
+        if cwd:
+            _ensure_allowed_path(Path(cwd), _state.config.allowed_roots)
+
+        spec = RuntimeUnitSpec(
+            unit_id=str(payload.spec.unitId),
+            command=str(payload.spec.command),
+            args=[str(a) for a in (payload.spec.args or [])],
+            cwd=str(cwd) if cwd else None,
+            env={str(k): str(v) for k, v in (payload.spec.env or {}).items()},
+            kill_tree=bool(payload.spec.killTree),
+            job_object=bool(payload.spec.jobObject),
+            capture_logs=bool(payload.captureLogs),
+        )
+
+        if payload.dryRun:
+            fake = {
+                "unit_id": spec.unit_id,
+                "pid": None,
+                "started_utc": None,
+                "ended_utc": None,
+                "exit_code": None,
+                "state": "stopped",
+                "log_dir": None,
+            }
+            return _runtime_unit_status_payload(fake)
+
+        handle = _state.units.run(spec, timeout_sec=payload.timeoutSec)
+        return _runtime_unit_status_payload(handle)
+
+    @app.post("/runtime/unit/stop")
+    def runtime_unit_stop(
+        payload: RuntimeUnitStopPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if not _state.config.allow_shell:
+            raise HTTPException(status_code=403, detail="Shell execution disabled")
+        handle = _state.units.stop(str(payload.unitId))
+        return _runtime_unit_status_payload(handle)
+
+    @app.get("/runtime/unit/status/{unit_id}")
+    def runtime_unit_status(
+        unit_id: str, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        handle = _state.units.status(str(unit_id))
+        return _runtime_unit_status_payload(handle)
 
     @app.post("/chat")
     async def chat(request: Request, _: None = Depends(_verify_token)) -> Any:
@@ -1562,7 +1674,7 @@ def create_app() -> FastAPI:
                         if isinstance(response, StreamingResponse):
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
-                                    text = chunk.decode("utf-8", errors="ignore")
+                                    text = _chunk_to_text(chunk)
                                     await websocket.send_json(
                                         {
                                             "type": "stream",
@@ -1591,7 +1703,7 @@ def create_app() -> FastAPI:
                             )
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
-                                    text = chunk.decode("utf-8", errors="ignore")
+                                    text = _chunk_to_text(chunk)
                                     await websocket.send_json(
                                         {
                                             "type": "stream",
@@ -1623,7 +1735,7 @@ def create_app() -> FastAPI:
                             )
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
-                                    text = chunk.decode("utf-8", errors="ignore")
+                                    text = _chunk_to_text(chunk)
                                     await websocket.send_json(
                                         {
                                             "type": "stream",
@@ -1655,7 +1767,7 @@ def create_app() -> FastAPI:
                             )
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
-                                    text = chunk.decode("utf-8", errors="ignore")
+                                    text = _chunk_to_text(chunk)
                                     await websocket.send_json(
                                         {
                                             "type": "stream",
@@ -1699,7 +1811,7 @@ def create_app() -> FastAPI:
                             )
                             async for chunk in response.body_iterator:  # type: ignore[attr-defined]
                                 if chunk:
-                                    text = chunk.decode("utf-8", errors="ignore")
+                                    text = _chunk_to_text(chunk)
                                     await websocket.send_json(
                                         {
                                             "type": "stream",
