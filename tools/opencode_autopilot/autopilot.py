@@ -57,7 +57,132 @@ class State:
     last_checkpoint: Dict[str, Any]
 
 
-def _run(cmd: str, *, check: bool = True) -> subprocess.CompletedProcess:
+class ExecBackend:
+    def run(self, command: str, *, timeout_sec: int = 120) -> Tuple[int, str, str]:
+        raise NotImplementedError
+
+    def read_text(self, path: str) -> str:
+        raise NotImplementedError
+
+    def write_text(self, path: str, content: str, *, overwrite: bool = True) -> None:
+        raise NotImplementedError
+
+    def exists(self, path: str) -> bool:
+        raise NotImplementedError
+
+
+class LocalBackend(ExecBackend):
+    def run(self, command: str, *, timeout_sec: int = 120) -> Tuple[int, str, str]:
+        p = _run(command, check=False, timeout_sec=timeout_sec)
+        return p.returncode, p.stdout or "", p.stderr or ""
+
+    def read_text(self, path: str) -> str:
+        return Path(path).read_text(encoding="utf-8")
+
+    def write_text(self, path: str, content: str, *, overwrite: bool = True) -> None:
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if p.exists() and not overwrite:
+            raise FileExistsError(path)
+        p.write_text(content, encoding="utf-8")
+
+    def exists(self, path: str) -> bool:
+        return Path(path).exists()
+
+
+class LocalAgentBackend(ExecBackend):
+    def __init__(self, *, base_url: str, token: Optional[str]):
+        self.base_url = base_url.rstrip("/")
+        self.token = token
+
+    def _headers(self) -> Dict[str, str]:
+        if not self.token:
+            return {}
+        return {"Authorization": f"Bearer {self.token}"}
+
+    def _post_json(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        url = self.base_url + path
+        with httpx.Client(timeout=120.0) as client:
+            resp = client.post(url, json=payload, headers=self._headers())
+            resp.raise_for_status()
+            return resp.json()
+
+    def _get_json(self, path: str) -> Dict[str, Any]:
+        url = self.base_url + path
+        with httpx.Client(timeout=30.0) as client:
+            resp = client.get(url, headers=self._headers())
+            resp.raise_for_status()
+            return resp.json()
+
+    def run(self, command: str, *, timeout_sec: int = 120) -> Tuple[int, str, str]:
+        data = self._post_json(
+            "/tool",
+            {"command": command, "timeout_sec": int(timeout_sec)},
+        )
+        return (
+            int(data.get("exit_code") or 0),
+            str(data.get("stdout") or ""),
+            str(data.get("stderr") or ""),
+        )
+
+    def read_text(self, path: str) -> str:
+        data = self._post_json("/fs/read", {"path": path, "encoding": "utf-8"})
+        content = data.get("content")
+        if content is None:
+            raise FileNotFoundError(path)
+        return str(content)
+
+    def write_text(self, path: str, content: str, *, overwrite: bool = True) -> None:
+        self._post_json(
+            "/fs/write",
+            {
+                "path": path,
+                "content": content,
+                "encoding": "utf-8",
+                "overwrite": bool(overwrite),
+            },
+        )
+
+    def exists(self, path: str) -> bool:
+        try:
+            _ = self._post_json("/fs/stat", {"path": path})
+            return True
+        except httpx.HTTPStatusError as exc:
+            if exc.response is not None and exc.response.status_code == 404:
+                return False
+            raise
+
+
+def _resolve_exec_backend() -> ExecBackend:
+    """Select an execution backend.
+
+    Modes:
+    - local (default): run commands on this machine
+    - local_agent: run commands via Local Agent Host (/tool, /fs/*)
+    """
+
+    mode = (os.getenv("OPENCODE_AUTOPILOT_EXEC_MODE") or "local").strip().lower()
+    if mode in {"local", "subprocess"}:
+        return LocalBackend()
+
+    if mode in {"local_agent", "local-agent", "agent", "host"}:
+        base_url = (
+            os.getenv("OPENCODE_AUTOPILOT_EXEC_BASE_URL")
+            or os.getenv("OPENCODE_AUTOPILOT_BASE_URL")
+            or os.getenv("OPENAI_BASE_URL")
+            or "http://127.0.0.1:8031"
+        )
+        token = os.getenv("OPENCODE_AUTOPILOT_EXEC_TOKEN") or os.getenv(
+            "AAS_LOCAL_AGENT_TOKEN"
+        )
+        return LocalAgentBackend(base_url=base_url, token=token)
+
+    raise SystemExit(f"Unknown OPENCODE_AUTOPILOT_EXEC_MODE: {mode}")
+
+
+def _run(
+    cmd: str, *, check: bool = True, timeout_sec: Optional[int] = None
+) -> subprocess.CompletedProcess:
     shell_meta = {"|", "&", ">", "<"}
     use_shell = any(ch in cmd for ch in shell_meta)
     if use_shell:
@@ -67,6 +192,7 @@ def _run(cmd: str, *, check: bool = True) -> subprocess.CompletedProcess:
             text=True,
             capture_output=True,
             check=check,
+            timeout=timeout_sec,
         )
 
     args = shlex.split(cmd, posix=(os.name != "nt"))
@@ -76,6 +202,7 @@ def _run(cmd: str, *, check: bool = True) -> subprocess.CompletedProcess:
         text=True,
         capture_output=True,
         check=check,
+        timeout=timeout_sec,
     )
 
 
@@ -258,6 +385,56 @@ def _repo_snapshot() -> Dict[str, str]:
     }
 
 
+def _backend_git(backend: ExecBackend, cmd: str) -> str:
+    code, out, err = backend.run(f"git {cmd}", timeout_sec=120)
+    if code != 0:
+        raise RuntimeError(f"git {cmd} failed\n{err}\n{out}")
+    return out
+
+
+def _backend_snapshot(backend: ExecBackend) -> Dict[str, str]:
+    branch = _backend_git(backend, "branch --show-current").strip()
+    return {
+        "branch": branch,
+        "status": _backend_git(backend, "status --porcelain=v1"),
+        "diff": _backend_git(backend, "diff"),
+        "staged": _backend_git(backend, "diff --staged"),
+        "log": _backend_git(backend, "log -20 --oneline --decorate"),
+    }
+
+
+def _backend_changed_files(backend: ExecBackend) -> List[str]:
+    out = _backend_git(backend, "status --porcelain=v1")
+    files: List[str] = []
+    for line in out.splitlines():
+        if not line:
+            continue
+        path_part = line[3:].strip()
+        if not path_part:
+            continue
+        if "->" in path_part:
+            path_part = path_part.split("->", 1)[1].strip()
+        files.append(path_part)
+    return files
+
+
+def _backend_numstat(backend: ExecBackend) -> List[Tuple[int, int, str]]:
+    out = _backend_git(backend, "diff --numstat")
+    rows: List[Tuple[int, int, str]] = []
+    for line in out.splitlines():
+        try:
+            a, d, p = line.split("\t", 2)
+        except ValueError:
+            continue
+        if a == "-" or d == "-":
+            continue
+        try:
+            rows.append((int(a), int(d), p))
+        except ValueError:
+            continue
+    return rows
+
+
 def _changed_files() -> List[str]:
     out = _git("status --porcelain=v1")
     files: List[str] = []
@@ -373,6 +550,16 @@ def _apply_patch(patch: str) -> None:
             tmp.unlink()
 
 
+def _apply_patch_backend(backend: ExecBackend, patch: str) -> None:
+    backend.write_text(".opencode/_autopilot.patch", patch, overwrite=True)
+    code, out, err = backend.run(
+        "git apply --whitespace=fix --reject --verbose .opencode/_autopilot.patch",
+        timeout_sec=120,
+    )
+    if code != 0:
+        raise RuntimeError(f"git apply failed\n{err}\n{out}")
+
+
 def contextlib_suppress():
     import contextlib
 
@@ -386,6 +573,13 @@ def _run_gate(cmds: List[str]) -> None:
             raise RuntimeError(
                 f"Gate failed: {cmd}\nstdout:\n{p.stdout}\nstderr:\n{p.stderr}"
             )
+
+
+def _run_gate_backend(backend: ExecBackend, cmds: List[str]) -> None:
+    for cmd in cmds:
+        code, out, err = backend.run(cmd, timeout_sec=180)
+        if code != 0:
+            raise RuntimeError(f"Gate failed: {cmd}\nstdout:\n{out}\nstderr:\n{err}")
 
 
 def _stage_and_commit(commit_msg: str, deny_globs: List[str]) -> str:
@@ -460,7 +654,13 @@ def main() -> int:
 
     root = _repo_root()
     os.chdir(root)
-    _ensure_not_on_master()
+
+    backend = _resolve_exec_backend()
+
+    # Branch safety check via backend.
+    branch = _backend_git(backend, "branch --show-current").strip()
+    if branch in {"master", "main"}:
+        raise SystemExit(f"Refusing to run on protected branch: {branch}")
 
     template_path = Path(args.state)
     state = _load_state_template(template_path)
@@ -469,10 +669,13 @@ def main() -> int:
     if args.iterations is not None:
         state.max_iterations = int(args.iterations)
 
-    objective_path = Path(state.objective_file)
-    objective = _read_text(objective_path) if objective_path.exists() else ""
+    objective = (
+        backend.read_text(state.objective_file)
+        if backend.exists(state.objective_file)
+        else ""
+    )
     if not objective.strip():
-        raise SystemExit(f"Objective file missing/empty: {objective_path}")
+        raise SystemExit(f"Objective file missing/empty: {state.objective_file}")
 
     run_state_path = Path(".opencode") / "autopilot_state.json"
     pause_path = Path(".opencode") / "PAUSED.md"
@@ -485,13 +688,13 @@ def main() -> int:
     while time.time() < deadline and iterations < state.max_iterations:
         iterations += 1
 
-        if stop_path.exists():
+        if backend.exists(str(stop_path)):
             _write_checkpoint(run_state_path, state, commit=None, summary="Stopped")
             return 0
 
         # Re-ground every loop.
-        objective = _read_text(objective_path)
-        snap = _repo_snapshot()
+        objective = backend.read_text(state.objective_file)
+        snap = _backend_snapshot(backend)
         prompt = _build_prompt(objective, snap)
 
         model = os.getenv("OPENCODE_AUTOPILOT_MODEL", state.model)
@@ -536,7 +739,7 @@ def main() -> int:
 
         # Apply patch.
         try:
-            _apply_patch(patch)
+            _apply_patch_backend(backend, patch)
         except Exception as exc:
             _write_text(
                 pause_path,
@@ -546,7 +749,7 @@ def main() -> int:
             return 2
 
         # Scope checks.
-        changed = _changed_files()
+        changed = _backend_changed_files(backend)
         for f in changed:
             if not _is_allowed(f, state.allow_paths) or _is_denied(f, state.deny_globs):
                 _write_text(
@@ -564,7 +767,7 @@ def main() -> int:
             _write_checkpoint(run_state_path, state, commit=None, summary="Blocked")
             return 3
 
-        net = _net_lines(_numstat())
+        net = _net_lines(_backend_numstat(backend))
         if net > state.max_net_lines:
             _write_text(
                 pause_path,
@@ -575,7 +778,7 @@ def main() -> int:
 
         # Gates.
         try:
-            _run_gate(state.acceptance_gate)
+            _run_gate_backend(backend, state.acceptance_gate)
         except Exception as exc:
             _write_text(
                 pause_path,
@@ -586,8 +789,32 @@ def main() -> int:
 
         # Commit + push.
         try:
-            sha = _stage_and_commit(commit_msg, state.deny_globs)
-            _push()
+            backend.run("git add -A", timeout_sec=120)
+            staged = _backend_git(backend, "diff --staged --name-only").splitlines()
+            for p in staged:
+                if _is_denied(p, state.deny_globs):
+                    raise RuntimeError(f"Refusing to commit denied path: {p}")
+            if not staged:
+                raise RuntimeError("No staged changes to commit")
+
+            # Commit message via file (safer quoting).
+            backend.write_text(
+                ".opencode/_commit_msg.txt",
+                commit_msg.strip() + "\n",
+                overwrite=True,
+            )
+            code, out, err = backend.run(
+                "git commit -F .opencode/_commit_msg.txt",
+                timeout_sec=120,
+            )
+            if code != 0:
+                raise RuntimeError(f"git commit failed\n{err}\n{out}")
+
+            sha = _backend_git(backend, "rev-parse HEAD").strip()
+            code, out, err = backend.run("git push", timeout_sec=240)
+            if code != 0:
+                raise RuntimeError(f"git push failed\n{err}\n{out}")
+
             _write_checkpoint(
                 run_state_path,
                 state,

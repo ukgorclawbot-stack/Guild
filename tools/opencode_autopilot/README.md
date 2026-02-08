@@ -32,6 +32,21 @@ Local Agent Host integration:
 - If `OPENCODE_AUTOPILOT_BASE_URL`/`OPENAI_BASE_URL` points to `http://127.0.0.1:8031` (or `AAS_LOCAL_AGENT_PORT`),
   the runner will automatically prefer `AAS_LOCAL_AGENT_TOKEN` as the bearer token.
 
+## Execution Backend (Local Agent Host)
+
+By default, the runner executes git/tests locally.
+
+To execute git/tests through Local Agent Host instead (useful for remote control), set:
+
+- `OPENCODE_AUTOPILOT_EXEC_MODE=local_agent`
+- `OPENCODE_AUTOPILOT_EXEC_BASE_URL=http://127.0.0.1:8031` (or your tunnel URL)
+- `OPENCODE_AUTOPILOT_EXEC_TOKEN=$env:AAS_LOCAL_AGENT_TOKEN` (or set `AAS_LOCAL_AGENT_TOKEN`)
+
+Important:
+- Local Agent Host runs shell commands in its own working directory. Start it from
+  the repo root (or set its allowed roots to include the repo) so `git` commands
+  and `.opencode/*` file access work.
+
 Notes:
 - If `OPENAI_API_KEY` is not present in the process environment, the runner will
   attempt to load it from a repo-local `.env` or `.env.local`.

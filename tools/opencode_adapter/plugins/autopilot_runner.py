@@ -45,7 +45,8 @@ def _resolve_time_budget(contract: Dict[str, Any]) -> int:
     cfg = contract.get("autopilot")
     if isinstance(cfg, dict) and cfg.get("time_budget_min") is not None:
         try:
-            return int(cfg.get("time_budget_min"))
+            raw = cfg.get("time_budget_min")
+            return int(str(raw))
         except Exception:
             return 60
     return 60
@@ -55,7 +56,8 @@ def _resolve_iterations(contract: Dict[str, Any]) -> Optional[int]:
     cfg = contract.get("autopilot")
     if isinstance(cfg, dict) and cfg.get("iterations") is not None:
         try:
-            return int(cfg.get("iterations"))
+            raw = cfg.get("iterations")
+            return int(str(raw))
         except Exception:
             return None
     return None
@@ -71,6 +73,9 @@ def _build_env(contract: Dict[str, Any]) -> Dict[str, str]:
         "OPENCODE_AUTOPILOT_BASE_URL",
         "OPENCODE_AUTOPILOT_API_KEY",
         "OPENCODE_AUTOPILOT_REVIEW",
+        "OPENCODE_AUTOPILOT_EXEC_MODE",
+        "OPENCODE_AUTOPILOT_EXEC_BASE_URL",
+        "OPENCODE_AUTOPILOT_EXEC_TOKEN",
         "OPENAI_BASE_URL",
     ):
         value = cfg.get(key) if key in cfg else None
