@@ -170,6 +170,13 @@ class RuntimeUnitStopPayload(BaseModel):
     unitId: str
 
 
+class InferenceModelsListPayload(BaseModel):
+    roots: Optional[list[str]] = None
+    extensions: Optional[list[str]] = None
+    maxDepth: int = 4
+    maxEntries: int = 200
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -1251,6 +1258,42 @@ def create_app() -> FastAPI:
     ) -> Dict[str, Any]:
         handle = _state.units.status(str(unit_id))
         return _runtime_unit_status_payload(handle)
+
+    @app.post("/inference/models/list")
+    def inference_models_list(
+        payload: InferenceModelsListPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        from plugins.local_agent_host.inference_registry import (
+            default_model_roots,
+            scan_models,
+        )
+
+        roots = payload.roots or default_model_roots()
+        models, truncated = scan_models(
+            roots=roots,
+            extensions=payload.extensions,
+            max_depth=int(payload.maxDepth),
+            max_entries=int(payload.maxEntries),
+        )
+        return {
+            "schemaName": "InferenceModelsListResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "roots": roots,
+            "truncated": bool(truncated),
+            "models": [
+                {
+                    "id": m.model_id,
+                    "path": m.path,
+                    "format": m.fmt,
+                    "sizeBytes": m.size_bytes,
+                    "mtimeUtc": m.mtime_utc,
+                    "tags": m.tags,
+                }
+                for m in models
+            ],
+            "extensions": {},
+        }
 
     @app.post("/chat")
     async def chat(request: Request, _: None = Depends(_verify_token)) -> Any:
