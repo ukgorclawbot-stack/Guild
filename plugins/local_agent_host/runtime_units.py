@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import threading
@@ -178,6 +179,58 @@ def _safe_unit_id(unit_id: str) -> str:
     return cleaned or "unit"
 
 
+def _unit_meta_path(unit_dir: Path) -> Path:
+    return unit_dir / "unit.json"
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def _windows_pid_running(pid: int) -> bool:
+    try:
+        p = subprocess.run(
+            [
+                "tasklist",
+                "/FI",
+                f"PID eq {int(pid)}",
+                "/FO",
+                "CSV",
+                "/NH",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        out = (p.stdout or "").strip()
+        if not out:
+            return False
+        # If not found, tasklist prints an INFO line.
+        if out.lower().startswith("info:"):
+            return False
+        return f'"{int(pid)}"' in out
+    except Exception:
+        return False
+
+
+def _pid_running(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if _IS_WINDOWS:
+        return _windows_pid_running(pid)
+    try:
+        import signal
+
+        os.kill(int(pid), 0)
+        return True
+    except OSError:
+        return False
+
+
 @dataclass
 class RuntimeUnitSpec:
     unit_id: str
@@ -215,6 +268,51 @@ class RuntimeUnitRunner:
         self._base_dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         self._units: dict[str, dict[str, Any]] = {}
+        self._load_from_disk()
+
+    def _load_from_disk(self) -> None:
+        # Best-effort: rehydrate unit records from unit.json so stop/status can
+        # work across host restarts.
+        try:
+            for child in self._base_dir.iterdir():
+                if not child.is_dir():
+                    continue
+                meta_path = _unit_meta_path(child)
+                if not meta_path.exists():
+                    continue
+                try:
+                    payload = json.loads(meta_path.read_text(encoding="utf-8"))
+                except Exception:
+                    continue
+                unit_id = str(payload.get("unitId") or "").strip()
+                pid = payload.get("pid")
+                if not unit_id or not isinstance(pid, int):
+                    continue
+                spec_p = payload.get("spec") or {}
+                spec = RuntimeUnitSpec(
+                    unit_id=unit_id,
+                    command=str(spec_p.get("command") or ""),
+                    args=[str(x) for x in (spec_p.get("args") or [])],
+                    cwd=str(spec_p.get("cwd") or "") or None,
+                    env={},
+                    kill_tree=bool(spec_p.get("killTree", True)),
+                    job_object=bool(spec_p.get("jobObject", False)),
+                    capture_logs=bool(spec_p.get("captureLogs", False)),
+                )
+                self._units[unit_id] = {
+                    "spec": spec,
+                    "proc": None,
+                    "pid": int(pid),
+                    "started_utc": payload.get("startedUtc"),
+                    "ended_utc": payload.get("endedUtc"),
+                    "exit_code": payload.get("exitCode"),
+                    "stdout": None,
+                    "stderr": None,
+                    "job": None,
+                    "log_dir": str(child),
+                }
+        except Exception:
+            return
 
     def _unit_dir(self, unit_id: str) -> Path:
         return self._base_dir / _safe_unit_id(unit_id)
@@ -224,8 +322,13 @@ class RuntimeUnitRunner:
     ) -> RuntimeUnitHandle:
         with self._lock:
             existing = self._units.get(spec.unit_id)
-            if existing and existing.get("proc") and existing["proc"].poll() is None:
-                return self.status(spec.unit_id)
+            if existing:
+                proc = existing.get("proc")
+                if proc is not None and proc.poll() is None:
+                    return self.status(spec.unit_id)
+                pid = existing.get("pid")
+                if isinstance(pid, int) and _pid_running(pid):
+                    return self.status(spec.unit_id)
 
             unit_dir = self._unit_dir(spec.unit_id)
             unit_dir.mkdir(parents=True, exist_ok=True)
@@ -270,9 +373,11 @@ class RuntimeUnitRunner:
                     job = None
 
             started_utc = _utc_now()
+            pid = int(proc.pid) if proc.pid else None
             self._units[spec.unit_id] = {
                 "spec": spec,
                 "proc": proc,
+                "pid": pid,
                 "started_utc": started_utc,
                 "ended_utc": None,
                 "exit_code": None,
@@ -281,6 +386,29 @@ class RuntimeUnitRunner:
                 "job": job,
                 "log_dir": str(unit_dir),
             }
+
+            # Persist metadata (do not persist env values).
+            try:
+                _atomic_write_json(
+                    _unit_meta_path(unit_dir),
+                    {
+                        "unitId": spec.unit_id,
+                        "pid": pid,
+                        "startedUtc": started_utc,
+                        "endedUtc": None,
+                        "exitCode": None,
+                        "spec": {
+                            "command": spec.command,
+                            "args": list(spec.args),
+                            "cwd": spec.cwd,
+                            "killTree": bool(spec.kill_tree),
+                            "jobObject": bool(spec.job_object),
+                            "captureLogs": bool(spec.capture_logs),
+                        },
+                    },
+                )
+            except Exception:
+                pass
 
         if timeout_sec:
             t = threading.Thread(
@@ -315,32 +443,75 @@ class RuntimeUnitRunner:
                     log_dir=None,
                 )
 
-            proc: subprocess.Popen = data["proc"]
-            exit_code = proc.poll()
-            if exit_code is None:
-                state = "running"
+            proc = data.get("proc")
+            pid = data.get("pid")
+            exit_code = None
+
+            if proc is not None:
+                exit_code = proc.poll()
+                if exit_code is None:
+                    state = "running"
+                else:
+                    state = "exited"
+                    data["exit_code"] = int(exit_code)
+                    if data.get("ended_utc") is None:
+                        data["ended_utc"] = _utc_now()
+                    job = data.get("job")
+                    if job is not None:
+                        _windows_close_job(job)
+                        data["job"] = None
+                    # Close log handles once.
+                    for k in ("stdout", "stderr"):
+                        fh = data.get(k)
+                        if fh is not None:
+                            try:
+                                fh.close()
+                            except Exception:
+                                pass
+                            data[k] = None
             else:
-                state = "exited"
-                data["exit_code"] = int(exit_code)
-                if data.get("ended_utc") is None:
-                    data["ended_utc"] = _utc_now()
-                job = data.get("job")
-                if job is not None:
-                    _windows_close_job(job)
-                    data["job"] = None
-                # Close log handles once.
-                for k in ("stdout", "stderr"):
-                    fh = data.get(k)
-                    if fh is not None:
-                        try:
-                            fh.close()
-                        except Exception:
-                            pass
-                        data[k] = None
+                if isinstance(pid, int) and _pid_running(pid):
+                    state = "running"
+                else:
+                    state = "exited" if isinstance(pid, int) else "unknown"
+                    if state == "exited" and data.get("ended_utc") is None:
+                        data["ended_utc"] = _utc_now()
+
+            # Persist best-effort exit transitions.
+            if state != "running":
+                try:
+                    unit_dir = Path(str(data.get("log_dir") or ""))
+                    if unit_dir.exists():
+                        meta = {
+                            "unitId": unit_id,
+                            "pid": pid,
+                            "startedUtc": data.get("started_utc"),
+                            "endedUtc": data.get("ended_utc"),
+                            "exitCode": data.get("exit_code"),
+                            "spec": {
+                                "command": getattr(data.get("spec"), "command", ""),
+                                "args": getattr(data.get("spec"), "args", []),
+                                "cwd": getattr(data.get("spec"), "cwd", None),
+                                "killTree": getattr(
+                                    data.get("spec"), "kill_tree", True
+                                ),
+                                "jobObject": getattr(
+                                    data.get("spec"), "job_object", False
+                                ),
+                                "captureLogs": getattr(
+                                    data.get("spec"), "capture_logs", False
+                                ),
+                            },
+                        }
+                        _atomic_write_json(_unit_meta_path(unit_dir), meta)
+                except Exception:
+                    pass
 
             return RuntimeUnitHandle(
                 unit_id=unit_id,
-                pid=int(proc.pid) if proc.pid else None,
+                pid=int(pid)
+                if isinstance(pid, int)
+                else (int(proc.pid) if proc is not None and proc.pid else None),
                 started_utc=data.get("started_utc"),
                 ended_utc=data.get("ended_utc"),
                 exit_code=data.get("exit_code"),
@@ -353,9 +524,10 @@ class RuntimeUnitRunner:
             data = self._units.get(unit_id)
             if not data:
                 return self.status(unit_id)
-            proc: subprocess.Popen = data["proc"]
+            proc = data.get("proc")
             spec: RuntimeUnitSpec = data["spec"]
             job = data.get("job")
+            pid = data.get("pid")
 
         # Best-effort stop.
         if job is not None and spec.kill_tree:
@@ -364,6 +536,32 @@ class RuntimeUnitRunner:
             with self._lock:
                 if unit_id in self._units:
                     self._units[unit_id]["job"] = None
+
+        if proc is None:
+            if isinstance(pid, int) and pid > 0:
+                if _IS_WINDOWS:
+                    args = ["taskkill", "/PID", str(int(pid)), "/F"]
+                    if spec.kill_tree:
+                        args.insert(3, "/T")
+                    try:
+                        subprocess.run(
+                            args,
+                            capture_output=True,
+                            text=True,
+                            timeout=10,
+                            check=False,
+                        )
+                    except Exception:
+                        pass
+                else:
+                    try:
+                        import signal
+
+                        os.kill(int(pid), signal.SIGTERM)
+                        time.sleep(0.2)
+                    except Exception:
+                        pass
+            return self.status(unit_id)
 
         if proc.poll() is None:
             try:
@@ -411,5 +609,34 @@ class RuntimeUnitRunner:
                         except Exception:
                             pass
                         data[k] = None
+
+                if data.get("ended_utc") is None:
+                    # This is a best-effort stop marker.
+                    data["ended_utc"] = _utc_now()
+
+                # Persist stop transition.
+                try:
+                    unit_dir = Path(str(data.get("log_dir") or ""))
+                    if unit_dir.exists():
+                        _atomic_write_json(
+                            _unit_meta_path(unit_dir),
+                            {
+                                "unitId": unit_id,
+                                "pid": data.get("pid"),
+                                "startedUtc": data.get("started_utc"),
+                                "endedUtc": data.get("ended_utc"),
+                                "exitCode": data.get("exit_code"),
+                                "spec": {
+                                    "command": spec.command,
+                                    "args": list(spec.args),
+                                    "cwd": spec.cwd,
+                                    "killTree": bool(spec.kill_tree),
+                                    "jobObject": bool(spec.job_object),
+                                    "captureLogs": bool(spec.capture_logs),
+                                },
+                            },
+                        )
+                except Exception:
+                    pass
 
         return self.status(unit_id)
