@@ -67,6 +67,7 @@ class WindowConfig:
     size: Tuple[int, int]  # (width, height)
     extensions: List[str]  # VSCode extensions to load
     contract_path: Optional[str] = None
+    env_vars: Optional[Dict[str, str]] = None
     process_id: Optional[int] = None
     hwnd: Optional[int] = None  # Windows handle
 
@@ -161,10 +162,17 @@ class WindowManager:
 
             # Launch the process
             logger.info(f"Spawning window {config.window_id}: {' '.join(cmd)}")
+            env = None
+            if config.env_vars:
+                env = os.environ.copy()
+                for k, v in config.env_vars.items():
+                    if k:
+                        env[str(k)] = str(v)
             process = subprocess.Popen(
                 cmd,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
+                env=env,
                 creationflags=(
                     subprocess.CREATE_NEW_CONSOLE
                     if platform.system() == "Windows"
@@ -339,6 +347,7 @@ def multi_window_agent(
                     size=tuple(w.get("size", [1920, 1080])),
                     extensions=w.get("extensions", []),
                     contract_path=w.get("contract_path"),
+                    env_vars=w.get("env_vars"),
                 )
             )
 
@@ -357,8 +366,108 @@ def multi_window_agent(
             with open(log_file, "a") as f:
                 f.write(f"[multi_window] Session {session_id}: {results}\n")
 
-        # Note: Actual OpenCode agent invocation would happen here
-        # For now, windows remain open for manual interaction
+        run_contracts = bool(contract.get("run_contracts"))
+        contract_agent_chain = contract.get("contract_agent_chain")
+        adapter_python = contract.get("adapter_python") or sys.executable
+        adapter_path = (
+            contract.get("adapter_path") or "tools/opencode_adapter/opencode_adapter.py"
+        )
+
+        if run_contracts:
+
+            def _contract_env(extra: Optional[Dict[str, str]]) -> Dict[str, str]:
+                envp = os.environ.copy()
+                if extra:
+                    for k, v in extra.items():
+                        if k:
+                            envp[str(k)] = str(v)
+                return envp
+
+            def _run_contract_once(
+                path_value: str, cwd: str, env_vars: Optional[Dict[str, str]]
+            ) -> bool:
+                cmd2 = [str(adapter_python), str(adapter_path), path_value]
+                if contract_agent_chain:
+                    cmd2.extend(["--agent-chain", str(contract_agent_chain)])
+                proc = subprocess.run(
+                    cmd2,
+                    cwd=cwd,
+                    env=_contract_env(env_vars),
+                    text=True,
+                    capture_output=True,
+                )
+                if log_file:
+                    with open(log_file, "a", encoding="utf-8") as f:
+                        f.write(
+                            f"[multi_window] contract {path_value} rc={proc.returncode}\n"
+                        )
+                        if proc.stdout:
+                            f.write(proc.stdout + "\n")
+                        if proc.stderr:
+                            f.write(proc.stderr + "\n")
+                return proc.returncode == 0
+
+            contract_results: Dict[str, bool] = {}
+            if mode == "sequential":
+                for wc in window_configs:
+                    if not wc.contract_path:
+                        continue
+                    contract_results[wc.window_id] = _run_contract_once(
+                        wc.contract_path,
+                        cwd=wc.workspace_path,
+                        env_vars=wc.env_vars,
+                    )
+            else:
+                procs: Dict[str, subprocess.Popen] = {}
+                for wc in window_configs:
+                    if not wc.contract_path:
+                        continue
+                    cmd2 = [str(adapter_python), str(adapter_path), wc.contract_path]
+                    if contract_agent_chain:
+                        cmd2.extend(["--agent-chain", str(contract_agent_chain)])
+                    procs[wc.window_id] = subprocess.Popen(
+                        cmd2,
+                        cwd=wc.workspace_path,
+                        env=_contract_env(wc.env_vars),
+                        text=True,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                    )
+
+                if mode == "race" and procs:
+                    first_done = None
+                    while first_done is None:
+                        for wid, p in procs.items():
+                            if p.poll() is not None:
+                                first_done = wid
+                                break
+                        time.sleep(0.25)
+                    for wid, p in procs.items():
+                        if wid != first_done and p.poll() is None:
+                            try:
+                                p.terminate()
+                            except Exception:
+                                pass
+
+                timeout_sec = int(contract.get("timeout") or 3600)
+                for wid, p in procs.items():
+                    out, err = p.communicate(timeout=timeout_sec)
+                    contract_results[wid] = p.returncode == 0
+                    if log_file:
+                        with open(log_file, "a", encoding="utf-8") as f:
+                            f.write(
+                                f"[multi_window] contract {wid} rc={p.returncode}\n"
+                            )
+                            if out:
+                                f.write(out + "\n")
+                            if err:
+                                f.write(err + "\n")
+
+            if log_file:
+                with open(log_file, "a", encoding="utf-8") as f:
+                    f.write(f"[multi_window] contract_results: {contract_results}\n")
+
+        # Editor windows remain open for manual interaction
         logger.info(
             f"Multi-window session {session_id} active. Windows: {list(results.keys())}"
         )
@@ -453,12 +562,42 @@ def _cli(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--contract", default=None, help="Path to contract JSON")
     parser.add_argument("--log", dest="log_file", default=None)
     parser.add_argument("--dry-run", action="store_true", default=False)
+    parser.add_argument(
+        "--run-contracts",
+        action="store_true",
+        default=False,
+        help="Run each window's contract_path via tools/opencode_adapter",
+    )
+    parser.add_argument(
+        "--contract-agent-chain",
+        default=None,
+        help="Comma-separated agent chain for opencode_adapter (e.g. 'autopilot')",
+    )
+    parser.add_argument(
+        "--adapter-python",
+        default=None,
+        help="Python executable to run opencode_adapter (default: current python)",
+    )
+    parser.add_argument(
+        "--adapter-path",
+        default=None,
+        help="Path to tools/opencode_adapter/opencode_adapter.py",
+    )
     args = parser.parse_args(argv)
 
     if args.contract:
         contract = json.loads(Path(args.contract).read_text(encoding="utf-8"))
     else:
         contract = _build_contract_from_args(args)
+
+    if args.run_contracts:
+        contract["run_contracts"] = True
+    if args.contract_agent_chain:
+        contract["contract_agent_chain"] = args.contract_agent_chain
+    if args.adapter_python:
+        contract["adapter_python"] = args.adapter_python
+    if args.adapter_path:
+        contract["adapter_path"] = args.adapter_path
 
     if args.dry_run:
         print(json.dumps(contract, indent=2))
