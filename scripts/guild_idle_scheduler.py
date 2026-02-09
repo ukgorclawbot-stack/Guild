@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 from typing import Any, Optional, Tuple
+from urllib.request import Request, urlopen
 
 
 _DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -703,6 +704,111 @@ def _run_autopilot_once(
         _clear_stop(repo_root)
 
 
+def _split_csv(value: Optional[str]) -> Optional[list[str]]:
+    if value is None:
+        return None
+    v = str(value).strip()
+    if not v:
+        return []
+    return [p.strip() for p in v.split(",") if p.strip()]
+
+
+def _http_headers(token: Optional[str]) -> dict[str, str]:
+    if not token:
+        return {}
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _http_get_json(
+    url: str, *, token: Optional[str], timeout_sec: int = 10
+) -> dict[str, Any]:
+    req = Request(url, method="GET", headers=_http_headers(token))
+    with urlopen(req, timeout=int(timeout_sec)) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("Expected JSON object")
+    return data
+
+
+def _http_post_json(
+    url: str,
+    *,
+    token: Optional[str],
+    payload: dict[str, Any],
+    timeout_sec: int = 30,
+) -> dict[str, Any]:
+    body = json.dumps(payload).encode("utf-8")
+    headers = {"Content-Type": "application/json", **_http_headers(token)}
+    req = Request(url, method="POST", headers=headers, data=body)
+    with urlopen(req, timeout=int(timeout_sec)) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("Expected JSON object")
+    return data
+
+
+def _local_agent_base_url(host: str, port: int) -> str:
+    return f"http://{host}:{int(port)}"
+
+
+def _ensure_inference_backend(
+    *,
+    base_url: str,
+    token: Optional[str],
+    roots: Optional[list[str]],
+    extensions: Optional[list[str]],
+    purpose: str,
+    prefer: str,
+    backend_type_override: Optional[str],
+    max_size_gb: Optional[float],
+    wait_ready_sec: int,
+    force: bool,
+) -> bool:
+    # If already active and not forcing, do nothing.
+    try:
+        active = _http_get_json(
+            base_url.rstrip("/") + "/inference/active",
+            token=token,
+            timeout_sec=10,
+        )
+        if not force and active.get("active_openai_base_url"):
+            return True
+    except Exception:
+        return False
+
+    payload: dict[str, Any] = {
+        "purpose": str(purpose),
+        "prefer": str(prefer),
+        "apply": True,
+        "rollbackOnFailure": True,
+        "autoPort": True,
+        "waitReadySec": int(wait_ready_sec),
+        "setActiveChat": True,
+        "setActiveEmbeddings": False,
+    }
+    if roots is not None:
+        payload["roots"] = roots
+    if extensions is not None:
+        payload["extensions"] = extensions
+    if backend_type_override:
+        payload["backendTypeOverride"] = str(backend_type_override)
+    if max_size_gb is not None:
+        payload["maxSizeGb"] = float(max_size_gb)
+
+    try:
+        _http_post_json(
+            base_url.rstrip("/") + "/inference/models/bootstrap",
+            token=token,
+            payload=payload,
+            timeout_sec=max(30, int(wait_ready_sec) + 15),
+        )
+        return True
+    except Exception:
+        return False
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Claim a Guild task and run autopilot when the machine is idle."
@@ -724,6 +830,67 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--poll-seconds", type=int, default=15)
     parser.add_argument("--max-cpu", type=float, default=70.0)
     parser.add_argument("--max-mem", type=float, default=85.0)
+
+    parser.add_argument(
+        "--use-local-agent-llm",
+        action="store_true",
+        default=False,
+        help="Route autopilot LLM calls through Local Agent Host /v1 proxy.",
+    )
+    parser.add_argument(
+        "--bootstrap-inference",
+        action="store_true",
+        default=False,
+        help="Ensure a local inference backend is active via Local Agent Host.",
+    )
+    parser.add_argument(
+        "--require-inference",
+        action="store_true",
+        default=False,
+        help="If inference bootstrap fails, do not claim tasks or run autopilot.",
+    )
+    parser.add_argument(
+        "--bootstrap-inference-force",
+        action="store_true",
+        default=False,
+        help="Force inference bootstrap even if an active backend exists.",
+    )
+    parser.add_argument(
+        "--local-agent-host",
+        default=os.getenv("AAS_LOCAL_AGENT_HOST") or "127.0.0.1",
+    )
+    parser.add_argument(
+        "--local-agent-port",
+        type=int,
+        default=int(os.getenv("AAS_LOCAL_AGENT_PORT") or "8031"),
+    )
+    parser.add_argument(
+        "--bootstrap-roots",
+        default=None,
+        help="Comma-separated model roots to scan (must be allowed by AAS_LOCAL_AGENT_ROOTS in the host).",
+    )
+    parser.add_argument(
+        "--bootstrap-extensions",
+        default=".gguf",
+        help="Comma-separated extensions (default: .gguf)",
+    )
+    parser.add_argument(
+        "--bootstrap-purpose",
+        default="chat",
+        choices=["chat", "embeddings", "both"],
+    )
+    parser.add_argument(
+        "--bootstrap-prefer",
+        default="small",
+        choices=["small", "quality"],
+    )
+    parser.add_argument("--bootstrap-max-size-gb", type=float, default=None)
+    parser.add_argument(
+        "--bootstrap-backend-type",
+        default=None,
+        help="Override backend type (stub|llama_cpp_python_server|llama_cpp_server)",
+    )
+    parser.add_argument("--bootstrap-wait-ready-sec", type=int, default=3)
     parser.add_argument(
         "--monitor-idle",
         action="store_true",
@@ -884,6 +1051,18 @@ def main(argv: Optional[list[str]] = None) -> int:
         if args.model:
             env_overrides["OPENCODE_AUTOPILOT_MODEL"] = str(args.model)
 
+        if bool(args.use_local_agent_llm) and not args.llm_base_url:
+            base = _local_agent_base_url(
+                str(args.local_agent_host), int(args.local_agent_port)
+            )
+            env_overrides["OPENCODE_AUTOPILOT_BASE_URL"] = base
+            env_overrides["AAS_LOCAL_AGENT_HOST"] = str(args.local_agent_host)
+            env_overrides["AAS_LOCAL_AGENT_PORT"] = str(int(args.local_agent_port))
+            # Autopilot requires a token value even if the local agent host does not.
+            # Prefer AAS_LOCAL_AGENT_TOKEN; otherwise provide a placeholder.
+            if not os.getenv("AAS_LOCAL_AGENT_TOKEN") and not args.llm_token:
+                env_overrides.setdefault("OPENCODE_AUTOPILOT_API_KEY", "local")
+
         from core.guild_manager import GuildManager
 
         gm = GuildManager(task_board_path=board_path, artifact_dir="artifacts/guild")
@@ -947,6 +1126,39 @@ def main(argv: Optional[list[str]] = None) -> int:
                 can_run_mem = True
 
             if can_run_idle and can_run_cpu and can_run_mem:
+                if bool(args.bootstrap_inference):
+                    la_token = os.getenv("AAS_LOCAL_AGENT_TOKEN")
+                    la_base = _local_agent_base_url(
+                        str(args.local_agent_host), int(args.local_agent_port)
+                    )
+                    roots = _split_csv(args.bootstrap_roots)
+                    exts = _split_csv(args.bootstrap_extensions)
+                    ok = _ensure_inference_backend(
+                        base_url=la_base,
+                        token=la_token,
+                        roots=roots,
+                        extensions=exts,
+                        purpose=str(args.bootstrap_purpose),
+                        prefer=str(args.bootstrap_prefer),
+                        backend_type_override=(
+                            str(args.bootstrap_backend_type).strip()
+                            if args.bootstrap_backend_type
+                            else None
+                        ),
+                        max_size_gb=(
+                            float(args.bootstrap_max_size_gb)
+                            if args.bootstrap_max_size_gb is not None
+                            else None
+                        ),
+                        wait_ready_sec=int(args.bootstrap_wait_ready_sec),
+                        force=bool(args.bootstrap_inference_force),
+                    )
+                    if not ok and bool(args.require_inference):
+                        if args.once:
+                            return 2
+                        time.sleep(max(5, int(args.poll_seconds)))
+                        continue
+
                 # If this slot already owns a task, resume it instead of claiming
                 # additional in-progress work.
                 slot_state = _load_slot_state(repo_root, int(args.slot))
