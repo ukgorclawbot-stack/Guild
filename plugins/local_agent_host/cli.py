@@ -869,6 +869,20 @@ def _cmd_work_packet_status(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_advance(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "phase": args.phase,
+        "state": args.state,
+        "author": args.author,
+        "text": args.text,
+    }
+    data = asyncio.run(_simple_post(base_url, token, "/work/packet/advance", payload))
+    print_json(data)
+
+
 def _cmd_fs_list(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1397,6 +1411,37 @@ def build_parser() -> argparse.ArgumentParser:
     wp_status.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_status.add_argument("--token", default=None)
     wp_status.set_defaults(func=_cmd_work_packet_status)
+
+    wp_adv = sub.add_parser(
+        "work-packet-advance",
+        help="Append a phase note and optionally change state",
+    )
+    wp_adv.add_argument("packet_id")
+    wp_adv.add_argument(
+        "phase",
+        choices=[
+            "plan",
+            "research",
+            "review",
+            "decide",
+            "document",
+            "delegate",
+            "do",
+            "verify",
+            "repeat",
+        ],
+    )
+    wp_adv.add_argument(
+        "--state",
+        default=None,
+        choices=["open", "in_progress", "blocked", "done", "cancelled"],
+    )
+    wp_adv.add_argument("--author", default=None)
+    wp_adv.add_argument("--text", default=None)
+    wp_adv.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_adv.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_adv.add_argument("--token", default=None)
+    wp_adv.set_defaults(func=_cmd_work_packet_advance)
 
     fs_list = sub.add_parser("fs-list", help="List directory entries")
     fs_list.add_argument("path")
