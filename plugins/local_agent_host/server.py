@@ -187,6 +187,17 @@ class InferenceModelsListPayload(BaseModel):
     maxEntries: int = 200
 
 
+class InferenceModelsRecommendPayload(BaseModel):
+    purpose: str = "both"  # chat|embeddings|both
+    prefer: str = "small"  # small|quality
+    maxSizeGb: Optional[float] = None
+
+    roots: Optional[list[str]] = None
+    extensions: Optional[list[str]] = None
+    maxDepth: int = 6
+    maxEntries: int = 500
+
+
 class InferenceBackendRunPayload(BaseModel):
     backendId: str
     openaiBaseUrl: str
@@ -1273,6 +1284,103 @@ def _read_stderr_tail(log_dir: Optional[str], *, max_bytes: int = 8000) -> str:
         return ""
 
 
+def _model_id_from_path(p: str) -> str:
+    try:
+        return Path(str(p)).stem
+    except Exception:
+        return str(p)
+
+
+def _pick_backend_type_for_load() -> str:
+    # Choose a backend type based on local availability.
+    try:
+        import importlib.util
+
+        if importlib.util.find_spec("llama_cpp.server") is not None:
+            return "llama_cpp_python_server"
+    except Exception:
+        pass
+
+    server_bin = _env_first_stripped(
+        "AAS_INFERENCE_LLAMA_CPP_SERVER_BIN", "AAS_LLAMA_CPP_SERVER_BIN"
+    )
+    if server_bin:
+        try:
+            resolved = Path(server_bin).expanduser().resolve()
+            _ensure_allowed_path(resolved, _state.config.allowed_roots)
+            if resolved.exists():
+                return "llama_cpp_server"
+        except Exception:
+            pass
+
+    return "stub"
+
+
+def _model_size_gb(size_bytes: int) -> float:
+    try:
+        return float(size_bytes) / (1024.0**3)
+    except Exception:
+        return 0.0
+
+
+def _prefer_sort_key(*, entry: Any, prefer: str) -> tuple:
+    # Prefer: "small" => smaller first; "quality" => larger first.
+    size = int(getattr(entry, "size_bytes", 0) or 0)
+    prefer = (prefer or "small").strip().lower()
+    if prefer == "quality":
+        return (-size,)
+    return (size,)
+
+
+def _select_candidate(
+    entries: list[Any], *, purpose: str, prefer: str, max_size_gb: Optional[float]
+) -> Optional[Any]:
+    purpose = (purpose or "").strip().lower()
+
+    def _eligible(e: Any) -> bool:
+        tags = set(getattr(e, "tags", []) or [])
+        if "mmproj" in tags:
+            return False
+        if purpose == "embeddings":
+            return "embedding" in tags
+        if purpose == "chat":
+            # Heuristic: prefer coder/instruct if possible.
+            return True
+        return True
+
+    candidates = [e for e in entries if _eligible(e)]
+    if not candidates:
+        return None
+
+    if purpose == "chat":
+        # Apply a soft preference ordering.
+        def _rank(e: Any) -> tuple:
+            tags = set(getattr(e, "tags", []) or [])
+            # lower rank is better
+            rank = 9
+            if "coder" in tags:
+                rank = 0
+            elif "instruct" in tags:
+                rank = 1
+            return (rank, *_prefer_sort_key(entry=e, prefer=prefer))
+
+        candidates.sort(key=_rank)
+    else:
+        candidates.sort(key=lambda e: _prefer_sort_key(entry=e, prefer=prefer))
+
+    if max_size_gb is not None:
+        limit = float(max_size_gb)
+        filtered = [
+            e
+            for e in candidates
+            if _model_size_gb(int(getattr(e, "size_bytes", 0) or 0)) <= limit
+        ]
+        if filtered:
+            return filtered[0]
+
+    return candidates[0]
+
+
 async def _handle_chat(payload: Dict[str, Any]) -> Any:
     stream = bool(payload.get("stream"))
     if _state.config.lmstudio_api_mode == "native_v1":
@@ -1527,6 +1635,133 @@ def create_app() -> FastAPI:
                 }
                 for m in models
             ],
+            "extensions": {},
+        }
+
+    @app.post("/inference/models/recommend")
+    def inference_models_recommend(
+        payload: InferenceModelsRecommendPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        from plugins.local_agent_host.inference_registry import (
+            default_model_roots,
+            scan_models,
+        )
+
+        purpose = (payload.purpose or "both").strip().lower()
+        if purpose not in {"chat", "embeddings", "both"}:
+            raise HTTPException(status_code=400, detail="Invalid purpose")
+        prefer = (payload.prefer or "small").strip().lower()
+        if prefer not in {"small", "quality"}:
+            raise HTTPException(status_code=400, detail="Invalid prefer")
+
+        roots = payload.roots or default_model_roots()
+        safe_roots: list[str] = []
+        for r in roots:
+            try:
+                resolved = _ensure_allowed_path(Path(r), _state.config.allowed_roots)
+                safe_roots.append(str(resolved))
+            except HTTPException:
+                continue
+
+        entries, truncated = scan_models(
+            roots=safe_roots,
+            extensions=payload.extensions,
+            max_depth=int(payload.maxDepth),
+            max_entries=int(payload.maxEntries),
+        )
+
+        backend_type = _pick_backend_type_for_load()
+        warnings: list[str] = []
+        if backend_type == "stub":
+            warnings.append(
+                "No native llama backend detected; recommendations will default to stub unless configured"
+            )
+
+        recs: list[Dict[str, Any]] = []
+
+        def _mk_load(
+            e: Any, *, purpose_tag: str, port: int, set_active: bool
+        ) -> Dict[str, Any]:
+            mid = getattr(e, "model_id", None) or _model_id_from_path(
+                getattr(e, "path", "")
+            )
+            return {
+                "backendType": backend_type,
+                "backendId": str(mid),
+                "modelId": str(mid),
+                "modelPath": str(getattr(e, "path", "")),
+                "port": int(port),
+                "openaiHeaders": {},
+                "extraArgs": [],
+                "setActive": bool(set_active),
+                "waitReadySec": 3,
+                "dryRun": True,
+            }
+
+        # Embeddings recommendation
+        if purpose in {"embeddings", "both"}:
+            e = _select_candidate(
+                entries,
+                purpose="embeddings",
+                prefer=prefer,
+                max_size_gb=payload.maxSizeGb,
+            )
+            if e is None:
+                warnings.append("No embedding-tagged models found")
+            else:
+                mid = str(getattr(e, "model_id", ""))
+                recs.append(
+                    {
+                        "purpose": "embeddings",
+                        "modelId": mid,
+                        "path": str(getattr(e, "path", "")),
+                        "backendType": backend_type,
+                        "reason": "Embedding-tagged model in configured roots",
+                        "loadPayload": _mk_load(
+                            e, purpose_tag="embeddings", port=8090, set_active=False
+                        ),
+                    }
+                )
+
+        # Chat recommendation
+        if purpose in {"chat", "both"}:
+            e = _select_candidate(
+                entries,
+                purpose="chat",
+                prefer=prefer,
+                max_size_gb=payload.maxSizeGb,
+            )
+            if e is None:
+                warnings.append("No chat models found")
+            else:
+                mid = str(getattr(e, "model_id", ""))
+                reason = "Selected from local models"
+                tags = set(getattr(e, "tags", []) or [])
+                if "coder" in tags:
+                    reason = "Coder-tagged model selected"
+                elif "instruct" in tags:
+                    reason = "Instruct-tagged model selected"
+                recs.append(
+                    {
+                        "purpose": "chat",
+                        "modelId": mid,
+                        "path": str(getattr(e, "path", "")),
+                        "backendType": backend_type,
+                        "reason": reason,
+                        "loadPayload": _mk_load(
+                            e, purpose_tag="chat", port=8089, set_active=True
+                        ),
+                    }
+                )
+
+        return {
+            "schemaName": "InferenceModelsRecommendResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "roots": safe_roots,
+            "truncated": bool(truncated),
+            "warnings": warnings,
+            "recommendations": recs,
             "extensions": {},
         }
 

@@ -34,6 +34,31 @@ class ModelEntry:
     tags: list[str]
 
 
+def infer_tags(*, model_id: str, path: str) -> list[str]:
+    mid = (model_id or "").lower()
+    p = (path or "").lower().replace("\\", "/")
+
+    tags: list[str] = ["local"]
+
+    if "mmproj" in mid or "mmproj" in p:
+        tags.append("mmproj")
+    if "embed" in mid or "embed" in p or "embedding" in mid:
+        tags.append("embedding")
+    if "coder" in mid or "coder" in p:
+        tags.append("coder")
+    if "instruct" in mid or "instruct" in p or "-it-" in mid or "-it-" in p:
+        tags.append("instruct")
+    if "vl" in mid or "/vl-" in p or "vision" in mid:
+        tags.append("vision")
+
+    # Preserve insertion order while deduping.
+    out: list[str] = []
+    for t in tags:
+        if t not in out:
+            out.append(t)
+    return out
+
+
 def default_model_roots() -> list[str]:
     roots_raw = os.getenv("AAS_INFERENCE_MODEL_ROOTS")
     if roots_raw:
@@ -80,7 +105,7 @@ def scan_models(
                             fmt=child.suffix.lower().lstrip("."),
                             size_bytes=int(st.st_size),
                             mtime_utc=_utc_from_ts(st.st_mtime),
-                            tags=["local"],
+                            tags=infer_tags(model_id=child.stem, path=str(child)),
                         )
                     )
                     if len(entries) >= max_entries:

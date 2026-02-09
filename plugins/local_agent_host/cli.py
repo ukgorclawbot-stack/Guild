@@ -548,6 +548,29 @@ def _cmd_inference_models_list(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_inference_models_recommend(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "purpose": args.purpose,
+        "prefer": args.prefer,
+        "maxDepth": int(args.max_depth),
+        "maxEntries": int(args.max_entries),
+    }
+    if args.max_size_gb is not None:
+        payload["maxSizeGb"] = float(args.max_size_gb)
+    roots = _parse_csv(args.roots)
+    if roots is not None:
+        payload["roots"] = roots
+    exts = _parse_csv(args.extensions)
+    if exts is not None:
+        payload["extensions"] = exts
+    data = asyncio.run(
+        _simple_post(base_url, token, "/inference/models/recommend", payload)
+    )
+    print_json(data)
+
+
 def _cmd_inference_load(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -923,6 +946,30 @@ def build_parser() -> argparse.ArgumentParser:
     inf_models_list.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     inf_models_list.add_argument("--token", default=None)
     inf_models_list.set_defaults(func=_cmd_inference_models_list)
+
+    inf_models_rec = sub.add_parser(
+        "inference-models-recommend",
+        help="Recommend chat/embedding models from local roots",
+    )
+    inf_models_rec.add_argument(
+        "--purpose", default="both", choices=["chat", "embeddings", "both"]
+    )
+    inf_models_rec.add_argument(
+        "--prefer", default="small", choices=["small", "quality"]
+    )
+    inf_models_rec.add_argument(
+        "--max-size-gb", dest="max_size_gb", type=float, default=None
+    )
+    inf_models_rec.add_argument("--roots", default=None, help="Comma-separated roots")
+    inf_models_rec.add_argument(
+        "--extensions", default=None, help="Comma-separated extensions"
+    )
+    inf_models_rec.add_argument("--max-depth", type=int, default=6)
+    inf_models_rec.add_argument("--max-entries", type=int, default=500)
+    inf_models_rec.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_models_rec.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_models_rec.add_argument("--token", default=None)
+    inf_models_rec.set_defaults(func=_cmd_inference_models_recommend)
 
     inf_load = sub.add_parser(
         "inference-load", help="Launch a model backend and optionally activate it"

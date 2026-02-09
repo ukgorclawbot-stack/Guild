@@ -49,6 +49,7 @@ python -m plugins.local_agent_host.cli tool "dir" --ws
 
 # Inference control-plane (AAS-managed backends)
 python -m plugins.local_agent_host.cli inference-models-list --roots "C:\\Users\\aarog\\.lmstudio" --extensions ".gguf,.safetensors"
+python -m plugins.local_agent_host.cli inference-models-recommend --purpose both --prefer small --roots "C:\\Users\\aarog\\.lmstudio" --extensions ".gguf"
 python -m plugins.local_agent_host.cli inference-load --backend-type stub --model-id stub-model --wait-ready-sec 3
 python -m plugins.local_agent_host.cli inference-active
 python -m plugins.local_agent_host.cli inference-backends
