@@ -13,7 +13,9 @@
     "packet": { "$ref": "work-packet.v1.schema.json" },
     "delegations": {
       "type": "array",
-      "items": { "$ref": "#/$defs/delegationStatus" }
+      "items": {
+        "$ref": "https://aas.local/contracts/work-packet-status-result/v1#/$defs/delegationStatus"
+      }
     },
     "extensions": { "type": "object", "additionalProperties": true }
   },
