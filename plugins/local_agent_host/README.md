@@ -46,6 +46,12 @@ python -m plugins.local_agent_host.cli chat "hello" --stream
 python -m plugins.local_agent_host.cli chat "hello" --ws --stream
 python -m plugins.local_agent_host.cli tool "dir"
 python -m plugins.local_agent_host.cli tool "dir" --ws
+
+# Inference control-plane (AAS-managed backends)
+python -m plugins.local_agent_host.cli inference-models-list --roots "C:\\Users\\aarog\\.lmstudio" --extensions ".gguf,.safetensors"
+python -m plugins.local_agent_host.cli inference-load --backend-type stub --model-id stub-model --wait-ready-sec 3
+python -m plugins.local_agent_host.cli inference-active
+python -m plugins.local_agent_host.cli inference-backends
 ```
 
 ## Parallel agents (single-host + multi-host)

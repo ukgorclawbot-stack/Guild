@@ -103,6 +103,27 @@ async def _simple_post_stream(
                     sys.stdout.flush()
 
 
+def _parse_csv(value: Optional[str]) -> Optional[list[str]]:
+    if value is None:
+        return None
+    value = value.strip()
+    if not value:
+        return []
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+def _parse_json_list_arg(value: Optional[str], label: str) -> Optional[list[Any]]:
+    if value is None:
+        return None
+    try:
+        payload = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"Invalid JSON for {label}: {exc}") from exc
+    if not isinstance(payload, list):
+        raise SystemExit(f"{label} must be a JSON list")
+    return payload
+
+
 async def _simple_proxy_stream(
     url: str,
     token: Optional[str],
@@ -432,6 +453,129 @@ def _cmd_proxy(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_inference_active(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/inference/active"))
+    print_json(data)
+
+
+def _cmd_inference_clear(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(
+        _simple_post(base_url, token, "/inference/active/clear", {"clear": True})
+    )
+    print_json(data)
+
+
+def _cmd_inference_backends(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/inference/backend/list"))
+    print_json(data)
+
+
+def _cmd_inference_activate(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(
+        _simple_post(
+            base_url,
+            token,
+            "/inference/backend/activate",
+            {"backendId": args.backend_id},
+        )
+    )
+    print_json(data)
+
+
+def _cmd_inference_stop(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(
+        _simple_post(
+            base_url,
+            token,
+            "/inference/backend/stop",
+            {
+                "backendId": args.backend_id,
+                "clearActiveIfMatches": bool(args.clear_active),
+            },
+        )
+    )
+    print_json(data)
+
+
+def _cmd_inference_remove(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(
+        _simple_post(
+            base_url,
+            token,
+            "/inference/backend/remove",
+            {
+                "backendId": args.backend_id,
+                "clearActiveIfMatches": bool(args.clear_active),
+            },
+        )
+    )
+    print_json(data)
+
+
+def _cmd_inference_models_list(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "maxDepth": int(args.max_depth),
+        "maxEntries": int(args.max_entries),
+    }
+    roots = _parse_csv(args.roots)
+    if roots is not None:
+        payload["roots"] = roots
+    exts = _parse_csv(args.extensions)
+    if exts is not None:
+        payload["extensions"] = exts
+    data = asyncio.run(_simple_post(base_url, token, "/inference/models/list", payload))
+    print_json(data)
+
+
+def _cmd_inference_load(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+
+    headers = _parse_json_arg(args.openai_headers, "openai-headers")
+    extra_args = _parse_json_list_arg(args.extra_args, "extra-args")
+
+    payload: Dict[str, Any] = {
+        "backendType": args.backend_type,
+        "setActive": bool(args.set_active),
+        "waitReadySec": int(args.wait_ready_sec),
+        "dryRun": bool(args.dry_run),
+    }
+    if args.backend_id:
+        payload["backendId"] = args.backend_id
+    if args.model_id:
+        payload["modelId"] = args.model_id
+    if args.model_path:
+        payload["modelPath"] = args.model_path
+    roots = _parse_csv(args.model_roots)
+    if roots is not None:
+        payload["modelRoots"] = roots
+    if args.backend_port:
+        payload["port"] = int(args.backend_port)
+    if args.server_bin:
+        payload["serverBin"] = args.server_bin
+    if headers is not None:
+        payload["openaiHeaders"] = headers
+    if extra_args is not None:
+        payload["extraArgs"] = [str(x) for x in extra_args]
+
+    data = asyncio.run(_simple_post(base_url, token, "/inference/models/load", payload))
+    print_json(data)
+
+
 def _cmd_fs_list(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -695,6 +839,96 @@ def build_parser() -> argparse.ArgumentParser:
     proxy.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     proxy.add_argument("--token", default=None)
     proxy.set_defaults(func=_cmd_proxy)
+
+    inf_active = sub.add_parser(
+        "inference-active", help="Show active inference backend"
+    )
+    inf_active.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_active.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_active.add_argument("--token", default=None)
+    inf_active.set_defaults(func=_cmd_inference_active)
+
+    inf_clear = sub.add_parser("inference-clear", help="Clear active inference backend")
+    inf_clear.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_clear.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_clear.add_argument("--token", default=None)
+    inf_clear.set_defaults(func=_cmd_inference_clear)
+
+    inf_backends = sub.add_parser(
+        "inference-backends", help="List registered inference backends"
+    )
+    inf_backends.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_backends.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_backends.add_argument("--token", default=None)
+    inf_backends.set_defaults(func=_cmd_inference_backends)
+
+    inf_activate = sub.add_parser(
+        "inference-activate", help="Activate a registered backend"
+    )
+    inf_activate.add_argument("backend_id")
+    inf_activate.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_activate.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_activate.add_argument("--token", default=None)
+    inf_activate.set_defaults(func=_cmd_inference_activate)
+
+    inf_stop = sub.add_parser("inference-stop", help="Stop a backend's runtime unit")
+    inf_stop.add_argument("backend_id")
+    inf_stop.add_argument("--clear-active", action="store_true", default=True)
+    inf_stop.add_argument(
+        "--no-clear-active", dest="clear_active", action="store_false"
+    )
+    inf_stop.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_stop.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_stop.add_argument("--token", default=None)
+    inf_stop.set_defaults(func=_cmd_inference_stop)
+
+    inf_remove = sub.add_parser(
+        "inference-remove", help="Remove a backend from registry"
+    )
+    inf_remove.add_argument("backend_id")
+    inf_remove.add_argument("--clear-active", action="store_true", default=True)
+    inf_remove.add_argument(
+        "--no-clear-active", dest="clear_active", action="store_false"
+    )
+    inf_remove.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_remove.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_remove.add_argument("--token", default=None)
+    inf_remove.set_defaults(func=_cmd_inference_remove)
+
+    inf_models_list = sub.add_parser(
+        "inference-models-list", help="Scan model roots for loadable models"
+    )
+    inf_models_list.add_argument("--roots", default=None, help="Comma-separated roots")
+    inf_models_list.add_argument(
+        "--extensions", default=None, help="Comma-separated extensions"
+    )
+    inf_models_list.add_argument("--max-depth", type=int, default=4)
+    inf_models_list.add_argument("--max-entries", type=int, default=200)
+    inf_models_list.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_models_list.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_models_list.add_argument("--token", default=None)
+    inf_models_list.set_defaults(func=_cmd_inference_models_list)
+
+    inf_load = sub.add_parser(
+        "inference-load", help="Launch a model backend and optionally activate it"
+    )
+    inf_load.add_argument("--backend-type", default="stub")
+    inf_load.add_argument("--backend-id", default=None)
+    inf_load.add_argument("--model-id", default=None)
+    inf_load.add_argument("--model-path", default=None)
+    inf_load.add_argument("--model-roots", default=None, help="Comma-separated roots")
+    inf_load.add_argument("--backend-port", dest="backend_port", type=int, default=None)
+    inf_load.add_argument("--server-bin", default=None)
+    inf_load.add_argument("--openai-headers", default=None, help="JSON object")
+    inf_load.add_argument("--extra-args", default=None, help="JSON list")
+    inf_load.add_argument("--set-active", action="store_true", default=True)
+    inf_load.add_argument("--no-set-active", dest="set_active", action="store_false")
+    inf_load.add_argument("--wait-ready-sec", type=int, default=3)
+    inf_load.add_argument("--dry-run", action="store_true", default=False)
+    inf_load.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_load.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_load.add_argument("--token", default=None)
+    inf_load.set_defaults(func=_cmd_inference_load)
 
     fs_list = sub.add_parser("fs-list", help="List directory entries")
     fs_list.add_argument("path")
