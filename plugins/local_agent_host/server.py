@@ -319,6 +319,12 @@ class WorkPacketAdvancePayload(BaseModel):
     text: Optional[str] = None
 
 
+class WorkPacketDelegateVerifyPayload(BaseModel):
+    packetId: str
+    timeoutSec: Optional[int] = None
+    note: Optional[str] = None
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -2157,6 +2163,36 @@ def create_app() -> FastAPI:
         packet["notes"] = notes
         packet["updatedUtc"] = now
         _persist_work_packet(packet)
+        return packet
+
+    @app.post("/work/packet/delegate/verify")
+    def work_packet_delegate_verify(
+        payload: WorkPacketDelegateVerifyPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        # Convenience wrapper: delegate the packet's own verifyCommands.
+        req = WorkPacketVerifyPayload(
+            packetId=payload.packetId,
+            commands=None,
+            timeoutSec=payload.timeoutSec,
+        )
+        packet = work_packet_verify(req, _)
+
+        if payload.note:
+            now = datetime.now(timezone.utc).isoformat()
+            notes = packet.get("notes")
+            if not isinstance(notes, list):
+                notes = []
+            notes.append(
+                {
+                    "utc": now,
+                    "author": None,
+                    "text": str(payload.note),
+                }
+            )
+            packet["notes"] = notes
+            packet["updatedUtc"] = now
+            _persist_work_packet(packet)
+
         return packet
 
     @app.post("/work/packet/state")
