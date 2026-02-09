@@ -274,6 +274,20 @@ class InferenceModelLoadPayload(BaseModel):
     dryRun: bool = False
 
 
+class WorkPacketCreatePayload(BaseModel):
+    packetId: Optional[str] = None
+    title: str
+    goal: Optional[str] = None
+    constraints: list[str] = Field(default_factory=list)
+    verifyCommands: list[str] = Field(default_factory=list)
+
+
+class WorkPacketNotePayload(BaseModel):
+    packetId: str
+    text: str
+    author: Optional[str] = None
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -299,6 +313,11 @@ def _truncate(text: str, limit: int) -> str:
     if len(text) <= limit:
         return text
     return text[:limit] + "\n...<truncated>"
+
+
+def _safe_work_packet_id(packet_id: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", str(packet_id)).strip("-._")
+    return cleaned or "packet"
 
 
 def _normalize_extension(path: Path) -> str:
@@ -1074,6 +1093,17 @@ class LocalAgentState:
 
         self._load_inference_state()
 
+        self.work_packets_dir = (
+            Path(
+                os.getenv(
+                    "AAS_LOCAL_AGENT_WORK_PACKETS_DIR",
+                    "artifacts/local_agent/work_packets",
+                )
+            )
+            .expanduser()
+            .resolve()
+        )
+
     def _load_inference_state(self) -> None:
         path = self.inference_state_path
         if not path.exists():
@@ -1745,6 +1775,149 @@ def create_app() -> FastAPI:
             "stdout": stdout_tail,
             "stderr": stderr_tail,
         }
+
+    def _work_packet_path(packet_id: str) -> Path:
+        safe = _safe_work_packet_id(packet_id)
+        return _state.work_packets_dir / f"{safe}.json"
+
+    def _load_work_packet(packet_id: str) -> Dict[str, Any]:
+        path = _work_packet_path(packet_id)
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="Work packet not found")
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500, detail="Work packet read failed"
+            ) from exc
+        if payload.get("schemaName") != "WorkPacket":
+            raise HTTPException(status_code=500, detail="Work packet schema mismatch")
+        return payload
+
+    def _persist_work_packet(packet: Dict[str, Any]) -> None:
+        packet_id = str(packet.get("packetId") or "").strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+        path = _work_packet_path(packet_id)
+        _atomic_write_json(path, packet)
+
+    @app.post("/work/packet/create")
+    def work_packet_create(
+        payload: WorkPacketCreatePayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if _state.config.read_only:
+            raise HTTPException(status_code=403, detail="Read-only mode enabled")
+
+        packet_id = str(payload.packetId or "").strip()
+        if not packet_id:
+            packet_id = f"wp-{uuid.uuid4().hex[:12]}"
+
+        safe_id = _safe_work_packet_id(packet_id)
+        if not safe_id:
+            raise HTTPException(status_code=400, detail="Invalid packetId")
+
+        now = datetime.now(timezone.utc).isoformat()
+        packet: Dict[str, Any] = {
+            "schemaName": "WorkPacket",
+            "schemaVersion": "1.0.0",
+            "packetId": packet_id,
+            "createdUtc": now,
+            "updatedUtc": now,
+            "state": "open",
+            "title": str(payload.title).strip(),
+            "goal": (str(payload.goal).strip() if payload.goal else None),
+            "constraints": [str(x) for x in (payload.constraints or [])],
+            "verifyCommands": [str(x) for x in (payload.verifyCommands or [])],
+            "notes": [],
+            "delegations": [],
+            "extensions": {},
+        }
+
+        path = _work_packet_path(packet_id)
+        if path.exists():
+            raise HTTPException(status_code=409, detail="Work packet already exists")
+
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            _persist_work_packet(packet)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500, detail="Work packet write failed"
+            ) from exc
+
+        return packet
+
+    @app.get("/work/packet/get/{packet_id}")
+    def work_packet_get(
+        packet_id: str, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        return _load_work_packet(str(packet_id))
+
+    @app.get("/work/packet/list")
+    def work_packet_list(_: None = Depends(_verify_token)) -> Dict[str, Any]:
+        items: list[Dict[str, Any]] = []
+        try:
+            base = _state.work_packets_dir
+            if base.exists() and base.is_dir():
+                for p in sorted(base.glob("*.json"), key=lambda x: x.name.lower()):
+                    try:
+                        payload = json.loads(p.read_text(encoding="utf-8"))
+                    except Exception:
+                        continue
+                    if payload.get("schemaName") != "WorkPacket":
+                        continue
+                    items.append(payload)
+        except Exception:
+            items = []
+
+        return {
+            "schemaName": "WorkPacketListResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "items": items,
+            "extensions": {},
+        }
+
+    @app.post("/work/packet/note")
+    def work_packet_note(
+        payload: WorkPacketNotePayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if _state.config.read_only:
+            raise HTTPException(status_code=403, detail="Read-only mode enabled")
+
+        packet_id = str(payload.packetId).strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+        text = str(payload.text or "").strip()
+        if not text:
+            raise HTTPException(status_code=400, detail="Missing text")
+
+        packet = _load_work_packet(packet_id)
+        now = datetime.now(timezone.utc).isoformat()
+        note = {
+            "utc": now,
+            "author": (str(payload.author).strip() if payload.author else None),
+            "text": text,
+        }
+        notes = packet.get("notes")
+        if not isinstance(notes, list):
+            notes = []
+        notes.append(note)
+        packet["notes"] = notes
+        packet["updatedUtc"] = now
+
+        try:
+            _persist_work_packet(packet)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500, detail="Work packet write failed"
+            ) from exc
+
+        return packet
 
     @app.post("/inference/models/list")
     def inference_models_list(
