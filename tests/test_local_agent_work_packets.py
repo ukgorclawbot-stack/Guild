@@ -117,6 +117,22 @@ def test_local_agent_work_packet_create_get_list_and_note():
             notes2 = packet4.get("notes") or []
             assert any(n.get("text") == "starting" for n in notes2)
 
+            adv = client.post(
+                "/work/packet/advance",
+                json={
+                    "packetId": "test.packet",
+                    "phase": "research",
+                    "author": "test",
+                    "text": "checked schemas",
+                },
+            )
+            assert adv.status_code == 200
+            packet5 = adv.json()
+            notes3 = packet5.get("notes") or []
+            assert any(
+                (n.get("text") or "").startswith("[phase:research]") for n in notes3
+            )
+
             lst = client.get("/work/packet/list")
             assert lst.status_code == 200
             payload = lst.json()
