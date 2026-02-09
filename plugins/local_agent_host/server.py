@@ -1837,6 +1837,9 @@ def create_app() -> FastAPI:
                 getattr(e, "path", "")
             )
             return {
+                "schemaName": "InferenceModelLoad",
+                "schemaVersion": "1.0.0",
+                "issuedUtc": datetime.now(timezone.utc).isoformat(),
                 "backendType": backend_type,
                 "backendId": str(mid),
                 "modelId": str(mid),
@@ -1966,7 +1969,15 @@ def create_app() -> FastAPI:
                 item = dict(item)
                 item["dryRun"] = False
                 item["waitReadySec"] = int(payload.waitReadySec)
-                load_payload = InferenceModelLoadPayload(**item)
+
+                # Contract payloads include schema metadata; strip for the
+                # server-side load request model.
+                load_req = dict(item)
+                load_req.pop("schemaName", None)
+                load_req.pop("schemaVersion", None)
+                load_req.pop("issuedUtc", None)
+
+                load_payload = InferenceModelLoadPayload(**load_req)
                 res = inference_models_load(load_payload, auth=None)
                 loads.append(res)
                 bid = str(item.get("backendId") or item.get("modelId") or "").strip()
