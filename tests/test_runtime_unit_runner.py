@@ -4,6 +4,21 @@ import time
 from pathlib import Path
 
 
+def _load_schema(name: str) -> dict:
+    root = Path(__file__).resolve().parents[1]
+    path = root / "contracts" / "schema" / name
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _validate(schema: dict, instance: dict) -> None:
+    import jsonschema
+    from jsonschema import validators
+
+    Validator = validators.validator_for(schema)
+    Validator.check_schema(schema)
+    Validator(schema).validate(instance)
+
+
 def test_runtime_unit_runner_lifecycle():
     from plugins.local_agent_host.runtime_units import (
         RuntimeUnitRunner,
@@ -34,6 +49,9 @@ def test_runtime_unit_runner_lifecycle():
         assert meta.get("schemaVersion") == "1.0.0"
         assert meta.get("unitId") == "test.sleep"
         assert isinstance(meta.get("spec"), dict)
+
+        schema = _load_schema("runtime-unit-meta.v1.schema.json")
+        _validate(schema, meta)
 
         # Ensure status works.
         st = runner.status("test.sleep")
