@@ -24,6 +24,10 @@ Local Agent Host endpoints (MVP)
 - POST /work/packet/note
 - POST /work/packet/delegate/runtime
 - POST /work/packet/verify
+- POST /work/packet/state
+
+CLI (optional)
+- `python -m plugins.local_agent_host.cli work-packet-*`
 
 Persistence
 - By default packets are stored under `artifacts/local_agent/work_packets/`.

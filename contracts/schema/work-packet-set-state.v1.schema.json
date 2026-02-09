@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-set-state/v1",
+  "title": "WorkPacketSetState v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaName", "schemaVersion", "packetId", "state"],
+  "properties": {
+    "schemaName": { "const": "WorkPacketSetState" },
+    "schemaVersion": { "const": "1.0.0" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "state": {
+      "type": "string",
+      "enum": ["open", "in_progress", "blocked", "done", "cancelled"]
+    },
+    "author": { "type": ["string", "null"] },
+    "note": { "type": ["string", "null"] },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}
