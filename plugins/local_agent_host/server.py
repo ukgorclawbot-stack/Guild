@@ -1258,6 +1258,21 @@ def _wait_http_ready(url: str, *, timeout_sec: int) -> bool:
     return False
 
 
+def _read_stderr_tail(log_dir: Optional[str], *, max_bytes: int = 8000) -> str:
+    if not log_dir:
+        return ""
+    try:
+        path = Path(str(log_dir)) / "stderr.log"
+        if not path.exists() or not path.is_file():
+            return ""
+        data = path.read_bytes()
+        if len(data) > int(max_bytes):
+            data = data[-int(max_bytes) :]
+        return data.decode("utf-8", errors="replace")
+    except Exception:
+        return ""
+
+
 async def _handle_chat(payload: Dict[str, Any]) -> Any:
     stream = bool(payload.get("stream"))
     if _state.config.lmstudio_api_mode == "native_v1":
@@ -1925,10 +1940,24 @@ def create_app() -> FastAPI:
             handle = _state.units.run(spec, timeout_sec=None)
             unit_status = _runtime_unit_status_payload(handle)
 
-            _wait_http_ready(
+            ok = _wait_http_ready(
                 f"http://127.0.0.1:{port}/health",
                 timeout_sec=int(payload.waitReadySec or 0),
             )
+            if not ok:
+                _state.units.stop(unit_id)
+                with _state.inference_lock:
+                    if backend_id in _state.inference_backends:
+                        del _state.inference_backends[backend_id]
+                    if _state.inference_active_backend_id == backend_id:
+                        _state.inference_active_backend_id = None
+                        _state.inference_active_openai_base_url = None
+                        _state.inference_active_openai_headers = None
+                    _state.persist_inference_state()
+                raise HTTPException(
+                    status_code=502,
+                    detail="Backend did not become ready (stub)",
+                )
 
             with _state.inference_lock:
                 _state.inference_backends[backend_id] = {
@@ -2010,10 +2039,28 @@ def create_app() -> FastAPI:
 
             handle = _state.units.run(spec, timeout_sec=None)
             unit_status = _runtime_unit_status_payload(handle)
-            _wait_http_ready(
+            ok = _wait_http_ready(
                 f"http://127.0.0.1:{port}/v1/models",
                 timeout_sec=int(payload.waitReadySec or 0),
             )
+            if not ok:
+                _state.units.stop(unit_id)
+                stderr_tail = _read_stderr_tail(unit_status.get("logDir"))
+                with _state.inference_lock:
+                    if backend_id in _state.inference_backends:
+                        del _state.inference_backends[backend_id]
+                    if _state.inference_active_backend_id == backend_id:
+                        _state.inference_active_backend_id = None
+                        _state.inference_active_openai_base_url = None
+                        _state.inference_active_openai_headers = None
+                    _state.persist_inference_state()
+                raise HTTPException(
+                    status_code=502,
+                    detail=(
+                        "Backend did not become ready (llama_cpp_python_server)"
+                        + ("\n" + stderr_tail if stderr_tail else "")
+                    ),
+                )
 
             with _state.inference_lock:
                 _state.inference_backends[backend_id] = {
@@ -2098,10 +2145,28 @@ def create_app() -> FastAPI:
 
         handle = _state.units.run(spec, timeout_sec=None)
         unit_status = _runtime_unit_status_payload(handle)
-        _wait_http_ready(
+        ok = _wait_http_ready(
             f"http://127.0.0.1:{port}/v1/models",
             timeout_sec=int(payload.waitReadySec or 0),
         )
+        if not ok:
+            _state.units.stop(unit_id)
+            stderr_tail = _read_stderr_tail(unit_status.get("logDir"))
+            with _state.inference_lock:
+                if backend_id in _state.inference_backends:
+                    del _state.inference_backends[backend_id]
+                if _state.inference_active_backend_id == backend_id:
+                    _state.inference_active_backend_id = None
+                    _state.inference_active_openai_base_url = None
+                    _state.inference_active_openai_headers = None
+                _state.persist_inference_state()
+            raise HTTPException(
+                status_code=502,
+                detail=(
+                    "Backend did not become ready (llama_cpp_server)"
+                    + ("\n" + stderr_tail if stderr_tail else "")
+                ),
+            )
 
         with _state.inference_lock:
             _state.inference_backends[backend_id] = {
