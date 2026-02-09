@@ -25,6 +25,7 @@ Local Agent Host endpoints (MVP)
 - POST /work/packet/delegate/runtime
 - POST /work/packet/verify
 - POST /work/packet/state
+- GET  /work/packet/status/{packet_id}
 
 CLI (optional)
 - `python -m plugins.local_agent_host.cli work-packet-*`
