@@ -793,6 +793,73 @@ def _cmd_inference_load(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_create(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "title": args.title,
+        "goal": args.goal,
+        "constraints": _parse_json_list_arg(args.constraints, "constraints") or [],
+        "verifyCommands": _parse_json_list_arg(args.verify, "verify") or [],
+    }
+    data = asyncio.run(_simple_post(base_url, token, "/work/packet/create", payload))
+    print_json(data)
+
+
+def _cmd_work_packet_note(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "author": args.author,
+        "text": args.text,
+    }
+    data = asyncio.run(_simple_post(base_url, token, "/work/packet/note", payload))
+    print_json(data)
+
+
+def _cmd_work_packet_state(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "state": args.state,
+        "author": args.author,
+        "note": args.note,
+    }
+    data = asyncio.run(_simple_post(base_url, token, "/work/packet/state", payload))
+    print_json(data)
+
+
+def _cmd_work_packet_get(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(
+        _simple_get(base_url, token, f"/work/packet/get/{args.packet_id}")
+    )
+    print_json(data)
+
+
+def _cmd_work_packet_list(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/work/packet/list"))
+    print_json(data)
+
+
+def _cmd_work_packet_verify(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "commands": _parse_json_list_arg(args.commands, "commands"),
+        "timeoutSec": args.timeout_sec,
+    }
+    data = asyncio.run(_simple_post(base_url, token, "/work/packet/verify", payload))
+    print_json(data)
+
+
 def _cmd_fs_list(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1239,6 +1306,78 @@ def build_parser() -> argparse.ArgumentParser:
     inf_load.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     inf_load.add_argument("--token", default=None)
     inf_load.set_defaults(func=_cmd_inference_load)
+
+    wp_create = sub.add_parser("work-packet-create", help="Create a work packet")
+    wp_create.add_argument("--packet-id", default=None)
+    wp_create.add_argument("--title", required=True)
+    wp_create.add_argument("--goal", default=None)
+    wp_create.add_argument(
+        "--constraints",
+        default=None,
+        help='JSON list of strings (e.g. ["micro-batches"])',
+    )
+    wp_create.add_argument(
+        "--verify",
+        default=None,
+        help='JSON list of command strings (e.g. ["pytest -q"])',
+    )
+    wp_create.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_create.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_create.add_argument("--token", default=None)
+    wp_create.set_defaults(func=_cmd_work_packet_create)
+
+    wp_get = sub.add_parser("work-packet-get", help="Get a work packet")
+    wp_get.add_argument("packet_id")
+    wp_get.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_get.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_get.add_argument("--token", default=None)
+    wp_get.set_defaults(func=_cmd_work_packet_get)
+
+    wp_list = sub.add_parser("work-packet-list", help="List work packets")
+    wp_list.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_list.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_list.add_argument("--token", default=None)
+    wp_list.set_defaults(func=_cmd_work_packet_list)
+
+    wp_note = sub.add_parser("work-packet-note", help="Append a note")
+    wp_note.add_argument("packet_id")
+    wp_note.add_argument("text")
+    wp_note.add_argument("--author", default=None)
+    wp_note.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_note.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_note.add_argument("--token", default=None)
+    wp_note.set_defaults(func=_cmd_work_packet_note)
+
+    wp_state = sub.add_parser("work-packet-state", help="Set packet state")
+    wp_state.add_argument(
+        "packet_id",
+    )
+    wp_state.add_argument(
+        "state",
+        choices=["open", "in_progress", "blocked", "done", "cancelled"],
+    )
+    wp_state.add_argument("--author", default=None)
+    wp_state.add_argument("--note", default=None)
+    wp_state.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_state.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_state.add_argument("--token", default=None)
+    wp_state.set_defaults(func=_cmd_work_packet_state)
+
+    wp_verify = sub.add_parser(
+        "work-packet-verify",
+        help="Delegate verify commands as runtime units",
+    )
+    wp_verify.add_argument("packet_id")
+    wp_verify.add_argument(
+        "--commands",
+        default=None,
+        help="JSON list of commands (defaults to packet verifyCommands)",
+    )
+    wp_verify.add_argument("--timeout-sec", type=int, default=None)
+    wp_verify.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_verify.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_verify.add_argument("--token", default=None)
+    wp_verify.set_defaults(func=_cmd_work_packet_verify)
 
     fs_list = sub.add_parser("fs-list", help="List directory entries")
     fs_list.add_argument("path")
