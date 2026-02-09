@@ -288,6 +288,22 @@ class WorkPacketNotePayload(BaseModel):
     author: Optional[str] = None
 
 
+class WorkPacketDelegateRuntimePayload(BaseModel):
+    packetId: str
+    spec: RuntimeUnitSpecPayload
+    timeoutSec: Optional[int] = None
+    captureLogs: bool = True
+    dryRun: bool = False
+    delegationExtensions: Optional[Dict[str, Any]] = None
+    note: Optional[str] = None
+
+
+class WorkPacketVerifyPayload(BaseModel):
+    packetId: str
+    commands: Optional[list[str]] = None
+    timeoutSec: Optional[int] = None
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -1917,6 +1933,163 @@ def create_app() -> FastAPI:
                 status_code=500, detail="Work packet write failed"
             ) from exc
 
+        return packet
+
+    @app.post("/work/packet/delegate/runtime")
+    def work_packet_delegate_runtime(
+        payload: WorkPacketDelegateRuntimePayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if _state.config.read_only:
+            raise HTTPException(status_code=403, detail="Read-only mode enabled")
+        if not _state.config.allow_shell:
+            raise HTTPException(status_code=403, detail="Shell execution disabled")
+
+        packet_id = str(payload.packetId or "").strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+
+        from plugins.local_agent_host.runtime_units import RuntimeUnitSpec
+
+        cwd = payload.spec.cwd
+        if cwd:
+            _ensure_allowed_path(Path(cwd), _state.config.allowed_roots)
+
+        spec = RuntimeUnitSpec(
+            unit_id=str(payload.spec.unitId),
+            command=str(payload.spec.command),
+            args=[str(a) for a in (payload.spec.args or [])],
+            cwd=str(cwd) if cwd else None,
+            env={str(k): str(v) for k, v in (payload.spec.env or {}).items()},
+            kill_tree=bool(payload.spec.killTree),
+            job_object=bool(payload.spec.jobObject),
+            capture_logs=bool(payload.captureLogs),
+        )
+
+        packet = _load_work_packet(packet_id)
+        now = datetime.now(timezone.utc).isoformat()
+
+        if payload.dryRun:
+            unit_id = spec.unit_id
+        else:
+            _state.units.run(spec, timeout_sec=payload.timeoutSec)
+            unit_id = spec.unit_id
+
+        delegations = packet.get("delegations")
+        if not isinstance(delegations, list):
+            delegations = []
+        ext = payload.delegationExtensions or {}
+        if not isinstance(ext, dict):
+            ext = {}
+        delegations.append(
+            {
+                "kind": "runtime_unit",
+                "ref": str(unit_id),
+                "createdUtc": now,
+                "extensions": {str(k): v for k, v in ext.items()},
+            }
+        )
+        packet["delegations"] = delegations
+
+        if payload.note:
+            notes = packet.get("notes")
+            if not isinstance(notes, list):
+                notes = []
+            notes.append(
+                {
+                    "utc": now,
+                    "author": None,
+                    "text": str(payload.note),
+                }
+            )
+            packet["notes"] = notes
+
+        packet["updatedUtc"] = now
+        _persist_work_packet(packet)
+        return packet
+
+    @app.post("/work/packet/verify")
+    def work_packet_verify(
+        payload: WorkPacketVerifyPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if _state.config.read_only:
+            raise HTTPException(status_code=403, detail="Read-only mode enabled")
+        if not _state.config.allow_shell:
+            raise HTTPException(status_code=403, detail="Shell execution disabled")
+
+        packet_id = str(payload.packetId or "").strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+
+        packet = _load_work_packet(packet_id)
+        commands = payload.commands
+        if commands is None:
+            commands = packet.get("verifyCommands")
+        if not isinstance(commands, list) or not commands:
+            raise HTTPException(status_code=400, detail="No verify commands")
+
+        # Create a runtime unit per command so verification can be polled via
+        # /runtime/unit/status and logs endpoints.
+        from plugins.local_agent_host.runtime_units import RuntimeUnitSpec
+
+        now = datetime.now(timezone.utc).isoformat()
+        safe_pid = _safe_work_packet_id(packet_id)
+        run_id = uuid.uuid4().hex[:8]
+
+        delegations = packet.get("delegations")
+        if not isinstance(delegations, list):
+            delegations = []
+
+        for idx, raw in enumerate(commands):
+            cmdline = str(raw or "").strip()
+            if not cmdline:
+                continue
+            unit_id = f"work.verify.{safe_pid}.{run_id}.{idx + 1}"
+
+            if os.name == "nt":
+                command = "cmd"
+                args = ["/c", cmdline]
+            else:
+                command = "bash"
+                args = ["-lc", cmdline]
+
+            spec = RuntimeUnitSpec(
+                unit_id=unit_id,
+                command=command,
+                args=args,
+                cwd=None,
+                env={},
+                kill_tree=True,
+                job_object=True,
+                capture_logs=True,
+            )
+            _state.units.run(spec, timeout_sec=payload.timeoutSec)
+            delegations.append(
+                {
+                    "kind": "runtime_unit",
+                    "ref": unit_id,
+                    "createdUtc": now,
+                    "extensions": {
+                        "role": "verify",
+                        "command": cmdline,
+                        "runId": run_id,
+                    },
+                }
+            )
+
+        packet["delegations"] = delegations
+        notes = packet.get("notes")
+        if not isinstance(notes, list):
+            notes = []
+        notes.append(
+            {
+                "utc": now,
+                "author": None,
+                "text": f"Delegated verify runId={run_id} commands={len(commands)}",
+            }
+        )
+        packet["notes"] = notes
+        packet["updatedUtc"] = now
+        _persist_work_packet(packet)
         return packet
 
     @app.post("/inference/models/list")
