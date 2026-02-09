@@ -860,6 +860,15 @@ def _cmd_work_packet_verify(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_status(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(
+        _simple_get(base_url, token, f"/work/packet/status/{args.packet_id}")
+    )
+    print_json(data)
+
+
 def _cmd_fs_list(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1378,6 +1387,16 @@ def build_parser() -> argparse.ArgumentParser:
     wp_verify.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_verify.add_argument("--token", default=None)
     wp_verify.set_defaults(func=_cmd_work_packet_verify)
+
+    wp_status = sub.add_parser(
+        "work-packet-status",
+        help="Get packet plus live delegation statuses",
+    )
+    wp_status.add_argument("packet_id")
+    wp_status.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_status.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_status.add_argument("--token", default=None)
+    wp_status.set_defaults(func=_cmd_work_packet_status)
 
     fs_list = sub.add_parser("fs-list", help="List directory entries")
     fs_list.add_argument("path")
