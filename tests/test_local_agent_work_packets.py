@@ -102,6 +102,21 @@ def test_local_agent_work_packet_create_get_list_and_note():
             notes = packet3.get("notes") or []
             assert any(n.get("text") == "hello" for n in notes)
 
+            state = client.post(
+                "/work/packet/state",
+                json={
+                    "packetId": "test.packet",
+                    "state": "in_progress",
+                    "author": "test",
+                    "note": "starting",
+                },
+            )
+            assert state.status_code == 200
+            packet4 = state.json()
+            assert packet4.get("state") == "in_progress"
+            notes2 = packet4.get("notes") or []
+            assert any(n.get("text") == "starting" for n in notes2)
+
             lst = client.get("/work/packet/list")
             assert lst.status_code == 200
             payload = lst.json()
