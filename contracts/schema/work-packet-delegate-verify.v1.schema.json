@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-delegate-verify/v1",
+  "title": "WorkPacketDelegateVerify v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaName", "schemaVersion", "packetId"],
+  "properties": {
+    "schemaName": { "const": "WorkPacketDelegateVerify" },
+    "schemaVersion": { "const": "1.0.0" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "timeoutSec": { "type": "integer", "minimum": 1 },
+    "note": { "type": ["string", "null"] },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}
