@@ -1,3 +1,4 @@
+import json
 import tempfile
 import time
 from pathlib import Path
@@ -25,6 +26,14 @@ def test_runtime_unit_runner_lifecycle():
         handle = runner.run(spec)
         assert handle.unit_id == "test.sleep"
         assert handle.state in {"running", "exited"}
+
+        meta_path = Path(temp_dir) / "test.sleep" / "unit.json"
+        assert meta_path.exists()
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        assert meta.get("schemaName") == "RuntimeUnitMeta"
+        assert meta.get("schemaVersion") == "1.0.0"
+        assert meta.get("unitId") == "test.sleep"
+        assert isinstance(meta.get("spec"), dict)
 
         # Ensure status works.
         st = runner.status("test.sleep")

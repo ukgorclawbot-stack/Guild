@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import time
@@ -26,6 +27,13 @@ def test_runtime_unit_runner_can_reattach_by_pid():
         h1 = runner1.run(spec)
         assert h1.state in {"running", "exited"}
         assert h1.pid
+
+        meta_path = base / "test.reattach" / "unit.json"
+        assert meta_path.exists()
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        assert meta.get("schemaName") == "RuntimeUnitMeta"
+        assert meta.get("schemaVersion") == "1.0.0"
+        assert meta.get("unitId") == "test.reattach"
 
         # New runner should load unit.json and see it running.
         runner2 = RuntimeUnitRunner(base_dir=base)
