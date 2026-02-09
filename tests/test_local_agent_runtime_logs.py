@@ -1,10 +1,58 @@
 import importlib
+import json
 import os
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 from fastapi.testclient import TestClient
+
+
+def _load_schema(name: str) -> dict:
+    root = Path(__file__).resolve().parents[1]
+    path = root / "contracts" / "schema" / name
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _schema_store() -> dict:
+    root = Path(__file__).resolve().parents[1]
+    schema_dir = root / "contracts" / "schema"
+
+    schemas: dict[str, dict] = {}
+    for p in schema_dir.glob("*.schema.json"):
+        try:
+            schemas[p.name] = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+
+    store: dict[str, dict] = {}
+    for filename, schema in schemas.items():
+        store[str(schema_dir / filename)] = schema
+        store[(schema_dir / filename).as_uri()] = schema
+        sid = schema.get("$id")
+        if isinstance(sid, str) and sid.strip():
+            store[sid.strip()] = schema
+
+    for schema in schemas.values():
+        sid = schema.get("$id")
+        if not isinstance(sid, str) or not sid.strip():
+            continue
+        base_dir = sid.strip().rsplit("/", 1)[0] + "/"
+        for filename, target in schemas.items():
+            store[base_dir + filename] = target
+
+    return store
+
+
+def _validate(schema: dict, instance: dict) -> None:
+    import jsonschema
+    from jsonschema import validators
+
+    Validator = validators.validator_for(schema)
+    Validator.check_schema(schema)
+    resolver = jsonschema.RefResolver.from_schema(schema, store=_schema_store())
+    Validator(schema, resolver=resolver).validate(instance)
 
 
 def test_local_agent_runtime_unit_logs_endpoint():
@@ -46,6 +94,9 @@ def test_local_agent_runtime_unit_logs_endpoint():
                 },
             )
             assert run.status_code == 200
+            run_payload = run.json()
+            assert run_payload.get("schemaName") == "RuntimeUnitStatus"
+            _validate(_load_schema("runtime-unit-status.v1.schema.json"), run_payload)
 
             # Wait a moment for the unit to write logs.
             time.sleep(0.3)
