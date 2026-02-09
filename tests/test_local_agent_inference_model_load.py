@@ -1,10 +1,57 @@
 import importlib
+import json
 import os
 import tempfile
 import time
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+
+
+def _load_schema(name: str) -> dict:
+    root = Path(__file__).resolve().parents[1]
+    path = root / "contracts" / "schema" / name
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _schema_store() -> dict:
+    root = Path(__file__).resolve().parents[1]
+    schema_dir = root / "contracts" / "schema"
+
+    schemas: dict[str, dict] = {}
+    for p in schema_dir.glob("*.schema.json"):
+        try:
+            schemas[p.name] = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+
+    store: dict[str, dict] = {}
+    for filename, schema in schemas.items():
+        store[str(schema_dir / filename)] = schema
+        store[(schema_dir / filename).as_uri()] = schema
+        sid = schema.get("$id")
+        if isinstance(sid, str) and sid.strip():
+            store[sid.strip()] = schema
+
+    for schema in schemas.values():
+        sid = schema.get("$id")
+        if not isinstance(sid, str) or not sid.strip():
+            continue
+        base_dir = sid.strip().rsplit("/", 1)[0] + "/"
+        for filename, target in schemas.items():
+            store[base_dir + filename] = target
+
+    return store
+
+
+def _validate(schema: dict, instance: dict) -> None:
+    import jsonschema
+    from jsonschema import validators
+
+    Validator = validators.validator_for(schema)
+    Validator.check_schema(schema)
+    resolver = jsonschema.RefResolver.from_schema(schema, store=_schema_store())
+    Validator(schema, resolver=resolver).validate(instance)
 
 
 def test_local_agent_can_load_stub_via_models_load():
@@ -37,6 +84,11 @@ def test_local_agent_can_load_stub_via_models_load():
                 },
             )
             assert load.status_code == 200
+            load_payload = load.json()
+            assert load_payload.get("schemaName") == "InferenceBackendStatus"
+            _validate(
+                _load_schema("inference-backend-status.v1.schema.json"), load_payload
+            )
 
             # Poll until /v1/models succeeds.
             deadline = time.time() + 8
@@ -52,6 +104,11 @@ def test_local_agent_can_load_stub_via_models_load():
 
             st = client.get("/inference/backend/status/stub-model")
             assert st.status_code == 200
+            st_payload = st.json()
+            assert st_payload.get("schemaName") == "InferenceBackendStatus"
+            _validate(
+                _load_schema("inference-backend-status.v1.schema.json"), st_payload
+            )
 
             stop = client.post(
                 "/inference/backend/stop",
@@ -113,6 +170,7 @@ def test_local_agent_models_load_dryrun_llama_cpp_python_server():
             payload = resp.json()
             assert payload.get("schemaName") == "InferenceBackendStatus"
             assert payload.get("openaiBaseUrl") == "http://127.0.0.1:8099/v1"
+            _validate(_load_schema("inference-backend-status.v1.schema.json"), payload)
         finally:
             if prev_token is None:
                 os.environ.pop("AAS_LOCAL_AGENT_TOKEN", None)

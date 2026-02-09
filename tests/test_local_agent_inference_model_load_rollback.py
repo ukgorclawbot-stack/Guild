@@ -52,7 +52,8 @@ def test_local_agent_models_load_rolls_back_when_port_busy():
 
             active = client.get("/inference/active")
             assert active.status_code == 200
-            assert active.json().get("active_openai_base_url") is None
+            active_payload = active.json()
+            assert active_payload.get("active_openai_base_url") is None
         finally:
             sock.close()
             if prev_token is None:
