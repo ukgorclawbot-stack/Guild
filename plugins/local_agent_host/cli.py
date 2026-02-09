@@ -860,6 +860,20 @@ def _cmd_work_packet_verify(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_delegate_verify(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "timeoutSec": args.timeout_sec,
+        "note": args.note,
+    }
+    data = asyncio.run(
+        _simple_post(base_url, token, "/work/packet/delegate/verify", payload)
+    )
+    print_json(data)
+
+
 def _cmd_work_packet_status(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1401,6 +1415,18 @@ def build_parser() -> argparse.ArgumentParser:
     wp_verify.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_verify.add_argument("--token", default=None)
     wp_verify.set_defaults(func=_cmd_work_packet_verify)
+
+    wp_dv = sub.add_parser(
+        "work-packet-delegate-verify",
+        help="Delegate packet verifyCommands as runtime units",
+    )
+    wp_dv.add_argument("packet_id")
+    wp_dv.add_argument("--timeout-sec", type=int, default=None)
+    wp_dv.add_argument("--note", default=None)
+    wp_dv.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_dv.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_dv.add_argument("--token", default=None)
+    wp_dv.set_defaults(func=_cmd_work_packet_delegate_verify)
 
     wp_status = sub.add_parser(
         "work-packet-status",
