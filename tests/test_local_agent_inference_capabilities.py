@@ -1,8 +1,24 @@
 import importlib
+import json
 import os
 import tempfile
+from pathlib import Path
 
 from fastapi.testclient import TestClient
+
+
+def _load_schema(name: str) -> dict:
+    root = Path(__file__).resolve().parents[1]
+    path = root / "contracts" / "schema" / name
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _validate(schema: dict, instance: dict) -> None:
+    from jsonschema import validators
+
+    Validator = validators.validator_for(schema)
+    Validator.check_schema(schema)
+    Validator(schema).validate(instance)
 
 
 def test_local_agent_inference_capabilities_endpoint():
@@ -27,6 +43,9 @@ def test_local_agent_inference_capabilities_endpoint():
             assert caps.get("stub") is True
             assert isinstance(caps.get("llamaCppPythonServer"), bool)
             assert isinstance(caps.get("llamaCppServer"), bool)
+
+            schema = _load_schema("inference-capabilities.v1.schema.json")
+            _validate(schema, data)
         finally:
             if prev_token is None:
                 os.environ.pop("AAS_LOCAL_AGENT_TOKEN", None)
