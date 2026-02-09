@@ -150,14 +150,14 @@ def test_local_agent_work_packet_delegate_runtime_and_verify():
 
             schema = _load_schema("work-packet-status-result.v1.schema.json")
             _validate(schema, status_payload)
+
         finally:
             try:
-                if "client" in locals() and client is not None:
+                if client is not None:
                     deadline = time.time() + 3
                     for uid in [unit_id, *verify_units]:
                         if not uid:
                             continue
-                        # Wait briefly for completion so log handles close.
                         while time.time() < deadline:
                             st = client.get(f"/runtime/unit/status/{uid}")
                             if st.status_code != 200:
@@ -170,6 +170,99 @@ def test_local_agent_work_packet_delegate_runtime_and_verify():
                             client.post("/runtime/unit/stop", json={"unitId": uid})
                         except Exception:
                             pass
+                    time.sleep(0.2)
+            except Exception:
+                pass
+            if prev_token is None:
+                os.environ.pop("AAS_LOCAL_AGENT_TOKEN", None)
+            else:
+                os.environ["AAS_LOCAL_AGENT_TOKEN"] = prev_token
+            if prev_units is None:
+                os.environ.pop("AAS_LOCAL_AGENT_UNITS_DIR", None)
+            else:
+                os.environ["AAS_LOCAL_AGENT_UNITS_DIR"] = prev_units
+            if prev_packets is None:
+                os.environ.pop("AAS_LOCAL_AGENT_WORK_PACKETS_DIR", None)
+            else:
+                os.environ["AAS_LOCAL_AGENT_WORK_PACKETS_DIR"] = prev_packets
+            if prev_allow is None:
+                os.environ.pop("AAS_LOCAL_AGENT_ALLOW_SHELL", None)
+            else:
+                os.environ["AAS_LOCAL_AGENT_ALLOW_SHELL"] = prev_allow
+
+
+def test_local_agent_work_packet_delegate_verify_uses_packet_verify_commands():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        root = Path(temp_dir)
+
+        prev_token = os.environ.get("AAS_LOCAL_AGENT_TOKEN")
+        prev_units = os.environ.get("AAS_LOCAL_AGENT_UNITS_DIR")
+        prev_packets = os.environ.get("AAS_LOCAL_AGENT_WORK_PACKETS_DIR")
+        prev_allow = os.environ.get("AAS_LOCAL_AGENT_ALLOW_SHELL")
+
+        os.environ.pop("AAS_LOCAL_AGENT_TOKEN", None)
+        os.environ["AAS_LOCAL_AGENT_UNITS_DIR"] = str(root / "units")
+        os.environ["AAS_LOCAL_AGENT_WORK_PACKETS_DIR"] = str(root / "packets")
+        os.environ["AAS_LOCAL_AGENT_ALLOW_SHELL"] = "1"
+
+        client = None
+        delegated_ids: list[str] = []
+
+        def _wait_and_stop(uid: str) -> None:
+            if client is None:
+                return
+            deadline = time.time() + 3
+            while time.time() < deadline:
+                st = client.get(f"/runtime/unit/status/{uid}")
+                if st.status_code != 200:
+                    return
+                state = (st.json().get("state") or "").lower()
+                if state in {"exited", "stopped", "failed"}:
+                    break
+                time.sleep(0.05)
+            try:
+                client.post("/runtime/unit/stop", json={"unitId": uid})
+            except Exception:
+                pass
+
+        try:
+            import plugins.local_agent_host.server as server
+
+            importlib.reload(server)
+            app = server.create_app()
+            client = TestClient(app)
+
+            create = client.post(
+                "/work/packet/create",
+                json={
+                    "packetId": "test.dv",
+                    "title": "DV",
+                    "verifyCommands": ["echo verify"],
+                },
+            )
+            assert create.status_code == 200
+
+            dv = client.post(
+                "/work/packet/delegate/verify",
+                json={"packetId": "test.dv", "timeoutSec": 10},
+            )
+            assert dv.status_code == 200
+            packet = dv.json()
+            delegations = packet.get("delegations") or []
+            assert any(
+                (d.get("extensions") or {}).get("role") == "verify" for d in delegations
+            )
+            delegated_ids = [
+                d.get("ref")
+                for d in delegations
+                if (d.get("extensions") or {}).get("role") == "verify"
+            ]
+        finally:
+            try:
+                if client is not None:
+                    for uid in delegated_ids:
+                        if uid:
+                            _wait_and_stop(uid)
                     time.sleep(0.2)
             except Exception:
                 pass
