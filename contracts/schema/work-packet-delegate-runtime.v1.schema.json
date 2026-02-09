@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-delegate-runtime/v1",
+  "title": "WorkPacketDelegateRuntime v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaName", "schemaVersion", "packetId", "spec"],
+  "properties": {
+    "schemaName": { "const": "WorkPacketDelegateRuntime" },
+    "schemaVersion": { "const": "1.0.0" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "spec": { "$ref": "runtime-unit-spec.v1.schema.json" },
+
+    "timeoutSec": { "type": "integer", "minimum": 1 },
+    "captureLogs": { "type": "boolean", "default": true },
+    "dryRun": { "type": "boolean", "default": false },
+
+    "delegationExtensions": { "type": "object", "additionalProperties": true },
+    "note": { "type": ["string", "null"] },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

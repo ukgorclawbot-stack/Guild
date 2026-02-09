@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-verify/v1",
+  "title": "WorkPacketVerify v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaName", "schemaVersion", "packetId"],
+  "properties": {
+    "schemaName": { "const": "WorkPacketVerify" },
+    "schemaVersion": { "const": "1.0.0" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "commands": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "timeoutSec": { "type": "integer", "minimum": 1 },
+
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

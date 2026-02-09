@@ -22,6 +22,8 @@ Local Agent Host endpoints (MVP)
 - GET  /work/packet/get/{packet_id}
 - GET  /work/packet/list
 - POST /work/packet/note
+- POST /work/packet/delegate/runtime
+- POST /work/packet/verify
 
 Persistence
 - By default packets are stored under `artifacts/local_agent/work_packets/`.
