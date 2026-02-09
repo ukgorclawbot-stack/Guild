@@ -198,6 +198,27 @@ class InferenceModelsRecommendPayload(BaseModel):
     maxEntries: int = 500
 
 
+class InferenceModelsBootstrapPayload(BaseModel):
+    purpose: str = "both"  # chat|embeddings|both
+    prefer: str = "small"  # small|quality
+    maxSizeGb: Optional[float] = None
+
+    roots: Optional[list[str]] = None
+    extensions: Optional[list[str]] = None
+    maxDepth: int = 6
+    maxEntries: int = 500
+
+    apply: bool = False
+    rollbackOnFailure: bool = True
+    backendTypeOverride: Optional[str] = None
+    autoPort: bool = True
+    chatPort: Optional[int] = None
+    embeddingsPort: Optional[int] = None
+    waitReadySec: int = 3
+    setActiveChat: bool = True
+    setActiveEmbeddings: bool = False
+
+
 class InferenceBackendRunPayload(BaseModel):
     backendId: str
     openaiBaseUrl: str
@@ -1381,6 +1402,67 @@ def _select_candidate(
     return candidates[0]
 
 
+def _bootstrap_plan_from_recommend_result(
+    recommend_result: Dict[str, Any],
+    *,
+    apply: bool,
+    purpose: str,
+    wait_ready_sec: int,
+    set_active_chat: bool,
+    set_active_embeddings: bool,
+    auto_port: bool,
+    chat_port: Optional[int],
+    embeddings_port: Optional[int],
+    backend_type_override: Optional[str],
+) -> list[Dict[str, Any]]:
+    recs = recommend_result.get("recommendations") or []
+    if not isinstance(recs, list):
+        return []
+
+    purpose = (purpose or "both").strip().lower()
+    want_chat = purpose in {"chat", "both"}
+    want_emb = purpose in {"embeddings", "both"}
+
+    emb: list[Dict[str, Any]] = []
+    chat: list[Dict[str, Any]] = []
+
+    for rec in recs:
+        if not isinstance(rec, dict):
+            continue
+        rec_purpose = str(rec.get("purpose") or "").strip().lower()
+        if rec_purpose == "chat" and not want_chat:
+            continue
+        if rec_purpose == "embeddings" and not want_emb:
+            continue
+        lp = rec.get("loadPayload")
+        if not isinstance(lp, dict):
+            continue
+
+        payload = dict(lp)
+        payload["dryRun"] = not bool(apply)
+        payload["waitReadySec"] = int(wait_ready_sec)
+
+        if backend_type_override:
+            payload["backendType"] = str(backend_type_override)
+
+        if rec_purpose == "chat":
+            payload["setActive"] = bool(set_active_chat)
+            if chat_port is not None:
+                payload["port"] = int(chat_port)
+            elif auto_port:
+                payload.pop("port", None)
+            chat.append(payload)
+        elif rec_purpose == "embeddings":
+            payload["setActive"] = bool(set_active_embeddings)
+            if embeddings_port is not None:
+                payload["port"] = int(embeddings_port)
+            elif auto_port:
+                payload.pop("port", None)
+            emb.append(payload)
+
+    return emb[:1] + chat[:1]
+
+
 async def _handle_chat(payload: Dict[str, Any]) -> Any:
     stream = bool(payload.get("stream"))
     if _state.config.lmstudio_api_mode == "native_v1":
@@ -1762,6 +1844,95 @@ def create_app() -> FastAPI:
             "truncated": bool(truncated),
             "warnings": warnings,
             "recommendations": recs,
+            "extensions": {},
+        }
+
+    @app.post("/inference/models/bootstrap")
+    def inference_models_bootstrap(
+        payload: InferenceModelsBootstrapPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        # 1) Recommend
+        recommend_payload = InferenceModelsRecommendPayload(
+            purpose=payload.purpose,
+            prefer=payload.prefer,
+            maxSizeGb=payload.maxSizeGb,
+            roots=payload.roots,
+            extensions=payload.extensions,
+            maxDepth=int(payload.maxDepth),
+            maxEntries=int(payload.maxEntries),
+        )
+        recommend_result = inference_models_recommend(recommend_payload)
+
+        # 2) Plan
+        plan = _bootstrap_plan_from_recommend_result(
+            recommend_result,
+            apply=bool(payload.apply),
+            purpose=str(payload.purpose),
+            wait_ready_sec=int(payload.waitReadySec),
+            set_active_chat=bool(payload.setActiveChat),
+            set_active_embeddings=bool(payload.setActiveEmbeddings),
+            auto_port=bool(payload.autoPort),
+            chat_port=payload.chatPort,
+            embeddings_port=payload.embeddingsPort,
+            backend_type_override=payload.backendTypeOverride,
+        )
+
+        if not payload.apply:
+            return {
+                "schemaName": "InferenceModelsBootstrapResult",
+                "schemaVersion": "1.0.0",
+                "generatedUtc": datetime.now(timezone.utc).isoformat(),
+                "recommendResult": recommend_result,
+                "plan": plan,
+                "loads": [],
+                "extensions": {},
+            }
+
+        # 3) Apply
+        started_backend_ids: list[str] = []
+        loads: list[Dict[str, Any]] = []
+        try:
+            for item in plan:
+                # Ensure non-dry-run
+                item = dict(item)
+                item["dryRun"] = False
+                item["waitReadySec"] = int(payload.waitReadySec)
+                load_payload = InferenceModelLoadPayload(**item)
+                res = inference_models_load(load_payload, auth=None)
+                loads.append(res)
+                bid = str(item.get("backendId") or item.get("modelId") or "").strip()
+                if bid:
+                    started_backend_ids.append(bid)
+        except HTTPException:
+            if payload.rollbackOnFailure:
+                for bid in reversed(started_backend_ids):
+                    try:
+                        inference_backend_stop(
+                            InferenceBackendStopPayload(
+                                backendId=bid,
+                                clearActiveIfMatches=True,
+                            )
+                        )
+                    except Exception:
+                        pass
+                    try:
+                        inference_backend_remove(
+                            InferenceBackendRemovePayload(
+                                backendId=bid,
+                                clearActiveIfMatches=True,
+                            )
+                        )
+                    except Exception:
+                        pass
+            raise
+
+        return {
+            "schemaName": "InferenceModelsBootstrapResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "recommendResult": recommend_result,
+            "plan": plan,
+            "loads": loads,
             "extensions": {},
         }
 
