@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet/v1",
+  "title": "WorkPacket v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "packetId",
+    "createdUtc",
+    "updatedUtc",
+    "state",
+    "title",
+    "constraints",
+    "verifyCommands",
+    "notes"
+  ],
+  "properties": {
+    "schemaName": { "const": "WorkPacket" },
+    "schemaVersion": { "const": "1.0.0" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "createdUtc": { "type": "string", "format": "date-time" },
+    "updatedUtc": { "type": "string", "format": "date-time" },
+    "state": {
+      "type": "string",
+      "enum": ["open", "in_progress", "blocked", "done", "cancelled"]
+    },
+
+    "title": { "type": "string", "minLength": 1 },
+    "goal": { "type": ["string", "null"] },
+    "constraints": { "type": "array", "items": { "type": "string" } },
+    "verifyCommands": { "type": "array", "items": { "type": "string" } },
+
+    "notes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/note" }
+    },
+
+    "delegations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/delegation" }
+    },
+
+    "extensions": { "type": "object", "additionalProperties": true }
+  },
+  "$defs": {
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["utc", "text"],
+      "properties": {
+        "utc": { "type": "string", "format": "date-time" },
+        "author": { "type": ["string", "null"] },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "delegation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["runtime_unit"] },
+        "ref": { "type": "string", "minLength": 1 },
+        "createdUtc": { "type": ["string", "null"], "format": "date-time" },
+        "extensions": { "type": "object", "additionalProperties": true }
+      }
+    }
+  }
+}

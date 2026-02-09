@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-list-result/v1",
+  "title": "WorkPacketListResult v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaName", "schemaVersion", "generatedUtc", "items"],
+  "properties": {
+    "schemaName": { "const": "WorkPacketListResult" },
+    "schemaVersion": { "const": "1.0.0" },
+    "generatedUtc": { "type": "string", "format": "date-time" },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "work-packet.v1.schema.json" }
+    },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}
