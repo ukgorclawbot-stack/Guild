@@ -571,6 +571,117 @@ def _cmd_inference_models_recommend(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _bootstrap_plan_from_recommendations(
+    recommend_result: Dict[str, Any],
+    *,
+    apply: bool,
+    purpose: str,
+    wait_ready_sec: int,
+    set_active_chat: bool,
+    set_active_embeddings: bool,
+    auto_port: bool,
+    chat_port: Optional[int],
+    embeddings_port: Optional[int],
+    backend_type_override: Optional[str],
+) -> list[Dict[str, Any]]:
+    recs = recommend_result.get("recommendations") or []
+    if not isinstance(recs, list):
+        return []
+
+    purpose = (purpose or "both").strip().lower()
+    want_chat = purpose in {"chat", "both"}
+    want_emb = purpose in {"embeddings", "both"}
+
+    emb: list[Dict[str, Any]] = []
+    chat: list[Dict[str, Any]] = []
+
+    for rec in recs:
+        if not isinstance(rec, dict):
+            continue
+        rec_purpose = str(rec.get("purpose") or "").strip().lower()
+        if rec_purpose == "chat" and not want_chat:
+            continue
+        if rec_purpose == "embeddings" and not want_emb:
+            continue
+
+        lp = rec.get("loadPayload")
+        if not isinstance(lp, dict):
+            continue
+
+        payload = dict(lp)
+        payload["dryRun"] = not bool(apply)
+        payload["waitReadySec"] = int(wait_ready_sec)
+
+        if backend_type_override:
+            payload["backendType"] = str(backend_type_override)
+
+        if rec_purpose == "chat":
+            payload["setActive"] = bool(set_active_chat)
+            if chat_port is not None:
+                payload["port"] = int(chat_port)
+            elif auto_port:
+                payload.pop("port", None)
+            chat.append(payload)
+        elif rec_purpose == "embeddings":
+            payload["setActive"] = bool(set_active_embeddings)
+            if embeddings_port is not None:
+                payload["port"] = int(embeddings_port)
+            elif auto_port:
+                payload.pop("port", None)
+            emb.append(payload)
+
+    # Embeddings first, then chat.
+    return emb[:1] + chat[:1]
+
+
+def _cmd_inference_bootstrap(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+
+    rec_payload: Dict[str, Any] = {
+        "purpose": args.purpose,
+        "prefer": args.prefer,
+        "maxDepth": int(args.max_depth),
+        "maxEntries": int(args.max_entries),
+    }
+    if args.max_size_gb is not None:
+        rec_payload["maxSizeGb"] = float(args.max_size_gb)
+    roots = _parse_csv(args.roots)
+    if roots is not None:
+        rec_payload["roots"] = roots
+    exts = _parse_csv(args.extensions)
+    if exts is not None:
+        rec_payload["extensions"] = exts
+
+    recommend = asyncio.run(
+        _simple_post(base_url, token, "/inference/models/recommend", rec_payload)
+    )
+
+    plan = _bootstrap_plan_from_recommendations(
+        recommend,
+        apply=bool(args.apply),
+        purpose=str(args.purpose),
+        wait_ready_sec=int(args.wait_ready_sec),
+        set_active_chat=bool(args.set_active_chat),
+        set_active_embeddings=bool(args.set_active_embeddings),
+        auto_port=bool(args.auto_port),
+        chat_port=args.chat_port,
+        embeddings_port=args.embeddings_port,
+        backend_type_override=args.backend_type,
+    )
+
+    if not args.apply:
+        print_json({"recommend": recommend, "plan": plan})
+        return
+
+    results: list[Dict[str, Any]] = []
+    for lp in plan:
+        results.append(
+            asyncio.run(_simple_post(base_url, token, "/inference/models/load", lp))
+        )
+    print_json({"recommend": recommend, "loads": results})
+
+
 def _cmd_inference_load(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -970,6 +1081,45 @@ def build_parser() -> argparse.ArgumentParser:
     inf_models_rec.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     inf_models_rec.add_argument("--token", default=None)
     inf_models_rec.set_defaults(func=_cmd_inference_models_recommend)
+
+    inf_boot = sub.add_parser(
+        "inference-bootstrap",
+        help="Recommend models and optionally launch them",
+    )
+    inf_boot.add_argument(
+        "--purpose", default="both", choices=["chat", "embeddings", "both"]
+    )
+    inf_boot.add_argument("--prefer", default="small", choices=["small", "quality"])
+    inf_boot.add_argument("--max-size-gb", dest="max_size_gb", type=float, default=None)
+    inf_boot.add_argument("--roots", default=None, help="Comma-separated roots")
+    inf_boot.add_argument(
+        "--extensions", default=None, help="Comma-separated extensions"
+    )
+    inf_boot.add_argument("--max-depth", type=int, default=6)
+    inf_boot.add_argument("--max-entries", type=int, default=500)
+    inf_boot.add_argument("--apply", action="store_true", default=False)
+    inf_boot.add_argument("--wait-ready-sec", type=int, default=3)
+    inf_boot.add_argument("--backend-type", default=None)
+    inf_boot.add_argument("--auto-port", action="store_true", default=True)
+    inf_boot.add_argument("--no-auto-port", dest="auto_port", action="store_false")
+    inf_boot.add_argument("--chat-port", dest="chat_port", type=int, default=None)
+    inf_boot.add_argument(
+        "--embeddings-port", dest="embeddings_port", type=int, default=None
+    )
+    inf_boot.add_argument("--set-active-chat", action="store_true", default=True)
+    inf_boot.add_argument(
+        "--no-set-active-chat", dest="set_active_chat", action="store_false"
+    )
+    inf_boot.add_argument("--set-active-embeddings", action="store_true", default=False)
+    inf_boot.add_argument(
+        "--no-set-active-embeddings",
+        dest="set_active_embeddings",
+        action="store_false",
+    )
+    inf_boot.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_boot.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_boot.add_argument("--token", default=None)
+    inf_boot.set_defaults(func=_cmd_inference_bootstrap)
 
     inf_load = sub.add_parser(
         "inference-load", help="Launch a model backend and optionally activate it"
