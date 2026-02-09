@@ -304,6 +304,13 @@ class WorkPacketVerifyPayload(BaseModel):
     timeoutSec: Optional[int] = None
 
 
+class WorkPacketSetStatePayload(BaseModel):
+    packetId: str
+    state: str
+    author: Optional[str] = None
+    note: Optional[str] = None
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -2089,6 +2096,43 @@ def create_app() -> FastAPI:
         )
         packet["notes"] = notes
         packet["updatedUtc"] = now
+        _persist_work_packet(packet)
+        return packet
+
+    @app.post("/work/packet/state")
+    def work_packet_set_state(
+        payload: WorkPacketSetStatePayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if _state.config.read_only:
+            raise HTTPException(status_code=403, detail="Read-only mode enabled")
+
+        packet_id = str(payload.packetId or "").strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+
+        state = str(payload.state or "").strip().lower()
+        if state not in {"open", "in_progress", "blocked", "done", "cancelled"}:
+            raise HTTPException(status_code=400, detail="Invalid state")
+
+        packet = _load_work_packet(packet_id)
+        now = datetime.now(timezone.utc).isoformat()
+        packet["state"] = state
+        packet["updatedUtc"] = now
+
+        note_text = str(payload.note or "").strip() if payload.note else ""
+        if note_text:
+            notes = packet.get("notes")
+            if not isinstance(notes, list):
+                notes = []
+            notes.append(
+                {
+                    "utc": now,
+                    "author": (str(payload.author).strip() if payload.author else None),
+                    "text": note_text,
+                }
+            )
+            packet["notes"] = notes
+
         _persist_work_packet(packet)
         return packet
 
