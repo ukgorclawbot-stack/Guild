@@ -111,6 +111,7 @@ Endpoints:
 
 Logs:
 - `GET /runtime/unit/logs/{unit_id}`
+- `GET /runtime/unit/list`
 - `GET /inference/backend/logs/{backend_id}`
 
 Notes:

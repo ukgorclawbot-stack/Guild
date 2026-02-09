@@ -1689,6 +1689,30 @@ def create_app() -> FastAPI:
         handle = _state.units.status(str(unit_id))
         return _runtime_unit_status_payload(handle)
 
+    @app.get("/runtime/unit/list")
+    def runtime_unit_list(_: None = Depends(_verify_token)) -> Dict[str, Any]:
+        unit_ids = _state.units.list_unit_ids()
+        items: list[Dict[str, Any]] = []
+        for unit_id in unit_ids:
+            try:
+                items.append(_runtime_unit_status_payload(_state.units.status(unit_id)))
+            except Exception:
+                items.append(
+                    {
+                        "schemaName": "RuntimeUnitStatus",
+                        "schemaVersion": "1.0.0",
+                        "generatedUtc": datetime.now(timezone.utc).isoformat(),
+                        "unitId": unit_id,
+                        "state": "unknown",
+                    }
+                )
+        return {
+            "schemaName": "RuntimeUnitStatusList",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "items": items,
+        }
+
     @app.get("/runtime/unit/logs/{unit_id}")
     def runtime_unit_logs(
         unit_id: str,

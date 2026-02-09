@@ -314,6 +314,12 @@ class RuntimeUnitRunner:
         except Exception:
             return
 
+    def list_unit_ids(self) -> list[str]:
+        # Best-effort refresh so disk-persisted units show up.
+        with self._lock:
+            self._load_from_disk()
+            return sorted(self._units.keys())
+
     def _unit_dir(self, unit_id: str) -> Path:
         return self._base_dir / _safe_unit_id(unit_id)
 

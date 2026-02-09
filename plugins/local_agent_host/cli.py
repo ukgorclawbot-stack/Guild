@@ -556,6 +556,13 @@ def _cmd_runtime_logs(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_runtime_units(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/runtime/unit/list"))
+    print_json(data)
+
+
 def _cmd_inference_logs(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
