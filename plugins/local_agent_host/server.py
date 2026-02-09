@@ -1942,6 +1942,58 @@ def create_app() -> FastAPI:
 
         return packet
 
+    @app.get("/work/packet/status/{packet_id}")
+    def work_packet_status(
+        packet_id: str, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        packet = _load_work_packet(str(packet_id))
+        items: list[Dict[str, Any]] = []
+        delegations = packet.get("delegations")
+        if isinstance(delegations, list):
+            for d in delegations:
+                if not isinstance(d, dict):
+                    continue
+                kind = str(d.get("kind") or "").strip()
+                ref = str(d.get("ref") or "").strip()
+                if not kind or not ref:
+                    continue
+                if kind != "runtime_unit":
+                    continue
+
+                ext = d.get("extensions") or {}
+                if not isinstance(ext, dict):
+                    ext = {}
+
+                unit_status = None
+                try:
+                    unit_status = _runtime_unit_status_payload(_state.units.status(ref))
+                except Exception:
+                    unit_status = {
+                        "schemaName": "RuntimeUnitStatus",
+                        "schemaVersion": "1.0.0",
+                        "generatedUtc": datetime.now(timezone.utc).isoformat(),
+                        "unitId": ref,
+                        "state": "unknown",
+                    }
+
+                items.append(
+                    {
+                        "kind": "runtime_unit",
+                        "ref": ref,
+                        "unitStatus": unit_status,
+                        "extensions": {str(k): v for k, v in ext.items()},
+                    }
+                )
+
+        return {
+            "schemaName": "WorkPacketStatusResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "packet": packet,
+            "delegations": items,
+            "extensions": {},
+        }
+
     @app.post("/work/packet/delegate/runtime")
     def work_packet_delegate_runtime(
         payload: WorkPacketDelegateRuntimePayload, _: None = Depends(_verify_token)
