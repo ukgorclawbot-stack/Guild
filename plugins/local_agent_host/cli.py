@@ -874,6 +874,38 @@ def _cmd_work_packet_delegate_verify(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_delegate_runtime(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+
+    spec: Dict[str, Any] = {
+        "unitId": args.unit_id,
+        "command": args.command,
+        "args": _parse_json_list_arg(args.args, "args") or [],
+        "cwd": args.cwd,
+        "env": _parse_json_arg(args.env, "env") or {},
+        "killTree": bool(args.kill_tree),
+        "jobObject": bool(args.job_object),
+    }
+
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "spec": spec,
+        "timeoutSec": args.timeout_sec,
+        "captureLogs": bool(args.capture_logs),
+        "dryRun": bool(args.dry_run),
+        "delegationExtensions": _parse_json_arg(
+            args.delegation_extensions, "delegation-extensions"
+        ),
+        "note": args.note,
+    }
+
+    data = asyncio.run(
+        _simple_post(base_url, token, "/work/packet/delegate/runtime", payload)
+    )
+    print_json(data)
+
+
 def _cmd_work_packet_status(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1427,6 +1459,39 @@ def build_parser() -> argparse.ArgumentParser:
     wp_dv.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_dv.add_argument("--token", default=None)
     wp_dv.set_defaults(func=_cmd_work_packet_delegate_verify)
+
+    wp_dr = sub.add_parser(
+        "work-packet-delegate-runtime",
+        help="Delegate a runtime unit and attach to packet",
+    )
+    wp_dr.add_argument("packet_id")
+    wp_dr.add_argument("unit_id")
+    wp_dr.add_argument("command")
+    wp_dr.add_argument(
+        "--args",
+        default=None,
+        help='JSON list of args (e.g. ["/c","echo ok"])',
+    )
+    wp_dr.add_argument("--cwd", default=None)
+    wp_dr.add_argument("--env", default=None, help="JSON object of env vars")
+    wp_dr.add_argument("--timeout-sec", type=int, default=None)
+    wp_dr.add_argument("--capture-logs", action="store_true", default=True)
+    wp_dr.add_argument("--no-capture-logs", dest="capture_logs", action="store_false")
+    wp_dr.add_argument("--dry-run", action="store_true", default=False)
+    wp_dr.add_argument("--kill-tree", action="store_true", default=True)
+    wp_dr.add_argument("--no-kill-tree", dest="kill_tree", action="store_false")
+    wp_dr.add_argument("--job-object", action="store_true", default=True)
+    wp_dr.add_argument("--no-job-object", dest="job_object", action="store_false")
+    wp_dr.add_argument(
+        "--delegation-extensions",
+        default=None,
+        help="JSON object to attach to delegation",
+    )
+    wp_dr.add_argument("--note", default=None)
+    wp_dr.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_dr.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_dr.add_argument("--token", default=None)
+    wp_dr.set_defaults(func=_cmd_work_packet_delegate_runtime)
 
     wp_status = sub.add_parser(
         "work-packet-status",
