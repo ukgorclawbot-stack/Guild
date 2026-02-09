@@ -93,6 +93,13 @@ def test_local_agent_work_packet_delegate_runtime_and_verify():
                 f"/runtime/unit/logs/{verify_units[-1]}?which=stdout&max_bytes=8000"
             )
             assert logs.status_code in {200, 404}
+
+            status = client.get("/work/packet/status/test.delegate")
+            assert status.status_code == 200
+            status_payload = status.json()
+            assert status_payload.get("schemaName") == "WorkPacketStatusResult"
+            ds = status_payload.get("delegations") or []
+            assert any(item.get("ref") == unit_id for item in ds)
         finally:
             try:
                 if "client" in locals() and client is not None:
