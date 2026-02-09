@@ -109,6 +109,10 @@ Endpoints:
 - `POST /inference/backend/stop`
 - `POST /inference/backend/remove`
 
+Logs:
+- `GET /runtime/unit/logs/{unit_id}`
+- `GET /inference/backend/logs/{backend_id}`
+
 Notes:
 - `/inference/models/list` and `/inference/models/load` enforce `AAS_LOCAL_AGENT_ROOTS`.
 - Use `AAS_LOCAL_AGENT_INFERENCE_STATE_FILE` to persist backend registry across restarts.

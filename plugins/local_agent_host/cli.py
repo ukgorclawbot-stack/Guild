@@ -78,6 +78,22 @@ async def _simple_get(base_url: str, token: Optional[str], path: str) -> Dict[st
             return await resp.json()
 
 
+async def _simple_get_params(
+    base_url: str,
+    token: Optional[str],
+    path: str,
+    params: Dict[str, Any],
+) -> Dict[str, Any]:
+    async with aiohttp.ClientSession() as session:
+        async with session.get(
+            f"{base_url}{path}",
+            params=params,
+            headers=_auth_headers(token),
+        ) as resp:
+            resp.raise_for_status()
+            return await resp.json()
+
+
 async def _simple_post(
     base_url: str, token: Optional[str], path: str, payload: Dict[str, Any]
 ) -> Dict[str, Any]:
@@ -528,6 +544,24 @@ def _cmd_inference_remove(args: argparse.Namespace) -> None:
             },
         )
     )
+    print_json(data)
+
+
+def _cmd_runtime_logs(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    path = f"/runtime/unit/logs/{args.unit_id}"
+    params = {"which": args.which, "max_bytes": int(args.max_bytes)}
+    data = asyncio.run(_simple_get_params(base_url, token, path, params))
+    print_json(data)
+
+
+def _cmd_inference_logs(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    path = f"/inference/backend/logs/{args.backend_id}"
+    params = {"which": args.which, "max_bytes": int(args.max_bytes)}
+    data = asyncio.run(_simple_get_params(base_url, token, path, params))
     print_json(data)
 
 
@@ -1078,6 +1112,28 @@ def build_parser() -> argparse.ArgumentParser:
     inf_remove.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     inf_remove.add_argument("--token", default=None)
     inf_remove.set_defaults(func=_cmd_inference_remove)
+
+    rt_logs = sub.add_parser("runtime-logs", help="Read runtime unit logs")
+    rt_logs.add_argument("unit_id")
+    rt_logs.add_argument(
+        "--which", default="both", choices=["stdout", "stderr", "both"]
+    )
+    rt_logs.add_argument("--max-bytes", type=int, default=8000)
+    rt_logs.add_argument("--host", default=DEFAULT_HOST_ENV)
+    rt_logs.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    rt_logs.add_argument("--token", default=None)
+    rt_logs.set_defaults(func=_cmd_runtime_logs)
+
+    inf_logs = sub.add_parser("inference-logs", help="Read inference backend logs")
+    inf_logs.add_argument("backend_id")
+    inf_logs.add_argument(
+        "--which", default="both", choices=["stdout", "stderr", "both"]
+    )
+    inf_logs.add_argument("--max-bytes", type=int, default=8000)
+    inf_logs.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_logs.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_logs.add_argument("--token", default=None)
+    inf_logs.set_defaults(func=_cmd_inference_logs)
 
     inf_models_list = sub.add_parser(
         "inference-models-list", help="Scan model roots for loadable models"
