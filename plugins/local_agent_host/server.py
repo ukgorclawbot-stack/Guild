@@ -311,6 +311,14 @@ class WorkPacketSetStatePayload(BaseModel):
     note: Optional[str] = None
 
 
+class WorkPacketAdvancePayload(BaseModel):
+    packetId: str
+    phase: str
+    state: Optional[str] = None
+    author: Optional[str] = None
+    text: Optional[str] = None
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -2185,6 +2193,60 @@ def create_app() -> FastAPI:
             )
             packet["notes"] = notes
 
+        _persist_work_packet(packet)
+        return packet
+
+    @app.post("/work/packet/advance")
+    def work_packet_advance(
+        payload: WorkPacketAdvancePayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if _state.config.read_only:
+            raise HTTPException(status_code=403, detail="Read-only mode enabled")
+
+        packet_id = str(payload.packetId or "").strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+
+        phase = str(payload.phase or "").strip().lower()
+        allowed = {
+            "plan",
+            "research",
+            "review",
+            "decide",
+            "document",
+            "delegate",
+            "do",
+            "verify",
+            "repeat",
+        }
+        if phase not in allowed:
+            raise HTTPException(status_code=400, detail="Invalid phase")
+
+        new_state = None
+        if payload.state is not None:
+            new_state = str(payload.state or "").strip().lower()
+            if new_state not in {"open", "in_progress", "blocked", "done", "cancelled"}:
+                raise HTTPException(status_code=400, detail="Invalid state")
+
+        packet = _load_work_packet(packet_id)
+        now = datetime.now(timezone.utc).isoformat()
+        if new_state:
+            packet["state"] = new_state
+
+        note_text = str(payload.text or "").strip() if payload.text else ""
+        text = f"[phase:{phase}]" if not note_text else f"[phase:{phase}] {note_text}"
+        notes = packet.get("notes")
+        if not isinstance(notes, list):
+            notes = []
+        notes.append(
+            {
+                "utc": now,
+                "author": (str(payload.author).strip() if payload.author else None),
+                "text": text,
+            }
+        )
+        packet["notes"] = notes
+        packet["updatedUtc"] = now
         _persist_work_packet(packet)
         return packet
 
