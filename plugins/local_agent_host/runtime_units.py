@@ -190,6 +190,34 @@ def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     tmp.replace(path)
 
 
+def _unit_meta_payload(
+    *,
+    unit_id: str,
+    pid: Optional[int],
+    started_utc: Optional[str],
+    ended_utc: Optional[str],
+    exit_code: Optional[int],
+    spec: "RuntimeUnitSpec",
+) -> dict[str, Any]:
+    return {
+        "schemaName": "RuntimeUnitMeta",
+        "schemaVersion": "1.0.0",
+        "unitId": unit_id,
+        "pid": pid,
+        "startedUtc": started_utc,
+        "endedUtc": ended_utc,
+        "exitCode": exit_code,
+        "spec": {
+            "command": spec.command,
+            "args": list(spec.args),
+            "cwd": spec.cwd,
+            "killTree": bool(spec.kill_tree),
+            "jobObject": bool(spec.job_object),
+            "captureLogs": bool(spec.capture_logs),
+        },
+    }
+
+
 def _windows_pid_running(pid: int) -> bool:
     try:
         p = subprocess.run(
@@ -397,21 +425,14 @@ class RuntimeUnitRunner:
             try:
                 _atomic_write_json(
                     _unit_meta_path(unit_dir),
-                    {
-                        "unitId": spec.unit_id,
-                        "pid": pid,
-                        "startedUtc": started_utc,
-                        "endedUtc": None,
-                        "exitCode": None,
-                        "spec": {
-                            "command": spec.command,
-                            "args": list(spec.args),
-                            "cwd": spec.cwd,
-                            "killTree": bool(spec.kill_tree),
-                            "jobObject": bool(spec.job_object),
-                            "captureLogs": bool(spec.capture_logs),
-                        },
-                    },
+                    _unit_meta_payload(
+                        unit_id=spec.unit_id,
+                        pid=pid,
+                        started_utc=started_utc,
+                        ended_utc=None,
+                        exit_code=None,
+                        spec=spec,
+                    ),
                 )
             except Exception:
                 pass
@@ -488,28 +509,19 @@ class RuntimeUnitRunner:
                 try:
                     unit_dir = Path(str(data.get("log_dir") or ""))
                     if unit_dir.exists():
-                        meta = {
-                            "unitId": unit_id,
-                            "pid": pid,
-                            "startedUtc": data.get("started_utc"),
-                            "endedUtc": data.get("ended_utc"),
-                            "exitCode": data.get("exit_code"),
-                            "spec": {
-                                "command": getattr(data.get("spec"), "command", ""),
-                                "args": getattr(data.get("spec"), "args", []),
-                                "cwd": getattr(data.get("spec"), "cwd", None),
-                                "killTree": getattr(
-                                    data.get("spec"), "kill_tree", True
+                        spec_obj = data.get("spec")
+                        if isinstance(spec_obj, RuntimeUnitSpec):
+                            _atomic_write_json(
+                                _unit_meta_path(unit_dir),
+                                _unit_meta_payload(
+                                    unit_id=unit_id,
+                                    pid=int(pid) if isinstance(pid, int) else None,
+                                    started_utc=data.get("started_utc"),
+                                    ended_utc=data.get("ended_utc"),
+                                    exit_code=data.get("exit_code"),
+                                    spec=spec_obj,
                                 ),
-                                "jobObject": getattr(
-                                    data.get("spec"), "job_object", False
-                                ),
-                                "captureLogs": getattr(
-                                    data.get("spec"), "capture_logs", False
-                                ),
-                            },
-                        }
-                        _atomic_write_json(_unit_meta_path(unit_dir), meta)
+                            )
                 except Exception:
                     pass
 
@@ -624,23 +636,17 @@ class RuntimeUnitRunner:
                 try:
                     unit_dir = Path(str(data.get("log_dir") or ""))
                     if unit_dir.exists():
+                        pid2 = data.get("pid")
                         _atomic_write_json(
                             _unit_meta_path(unit_dir),
-                            {
-                                "unitId": unit_id,
-                                "pid": data.get("pid"),
-                                "startedUtc": data.get("started_utc"),
-                                "endedUtc": data.get("ended_utc"),
-                                "exitCode": data.get("exit_code"),
-                                "spec": {
-                                    "command": spec.command,
-                                    "args": list(spec.args),
-                                    "cwd": spec.cwd,
-                                    "killTree": bool(spec.kill_tree),
-                                    "jobObject": bool(spec.job_object),
-                                    "captureLogs": bool(spec.capture_logs),
-                                },
-                            },
+                            _unit_meta_payload(
+                                unit_id=unit_id,
+                                pid=int(pid2) if isinstance(pid2, int) else None,
+                                started_utc=data.get("started_utc"),
+                                ended_utc=data.get("ended_utc"),
+                                exit_code=data.get("exit_code"),
+                                spec=spec,
+                            ),
                         )
                 except Exception:
                     pass
