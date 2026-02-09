@@ -1305,6 +1305,18 @@ def _read_stderr_tail(log_dir: Optional[str], *, max_bytes: int = 8000) -> str:
         return ""
 
 
+def _read_tail(path: Path, *, max_bytes: int) -> str:
+    try:
+        if not path.exists() or not path.is_file():
+            return ""
+        data = path.read_bytes()
+        if len(data) > int(max_bytes):
+            data = data[-int(max_bytes) :]
+        return data.decode("utf-8", errors="replace")
+    except Exception:
+        return ""
+
+
 def _model_id_from_path(p: str) -> str:
     try:
         return Path(str(p)).stem
@@ -1676,6 +1688,39 @@ def create_app() -> FastAPI:
     ) -> Dict[str, Any]:
         handle = _state.units.status(str(unit_id))
         return _runtime_unit_status_payload(handle)
+
+    @app.get("/runtime/unit/logs/{unit_id}")
+    def runtime_unit_logs(
+        unit_id: str,
+        which: str = "both",
+        max_bytes: int = 8000,
+        _: None = Depends(_verify_token),
+    ) -> Dict[str, Any]:
+        which = (which or "both").strip().lower()
+        if which not in {"stdout", "stderr", "both"}:
+            raise HTTPException(status_code=400, detail="Invalid which")
+        max_bytes = max(0, int(max_bytes))
+        if max_bytes > 200_000:
+            max_bytes = 200_000
+
+        h = _state.units.status(str(unit_id))
+        log_dir = getattr(h, "log_dir", None)
+        if not log_dir:
+            raise HTTPException(status_code=404, detail="No logs available")
+        base = Path(str(log_dir))
+        stdout_tail = ""
+        stderr_tail = ""
+        if which in {"stdout", "both"}:
+            stdout_tail = _read_tail(base / "stdout.log", max_bytes=max_bytes)
+        if which in {"stderr", "both"}:
+            stderr_tail = _read_tail(base / "stderr.log", max_bytes=max_bytes)
+
+        return {
+            "unitId": str(unit_id),
+            "logDir": str(base),
+            "stdout": stdout_tail,
+            "stderr": stderr_tail,
+        }
 
     @app.post("/inference/models/list")
     def inference_models_list(
@@ -2118,6 +2163,25 @@ def create_app() -> FastAPI:
             unit_status=unit_status,
             active=active,
         )
+
+    @app.get("/inference/backend/logs/{backend_id}")
+    def inference_backend_logs(
+        backend_id: str,
+        which: str = "both",
+        max_bytes: int = 8000,
+        _: None = Depends(_verify_token),
+    ) -> Dict[str, Any]:
+        backend_id = str(backend_id).strip()
+        record = _state.inference_backends.get(backend_id)
+        if not record:
+            raise HTTPException(status_code=404, detail="Backend not found")
+        unit_id = str(record.get("unitId") or "").strip()
+        if not unit_id:
+            raise HTTPException(status_code=404, detail="Backend has no unit")
+        logs = runtime_unit_logs(unit_id, which=which, max_bytes=max_bytes)
+        logs["backendId"] = backend_id
+        logs["openaiBaseUrl"] = str(record.get("openaiBaseUrl") or "")
+        return logs
 
     @app.get("/inference/backend/list")
     def inference_backend_list(_: None = Depends(_verify_token)) -> Dict[str, Any]:
