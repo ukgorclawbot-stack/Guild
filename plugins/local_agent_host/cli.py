@@ -638,48 +638,83 @@ def _cmd_inference_bootstrap(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
 
-    rec_payload: Dict[str, Any] = {
+    roots = _parse_csv(args.roots)
+    exts = _parse_csv(args.extensions)
+
+    bootstrap_payload: Dict[str, Any] = {
         "purpose": args.purpose,
         "prefer": args.prefer,
         "maxDepth": int(args.max_depth),
         "maxEntries": int(args.max_entries),
+        "apply": bool(args.apply),
+        "rollbackOnFailure": True,
+        "autoPort": bool(args.auto_port),
+        "waitReadySec": int(args.wait_ready_sec),
+        "setActiveChat": bool(args.set_active_chat),
+        "setActiveEmbeddings": bool(args.set_active_embeddings),
     }
     if args.max_size_gb is not None:
-        rec_payload["maxSizeGb"] = float(args.max_size_gb)
-    roots = _parse_csv(args.roots)
+        bootstrap_payload["maxSizeGb"] = float(args.max_size_gb)
     if roots is not None:
-        rec_payload["roots"] = roots
-    exts = _parse_csv(args.extensions)
+        bootstrap_payload["roots"] = roots
     if exts is not None:
-        rec_payload["extensions"] = exts
+        bootstrap_payload["extensions"] = exts
+    if args.backend_type:
+        bootstrap_payload["backendTypeOverride"] = str(args.backend_type)
+    if args.chat_port is not None:
+        bootstrap_payload["chatPort"] = int(args.chat_port)
+    if args.embeddings_port is not None:
+        bootstrap_payload["embeddingsPort"] = int(args.embeddings_port)
 
-    recommend = asyncio.run(
-        _simple_post(base_url, token, "/inference/models/recommend", rec_payload)
-    )
-
-    plan = _bootstrap_plan_from_recommendations(
-        recommend,
-        apply=bool(args.apply),
-        purpose=str(args.purpose),
-        wait_ready_sec=int(args.wait_ready_sec),
-        set_active_chat=bool(args.set_active_chat),
-        set_active_embeddings=bool(args.set_active_embeddings),
-        auto_port=bool(args.auto_port),
-        chat_port=args.chat_port,
-        embeddings_port=args.embeddings_port,
-        backend_type_override=args.backend_type,
-    )
-
-    if not args.apply:
-        print_json({"recommend": recommend, "plan": plan})
-        return
-
-    results: list[Dict[str, Any]] = []
-    for lp in plan:
-        results.append(
-            asyncio.run(_simple_post(base_url, token, "/inference/models/load", lp))
+    try:
+        data = asyncio.run(
+            _simple_post(
+                base_url, token, "/inference/models/bootstrap", bootstrap_payload
+            )
         )
-    print_json({"recommend": recommend, "loads": results})
+        print_json(data)
+        return
+    except Exception:
+        # Backward compatible fallback: older hosts may not implement /bootstrap.
+        rec_payload: Dict[str, Any] = {
+            "purpose": args.purpose,
+            "prefer": args.prefer,
+            "maxDepth": int(args.max_depth),
+            "maxEntries": int(args.max_entries),
+        }
+        if args.max_size_gb is not None:
+            rec_payload["maxSizeGb"] = float(args.max_size_gb)
+        if roots is not None:
+            rec_payload["roots"] = roots
+        if exts is not None:
+            rec_payload["extensions"] = exts
+
+        recommend = asyncio.run(
+            _simple_post(base_url, token, "/inference/models/recommend", rec_payload)
+        )
+        plan = _bootstrap_plan_from_recommendations(
+            recommend,
+            apply=bool(args.apply),
+            purpose=str(args.purpose),
+            wait_ready_sec=int(args.wait_ready_sec),
+            set_active_chat=bool(args.set_active_chat),
+            set_active_embeddings=bool(args.set_active_embeddings),
+            auto_port=bool(args.auto_port),
+            chat_port=args.chat_port,
+            embeddings_port=args.embeddings_port,
+            backend_type_override=args.backend_type,
+        )
+
+        if not args.apply:
+            print_json({"recommend": recommend, "plan": plan})
+            return
+
+        results: list[Dict[str, Any]] = []
+        for lp in plan:
+            results.append(
+                asyncio.run(_simple_post(base_url, token, "/inference/models/load", lp))
+            )
+        print_json({"recommend": recommend, "loads": results})
 
 
 def _cmd_inference_load(args: argparse.Namespace) -> None:

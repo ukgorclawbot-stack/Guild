@@ -96,6 +96,9 @@ via the inference control-plane endpoints (`/inference/*`).
 Endpoints:
 - `POST /inference/models/list`
 - `POST /inference/models/load`
+- `POST /inference/models/recommend`
+- `POST /inference/models/bootstrap`
+- `GET /inference/capabilities`
 - `GET /inference/active`
 - `POST /inference/active/clear`
 - `POST /inference/backend/run`
