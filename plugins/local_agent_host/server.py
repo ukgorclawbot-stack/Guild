@@ -1537,6 +1537,50 @@ def create_app() -> FastAPI:
             "default_openai_base_url": _state.config.lmstudio_openai_base_url,
         }
 
+    @app.get("/inference/capabilities")
+    def inference_capabilities(_: None = Depends(_verify_token)) -> Dict[str, Any]:
+        import importlib.util
+
+        try:
+            llama_cpp_python = importlib.util.find_spec("llama_cpp.server") is not None
+        except ModuleNotFoundError:
+            llama_cpp_python = False
+
+        server_bin = _env_first_stripped(
+            "AAS_INFERENCE_LLAMA_CPP_SERVER_BIN", "AAS_LLAMA_CPP_SERVER_BIN"
+        )
+        llama_cpp_server = False
+        server_path = None
+        server_allowed = False
+        if server_bin:
+            try:
+                resolved = Path(server_bin).expanduser().resolve()
+                server_path = str(resolved)
+                # Mirror the real enforcement in /inference/models/load.
+                try:
+                    _ensure_allowed_path(resolved, _state.config.allowed_roots)
+                    server_allowed = True
+                except HTTPException:
+                    server_allowed = False
+                llama_cpp_server = bool(server_allowed and resolved.exists())
+            except Exception:
+                llama_cpp_server = False
+
+        return {
+            "schemaName": "InferenceCapabilities",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "capabilities": {
+                "stub": True,
+                "llamaCppPythonServer": bool(llama_cpp_python),
+                "llamaCppServer": bool(llama_cpp_server),
+            },
+            "details": {
+                "llamaCppServerBin": server_path,
+                "llamaCppServerAllowed": bool(server_allowed),
+            },
+        }
+
     @app.post("/inference/active/clear")
     def inference_active_clear(
         payload: InferenceActiveClearPayload, _: None = Depends(_verify_token)

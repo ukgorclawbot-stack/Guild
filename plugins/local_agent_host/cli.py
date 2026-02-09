@@ -469,6 +469,13 @@ def _cmd_inference_clear(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_inference_capabilities(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/inference/capabilities"))
+    print_json(data)
+
+
 def _cmd_inference_backends(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -853,6 +860,14 @@ def build_parser() -> argparse.ArgumentParser:
     inf_clear.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     inf_clear.add_argument("--token", default=None)
     inf_clear.set_defaults(func=_cmd_inference_clear)
+
+    inf_caps = sub.add_parser(
+        "inference-capabilities", help="Show inference backend capabilities"
+    )
+    inf_caps.add_argument("--host", default=DEFAULT_HOST_ENV)
+    inf_caps.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    inf_caps.add_argument("--token", default=None)
+    inf_caps.set_defaults(func=_cmd_inference_capabilities)
 
     inf_backends = sub.add_parser(
         "inference-backends", help="List registered inference backends"
