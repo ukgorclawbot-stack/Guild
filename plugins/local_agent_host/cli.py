@@ -841,6 +841,21 @@ def _cmd_work_packet_init(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_init_server(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "title": args.title,
+        "goal": args.goal,
+        "constraints": _parse_json_list_arg(args.constraints, "constraints") or [],
+        "preset": args.preset,
+        "verifyCommands": _parse_json_list_arg(args.verify, "verify"),
+    }
+    data = asyncio.run(_simple_post(base_url, token, "/work/packet/init", payload))
+    print_json(data)
+
+
 def _cmd_work_packet_note(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1569,6 +1584,33 @@ def build_parser() -> argparse.ArgumentParser:
     wp_init.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_init.add_argument("--token", default=None)
     wp_init.set_defaults(func=_cmd_work_packet_init)
+
+    wp_init_srv = sub.add_parser(
+        "work-packet-init-server",
+        help="Create a packet via server-side init presets",
+    )
+    wp_init_srv.add_argument("packet_id")
+    wp_init_srv.add_argument("--title", default=None)
+    wp_init_srv.add_argument("--goal", default=None)
+    wp_init_srv.add_argument(
+        "--constraints",
+        default=None,
+        help="JSON list of strings",
+    )
+    wp_init_srv.add_argument(
+        "--preset",
+        default="repo-default",
+        choices=["repo-default", "fast", "none"],
+    )
+    wp_init_srv.add_argument(
+        "--verify",
+        default=None,
+        help="JSON list of command strings (overrides preset)",
+    )
+    wp_init_srv.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_init_srv.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_init_srv.add_argument("--token", default=None)
+    wp_init_srv.set_defaults(func=_cmd_work_packet_init_server)
 
     wp_get = sub.add_parser("work-packet-get", help="Get a work packet")
     wp_get.add_argument("packet_id")
