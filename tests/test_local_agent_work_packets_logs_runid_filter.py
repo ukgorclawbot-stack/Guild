@@ -98,6 +98,18 @@ def test_local_agent_work_packet_logs_can_filter_by_runid():
             assert all(
                 (it.get("extensions") or {}).get("runId") == run2 for it in items2
             )
+
+            logs_latest = client.get(
+                "/work/packet/logs/test.runid?role=verify&runId=latest&which=stdout&max_bytes=8000"
+            )
+            assert logs_latest.status_code == 200
+            payload_latest = logs_latest.json()
+            assert payload_latest.get("runId") == run2
+            items_latest = payload_latest.get("items") or []
+            assert items_latest
+            assert all(
+                (it.get("extensions") or {}).get("runId") == run2 for it in items_latest
+            )
         finally:
             try:
                 if client is not None:

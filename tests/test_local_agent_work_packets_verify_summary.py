@@ -108,6 +108,12 @@ def test_local_agent_work_packet_verify_summary_validates_and_reports_overall():
             schema = _load_schema("work-packet-verify-summary-result.v1.schema.json")
             _validate(schema, payload)
 
+            latest = client.get("/work/packet/verify-summary/test.sum?runId=latest")
+            assert latest.status_code == 200
+            payload_latest = latest.json()
+            assert payload_latest.get("schemaName") == "WorkPacketVerifySummaryResult"
+            _validate(schema, payload_latest)
+
             overall = payload.get("overall")
             assert overall in {"running", "passed", "failed", "unknown", "empty"}
             totals = payload.get("totals") or {}
