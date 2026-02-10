@@ -1979,11 +1979,36 @@ def create_app() -> FastAPI:
 
     @app.get("/work/packet/status/{packet_id}")
     def work_packet_status(
-        packet_id: str, _: None = Depends(_verify_token), role: Optional[str] = None
+        packet_id: str,
+        role: Optional[str] = None,
+        runId: Optional[str] = None,
+        _: None = Depends(_verify_token),
     ) -> Dict[str, Any]:
         packet = _load_work_packet(str(packet_id))
         items: list[Dict[str, Any]] = []
+        want_role = str(role or "").strip().lower() if role is not None else None
+        want_run = str(runId or "").strip() if runId is not None else None
+
         delegations = packet.get("delegations")
+        if want_run and want_run.strip().lower() == "latest":
+            latest = None
+            if isinstance(delegations, list):
+                for d in delegations:
+                    if not isinstance(d, dict):
+                        continue
+                    if str(d.get("kind") or "").strip() != "runtime_unit":
+                        continue
+                    ext = d.get("extensions") or {}
+                    if not isinstance(ext, dict):
+                        continue
+                    if want_role:
+                        have_role = str(ext.get("role") or "").strip().lower()
+                        if have_role != want_role:
+                            continue
+                    rid = str(ext.get("runId") or "").strip()
+                    if rid:
+                        latest = rid
+            want_run = latest
         if isinstance(delegations, list):
             for d in delegations:
                 if not isinstance(d, dict):
@@ -1999,10 +2024,14 @@ def create_app() -> FastAPI:
                 if not isinstance(ext, dict):
                     ext = {}
 
-                if role is not None:
-                    want = str(role or "").strip().lower()
+                if want_role:
                     have = str(ext.get("role") or "").strip().lower()
-                    if want and have != want:
+                    if have != want_role:
+                        continue
+
+                if want_run:
+                    have_run = str(ext.get("runId") or "").strip()
+                    if have_run != want_run:
                         continue
 
                 unit_status = None
