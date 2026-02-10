@@ -40,6 +40,20 @@ Query params (common)
 CLI (optional)
 - `python -m plugins.local_agent_host.cli work-packet-*`
 
+Examples
+- Create packet:
+  - `python -m plugins.local_agent_host.cli work-packet-create --packet-id aas-native-orchestrator --title "AAS Orchestrator" --verify '["powershell -NoProfile -Command ./eng/validate-contracts.ps1",".venv/Scripts/python.exe -m pytest -q tests/test_local_agent_work_packets.py"]'`
+- Append phase note:
+  - `python -m plugins.local_agent_host.cli work-packet-advance aas-native-orchestrator research --state in_progress --text "Reviewed existing endpoints"`
+- Delegate verify from packet:
+  - `python -m plugins.local_agent_host.cli work-packet-delegate-verify aas-native-orchestrator --timeout-sec 900`
+- Poll status for latest verify run:
+  - `python -m plugins.local_agent_host.cli work-packet-status aas-native-orchestrator --role verify --run-id latest`
+- Tail logs for latest verify run:
+  - `python -m plugins.local_agent_host.cli work-packet-logs aas-native-orchestrator --role verify --run-id latest --which stderr --max-bytes 8000`
+- Get verify summary for latest verify run:
+  - `python -m plugins.local_agent_host.cli work-packet-verify-summary aas-native-orchestrator --run-id latest`
+
 Persistence
 - By default packets are stored under `artifacts/local_agent/work_packets/`.
 - Override with `AAS_LOCAL_AGENT_WORK_PACKETS_DIR`.
