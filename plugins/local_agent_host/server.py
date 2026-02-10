@@ -2309,12 +2309,22 @@ def create_app() -> FastAPI:
         packet_id: str,
         role: str = "verify",
         runId: Optional[str] = None,
+        includeLogs: bool = False,
+        which: str = "stderr",
+        max_bytes: int = 8000,
         _: None = Depends(_verify_token),
     ) -> Dict[str, Any]:
         packet = _load_work_packet(str(packet_id))
 
         want_role = str(role or "verify").strip().lower() or "verify"
         want_run = str(runId or "").strip() if runId is not None else None
+
+        which = (which or "stderr").strip().lower()
+        if which not in {"stdout", "stderr", "both"}:
+            raise HTTPException(status_code=400, detail="Invalid which")
+        max_bytes = max(0, int(max_bytes))
+        if max_bytes > 200_000:
+            max_bytes = 200_000
 
         items: list[Dict[str, Any]] = []
         total = running = exited = failed = unknown = passed = 0
@@ -2400,6 +2410,28 @@ def create_app() -> FastAPI:
                         "extensions": {str(k): v for k, v in ext.items()},
                     }
                 )
+
+                if includeLogs:
+                    try:
+                        h2 = _state.units.status(ref)
+                        log_dir = getattr(h2, "log_dir", None)
+                        if log_dir:
+                            base = Path(str(log_dir))
+                            stdout_tail = ""
+                            stderr_tail = ""
+                            if which in {"stdout", "both"}:
+                                stdout_tail = _read_tail(
+                                    base / "stdout.log", max_bytes=max_bytes
+                                )
+                            if which in {"stderr", "both"}:
+                                stderr_tail = _read_tail(
+                                    base / "stderr.log", max_bytes=max_bytes
+                                )
+                            items[-1]["extensions"]["logDir"] = str(log_dir)
+                            items[-1]["extensions"]["stdoutTail"] = stdout_tail
+                            items[-1]["extensions"]["stderrTail"] = stderr_tail
+                    except Exception as exc:
+                        items[-1]["extensions"]["logsError"] = str(exc)
 
         overall = "empty"
         if total == 0:
