@@ -61,3 +61,9 @@ Examples
 Persistence
 - By default packets are stored under `artifacts/local_agent/work_packets/`.
 - Override with `AAS_LOCAL_AGENT_WORK_PACKETS_DIR`.
+
+Notes
+- Packets created via `POST /work/packet/init` add initialization metadata under `WorkPacket.extensions`:
+  - `initPreset`: preset name (e.g. `fast`)
+  - `initVerifySource`: `preset` or `explicit`
+  - `initPlatform`: platform string
