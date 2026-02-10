@@ -298,6 +298,22 @@ class WorkPacketDelegateRuntimePayload(BaseModel):
     note: Optional[str] = None
 
 
+class WorkPacketDelegateRuntimeAutoPayload(BaseModel):
+    packetId: str
+    role: str = "task"
+    command: str
+    args: list[str] = Field(default_factory=list)
+    cwd: Optional[str] = None
+    env: Dict[str, str] = Field(default_factory=dict)
+    timeoutSec: Optional[int] = None
+    captureLogs: bool = True
+    dryRun: bool = False
+    killTree: bool = True
+    jobObject: bool = True
+    delegationExtensions: Optional[Dict[str, Any]] = None
+    note: Optional[str] = None
+
+
 class WorkPacketVerifyPayload(BaseModel):
     packetId: str
     commands: Optional[list[str]] = None
@@ -355,6 +371,11 @@ def _truncate(text: str, limit: int) -> str:
 def _safe_work_packet_id(packet_id: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", str(packet_id)).strip("-._")
     return cleaned or "packet"
+
+
+def _safe_role_id(role: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", str(role)).strip("-._")
+    return cleaned or "task"
 
 
 def _normalize_extension(path: Path) -> str:
@@ -2079,6 +2100,45 @@ def create_app() -> FastAPI:
         packet["updatedUtc"] = now
         _persist_work_packet(packet)
         return packet
+
+    @app.post("/work/packet/delegate/runtime-auto")
+    def work_packet_delegate_runtime_auto(
+        payload: WorkPacketDelegateRuntimeAutoPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if _state.config.read_only:
+            raise HTTPException(status_code=403, detail="Read-only mode enabled")
+        if not _state.config.allow_shell:
+            raise HTTPException(status_code=403, detail="Shell execution disabled")
+
+        packet_id = str(payload.packetId or "").strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+
+        safe_pid = _safe_work_packet_id(packet_id)
+        safe_role = _safe_role_id(payload.role)
+        run_id = uuid.uuid4().hex[:8]
+        unit_id = f"work.{safe_role}.{safe_pid}.{run_id}"
+
+        spec_payload = RuntimeUnitSpecPayload(
+            unitId=unit_id,
+            command=str(payload.command),
+            args=[str(a) for a in (payload.args or [])],
+            cwd=str(payload.cwd) if payload.cwd else None,
+            env={str(k): str(v) for k, v in (payload.env or {}).items()},
+            killTree=bool(payload.killTree),
+            jobObject=bool(payload.jobObject),
+        )
+
+        req = WorkPacketDelegateRuntimePayload(
+            packetId=packet_id,
+            spec=spec_payload,
+            timeoutSec=payload.timeoutSec,
+            captureLogs=bool(payload.captureLogs),
+            dryRun=bool(payload.dryRun),
+            delegationExtensions=payload.delegationExtensions,
+            note=payload.note,
+        )
+        return work_packet_delegate_runtime(req, _)
 
     @app.post("/work/packet/verify")
     def work_packet_verify(
