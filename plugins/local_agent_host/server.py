@@ -1949,7 +1949,24 @@ def create_app() -> FastAPI:
             constraints=list(payload.constraints or []),
             verifyCommands=list(verify or []),
         )
-        return work_packet_create(req, _)
+        packet = work_packet_create(req, _)
+        try:
+            ext = packet.get("extensions")
+            if not isinstance(ext, dict):
+                ext = {}
+            ext["initPreset"] = preset
+            ext["initVerifySource"] = (
+                "explicit" if payload.verifyCommands is not None else "preset"
+            )
+            ext["initPlatform"] = str(sys.platform)
+            packet["extensions"] = ext
+            packet["updatedUtc"] = datetime.now(timezone.utc).isoformat()
+            _persist_work_packet(packet)
+        except Exception:
+            # If extension persistence fails, leave the packet created and
+            # continue returning it.
+            pass
+        return packet
 
     @app.get("/work/packet/presets")
     def work_packet_presets(_: None = Depends(_verify_token)) -> Dict[str, Any]:
