@@ -118,6 +118,19 @@ def test_local_agent_work_packet_verify_summary_validates_and_reports_overall():
             assert overall in {"running", "passed", "failed", "unknown", "empty"}
             totals = payload.get("totals") or {}
             assert totals.get("total", 0) >= 1
+
+            resp_logs = client.get(
+                "/work/packet/verify-summary/test.sum?includeLogs=true&which=stderr&max_bytes=8000"
+            )
+            assert resp_logs.status_code == 200
+            payload_logs = resp_logs.json()
+            assert payload_logs.get("schemaName") == "WorkPacketVerifySummaryResult"
+            items = payload_logs.get("items") or []
+            assert items
+            ext0 = items[0].get("extensions") or {}
+            # stderrTail may be empty, but must be a string when present.
+            if "stderrTail" in ext0:
+                assert isinstance(ext0.get("stderrTail"), str)
         finally:
             try:
                 if client is not None:
