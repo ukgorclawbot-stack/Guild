@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-presets-result/v1",
+  "title": "WorkPacketPresetsResult v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaName", "schemaVersion", "generatedUtc", "platform", "items"],
+  "properties": {
+    "schemaName": { "const": "WorkPacketPresetsResult" },
+    "schemaVersion": { "const": "1.0.0" },
+    "generatedUtc": { "type": "string", "format": "date-time" },
+    "platform": { "type": "string", "minLength": 1 },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/preset" }
+    },
+    "extensions": { "type": "object", "additionalProperties": true }
+  },
+  "$defs": {
+    "preset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "description", "verifyCommands"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "verifyCommands": { "type": "array", "items": { "type": "string" } },
+        "extensions": { "type": "object", "additionalProperties": true }
+      }
+    }
+  }
+}

@@ -22,6 +22,7 @@ Local Agent Host endpoints (MVP)
 - POST /work/packet/init
 - GET  /work/packet/get/{packet_id}
 - GET  /work/packet/list
+- GET  /work/packet/presets
 - POST /work/packet/note
 - POST /work/packet/delegate/runtime
 - POST /work/packet/delegate/runtime-auto
