@@ -130,6 +130,8 @@ def test_local_agent_work_packet_status_runid_latest_filters_verify_delegations(
             assert st.status_code == 200
             payload = st.json()
             assert payload.get("schemaName") == "WorkPacketStatusResult"
+            assert payload.get("role") == "verify"
+            assert payload.get("runId") == run2
             schema = _load_schema("work-packet-status-result.v1.schema.json")
             _validate(schema, payload)
 

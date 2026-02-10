@@ -2059,6 +2059,8 @@ def create_app() -> FastAPI:
             "schemaName": "WorkPacketStatusResult",
             "schemaVersion": "1.0.0",
             "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "role": want_role if want_role else None,
+            "runId": want_run if want_run else None,
             "packet": packet,
             "delegations": items,
             "extensions": {},
