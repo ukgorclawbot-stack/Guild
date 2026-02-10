@@ -91,6 +91,7 @@ def test_local_agent_work_packet_init_preset_fast_sets_verify_commands():
             ext = packet.get("extensions") or {}
             assert ext.get("initPreset") == "fast"
             assert ext.get("initVerifySource") == "preset"
+            assert isinstance(ext.get("initPresetVerifyCommandsSha256"), str)
 
             schema = _load_schema("work-packet.v1.schema.json")
             _validate(schema, packet)
@@ -109,6 +110,7 @@ def test_local_agent_work_packet_init_preset_fast_sets_verify_commands():
             ext2 = packet2.get("extensions") or {}
             assert ext2.get("initPreset") == "fast"
             assert ext2.get("initVerifySource") == "explicit"
+            assert "initPresetVerifyCommandsSha256" not in ext2
         finally:
             if prev_token is None:
                 os.environ.pop("AAS_LOCAL_AGENT_TOKEN", None)
