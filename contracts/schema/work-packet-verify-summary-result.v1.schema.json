@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-verify-summary-result/v1",
+  "title": "WorkPacketVerifySummaryResult v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "packetId",
+    "role",
+    "overall",
+    "totals",
+    "items"
+  ],
+  "properties": {
+    "schemaName": { "const": "WorkPacketVerifySummaryResult" },
+    "schemaVersion": { "const": "1.0.0" },
+    "generatedUtc": { "type": "string", "format": "date-time" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "role": { "type": "string", "minLength": 1 },
+    "runId": { "type": ["string", "null"] },
+
+    "overall": {
+      "type": "string",
+      "enum": ["empty", "running", "failed", "passed", "unknown"]
+    },
+
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "running", "exited", "failed", "unknown", "passed"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "running": { "type": "integer", "minimum": 0 },
+        "exited": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "unknown": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 }
+      }
+    },
+
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/item" }
+    },
+
+    "extensions": { "type": "object", "additionalProperties": true }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "unitStatus"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1 },
+        "unitStatus": { "$ref": "runtime-unit-status.v1.schema.json" },
+        "extensions": { "type": "object", "additionalProperties": true }
+      }
+    }
+  }
+}

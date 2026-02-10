@@ -28,6 +28,7 @@ Local Agent Host endpoints (MVP)
 - POST /work/packet/state
 - GET  /work/packet/status/{packet_id}
 - GET  /work/packet/logs/{packet_id}
+- GET  /work/packet/verify-summary/{packet_id}
 - POST /work/packet/advance
 - POST /work/packet/delegate/verify
 
