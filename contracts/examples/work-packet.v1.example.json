@@ -18,5 +18,10 @@
   "delegations": [
     { "kind": "runtime_unit", "ref": "unit.test.verify", "createdUtc": "2026-02-08T00:00:00Z" }
   ],
-  "extensions": {}
+  "extensions": {
+    "initPreset": "fast",
+    "initVerifySource": "preset",
+    "initPlatform": "win32",
+    "initPresetVerifyCommandsSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
 }
