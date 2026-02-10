@@ -68,3 +68,4 @@ Notes
   - `initPreset`: preset name (e.g. `fast`)
   - `initVerifySource`: `preset` or `explicit`
   - `initPlatform`: platform string
+  - `initPresetVerifyCommandsSha256`: digest of the preset verifyCommands (when using preset)
