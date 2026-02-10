@@ -1907,6 +1907,44 @@ def create_app() -> FastAPI:
 
         return packet
 
+    def _work_packet_preset_names() -> list[str]:
+        return ["repo-default", "fast", "none"]
+
+    def _work_packet_preset_desc(name: str) -> str:
+        name = str(name or "").strip().lower()
+        if name == "fast":
+            return "Fast verification subset."
+        if name == "none":
+            return "No default verify commands."
+        return "Default repo verification."
+
+    def _work_packet_preset_verify_commands(name: str) -> list[str]:
+        name = str(name or "").strip().lower()
+        if name == "none":
+            return []
+        if os.name == "nt":
+            if name == "fast":
+                return [
+                    'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                    '".venv/Scripts/python.exe" -m pytest -q tests/test_local_agent_work_packets.py tests/test_local_agent_work_packets_status.py tests/test_local_agent_work_packets_cli_smoke.py',
+                ]
+            return [
+                'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                '".venv/Scripts/python.exe" -m pytest -q',
+            ]
+        return ["python -m pytest -q"]
+
+    def _work_packet_preset_item(name: str) -> Dict[str, Any]:
+        key = str(name or "").strip().lower()
+        if key not in {"repo-default", "fast", "none"}:
+            raise HTTPException(status_code=404, detail="Preset not found")
+        return {
+            "name": key,
+            "description": _work_packet_preset_desc(key),
+            "verifyCommands": _work_packet_preset_verify_commands(key),
+            "extensions": {},
+        }
+
     @app.post("/work/packet/init")
     def work_packet_init(
         payload: WorkPacketInitPayload, _: None = Depends(_verify_token)
@@ -1922,25 +1960,9 @@ def create_app() -> FastAPI:
         if preset not in {"repo-default", "fast", "none"}:
             raise HTTPException(status_code=400, detail="Invalid preset")
 
-        def _preset_verify_commands(name: str) -> list[str]:
-            name = str(name or "").strip().lower()
-            if name == "none":
-                return []
-            if os.name == "nt":
-                if name == "fast":
-                    return [
-                        'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
-                        '".venv/Scripts/python.exe" -m pytest -q tests/test_local_agent_work_packets.py tests/test_local_agent_work_packets_status.py tests/test_local_agent_work_packets_cli_smoke.py',
-                    ]
-                return [
-                    'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
-                    '".venv/Scripts/python.exe" -m pytest -q',
-                ]
-            return ["python -m pytest -q"]
-
         verify = payload.verifyCommands
         if verify is None:
-            verify = _preset_verify_commands(preset)
+            verify = _work_packet_preset_verify_commands(preset)
 
         req = WorkPacketCreatePayload(
             packetId=packet_id,
@@ -1970,40 +1992,9 @@ def create_app() -> FastAPI:
 
     @app.get("/work/packet/presets")
     def work_packet_presets(_: None = Depends(_verify_token)) -> Dict[str, Any]:
-        # Keep this in sync with /work/packet/init.
-        def _desc(name: str) -> str:
-            if name == "fast":
-                return "Fast verification subset."
-            if name == "none":
-                return "No default verify commands."
-            return "Default repo verification."
-
-        def _preset_verify_commands(name: str) -> list[str]:
-            name = str(name or "").strip().lower()
-            if name == "none":
-                return []
-            if os.name == "nt":
-                if name == "fast":
-                    return [
-                        'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
-                        '".venv/Scripts/python.exe" -m pytest -q tests/test_local_agent_work_packets.py tests/test_local_agent_work_packets_status.py tests/test_local_agent_work_packets_cli_smoke.py',
-                    ]
-                return [
-                    'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
-                    '".venv/Scripts/python.exe" -m pytest -q',
-                ]
-            return ["python -m pytest -q"]
-
         items: list[Dict[str, Any]] = []
-        for name in ["repo-default", "fast", "none"]:
-            items.append(
-                {
-                    "name": name,
-                    "description": _desc(name),
-                    "verifyCommands": _preset_verify_commands(name),
-                    "extensions": {},
-                }
-            )
+        for name in _work_packet_preset_names():
+            items.append(_work_packet_preset_item(name))
 
         return {
             "schemaName": "WorkPacketPresetsResult",
@@ -2018,39 +2009,7 @@ def create_app() -> FastAPI:
     def work_packet_preset_get(
         name: str, _: None = Depends(_verify_token)
     ) -> Dict[str, Any]:
-        key = str(name or "").strip().lower()
-        if key not in {"repo-default", "fast", "none"}:
-            raise HTTPException(status_code=404, detail="Preset not found")
-
-        def _desc(n: str) -> str:
-            if n == "fast":
-                return "Fast verification subset."
-            if n == "none":
-                return "No default verify commands."
-            return "Default repo verification."
-
-        def _preset_verify_commands(n: str) -> list[str]:
-            n = str(n or "").strip().lower()
-            if n == "none":
-                return []
-            if os.name == "nt":
-                if n == "fast":
-                    return [
-                        'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
-                        '".venv/Scripts/python.exe" -m pytest -q tests/test_local_agent_work_packets.py tests/test_local_agent_work_packets_status.py tests/test_local_agent_work_packets_cli_smoke.py',
-                    ]
-                return [
-                    'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
-                    '".venv/Scripts/python.exe" -m pytest -q',
-                ]
-            return ["python -m pytest -q"]
-
-        item = {
-            "name": key,
-            "description": _desc(key),
-            "verifyCommands": _preset_verify_commands(key),
-            "extensions": {},
-        }
+        item = _work_packet_preset_item(name)
         return {
             "schemaName": "WorkPacketPresetResult",
             "schemaVersion": "1.0.0",
