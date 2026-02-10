@@ -91,6 +91,23 @@ def test_local_agent_cli_help_includes_work_packet_presets():
     assert proc.returncode == 0
 
 
+def test_local_agent_cli_help_includes_work_packet_preset():
+    env = dict(os.environ)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "plugins.local_agent_host.cli",
+            "work-packet-preset",
+            "--help",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0
+
+
 def test_local_agent_cli_help_includes_work_packet_init_fallback():
     env = dict(os.environ)
     proc = subprocess.run(
