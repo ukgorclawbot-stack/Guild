@@ -55,3 +55,20 @@ def test_local_agent_cli_help_includes_work_packet_init():
         text=True,
     )
     assert proc.returncode == 0
+
+
+def test_local_agent_cli_help_includes_work_packet_init_server():
+    env = dict(os.environ)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "plugins.local_agent_host.cli",
+            "work-packet-init-server",
+            "--help",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0
