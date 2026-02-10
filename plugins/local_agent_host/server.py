@@ -1922,27 +1922,25 @@ def create_app() -> FastAPI:
         if preset not in {"repo-default", "fast", "none"}:
             raise HTTPException(status_code=400, detail="Invalid preset")
 
-        verify = payload.verifyCommands
-        if verify is None:
-            if preset == "none":
-                verify = []
-            elif preset == "fast":
-                if os.name == "nt":
-                    verify = [
+        def _preset_verify_commands(name: str) -> list[str]:
+            name = str(name or "").strip().lower()
+            if name == "none":
+                return []
+            if os.name == "nt":
+                if name == "fast":
+                    return [
                         'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
                         '".venv/Scripts/python.exe" -m pytest -q tests/test_local_agent_work_packets.py tests/test_local_agent_work_packets_status.py tests/test_local_agent_work_packets_cli_smoke.py',
                     ]
-                else:
-                    verify = ["python -m pytest -q"]
-            else:
-                # repo-default
-                if os.name == "nt":
-                    verify = [
-                        'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
-                        '".venv/Scripts/python.exe" -m pytest -q',
-                    ]
-                else:
-                    verify = ["python -m pytest -q"]
+                return [
+                    'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                    '".venv/Scripts/python.exe" -m pytest -q',
+                ]
+            return ["python -m pytest -q"]
+
+        verify = payload.verifyCommands
+        if verify is None:
+            verify = _preset_verify_commands(preset)
 
         req = WorkPacketCreatePayload(
             packetId=packet_id,
@@ -1950,9 +1948,54 @@ def create_app() -> FastAPI:
             goal=payload.goal,
             constraints=list(payload.constraints or []),
             verifyCommands=list(verify or []),
-            extensions={},
         )
         return work_packet_create(req, _)
+
+    @app.get("/work/packet/presets")
+    def work_packet_presets(_: None = Depends(_verify_token)) -> Dict[str, Any]:
+        # Keep this in sync with /work/packet/init.
+        def _desc(name: str) -> str:
+            if name == "fast":
+                return "Fast verification subset."
+            if name == "none":
+                return "No default verify commands."
+            return "Default repo verification."
+
+        def _preset_verify_commands(name: str) -> list[str]:
+            name = str(name or "").strip().lower()
+            if name == "none":
+                return []
+            if os.name == "nt":
+                if name == "fast":
+                    return [
+                        'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                        '".venv/Scripts/python.exe" -m pytest -q tests/test_local_agent_work_packets.py tests/test_local_agent_work_packets_status.py tests/test_local_agent_work_packets_cli_smoke.py',
+                    ]
+                return [
+                    'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                    '".venv/Scripts/python.exe" -m pytest -q',
+                ]
+            return ["python -m pytest -q"]
+
+        items: list[Dict[str, Any]] = []
+        for name in ["repo-default", "fast", "none"]:
+            items.append(
+                {
+                    "name": name,
+                    "description": _desc(name),
+                    "verifyCommands": _preset_verify_commands(name),
+                    "extensions": {},
+                }
+            )
+
+        return {
+            "schemaName": "WorkPacketPresetsResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "platform": str(sys.platform),
+            "items": items,
+            "extensions": {},
+        }
 
     @app.get("/work/packet/get/{packet_id}")
     def work_packet_get(
