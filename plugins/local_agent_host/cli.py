@@ -1109,6 +1109,10 @@ def _cmd_work_packet_verify_summary(args: argparse.Namespace) -> None:
         params["role"] = args.role
     if args.run_id:
         params["runId"] = args.run_id
+    if args.include_logs:
+        params["includeLogs"] = "true"
+        params["which"] = args.which
+        params["max_bytes"] = args.max_bytes
     data = asyncio.run(
         _simple_get_params(
             base_url,
@@ -1901,6 +1905,13 @@ def build_parser() -> argparse.ArgumentParser:
     wp_vs.add_argument("packet_id")
     wp_vs.add_argument("--role", default="verify")
     wp_vs.add_argument("--run-id", dest="run_id", default=None)
+    wp_vs.add_argument("--include-logs", dest="include_logs", action="store_true")
+    wp_vs.add_argument(
+        "--which",
+        default="stderr",
+        choices=["stdout", "stderr", "both"],
+    )
+    wp_vs.add_argument("--max-bytes", dest="max_bytes", type=int, default=8000)
     wp_vs.add_argument("--host", default=DEFAULT_HOST_ENV)
     wp_vs.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_vs.add_argument("--token", default=None)
