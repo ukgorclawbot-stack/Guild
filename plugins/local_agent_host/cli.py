@@ -999,6 +999,25 @@ def _cmd_work_packet_status(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_logs(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    params: Dict[str, Any] = {
+        "which": args.which,
+        "max_bytes": args.max_bytes,
+    }
+    if args.role:
+        params["role"] = args.role
+    if args.run_id:
+        params["runId"] = args.run_id
+    data = asyncio.run(
+        _simple_get_params(
+            base_url, token, f"/work/packet/logs/{args.packet_id}", params
+        )
+    )
+    print_json(data)
+
+
 def _cmd_work_packet_advance(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1684,6 +1703,24 @@ def build_parser() -> argparse.ArgumentParser:
     wp_adv.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_adv.add_argument("--token", default=None)
     wp_adv.set_defaults(func=_cmd_work_packet_advance)
+
+    wp_logs = sub.add_parser(
+        "work-packet-logs",
+        help="Fetch log tails for delegated runtime units",
+    )
+    wp_logs.add_argument("packet_id")
+    wp_logs.add_argument("--role", default=None)
+    wp_logs.add_argument("--run-id", dest="run_id", default=None)
+    wp_logs.add_argument(
+        "--which",
+        default="both",
+        choices=["stdout", "stderr", "both"],
+    )
+    wp_logs.add_argument("--max-bytes", dest="max_bytes", type=int, default=8000)
+    wp_logs.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_logs.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_logs.add_argument("--token", default=None)
+    wp_logs.set_defaults(func=_cmd_work_packet_logs)
 
     fs_list = sub.add_parser("fs-list", help="List directory entries")
     fs_list.add_argument("path")
