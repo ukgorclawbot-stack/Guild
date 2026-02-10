@@ -1979,7 +1979,7 @@ def create_app() -> FastAPI:
 
     @app.get("/work/packet/status/{packet_id}")
     def work_packet_status(
-        packet_id: str, _: None = Depends(_verify_token)
+        packet_id: str, _: None = Depends(_verify_token), role: Optional[str] = None
     ) -> Dict[str, Any]:
         packet = _load_work_packet(str(packet_id))
         items: list[Dict[str, Any]] = []
@@ -1998,6 +1998,12 @@ def create_app() -> FastAPI:
                 ext = d.get("extensions") or {}
                 if not isinstance(ext, dict):
                     ext = {}
+
+                if role is not None:
+                    want = str(role or "").strip().lower()
+                    have = str(ext.get("role") or "").strip().lower()
+                    if want and have != want:
+                        continue
 
                 unit_status = None
                 try:
