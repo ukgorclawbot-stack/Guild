@@ -2309,6 +2309,7 @@ def create_app() -> FastAPI:
         packet_id: str,
         role: str = "verify",
         runId: Optional[str] = None,
+        failedOnly: bool = False,
         includeLogs: bool = False,
         which: str = "stderr",
         max_bytes: int = 8000,
@@ -2403,35 +2404,45 @@ def create_app() -> FastAPI:
                 else:
                     unknown += 1
 
-                items.append(
-                    {
-                        "ref": ref,
-                        "unitStatus": status_payload,
-                        "extensions": {str(k): v for k, v in ext.items()},
-                    }
-                )
-
-                if includeLogs:
+                is_fail = False
+                if state == "failed":
+                    is_fail = True
+                elif state in {"exited", "stopped"}:
                     try:
-                        h2 = _state.units.status(ref)
-                        log_dir = getattr(h2, "log_dir", None)
-                        if log_dir:
-                            base = Path(str(log_dir))
-                            stdout_tail = ""
-                            stderr_tail = ""
-                            if which in {"stdout", "both"}:
-                                stdout_tail = _read_tail(
-                                    base / "stdout.log", max_bytes=max_bytes
-                                )
-                            if which in {"stderr", "both"}:
-                                stderr_tail = _read_tail(
-                                    base / "stderr.log", max_bytes=max_bytes
-                                )
-                            items[-1]["extensions"]["logDir"] = str(log_dir)
-                            items[-1]["extensions"]["stdoutTail"] = stdout_tail
-                            items[-1]["extensions"]["stderrTail"] = stderr_tail
-                    except Exception as exc:
-                        items[-1]["extensions"]["logsError"] = str(exc)
+                        is_fail = exit_code is not None and int(exit_code) != 0
+                    except Exception:
+                        is_fail = False
+
+                if (not failedOnly) or is_fail:
+                    items.append(
+                        {
+                            "ref": ref,
+                            "unitStatus": status_payload,
+                            "extensions": {str(k): v for k, v in ext.items()},
+                        }
+                    )
+
+                    if includeLogs:
+                        try:
+                            h2 = _state.units.status(ref)
+                            log_dir = getattr(h2, "log_dir", None)
+                            if log_dir:
+                                base = Path(str(log_dir))
+                                stdout_tail = ""
+                                stderr_tail = ""
+                                if which in {"stdout", "both"}:
+                                    stdout_tail = _read_tail(
+                                        base / "stdout.log", max_bytes=max_bytes
+                                    )
+                                if which in {"stderr", "both"}:
+                                    stderr_tail = _read_tail(
+                                        base / "stderr.log", max_bytes=max_bytes
+                                    )
+                                items[-1]["extensions"]["logDir"] = str(log_dir)
+                                items[-1]["extensions"]["stdoutTail"] = stdout_tail
+                                items[-1]["extensions"]["stderrTail"] = stderr_tail
+                        except Exception as exc:
+                            items[-1]["extensions"]["logsError"] = str(exc)
 
         overall = "empty"
         if total == 0:
