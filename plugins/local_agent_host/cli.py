@@ -7,6 +7,7 @@ import asyncio
 import json
 import os
 import sys
+import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -138,6 +139,14 @@ def _parse_json_list_arg(value: Optional[str], label: str) -> Optional[list[Any]
     if not isinstance(payload, list):
         raise SystemExit(f"{label} must be a JSON list")
     return payload
+
+
+def _safe_id(text: str) -> str:
+    cleaned = "".join(
+        ch if ch.isalnum() or ch in {".", "_", "-"} else "-" for ch in text
+    )
+    cleaned = cleaned.strip("-._")
+    return cleaned or "id"
 
 
 async def _simple_proxy_stream(
@@ -906,6 +915,43 @@ def _cmd_work_packet_delegate_runtime(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_delegate_runtime_auto(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+
+    role = (args.role or "task").strip().lower()
+    safe_packet = _safe_id(args.packet_id)
+    run_id = uuid.uuid4().hex[:8]
+    unit_id = f"work.{role}.{safe_packet}.{run_id}"
+
+    spec: Dict[str, Any] = {
+        "unitId": unit_id,
+        "command": args.command,
+        "args": _parse_json_list_arg(args.args, "args") or [],
+        "cwd": args.cwd,
+        "env": _parse_json_arg(args.env, "env") or {},
+        "killTree": bool(args.kill_tree),
+        "jobObject": bool(args.job_object),
+    }
+
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "spec": spec,
+        "timeoutSec": args.timeout_sec,
+        "captureLogs": bool(args.capture_logs),
+        "dryRun": bool(args.dry_run),
+        "delegationExtensions": _parse_json_arg(
+            args.delegation_extensions, "delegation-extensions"
+        ),
+        "note": args.note,
+    }
+
+    data = asyncio.run(
+        _simple_post(base_url, token, "/work/packet/delegate/runtime", payload)
+    )
+    print_json(data)
+
+
 def _cmd_work_packet_status(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1492,6 +1538,39 @@ def build_parser() -> argparse.ArgumentParser:
     wp_dr.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_dr.add_argument("--token", default=None)
     wp_dr.set_defaults(func=_cmd_work_packet_delegate_runtime)
+
+    wp_dra = sub.add_parser(
+        "work-packet-delegate-runtime-auto",
+        help="Delegate runtime unit with auto-generated unit id",
+    )
+    wp_dra.add_argument("packet_id")
+    wp_dra.add_argument("command")
+    wp_dra.add_argument(
+        "--args",
+        default=None,
+        help='JSON list of args (e.g. ["/c","echo ok"])',
+    )
+    wp_dra.add_argument("--cwd", default=None)
+    wp_dra.add_argument("--env", default=None, help="JSON object of env vars")
+    wp_dra.add_argument("--timeout-sec", type=int, default=None)
+    wp_dra.add_argument("--capture-logs", action="store_true", default=True)
+    wp_dra.add_argument("--no-capture-logs", dest="capture_logs", action="store_false")
+    wp_dra.add_argument("--dry-run", action="store_true", default=False)
+    wp_dra.add_argument("--kill-tree", action="store_true", default=True)
+    wp_dra.add_argument("--no-kill-tree", dest="kill_tree", action="store_false")
+    wp_dra.add_argument("--job-object", action="store_true", default=True)
+    wp_dra.add_argument("--no-job-object", dest="job_object", action="store_false")
+    wp_dra.add_argument("--role", default="task")
+    wp_dra.add_argument(
+        "--delegation-extensions",
+        default=None,
+        help="JSON object to attach to delegation",
+    )
+    wp_dra.add_argument("--note", default=None)
+    wp_dra.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_dra.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_dra.add_argument("--token", default=None)
+    wp_dra.set_defaults(func=_cmd_work_packet_delegate_runtime_auto)
 
     wp_status = sub.add_parser(
         "work-packet-status",
