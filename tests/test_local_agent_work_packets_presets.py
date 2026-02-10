@@ -85,6 +85,10 @@ def test_local_agent_work_packet_presets_endpoint_validates_against_schema():
             assert "repo-default" in names
             assert "fast" in names
             assert "none" in names
+
+            for it in items:
+                ext = it.get("extensions") or {}
+                assert isinstance(ext.get("verifyCommandsSha256"), str)
         finally:
             if prev_token is None:
                 os.environ.pop("AAS_LOCAL_AGENT_TOKEN", None)

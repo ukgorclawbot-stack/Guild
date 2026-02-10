@@ -82,6 +82,8 @@ def test_local_agent_work_packet_preset_get_validates_against_schema():
 
             item = payload.get("item") or {}
             assert item.get("name") == "fast"
+            ext = item.get("extensions") or {}
+            assert isinstance(ext.get("verifyCommandsSha256"), str)
         finally:
             if prev_token is None:
                 os.environ.pop("AAS_LOCAL_AGENT_TOKEN", None)
