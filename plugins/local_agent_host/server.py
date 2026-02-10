@@ -2035,6 +2035,96 @@ def create_app() -> FastAPI:
             "extensions": {},
         }
 
+    @app.get("/work/packet/logs/{packet_id}")
+    def work_packet_logs(
+        packet_id: str,
+        role: Optional[str] = None,
+        runId: Optional[str] = None,
+        which: str = "both",
+        max_bytes: int = 8000,
+        _: None = Depends(_verify_token),
+    ) -> Dict[str, Any]:
+        packet = _load_work_packet(str(packet_id))
+        which = (which or "both").strip().lower()
+        if which not in {"stdout", "stderr", "both"}:
+            raise HTTPException(status_code=400, detail="Invalid which")
+        max_bytes = max(0, int(max_bytes))
+        if max_bytes > 200_000:
+            max_bytes = 200_000
+
+        want_role = str(role or "").strip().lower() if role is not None else None
+        want_run = str(runId or "").strip() if runId is not None else None
+
+        items: list[Dict[str, Any]] = []
+        delegations = packet.get("delegations")
+        if isinstance(delegations, list):
+            for d in delegations:
+                if not isinstance(d, dict):
+                    continue
+                kind = str(d.get("kind") or "").strip()
+                ref = str(d.get("ref") or "").strip()
+                if kind != "runtime_unit" or not ref:
+                    continue
+
+                ext = d.get("extensions") or {}
+                if not isinstance(ext, dict):
+                    ext = {}
+
+                if want_role:
+                    have = str(ext.get("role") or "").strip().lower()
+                    if have != want_role:
+                        continue
+                if want_run:
+                    have_run = str(ext.get("runId") or "").strip()
+                    if have_run != want_run:
+                        continue
+
+                stdout_tail = ""
+                stderr_tail = ""
+                log_dir = None
+                error = None
+                try:
+                    h = _state.units.status(ref)
+                    log_dir = getattr(h, "log_dir", None)
+                    if log_dir:
+                        base = Path(str(log_dir))
+                        if which in {"stdout", "both"}:
+                            stdout_tail = _read_tail(
+                                base / "stdout.log", max_bytes=max_bytes
+                            )
+                        if which in {"stderr", "both"}:
+                            stderr_tail = _read_tail(
+                                base / "stderr.log", max_bytes=max_bytes
+                            )
+                except Exception as exc:
+                    error = str(exc)
+
+                items.append(
+                    {
+                        "kind": "runtime_unit",
+                        "ref": ref,
+                        "unitId": ref,
+                        "logDir": str(log_dir) if log_dir else None,
+                        "stdout": stdout_tail,
+                        "stderr": stderr_tail,
+                        "error": error,
+                        "extensions": {str(k): v for k, v in ext.items()},
+                    }
+                )
+
+        return {
+            "schemaName": "WorkPacketLogsResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "packetId": str(packet.get("packetId") or packet_id),
+            "role": want_role if want_role else None,
+            "runId": want_run if want_run else None,
+            "which": which,
+            "maxBytes": int(max_bytes),
+            "items": items,
+            "extensions": {},
+        }
+
     @app.post("/work/packet/delegate/runtime")
     def work_packet_delegate_runtime(
         payload: WorkPacketDelegateRuntimePayload, _: None = Depends(_verify_token)
