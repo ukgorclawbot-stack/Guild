@@ -2057,6 +2057,27 @@ def create_app() -> FastAPI:
 
         items: list[Dict[str, Any]] = []
         delegations = packet.get("delegations")
+
+        if want_run and want_run.strip().lower() == "latest":
+            latest = None
+            if isinstance(delegations, list):
+                for d in delegations:
+                    if not isinstance(d, dict):
+                        continue
+                    if str(d.get("kind") or "").strip() != "runtime_unit":
+                        continue
+                    ext = d.get("extensions") or {}
+                    if not isinstance(ext, dict):
+                        continue
+                    if want_role:
+                        have_role = str(ext.get("role") or "").strip().lower()
+                        if have_role != want_role:
+                            continue
+                    rid = str(ext.get("runId") or "").strip()
+                    if rid:
+                        latest = rid
+            want_run = latest
+
         if isinstance(delegations, list):
             for d in delegations:
                 if not isinstance(d, dict):
@@ -2141,6 +2162,26 @@ def create_app() -> FastAPI:
         total = running = exited = failed = unknown = passed = 0
 
         delegations = packet.get("delegations")
+
+        if want_run and want_run.strip().lower() == "latest":
+            latest = None
+            if isinstance(delegations, list):
+                for d in delegations:
+                    if not isinstance(d, dict):
+                        continue
+                    if str(d.get("kind") or "").strip() != "runtime_unit":
+                        continue
+                    ext = d.get("extensions") or {}
+                    if not isinstance(ext, dict):
+                        continue
+                    have_role = str(ext.get("role") or "").strip().lower()
+                    if want_role and have_role != want_role:
+                        continue
+                    rid = str(ext.get("runId") or "").strip()
+                    if rid:
+                        latest = rid
+            want_run = latest
+
         if isinstance(delegations, list):
             for d in delegations:
                 if not isinstance(d, dict):
