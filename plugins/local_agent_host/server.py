@@ -8,6 +8,7 @@ import re
 import socket
 import subprocess
 import sys
+import hashlib
 import threading
 import time
 import uuid
@@ -1938,11 +1939,15 @@ def create_app() -> FastAPI:
         key = str(name or "").strip().lower()
         if key not in {"repo-default", "fast", "none"}:
             raise HTTPException(status_code=404, detail="Preset not found")
+        verify = _work_packet_preset_verify_commands(key)
+        digest = hashlib.sha256(
+            (key + "\n" + "\n".join(verify)).encode("utf-8", errors="replace")
+        ).hexdigest()
         return {
             "name": key,
             "description": _work_packet_preset_desc(key),
-            "verifyCommands": _work_packet_preset_verify_commands(key),
-            "extensions": {},
+            "verifyCommands": verify,
+            "extensions": {"verifyCommandsSha256": digest},
         }
 
     @app.post("/work/packet/init")
