@@ -2,6 +2,8 @@
   "schemaName": "WorkPacketStatusResult",
   "schemaVersion": "1.0.0",
   "generatedUtc": "2026-02-08T00:00:00Z",
+  "role": "verify",
+  "runId": "abc",
   "packet": {
     "schemaName": "WorkPacket",
     "schemaVersion": "1.0.0",

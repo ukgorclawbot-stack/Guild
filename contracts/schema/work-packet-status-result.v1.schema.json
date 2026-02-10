@@ -10,6 +10,9 @@
     "schemaVersion": { "const": "1.0.0" },
     "generatedUtc": { "type": "string", "format": "date-time" },
 
+    "role": { "type": ["string", "null"] },
+    "runId": { "type": ["string", "null"] },
+
     "packet": { "$ref": "work-packet.v1.schema.json" },
     "delegations": {
       "type": "array",

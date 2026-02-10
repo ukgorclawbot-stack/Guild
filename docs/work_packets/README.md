@@ -26,6 +26,8 @@ Local Agent Host endpoints (MVP)
 - POST /work/packet/delegate/runtime-auto
 - POST /work/packet/verify
 - POST /work/packet/state
+- POST /work/packet/advance
+- POST /work/packet/delegate/verify
 - GET  /work/packet/status/{packet_id}
 - GET  /work/packet/logs/{packet_id}
 - GET  /work/packet/verify-summary/{packet_id}
@@ -34,8 +36,6 @@ Query params (common)
 - `role=<role>` filters delegations by `extensions.role`
 - `runId=<id>` filters delegations by `extensions.runId`
 - `runId=latest` selects the newest `runId` seen for the filtered role
-- POST /work/packet/advance
-- POST /work/packet/delegate/verify
 
 CLI (optional)
 - `python -m plugins.local_agent_host.cli work-packet-*`
