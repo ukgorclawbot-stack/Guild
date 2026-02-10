@@ -1950,6 +1950,12 @@ def create_app() -> FastAPI:
             "extensions": {"verifyCommandsSha256": digest},
         }
 
+    def _work_packet_preset_digest(name: str) -> str:
+        item = _work_packet_preset_item(name)
+        ext = item.get("extensions") or {}
+        digest = ext.get("verifyCommandsSha256")
+        return str(digest or "")
+
     @app.post("/work/packet/init")
     def work_packet_init(
         payload: WorkPacketInitPayload, _: None = Depends(_verify_token)
@@ -1986,6 +1992,10 @@ def create_app() -> FastAPI:
                 "explicit" if payload.verifyCommands is not None else "preset"
             )
             ext["initPlatform"] = str(sys.platform)
+            if payload.verifyCommands is None:
+                ext["initPresetVerifyCommandsSha256"] = _work_packet_preset_digest(
+                    preset
+                )
             packet["extensions"] = ext
             packet["updatedUtc"] = datetime.now(timezone.utc).isoformat()
             _persist_work_packet(packet)
