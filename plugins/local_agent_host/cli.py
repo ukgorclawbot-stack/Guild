@@ -830,11 +830,33 @@ def _cmd_work_packet_init(args: argparse.Namespace) -> None:
         else:
             verify = ["python -m pytest -q"]
 
+    constraints = _parse_json_list_arg(args.constraints, "constraints") or []
+
+    # Prefer server-side init when available; fall back to create.
+    init_payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "title": args.title,
+        "goal": args.goal,
+        "constraints": constraints,
+        "preset": "repo-default" if not args.no_default_verify else "none",
+        "verifyCommands": verify,
+    }
+
+    try:
+        data = asyncio.run(
+            _simple_post(base_url, token, "/work/packet/init", init_payload)
+        )
+        print_json(data)
+        return
+    except aiohttp.ClientResponseError as exc:
+        if int(getattr(exc, "status", 0) or 0) != 404:
+            raise
+
     payload: Dict[str, Any] = {
         "packetId": args.packet_id,
         "title": args.title or f"Work Packet: {args.packet_id}",
         "goal": args.goal,
-        "constraints": _parse_json_list_arg(args.constraints, "constraints") or [],
+        "constraints": constraints,
         "verifyCommands": verify or [],
     }
     data = asyncio.run(_simple_post(base_url, token, "/work/packet/create", payload))
