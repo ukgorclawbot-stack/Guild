@@ -151,6 +151,15 @@ def test_local_agent_work_packet_delegate_runtime_and_verify():
             schema = _load_schema("work-packet-status-result.v1.schema.json")
             _validate(schema, status_payload)
 
+            status_v = client.get("/work/packet/status/test.delegate?role=verify")
+            assert status_v.status_code == 200
+            payload_v = status_v.json()
+            ds_v = payload_v.get("delegations") or []
+            assert ds_v
+            assert all(
+                (d.get("extensions") or {}).get("role") == "verify" for d in ds_v
+            )
+
         finally:
             try:
                 if client is not None:
