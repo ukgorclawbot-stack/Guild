@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-delegate-runtime-auto/v1",
+  "title": "WorkPacketDelegateRuntimeAuto v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaName", "schemaVersion", "packetId", "command"],
+  "properties": {
+    "schemaName": { "const": "WorkPacketDelegateRuntimeAuto" },
+    "schemaVersion": { "const": "1.0.0" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "role": { "type": "string", "default": "task" },
+    "command": { "type": "string", "minLength": 1 },
+    "args": { "type": "array", "items": { "type": "string" } },
+    "cwd": { "type": ["string", "null"] },
+    "env": { "type": "object", "additionalProperties": { "type": "string" } },
+    "timeoutSec": { "type": "integer", "minimum": 1 },
+    "captureLogs": { "type": "boolean", "default": true },
+    "dryRun": { "type": "boolean", "default": false },
+    "killTree": { "type": "boolean", "default": true },
+    "jobObject": { "type": "boolean", "default": true },
+    "delegationExtensions": { "type": "object", "additionalProperties": true },
+    "note": { "type": ["string", "null"] },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}
