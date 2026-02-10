@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-logs-result/v1",
+  "title": "WorkPacketLogsResult v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "packetId",
+    "which",
+    "maxBytes",
+    "items"
+  ],
+  "properties": {
+    "schemaName": { "const": "WorkPacketLogsResult" },
+    "schemaVersion": { "const": "1.0.0" },
+    "generatedUtc": { "type": "string", "format": "date-time" },
+    "packetId": { "type": "string", "minLength": 1 },
+    "role": { "type": ["string", "null"] },
+    "runId": { "type": ["string", "null"] },
+    "which": { "type": "string", "enum": ["stdout", "stderr", "both"] },
+    "maxBytes": { "type": "integer", "minimum": 0 },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "extensions": { "type": "object", "additionalProperties": true }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref", "unitId"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["runtime_unit"] },
+        "ref": { "type": "string", "minLength": 1 },
+        "unitId": { "type": "string", "minLength": 1 },
+        "logDir": { "type": ["string", "null"] },
+        "stdout": { "type": "string" },
+        "stderr": { "type": "string" },
+        "error": { "type": ["string", "null"] },
+        "extensions": { "type": "object", "additionalProperties": true }
+      }
+    }
+  }
+}
