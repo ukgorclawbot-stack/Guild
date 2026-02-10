@@ -2125,6 +2125,116 @@ def create_app() -> FastAPI:
             "extensions": {},
         }
 
+    @app.get("/work/packet/verify-summary/{packet_id}")
+    def work_packet_verify_summary(
+        packet_id: str,
+        role: str = "verify",
+        runId: Optional[str] = None,
+        _: None = Depends(_verify_token),
+    ) -> Dict[str, Any]:
+        packet = _load_work_packet(str(packet_id))
+
+        want_role = str(role or "verify").strip().lower() or "verify"
+        want_run = str(runId or "").strip() if runId is not None else None
+
+        items: list[Dict[str, Any]] = []
+        total = running = exited = failed = unknown = passed = 0
+
+        delegations = packet.get("delegations")
+        if isinstance(delegations, list):
+            for d in delegations:
+                if not isinstance(d, dict):
+                    continue
+                if str(d.get("kind") or "").strip() != "runtime_unit":
+                    continue
+                ref = str(d.get("ref") or "").strip()
+                if not ref:
+                    continue
+
+                ext = d.get("extensions") or {}
+                if not isinstance(ext, dict):
+                    ext = {}
+                have_role = str(ext.get("role") or "").strip().lower()
+                if want_role and have_role != want_role:
+                    continue
+                if want_run:
+                    have_run = str(ext.get("runId") or "").strip()
+                    if have_run != want_run:
+                        continue
+
+                total += 1
+                try:
+                    status_payload = _runtime_unit_status_payload(
+                        _state.units.status(ref)
+                    )
+                except Exception:
+                    status_payload = {
+                        "schemaName": "RuntimeUnitStatus",
+                        "schemaVersion": "1.0.0",
+                        "generatedUtc": datetime.now(timezone.utc).isoformat(),
+                        "unitId": ref,
+                        "state": "unknown",
+                    }
+
+                state = str(status_payload.get("state") or "").strip().lower()
+                exit_code = status_payload.get("exitCode")
+
+                if state == "running":
+                    running += 1
+                elif state in {"exited", "stopped"}:
+                    exited += 1
+                    if exit_code is None:
+                        pass
+                    elif int(exit_code) == 0:
+                        passed += 1
+                    else:
+                        failed += 1
+                elif state == "failed":
+                    failed += 1
+                else:
+                    unknown += 1
+
+                items.append(
+                    {
+                        "ref": ref,
+                        "unitStatus": status_payload,
+                        "extensions": {str(k): v for k, v in ext.items()},
+                    }
+                )
+
+        overall = "empty"
+        if total == 0:
+            overall = "empty"
+        elif failed > 0:
+            overall = "failed"
+        elif running > 0:
+            overall = "running"
+        elif unknown > 0:
+            overall = "unknown"
+        else:
+            # All exited/stopped with exitCode==0 counts as passed.
+            overall = "passed" if passed == total else "unknown"
+
+        return {
+            "schemaName": "WorkPacketVerifySummaryResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "packetId": str(packet.get("packetId") or packet_id),
+            "role": want_role,
+            "runId": want_run if want_run else None,
+            "overall": overall,
+            "totals": {
+                "total": int(total),
+                "running": int(running),
+                "exited": int(exited),
+                "failed": int(failed),
+                "unknown": int(unknown),
+                "passed": int(passed),
+            },
+            "items": items,
+            "extensions": {},
+        }
+
     @app.post("/work/packet/delegate/runtime")
     def work_packet_delegate_runtime(
         payload: WorkPacketDelegateRuntimePayload, _: None = Depends(_verify_token)
