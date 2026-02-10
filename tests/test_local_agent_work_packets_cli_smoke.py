@@ -13,3 +13,28 @@ def test_local_agent_cli_imports_with_work_packet_commands():
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
     assert proc.returncode == 0
     assert "ok" in (proc.stdout or "")
+
+
+def test_local_agent_cli_help_includes_work_packet_delegate_runtime_auto():
+    env = dict(os.environ)
+    proc = subprocess.run(
+        [sys.executable, "-m", "plugins.local_agent_host.cli", "--help"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc.returncode == 0
+
+    proc2 = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "plugins.local_agent_host.cli",
+            "work-packet-delegate-runtime-auto",
+            "--help",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert proc2.returncode == 0
