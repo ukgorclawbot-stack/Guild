@@ -1907,6 +1907,53 @@ def create_app() -> FastAPI:
 
         return packet
 
+    @app.post("/work/packet/init")
+    def work_packet_init(
+        payload: WorkPacketInitPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        if _state.config.read_only:
+            raise HTTPException(status_code=403, detail="Read-only mode enabled")
+
+        packet_id = str(payload.packetId or "").strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+
+        preset = str(payload.preset or "").strip().lower() or "repo-default"
+        if preset not in {"repo-default", "fast", "none"}:
+            raise HTTPException(status_code=400, detail="Invalid preset")
+
+        verify = payload.verifyCommands
+        if verify is None:
+            if preset == "none":
+                verify = []
+            elif preset == "fast":
+                if os.name == "nt":
+                    verify = [
+                        'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                        '".venv/Scripts/python.exe" -m pytest -q tests/test_local_agent_work_packets.py tests/test_local_agent_work_packets_status.py tests/test_local_agent_work_packets_cli_smoke.py',
+                    ]
+                else:
+                    verify = ["python -m pytest -q"]
+            else:
+                # repo-default
+                if os.name == "nt":
+                    verify = [
+                        'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                        '".venv/Scripts/python.exe" -m pytest -q',
+                    ]
+                else:
+                    verify = ["python -m pytest -q"]
+
+        req = WorkPacketCreatePayload(
+            packetId=packet_id,
+            title=(payload.title or f"Work Packet: {packet_id}"),
+            goal=payload.goal,
+            constraints=list(payload.constraints or []),
+            verifyCommands=list(verify or []),
+            extensions={},
+        )
+        return work_packet_create(req, _)
+
     @app.get("/work/packet/get/{packet_id}")
     def work_packet_get(
         packet_id: str, _: None = Depends(_verify_token)
@@ -4302,3 +4349,12 @@ def _run_shell_command(command: str, timeout_sec: int, limit: int) -> ShellRespo
         )
     except Exception as exc:
         return ShellResponse(exit_code=1, stdout="", stderr=str(exc))
+
+
+class WorkPacketInitPayload(BaseModel):
+    packetId: str
+    title: Optional[str] = None
+    goal: Optional[str] = None
+    constraints: list[str] = Field(default_factory=list)
+    preset: Optional[str] = None
+    verifyCommands: Optional[list[str]] = None
