@@ -919,6 +919,13 @@ def _cmd_work_packet_list(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_presets(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    data = asyncio.run(_simple_get(base_url, token, "/work/packet/presets"))
+    print_json(data)
+
+
 def _cmd_work_packet_verify(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1646,6 +1653,15 @@ def build_parser() -> argparse.ArgumentParser:
     wp_list.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_list.add_argument("--token", default=None)
     wp_list.set_defaults(func=_cmd_work_packet_list)
+
+    wp_presets = sub.add_parser(
+        "work-packet-presets",
+        help="List server work packet init presets",
+    )
+    wp_presets.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_presets.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_presets.add_argument("--token", default=None)
+    wp_presets.set_defaults(func=_cmd_work_packet_presets)
 
     wp_note = sub.add_parser("work-packet-note", help="Append a note")
     wp_note.add_argument("packet_id")
