@@ -983,9 +983,19 @@ def _cmd_work_packet_delegate_runtime_auto_server(args: argparse.Namespace) -> N
 def _cmd_work_packet_status(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
-    data = asyncio.run(
-        _simple_get(base_url, token, f"/work/packet/status/{args.packet_id}")
-    )
+    if args.role:
+        data = asyncio.run(
+            _simple_get_params(
+                base_url,
+                token,
+                f"/work/packet/status/{args.packet_id}",
+                {"role": args.role},
+            )
+        )
+    else:
+        data = asyncio.run(
+            _simple_get(base_url, token, f"/work/packet/status/{args.packet_id}")
+        )
     print_json(data)
 
 
@@ -1638,6 +1648,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Get packet plus live delegation statuses",
     )
     wp_status.add_argument("packet_id")
+    wp_status.add_argument("--role", default=None)
     wp_status.add_argument("--host", default=DEFAULT_HOST_ENV)
     wp_status.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_status.add_argument("--token", default=None)
