@@ -1018,6 +1018,25 @@ def _cmd_work_packet_logs(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_verify_summary(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+    params: Dict[str, Any] = {}
+    if args.role:
+        params["role"] = args.role
+    if args.run_id:
+        params["runId"] = args.run_id
+    data = asyncio.run(
+        _simple_get_params(
+            base_url,
+            token,
+            f"/work/packet/verify-summary/{args.packet_id}",
+            params,
+        )
+    )
+    print_json(data)
+
+
 def _cmd_work_packet_advance(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1721,6 +1740,18 @@ def build_parser() -> argparse.ArgumentParser:
     wp_logs.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_logs.add_argument("--token", default=None)
     wp_logs.set_defaults(func=_cmd_work_packet_logs)
+
+    wp_vs = sub.add_parser(
+        "work-packet-verify-summary",
+        help="Summarize verify delegations (state/exit codes)",
+    )
+    wp_vs.add_argument("packet_id")
+    wp_vs.add_argument("--role", default="verify")
+    wp_vs.add_argument("--run-id", dest="run_id", default=None)
+    wp_vs.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_vs.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_vs.add_argument("--token", default=None)
+    wp_vs.set_defaults(func=_cmd_work_packet_verify_summary)
 
     fs_list = sub.add_parser("fs-list", help="List directory entries")
     fs_list.add_argument("path")
