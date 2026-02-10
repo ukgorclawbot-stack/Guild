@@ -58,6 +58,8 @@ Examples
   - `python -m plugins.local_agent_host.cli work-packet-logs aas-native-orchestrator --role verify --run-id latest --which stderr --max-bytes 8000`
 - Get verify summary for latest verify run:
   - `python -m plugins.local_agent_host.cli work-packet-verify-summary aas-native-orchestrator --run-id latest`
+- Get verify summary including stderr tails:
+  - `python -m plugins.local_agent_host.cli work-packet-verify-summary aas-native-orchestrator --run-id latest --include-logs --which stderr --max-bytes 8000`
 
 Persistence
 - By default packets are stored under `artifacts/local_agent/work_packets/`.
