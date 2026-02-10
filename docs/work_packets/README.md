@@ -19,6 +19,7 @@ Cycle (recommended)
 
 Local Agent Host endpoints (MVP)
 - POST /work/packet/create
+- POST /work/packet/init
 - GET  /work/packet/get/{packet_id}
 - GET  /work/packet/list
 - POST /work/packet/note
@@ -43,6 +44,8 @@ CLI (optional)
 Examples
 - Create packet:
   - `python -m plugins.local_agent_host.cli work-packet-create --packet-id aas-native-orchestrator --title "AAS Orchestrator" --verify '["powershell -NoProfile -Command ./eng/validate-contracts.ps1",".venv/Scripts/python.exe -m pytest -q tests/test_local_agent_work_packets.py"]'`
+- Create packet with defaults (server-side):
+  - `python -m plugins.local_agent_host.cli work-packet-init-server aas-native-orchestrator --title "AAS Orchestrator" --preset fast`
 - Append phase note:
   - `python -m plugins.local_agent_host.cli work-packet-advance aas-native-orchestrator research --state in_progress --text "Reviewed existing endpoints"`
 - Delegate verify from packet:

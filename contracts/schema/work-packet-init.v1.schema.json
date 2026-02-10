@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-init/v1",
+  "title": "WorkPacketInit v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaName", "schemaVersion", "packetId"],
+  "properties": {
+    "schemaName": { "const": "WorkPacketInit" },
+    "schemaVersion": { "const": "1.0.0" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "title": { "type": ["string", "null"] },
+    "goal": { "type": ["string", "null"] },
+    "constraints": { "type": "array", "items": { "type": "string" } },
+
+    "preset": {
+      "type": ["string", "null"],
+      "enum": ["repo-default", "fast", "none", null]
+    },
+    "verifyCommands": { "type": ["array", "null"], "items": { "type": "string" } },
+
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}
