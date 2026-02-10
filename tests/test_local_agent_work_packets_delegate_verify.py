@@ -160,6 +160,16 @@ def test_local_agent_work_packet_delegate_runtime_and_verify():
                 (d.get("extensions") or {}).get("role") == "verify" for d in ds_v
             )
 
+            logs_v = client.get(
+                "/work/packet/logs/test.delegate?role=verify&which=stdout&max_bytes=8000"
+            )
+            assert logs_v.status_code == 200
+            lp = logs_v.json()
+            assert lp.get("schemaName") == "WorkPacketLogsResult"
+            items = lp.get("items") or []
+            assert items
+            assert all(isinstance(it.get("stdout"), str) for it in items)
+
         finally:
             try:
                 if client is not None:
