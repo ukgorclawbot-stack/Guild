@@ -2014,6 +2014,52 @@ def create_app() -> FastAPI:
             "extensions": {},
         }
 
+    @app.get("/work/packet/presets/{name}")
+    def work_packet_preset_get(
+        name: str, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        key = str(name or "").strip().lower()
+        if key not in {"repo-default", "fast", "none"}:
+            raise HTTPException(status_code=404, detail="Preset not found")
+
+        def _desc(n: str) -> str:
+            if n == "fast":
+                return "Fast verification subset."
+            if n == "none":
+                return "No default verify commands."
+            return "Default repo verification."
+
+        def _preset_verify_commands(n: str) -> list[str]:
+            n = str(n or "").strip().lower()
+            if n == "none":
+                return []
+            if os.name == "nt":
+                if n == "fast":
+                    return [
+                        'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                        '".venv/Scripts/python.exe" -m pytest -q tests/test_local_agent_work_packets.py tests/test_local_agent_work_packets_status.py tests/test_local_agent_work_packets_cli_smoke.py',
+                    ]
+                return [
+                    'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                    '".venv/Scripts/python.exe" -m pytest -q',
+                ]
+            return ["python -m pytest -q"]
+
+        item = {
+            "name": key,
+            "description": _desc(key),
+            "verifyCommands": _preset_verify_commands(key),
+            "extensions": {},
+        }
+        return {
+            "schemaName": "WorkPacketPresetResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "platform": str(sys.platform),
+            "item": item,
+            "extensions": {},
+        }
+
     @app.get("/work/packet/get/{packet_id}")
     def work_packet_get(
         packet_id: str, _: None = Depends(_verify_token)
