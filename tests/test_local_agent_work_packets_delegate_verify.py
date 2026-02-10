@@ -160,6 +160,14 @@ def test_local_agent_work_packet_delegate_runtime_and_verify():
                 (d.get("extensions") or {}).get("role") == "verify" for d in ds_v
             )
 
+            status_latest = client.get(
+                "/work/packet/status/test.delegate?role=verify&runId=latest"
+            )
+            assert status_latest.status_code == 200
+            payload_latest = status_latest.json()
+            ds_latest = payload_latest.get("delegations") or []
+            assert ds_latest
+
             logs_v = client.get(
                 "/work/packet/logs/test.delegate?role=verify&which=stdout&max_bytes=8000"
             )
