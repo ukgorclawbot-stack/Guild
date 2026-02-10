@@ -88,8 +88,27 @@ def test_local_agent_work_packet_init_preset_fast_sets_verify_commands():
             assert verify
             assert any("validate-contracts.ps1" in v for v in verify) or os.name != "nt"
 
+            ext = packet.get("extensions") or {}
+            assert ext.get("initPreset") == "fast"
+            assert ext.get("initVerifySource") == "preset"
+
             schema = _load_schema("work-packet.v1.schema.json")
             _validate(schema, packet)
+
+            resp2 = client.post(
+                "/work/packet/init",
+                json={
+                    "packetId": "test.init2",
+                    "title": "Init2",
+                    "preset": "fast",
+                    "verifyCommands": ["echo ok"],
+                },
+            )
+            assert resp2.status_code == 200
+            packet2 = resp2.json()
+            ext2 = packet2.get("extensions") or {}
+            assert ext2.get("initPreset") == "fast"
+            assert ext2.get("initVerifySource") == "explicit"
         finally:
             if prev_token is None:
                 os.environ.pop("AAS_LOCAL_AGENT_TOKEN", None)
