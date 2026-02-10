@@ -816,6 +816,31 @@ def _cmd_work_packet_create(args: argparse.Namespace) -> None:
     print_json(data)
 
 
+def _cmd_work_packet_init(args: argparse.Namespace) -> None:
+    token = _ensure_token(_token_from_args_or_env(args.token))
+    base_url = _base_url(args.host, args.port)
+
+    verify = _parse_json_list_arg(args.verify, "verify")
+    if verify is None and not args.no_default_verify:
+        if os.name == "nt":
+            verify = [
+                'powershell -NoProfile -Command "./eng/validate-contracts.ps1"',
+                '".venv/Scripts/python.exe" -m pytest -q',
+            ]
+        else:
+            verify = ["python -m pytest -q"]
+
+    payload: Dict[str, Any] = {
+        "packetId": args.packet_id,
+        "title": args.title or f"Work Packet: {args.packet_id}",
+        "goal": args.goal,
+        "constraints": _parse_json_list_arg(args.constraints, "constraints") or [],
+        "verifyCommands": verify or [],
+    }
+    data = asyncio.run(_simple_post(base_url, token, "/work/packet/create", payload))
+    print_json(data)
+
+
 def _cmd_work_packet_note(args: argparse.Namespace) -> None:
     token = _ensure_token(_token_from_args_or_env(args.token))
     base_url = _base_url(args.host, args.port)
@@ -1521,6 +1546,29 @@ def build_parser() -> argparse.ArgumentParser:
     wp_create.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
     wp_create.add_argument("--token", default=None)
     wp_create.set_defaults(func=_cmd_work_packet_create)
+
+    wp_init = sub.add_parser(
+        "work-packet-init",
+        help="Create a packet with standard defaults",
+    )
+    wp_init.add_argument("packet_id")
+    wp_init.add_argument("--title", default=None)
+    wp_init.add_argument("--goal", default=None)
+    wp_init.add_argument(
+        "--constraints",
+        default=None,
+        help='JSON list of strings (e.g. ["micro-batches"])',
+    )
+    wp_init.add_argument(
+        "--verify",
+        default=None,
+        help="JSON list of command strings (overrides defaults)",
+    )
+    wp_init.add_argument("--no-default-verify", action="store_true", default=False)
+    wp_init.add_argument("--host", default=DEFAULT_HOST_ENV)
+    wp_init.add_argument("--port", type=int, default=DEFAULT_PORT_ENV)
+    wp_init.add_argument("--token", default=None)
+    wp_init.set_defaults(func=_cmd_work_packet_init)
 
     wp_get = sub.add_parser("work-packet-get", help="Get a work packet")
     wp_get.add_argument("packet_id")
