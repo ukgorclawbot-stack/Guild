@@ -7,6 +7,7 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 
 - 2026-02-12: Batch 7 foundation shipped (`11441fc3`) via `scripts/workspace/dev_library_tick.sh`.
 - 2026-02-12: Batch 0.1 started (line-ending policy + scoped audit command).
+- 2026-02-12: Batch 1 guardrail started (markdown link checker + tick integration).
 
 ## Current Verified State
 
@@ -59,7 +60,7 @@ Actions:
 3. Keep `docs/planning/IMPLEMENTATION_STATUS.md` aligned with shipped providers.
 
 Validation:
-- lightweight link check for `docs/ROADMAP.md`, `docs/README.md`, `docs/planning/README.md`
+- `python3 scripts/workspace/check_markdown_links.py --repo-root . --roots docs/ROADMAP.md docs/README.md docs/planning/README.md --fail-on-missing`
 - `python3 -m pytest -q tests/test_envelope_contracts_validate.py`
 
 Commit:

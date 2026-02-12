@@ -6,6 +6,7 @@ DEFAULT_LIB_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 LIB_ROOT="${DEFAULT_LIB_ROOT}"
 RUN_VALIDATE=0
 RUN_LINE_ENDINGS=0
+RUN_DOCS_LINKS=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -14,6 +15,9 @@ for arg in "$@"; do
       ;;
     --line-endings)
       RUN_LINE_ENDINGS=1
+      ;;
+    --docs-links)
+      RUN_DOCS_LINKS=1
       ;;
     *)
       LIB_ROOT="$arg"
@@ -72,6 +76,20 @@ for repo in "${repos[@]}"; do
       echo "line_endings: auditing tracked files in scoped paths"
       "${repo_path}/scripts/workspace/line_ending_audit.sh" "${repo_path}" \
         docs/planning core/comm scripts/workspace tests
+    fi
+    if [[ "${RUN_DOCS_LINKS}" -eq 1 ]]; then
+      echo "docs_links: checking roadmap/index pathing"
+      docs_output="$(
+        python3 "${repo_path}/scripts/workspace/check_markdown_links.py" \
+          --repo-root "${repo_path}" \
+          --roots docs/ROADMAP.md docs/README.md docs/planning/README.md
+      )"
+      echo "${docs_output}"
+      missing_links="$(printf '%s\n' "${docs_output}" | awk -F: '/^missing_links:/{gsub(/ /, "", $2); print $2}')"
+      if [[ -n "${missing_links}" && "${missing_links}" -gt 0 ]]; then
+        repo_recommendation="Batch 1 (AAS roadmap/pathing consistency)"
+        ready_score=$((ready_score > 70 ? 70 : ready_score))
+      fi
     fi
   else
     status_count="$(git -C "${repo_path}" status --short -uno | wc -l | tr -d ' ')"
