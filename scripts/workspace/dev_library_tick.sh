@@ -5,11 +5,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEFAULT_LIB_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 LIB_ROOT="${DEFAULT_LIB_ROOT}"
 RUN_VALIDATE=0
+RUN_LINE_ENDINGS=0
 
 for arg in "$@"; do
   case "$arg" in
     --validate)
       RUN_VALIDATE=1
+      ;;
+    --line-endings)
+      RUN_LINE_ENDINGS=1
       ;;
     *)
       LIB_ROOT="$arg"
@@ -27,6 +31,7 @@ echo "dev-library tick"
 echo "root: ${LIB_ROOT}"
 echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo
+NEXT_BATCH=""
 
 for repo in "${repos[@]}"; do
   repo_path="${LIB_ROOT}/${repo}"
@@ -42,14 +47,56 @@ for repo in "${repos[@]}"; do
 
   echo "branch: ${branch}"
   echo "head:   ${head}"
+  ready_score=100
+  repo_recommendation=""
 
   if [[ "${repo}" == "AaroneousAutomationSuite" ]]; then
     # Path-scoped to avoid expensive full-repo status on very large worktrees.
     status_count="$(timeout 8 sh -c "git -C \"${repo_path}\" status --short -uno -- docs/planning core/comm scripts/workspace tests 2>/dev/null | wc -l" || echo timeout)"
     echo "scoped_status_count(docs/planning core/comm scripts/workspace tests): ${status_count}"
+    if [[ "${status_count}" == "timeout" ]]; then
+      ready_score=0
+      repo_recommendation="Batch 0 (status timeout triage)"
+    else
+      if [[ "${status_count}" -gt 90 ]]; then
+        ready_score=5
+      else
+        ready_score=$((100 - status_count))
+      fi
+      if [[ "${status_count}" -gt 30 ]]; then
+        repo_recommendation="Batch 0 (worktree stabilization)"
+      fi
+    fi
+
+    if [[ "${RUN_LINE_ENDINGS}" -eq 1 ]]; then
+      echo "line_endings: auditing tracked files in scoped paths"
+      "${repo_path}/scripts/workspace/line_ending_audit.sh" "${repo_path}" \
+        docs/planning core/comm scripts/workspace tests
+    fi
   else
     status_count="$(git -C "${repo_path}" status --short -uno | wc -l | tr -d ' ')"
     echo "status_count: ${status_count}"
+    penalty=$((status_count * 4))
+    if [[ "${penalty}" -gt 95 ]]; then
+      ready_score=5
+    else
+      ready_score=$((100 - penalty))
+    fi
+  fi
+
+  if [[ "${repo}" == "chatterbox" ]]; then
+    if git -C "${repo_path}" status --short -- README.md | grep -q "^ D README\\.md"; then
+      echo "blocker: README.md deleted while pyproject references README.md"
+      repo_recommendation="Batch 4 (packaging standardization)"
+      ready_score=$((ready_score > 20 ? 20 : ready_score))
+    fi
+  elif [[ "${repo}" == "alexa-skills-kit-sdk-for-java" ]]; then
+    deleted_count="$(git -C "${repo_path}" status --short -uno | awk '/^ D /{n++} END{print n+0}')"
+    echo "deleted_paths: ${deleted_count}"
+    if [[ "${deleted_count}" -gt 0 ]]; then
+      repo_recommendation="Batch 6 (java migration completion + file restoration)"
+      ready_score=$((ready_score > 25 ? 25 : ready_score))
+    fi
   fi
 
   if [[ "${RUN_VALIDATE}" -eq 1 && "${repo}" == "AaroneousAutomationSuite" ]]; then
@@ -65,9 +112,24 @@ for repo in "${repos[@]}"; do
     ) && echo "validation_result: pass" || echo "validation_result: fail"
   fi
 
+  echo "ready_score: ${ready_score}/100"
+  if [[ -n "${repo_recommendation}" ]]; then
+    echo "recommended_batch: ${repo_recommendation}"
+    if [[ -z "${NEXT_BATCH}" ]]; then
+      NEXT_BATCH="${repo_recommendation}"
+    fi
+  else
+    echo "recommended_batch: none"
+  fi
+
   echo
 done
 
+if [[ -z "${NEXT_BATCH}" ]]; then
+  NEXT_BATCH="Batch 1 (AAS roadmap/pathing consistency)"
+fi
+
+echo "suggested_next_batch: ${NEXT_BATCH}"
 echo "next:"
 echo "1. pick next batch from docs/planning/DEV_LIBRARY_EXECUTION_BATCHES.md"
 echo "2. run path-scoped validation only for touched surfaces"

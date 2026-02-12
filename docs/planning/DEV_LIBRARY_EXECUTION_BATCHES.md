@@ -3,6 +3,11 @@
 Snapshot date: 2026-02-12
 Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 
+## Execution Log
+
+- 2026-02-12: Batch 7 foundation shipped (`11441fc3`) via `scripts/workspace/dev_library_tick.sh`.
+- 2026-02-12: Batch 0.1 started (line-ending policy + scoped audit command).
+
 ## Current Verified State
 
 - `AaroneousAutomationSuite`
@@ -31,11 +36,13 @@ Goal: remove non-semantic churn so subsequent commits are auditable.
 
 Actions:
 1. Add `.gitattributes` with explicit LF policy for code and docs.
-2. Normalize only selected paths first (`docs/planning`, `core/comm`, `scripts/workspace`) to avoid large blast radius.
-3. Keep path-scoped status checks to avoid tool overload.
+2. Audit CRLF hotspots with `scripts/workspace/line_ending_audit.sh`.
+3. Normalize only selected paths first (`docs/planning`, `core/comm`, `scripts/workspace`) to avoid large blast radius.
+4. Keep path-scoped status checks to avoid tool overload.
 
 Validation:
 - `git status --short -uno -- docs/planning core/comm scripts/workspace`
+- `scripts/workspace/line_ending_audit.sh . docs/planning core/comm scripts/workspace tests`
 - `python3 scripts/check_architecture_boundaries.py --fail-on-new`
 - strict comm pytest slice above
 
