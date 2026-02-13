@@ -28,6 +28,9 @@ echo "lib_root: ${LIB_ROOT}"
 echo "report: ${OUT_FILE}"
 echo
 
+"${REPO_ROOT}/scripts/workspace/auth_preflight.sh" "${LIB_ROOT}" || true
+echo
+
 "${REPO_ROOT}/scripts/workspace/dev_library_tick.sh" \
   "${LIB_ROOT}" \
   --validate \

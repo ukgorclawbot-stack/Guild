@@ -19,6 +19,7 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-12: Push scripts improved with fallback comparison base + auth preflight dry-run.
 - 2026-02-12: Batch 0 scoped line-ending audit now clean (no mixed files in scoped paths).
 - 2026-02-12: Line-ending audit corrected to distinguish pure CRLF from true mixed files.
+- 2026-02-12: Added `scripts/workspace/auth_preflight.sh` and cycle auth preflight reporting.
 
 ## Current Verified State
 
