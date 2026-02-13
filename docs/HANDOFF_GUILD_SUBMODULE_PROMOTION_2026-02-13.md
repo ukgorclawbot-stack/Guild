@@ -94,3 +94,24 @@ Behavior in `--apply` mode:
 1. Add a scheduled CI run of `scripts/check_submodule_integrity.sh` (or keep on every PR/push).
 2. Add protocol version stamp/checksum handshake between hub and Guild (`HUB_IO_NETWORK.md` + runtime check).
 3. Expand per-repo AGENT interoperability docs with a shared schema registry for Codex/Kiro/VS Code/OpenCode agents.
+
+## Addendum (2026-02-13, protocol lock + scheduled guardrails)
+
+Implemented:
+
+1. Scheduled integrity guardrails:
+   - `.github/workflows/snapshot-drift-check.yml`
+   - now runs on daily cron (`17 6 * * *`) in addition to push/PR/manual.
+2. Guild Hub I/O protocol stamp:
+   - `guild/protocols/HUB_IO_NETWORK.md`
+   - added `Protocol Version: 1.0.0`.
+3. Hub-to-Guild protocol lock check:
+   - `scripts/check_guild_protocol_lock.sh`
+   - `contracts/locks/guild_hub_io_network.lock`
+   - validates both protocol version and SHA-256 checksum.
+4. CI enforcement:
+   - `snapshot-drift-check` now runs `bash scripts/check_guild_protocol_lock.sh`.
+
+Lock maintenance command:
+
+- `bash scripts/check_guild_protocol_lock.sh --update-lock`

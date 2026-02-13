@@ -4,6 +4,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
 
 jobs:
   snapshot-drift-check:
@@ -14,3 +16,9 @@ jobs:
 
       - name: Validate handoff snapshot table is in sync
         run: bash scripts/check_subrepo_snapshot_sync.sh
+
+      - name: Validate submodule integrity
+        run: bash scripts/check_submodule_integrity.sh
+
+      - name: Validate Guild protocol lock
+        run: bash scripts/check_guild_protocol_lock.sh
