@@ -22,3 +22,6 @@ jobs:
 
       - name: Validate Guild protocol lock
         run: bash scripts/check_guild_protocol_lock.sh
+
+      - name: Validate Agent Repo Interop contract linkage
+        run: bash scripts/check_agent_repo_interop_contract.sh

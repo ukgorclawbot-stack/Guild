@@ -126,3 +126,6 @@ Implemented:
    - `scripts/refresh_subrepo_snapshot_tables.sh`
 3. Updated snapshot references in this handoff to current Guild submodule SHA:
    - `714e00633ac4477c22cc9356161dfef6c779ee1a`
+4. Added ARIP contract linkage guardrail:
+   - `scripts/check_agent_repo_interop_contract.sh`
+   - wired in `.github/workflows/snapshot-drift-check.yml`

@@ -12,6 +12,7 @@ Run from repo root (`AaroneousAutomationSuite`):
 ```bash
 bash scripts/check_submodule_integrity.sh
 bash scripts/check_guild_protocol_lock.sh
+bash scripts/check_agent_repo_interop_contract.sh
 bash scripts/check_subrepo_snapshot_sync.sh
 ```
 
@@ -71,6 +72,7 @@ git add guild
 ```bash
 bash scripts/check_submodule_integrity.sh
 bash scripts/check_guild_protocol_lock.sh
+bash scripts/check_agent_repo_interop_contract.sh
 bash scripts/check_subrepo_snapshot_sync.sh
 ```
 4. Commit and push parent changes:
