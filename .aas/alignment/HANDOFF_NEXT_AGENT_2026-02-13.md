@@ -92,12 +92,12 @@ Owner handoff point: 2026-02-13T00:28:22-05:00
 
 | Repo | Local Governance/Index Entry | Pinned Submodule SHA |
 |---|---|---|
-| `AndroidApp` | `README.md`, `docs/README.md`, `docs/README_INDEX_POINTER.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `0bfb409a64c1485258724f39d6195284c98685d6` |
-| `Library` | `README.md`, `INDEX.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `cbd6dc7f0d7aa6e1846712f3375394712243061a` |
-| `Maelstrom` | `docs/repo-alignment/README.md` | `dca4fa95f5e3b5e822a8ce6a122cf6f56955d1c9` |
-| `Merlin` | `README.md`, `docs/protocols/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `67d14a3ac13391fae6484ee2b7bf0ac93149dd79` |
-| `MyFortress` | `README.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `7ee4be4b17e7006ccba6df70e61ef8bf7b8b3081` |
-| `Workbench` | `README.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `4d33e0b0d16f3d5cd489a2fd9c220889bbaf8955` |
+| `AndroidApp` | `README.md`, `docs/README.md`, `docs/README_INDEX_POINTER.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `1c71029f9374524b030580657ad82222aa18e0a9` |
+| `Library` | `README.md`, `INDEX.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `92b8faaec5c82cc6cfc538ff89688c04e3885d95` |
+| `Maelstrom` | `docs/repo-alignment/README.md` | `b48008fca939792bf9591d063c972f0996f35cf0` |
+| `Merlin` | `README.md`, `docs/protocols/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `50547c33d841d66cc048269df7a490db0eeae480` |
+| `MyFortress` | `README.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `a9c0d93706d2b1b478b7b9b3a9d518414d4b004e` |
+| `Workbench` | `README.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `9f360a4ed49a3d6ed1878acc74e3cd989188f4ad` |
 
 Refresh command:
 ```bash
