@@ -26,6 +26,10 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-13: Created writable forks for `chatterbox` and `alexa-skills-kit-sdk-for-java` under `Aarogaming`.
 - 2026-02-13: Added push-remote routing support in push scripts (`branch.pushRemote`/`remote.pushDefault`).
 - 2026-02-13: Cross-repo push cadence now green (`ahead: 0`, `behind: 0` against configured push remotes).
+- 2026-02-13: Opened upstream PRs: `resemble-ai/chatterbox#459` and `alexa/alexa-skills-kit-sdk-for-java#341`.
+- 2026-02-13: Added `scripts/workspace/alexa_java21_validate.sh` and verified full Java 21 package+test pass (`03:31`, log saved under `artifacts/workspace/`).
+- 2026-02-13: Added `scripts/workspace/pr_status.sh` and optional `--pr-status` integration in `scripts/workspace/run_batch_cycle.sh`.
+- 2026-02-13: Fresh cycle snapshot reports `suggested_next_batch: None (all current gates green; push pending)`.
 
 ## Current Verified State
 
@@ -42,14 +46,18 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
   - Branch: `master`
   - Packaging modernization slice rebased and pushed to `fork/master` (`a29d61f`).
   - Upstream and push routing are aligned to `fork/master`; `origin` is retained as upstream-source remote.
-  - Ready for upstream PR creation from `Aarogaming/chatterbox:master`.
+  - Upstream PR is open: `resemble-ai/chatterbox#459` from `Aarogaming:master`.
+  - Current PR check signal: only `Cleanup artifacts` failing; build/test checks are not failing.
 
 - `alexa-skills-kit-sdk-for-java`
   - Branch: `appmod/java-upgrade-20260123071312`
   - Java 21 migration slice pushed to `fork/appmod/java-upgrade-20260123071312` (`f733096` head).
   - Push routing is configured to `fork`; tracking now resolves cleanly in push status.
-  - Ready for upstream PR creation from migration branch.
-  - Maven/Java21 full validation is still blocked on this host environment.
+  - Upstream PR is open: `alexa/alexa-skills-kit-sdk-for-java#341`.
+  - Current PR check signal: only `Cleanup artifacts` failing; code checks are green/neutral.
+  - Full Java 21 validation now passes on this host using `scripts/workspace/alexa_java21_validate.sh`:
+    - `mvn -B -DskipTests package`
+    - full `mvn -B test` with required Java 21 opens flags for legacy PowerMock/CGLIB tests.
 
 ## Batch Queue
 
@@ -121,9 +129,9 @@ Commit:
 Goal: make release metadata and docs standards-compliant.
 
 Actions:
-1. Confirm `f0d07a8` packaging changes against upstream branch head.
-2. Open upstream PR from `Aarogaming/chatterbox:master`.
-3. Resolve any upstream review feedback on packaging metadata/workflow checks.
+1. Confirm `a29d61f` packaging changes against upstream branch head.
+2. Track upstream CI + review state on `resemble-ai/chatterbox#459`.
+3. Resolve upstream feedback on packaging metadata/workflow checks.
 
 Validation:
 - `python -m build --sdist --wheel`
@@ -151,9 +159,9 @@ Commit:
 Goal: complete migration branch without accidental file loss.
 
 Actions:
-1. Open upstream PR from `Aarogaming/alexa-skills-kit-sdk-for-java:appmod/java-upgrade-20260123071312`.
+1. Track upstream CI + review state on `alexa/alexa-skills-kit-sdk-for-java#341`.
 2. Complete dependency refresh strategy (not only selected modules).
-3. Verify Java 21 compatibility for test stack (PowerMock/Mockito/JUnit alignment).
+3. Keep Java 21 compatibility pinned with test-stack opens for legacy PowerMock/CGLIB coverage.
 
 Validation:
 - `mvn -B -DskipTests package` (or module-scoped equivalent)
@@ -204,10 +212,25 @@ Validation:
 Commit:
 - `chore(workspace): document writable push remotes for cross-repo cadence`
 
+### Batch 10 - Upstream PR Telemetry
+Goal: keep cross-repo PR/CI state visible in every cycle with no manual dashboard checks.
+
+Actions:
+1. Run `scripts/workspace/pr_status.sh` to report open PR, head SHA, and check health for tracked repos.
+2. Include PR status output in cycle logs via `scripts/workspace/run_batch_cycle.sh --pr-status`.
+3. Use PR health output to select follow-up batches (review fixes vs feature work).
+
+Validation:
+- `scripts/workspace/pr_status.sh ..`
+- `scripts/workspace/run_batch_cycle.sh .. --pr-status`
+
+Commit:
+- `chore(workspace): add cross-repo pr telemetry command [batch:10]`
+
 Commit message format:
 - `<type>(<area>): <batch objective> [batch:<id>]`
 
 Recommended cadence:
-1. Start with Batch 0, then Batch 1.
-2. Only move to feature batches when worktree noise is stable.
+1. Run `scripts/workspace/run_batch_cycle.sh .. --pr-status` at the start and end of each work slice.
+2. If `suggested_next_batch` is not `None`, execute that batch first; otherwise prioritize review/CI follow-up from Batch 10.
 3. Keep each commit small and path-scoped.

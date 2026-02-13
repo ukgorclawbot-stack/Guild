@@ -5,11 +5,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 LIB_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 ATTEMPT_PUSH=0
+RUN_PR_STATUS=0
 
 for arg in "$@"; do
   case "$arg" in
     --attempt-push)
       ATTEMPT_PUSH=1
+      ;;
+    --pr-status)
+      RUN_PR_STATUS=1
       ;;
     *)
       LIB_ROOT="$arg"
@@ -37,6 +41,11 @@ echo
   --line-endings \
   --docs-links \
   --push-status | tee "${OUT_FILE}"
+
+if [[ "${RUN_PR_STATUS}" -eq 1 ]]; then
+  echo | tee -a "${OUT_FILE}"
+  "${REPO_ROOT}/scripts/workspace/pr_status.sh" "${LIB_ROOT}" | tee -a "${OUT_FILE}" || true
+fi
 
 next_batch="$(awk -F': ' '/^suggested_next_batch:/{print $2}' "${OUT_FILE}" | tail -n 1)"
 
