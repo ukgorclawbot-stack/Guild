@@ -151,7 +151,7 @@ MASTER_ROADMAP.md (this file)
 - [ ] **AAS-205**: Virtual File System (VFS)
 
 #### 2.4 DevLibrary Evaluation System
-**Detailed Plan**: [DevLibrary Evaluation Spec](docs/DEVLIBRARY_EVALUATION_SPEC.md)
+**Detailed Plan**: [DevLibrary Evaluation Spec](DEVLIBRARY_EVALUATION_SPEC.md)
 **Timeline**: 2-4 weeks (depending on team size)
 **Owner**: Core Team
 **Current Progress**: 100% specification complete, ready for implementation
@@ -780,7 +780,7 @@ MASTER_ROADMAP.md (this file)
 ## 📚 Documentation Index
 
 ### Primary Roadmaps
-1. **[MASTER_ROADMAP.md](MASTER_ROADMAP.md)** (this file) - Unified timeline and strategy
+1. **[ROADMAP.md](ROADMAP.md)** (this file) - Unified timeline and strategy
 2. **[AUTOMATION_ROADMAP.md](AUTOMATION_ROADMAP.md)** - Batch processing implementation
 3. **[GAME_AUTOMATION_ROADMAP.md](GAME_AUTOMATION_ROADMAP.md)** - ML/RL learning system (6 phases)
 4. **[DESKTOP_GUI_ROADMAP.md](DESKTOP_GUI_ROADMAP.md)** - Native desktop app (5 weeks)
@@ -834,7 +834,7 @@ MASTER_ROADMAP.md (this file)
 
 ## Source: AUTOMATION_ROADMAP.md
 
-> **Part of**: [MASTER_ROADMAP.md](MASTER_ROADMAP.md) § Phase 2.1 - Batch Processing & Task Automation
+> **Part of**: [ROADMAP.md](ROADMAP.md) § Phase 2.1 - Batch Processing & Task Automation
 
 ## Current State Analysis
 
