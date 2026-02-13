@@ -68,12 +68,15 @@ for path in ordered_files:
         continue
     checked += 1
     has_crlf = b"\r\n" in data
-    has_lf = b"\n" in data
-    if has_crlf and not has_lf:
+    # Detect line-feed bytes not part of CRLF pairs.
+    lone_lf = b"\n" in data.replace(b"\r\n", b"")
+    # Detect carriage returns not part of CRLF pairs.
+    lone_cr = b"\r" in data.replace(b"\r\n", b"")
+    if has_crlf and not lone_lf and not lone_cr:
         crlf_only += 1
         if len(sample) < 20:
             sample.append(str(path.relative_to(repo)))
-    elif has_crlf and has_lf:
+    elif has_crlf and (lone_lf or lone_cr):
         mixed += 1
         if len(sample) < 20:
             sample.append(str(path.relative_to(repo)))

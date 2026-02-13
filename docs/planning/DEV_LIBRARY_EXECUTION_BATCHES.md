@@ -17,6 +17,8 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-12: Tick line-ending signal now ignores windows-only file types for Batch 0 recommendation.
 - 2026-02-12: Tick fallback now reports `None` when all current gates are green.
 - 2026-02-12: Push scripts improved with fallback comparison base + auth preflight dry-run.
+- 2026-02-12: Batch 0 scoped line-ending audit now clean (no mixed files in scoped paths).
+- 2026-02-12: Line-ending audit corrected to distinguish pure CRLF from true mixed files.
 
 ## Current Verified State
 
