@@ -107,12 +107,37 @@ for repo in "${repos[@]}"; do
 
   upstream_ref="$(git -C "${repo_path}" rev-parse --abbrev-ref --symbolic-full-name "@{upstream}" 2>/dev/null || true)"
   has_upstream=0
-  push_remote="origin"
-  push_branch="${branch}"
+  upstream_remote=""
+  upstream_branch=""
   if [[ -n "${upstream_ref}" ]]; then
     has_upstream=1
-    push_remote="${upstream_ref%%/*}"
-    push_branch="${upstream_ref#*/}"
+    upstream_remote="${upstream_ref%%/*}"
+    upstream_branch="${upstream_ref#*/}"
+  fi
+
+  branch_push_remote="$(git -C "${repo_path}" config --get "branch.${branch}.pushRemote" || true)"
+  repo_push_default="$(git -C "${repo_path}" config --get remote.pushDefault || true)"
+
+  push_route="origin-default"
+  if [[ -n "${branch_push_remote}" ]]; then
+    push_remote="${branch_push_remote}"
+    push_route="branch.pushRemote"
+  elif [[ -n "${repo_push_default}" ]]; then
+    push_remote="${repo_push_default}"
+    push_route="remote.pushDefault"
+  elif [[ "${has_upstream}" -eq 1 ]]; then
+    push_remote="${upstream_remote}"
+    push_route="upstream"
+  else
+    push_remote="origin"
+  fi
+
+  push_branch="${branch}"
+  set_upstream=0
+  if [[ "${has_upstream}" -eq 1 && "${push_remote}" == "${upstream_remote}" ]]; then
+    push_branch="${upstream_branch}"
+  elif [[ "${has_upstream}" -eq 0 ]]; then
+    set_upstream=1
   fi
 
   remote_url="$(git -C "${repo_path}" config --get "remote.${push_remote}.url" || true)"
@@ -142,18 +167,20 @@ for repo in "${repos[@]}"; do
 
   echo "remote: ${push_remote}"
   echo "remote_branch: ${push_branch}"
+  echo "push_route: ${push_route}"
+  echo "upstream: ${upstream_ref:-<none>}"
   echo "auth_mode: ${auth_mode}"
 
   refspec="HEAD:${push_branch}"
   dry_cmd=("${git_prefix[@]}" push --dry-run "${push_remote}" "${refspec}")
-  if [[ "${has_upstream}" -eq 1 ]]; then
-    real_cmd=("${git_prefix[@]}" push "${push_remote}" "${refspec}")
-    push_ok_label="push: ok"
-    push_fail_label="push: failed"
-  else
+  if [[ "${set_upstream}" -eq 1 ]]; then
     real_cmd=("${git_prefix[@]}" push -u "${push_remote}" "${refspec}")
     push_ok_label="push: ok (upstream set)"
     push_fail_label="push: failed (could not set upstream)"
+  else
+    real_cmd=("${git_prefix[@]}" push "${push_remote}" "${refspec}")
+    push_ok_label="push: ok"
+    push_fail_label="push: failed"
   fi
 
   set +e

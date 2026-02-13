@@ -23,6 +23,9 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-13: Push scripts updated to source GitHub token from `.env` files and use authenticated URL rewrite for push commands.
 - 2026-02-13: `scripts/workspace/push_all.sh` verified successful for `AaroneousAutomationSuite` with `.env` token auth.
 - 2026-02-13: Line-ending audit now reports policy-allowed CRLF separately for Windows-native file types.
+- 2026-02-13: Created writable forks for `chatterbox` and `alexa-skills-kit-sdk-for-java` under `Aarogaming`.
+- 2026-02-13: Added push-remote routing support in push scripts (`branch.pushRemote`/`remote.pushDefault`).
+- 2026-02-13: Cross-repo push cadence now green (`ahead: 0`, `behind: 0` against configured push remotes).
 
 ## Current Verified State
 
@@ -37,13 +40,15 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 
 - `chatterbox`
   - Branch: `master`
-  - Packaging modernization slice committed (`f0d07a8`) with build workflow check.
-  - Push remains blocked to upstream `origin` due permissions (`403`); local branch is ahead by 1 commit.
+  - Packaging modernization slice rebased and pushed to `fork/master` (`a29d61f`).
+  - `origin` remains the fetch/rebase upstream; push routing is configured to `fork`.
+  - Ready for upstream PR creation from `Aarogaming/chatterbox:master`.
 
 - `alexa-skills-kit-sdk-for-java`
   - Branch: `appmod/java-upgrade-20260123071312`
-  - Java 21 migration slice committed (`f733096`) and local worktree is clean.
-  - Push remains blocked to upstream `origin` due permissions (`403`); local branch is ahead by 2 commits.
+  - Java 21 migration slice pushed to `fork/appmod/java-upgrade-20260123071312` (`f733096` head).
+  - Push routing is configured to `fork`; tracking now resolves cleanly in push status.
+  - Ready for upstream PR creation from migration branch.
   - Maven/Java21 full validation is still blocked on this host environment.
 
 ## Batch Queue
@@ -117,7 +122,7 @@ Goal: make release metadata and docs standards-compliant.
 
 Actions:
 1. Confirm `f0d07a8` packaging changes against upstream branch head.
-2. Push branch to writable fork remote and open upstream PR.
+2. Open upstream PR from `Aarogaming/chatterbox:master`.
 3. Resolve any upstream review feedback on packaging metadata/workflow checks.
 
 Validation:
@@ -146,7 +151,7 @@ Commit:
 Goal: complete migration branch without accidental file loss.
 
 Actions:
-1. Push migration branch to writable fork remote and open PR against upstream branch.
+1. Open upstream PR from `Aarogaming/alexa-skills-kit-sdk-for-java:appmod/java-upgrade-20260123071312`.
 2. Complete dependency refresh strategy (not only selected modules).
 3. Verify Java 21 compatibility for test stack (PowerMock/Mockito/JUnit alignment).
 

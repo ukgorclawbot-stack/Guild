@@ -28,13 +28,41 @@ for repo in "${repos[@]}"; do
   branch="$(git -C "${repo_path}" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
   echo "branch: ${branch}"
 
-  compare_ref=""
-  compare_note=""
-  if upstream="$(git -C "${repo_path}" rev-parse --abbrev-ref --symbolic-full-name "@{upstream}" 2>/dev/null)"; then
+  upstream="$(git -C "${repo_path}" rev-parse --abbrev-ref --symbolic-full-name "@{upstream}" 2>/dev/null || true)"
+  if [[ -n "${upstream}" ]]; then
     echo "upstream: ${upstream}"
-    compare_ref="${upstream}"
+    upstream_remote="${upstream%%/*}"
   else
     echo "upstream: <none>"
+    upstream_remote=""
+  fi
+
+  branch_push_remote="$(git -C "${repo_path}" config --get "branch.${branch}.pushRemote" || true)"
+  repo_push_default="$(git -C "${repo_path}" config --get remote.pushDefault || true)"
+
+  push_route="origin-default"
+  if [[ -n "${branch_push_remote}" ]]; then
+    push_remote="${branch_push_remote}"
+    push_route="branch.pushRemote"
+  elif [[ -n "${repo_push_default}" ]]; then
+    push_remote="${repo_push_default}"
+    push_route="remote.pushDefault"
+  elif [[ -n "${upstream_remote}" ]]; then
+    push_remote="${upstream_remote}"
+    push_route="upstream"
+  else
+    push_remote="origin"
+  fi
+  echo "push_remote: ${push_remote} (${push_route})"
+
+  compare_ref=""
+  compare_note=""
+  if git -C "${repo_path}" show-ref --verify --quiet "refs/remotes/${push_remote}/${branch}"; then
+    compare_ref="${push_remote}/${branch}"
+    compare_note="comparison_base: ${compare_ref} (push remote)"
+  elif [[ -n "${upstream}" ]]; then
+    compare_ref="${upstream}"
+  else
     if git -C "${repo_path}" show-ref --verify --quiet "refs/remotes/origin/${branch}"; then
       compare_ref="origin/${branch}"
       compare_note="comparison_base: ${compare_ref} (branch-name fallback)"
