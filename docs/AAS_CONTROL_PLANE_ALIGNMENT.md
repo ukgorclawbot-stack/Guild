@@ -190,5 +190,6 @@ Use these local entry points for governance/index discovery in each sub-repo:
 Refresh command:
 
 ```bash
+./scripts/print_subrepo_snapshot.sh
 git ls-tree HEAD AndroidApp Library Maelstrom Merlin MyFortress Workbench
 ```

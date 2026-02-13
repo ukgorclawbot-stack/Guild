@@ -101,5 +101,6 @@ Owner handoff point: 2026-02-13T00:28:22-05:00
 
 Refresh command:
 ```bash
+./scripts/print_subrepo_snapshot.sh
 git ls-tree HEAD AndroidApp Library Maelstrom Merlin MyFortress Workbench
 ```
