@@ -132,3 +132,5 @@ Implemented:
 5. Updated snapshot workflow bootstrap for protocol checks:
    - `.github/workflows/snapshot-drift-check.yml`
    - initializes `guild` via `git submodule update --init --depth 1 guild`
+6. Added one-command local guardrail runner:
+   - `scripts/check_guild_guardrails.sh`

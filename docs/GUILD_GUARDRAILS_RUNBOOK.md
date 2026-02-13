@@ -9,6 +9,14 @@
 
 Run from repo root (`AaroneousAutomationSuite`):
 
+One-command:
+
+```bash
+bash scripts/check_guild_guardrails.sh
+```
+
+Expanded form:
+
 ```bash
 bash scripts/check_submodule_integrity.sh
 bash scripts/check_guild_protocol_lock.sh
@@ -47,6 +55,12 @@ Optional helper alias:
 
 ```bash
 bash scripts/refresh_subrepo_snapshot_tables.sh
+```
+
+Or run all guardrails with auto-fix:
+
+```bash
+bash scripts/check_guild_guardrails.sh --fix-snapshots
 ```
 
 ### Guild Protocol Lock Drift
