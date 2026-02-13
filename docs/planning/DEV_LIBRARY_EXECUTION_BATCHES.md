@@ -1,6 +1,6 @@
 # Dev Library Execution Batches
 
-Snapshot date: 2026-02-12
+Snapshot date: 2026-02-13
 Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 
 ## Execution Log
@@ -20,6 +20,9 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-12: Batch 0 scoped line-ending audit now clean (no mixed files in scoped paths).
 - 2026-02-12: Line-ending audit corrected to distinguish pure CRLF from true mixed files.
 - 2026-02-12: Added `scripts/workspace/auth_preflight.sh` and cycle auth preflight reporting.
+- 2026-02-13: Push scripts updated to source GitHub token from `.env` files and use authenticated URL rewrite for push commands.
+- 2026-02-13: `scripts/workspace/push_all.sh` verified successful for `AaroneousAutomationSuite` with `.env` token auth.
+- 2026-02-13: Line-ending audit now reports policy-allowed CRLF separately for Windows-native file types.
 
 ## Current Verified State
 
@@ -29,18 +32,19 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
     - `python3 scripts/check_architecture_boundaries.py --fail-on-new`
   - Strict comm validation slice passes:
     - `python3 -m pytest -q tests/test_envelope_contracts_validate.py tests/test_comm_inbound_validation.py tests/test_comm_outbound_validation.py tests/test_comm_strict_smoke_edges.py`
-  - Major repo hygiene risk remains: widespread LF to CRLF churn and large dirty worktree.
+  - Batch cycle with `--attempt-push` is operational and authenticated via `.env` token source.
+  - Push status: clean (`ahead: 0`, `behind: 0`) on `origin/tools/opencode-autopilot`.
 
 - `chatterbox`
   - Branch: `master`
-  - `README.md` is deleted while `pyproject.toml` still points to `README.md`.
-  - Build still succeeds but emits packaging warnings for missing README and deprecated license table format.
+  - Packaging modernization slice committed (`f0d07a8`) with build workflow check.
+  - Push remains blocked to upstream `origin` due permissions (`403`); local branch is ahead by 1 commit.
 
 - `alexa-skills-kit-sdk-for-java`
   - Branch: `appmod/java-upgrade-20260123071312`
-  - Java 21 migration is in progress (compiler release and selected dependency bumps).
-  - Critical repository docs/legal files are currently deleted in working tree.
-  - Maven is not installed on this host, so Java test/build verification is currently blocked locally.
+  - Java 21 migration slice committed (`f733096`) and local worktree is clean.
+  - Push remains blocked to upstream `origin` due permissions (`403`); local branch is ahead by 2 commits.
+  - Maven/Java21 full validation is still blocked on this host environment.
 
 ## Batch Queue
 
@@ -112,9 +116,9 @@ Commit:
 Goal: make release metadata and docs standards-compliant.
 
 Actions:
-1. Restore or replace `README.md`.
-2. Update `pyproject.toml` license to SPDX string form.
-3. Add a package build check workflow stage (`python -m build`).
+1. Confirm `f0d07a8` packaging changes against upstream branch head.
+2. Push branch to writable fork remote and open upstream PR.
+3. Resolve any upstream review feedback on packaging metadata/workflow checks.
 
 Validation:
 - `python -m build --sdist --wheel`
@@ -142,7 +146,7 @@ Commit:
 Goal: complete migration branch without accidental file loss.
 
 Actions:
-1. Restore deleted docs/legal/sample files unless intentionally removed by migration design.
+1. Push migration branch to writable fork remote and open PR against upstream branch.
 2. Complete dependency refresh strategy (not only selected modules).
 3. Verify Java 21 compatibility for test stack (PowerMock/Mockito/JUnit alignment).
 
@@ -177,6 +181,23 @@ Actions:
 3. Commit and push immediately after a green gate.
 4. Run `scripts/workspace/run_batch_cycle.sh` to produce a timestamped report and next-batch recommendation.
 5. Use `scripts/workspace/run_batch_cycle.sh --attempt-push` after validation when credentials are available.
+
+### Batch 9 - Cross-Repo Writable Remote Pathing
+Goal: eliminate 403 push blockers while keeping upstream repos as fetch source of truth.
+
+Actions:
+1. Add writable fork remotes for `chatterbox` and `alexa-skills-kit-sdk-for-java`.
+2. Configure branch-level `pushRemote` (or repo default) to writable remotes while retaining `origin` for fetch/rebase.
+3. Validate `scripts/workspace/push_all.sh` and `scripts/workspace/push_status.sh` against updated remote topology.
+
+Validation:
+- `git -C chatterbox remote -v`
+- `git -C alexa-skills-kit-sdk-for-java remote -v`
+- `scripts/workspace/push_all.sh ..`
+- `scripts/workspace/push_status.sh ..`
+
+Commit:
+- `chore(workspace): document writable push remotes for cross-repo cadence`
 
 Commit message format:
 - `<type>(<area>): <batch objective> [batch:<id>]`

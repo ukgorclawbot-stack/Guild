@@ -57,7 +57,9 @@ checked = 0
 crlf_only = 0
 mixed = 0
 binary = 0
+allowed_crlf = 0
 sample: list[str] = []
+windows_crlf_ext = {".ps1", ".bat", ".cmd", ".sln", ".csproj", ".props", ".targets"}
 
 for path in ordered_files:
     if not path.is_file():
@@ -73,9 +75,12 @@ for path in ordered_files:
     # Detect carriage returns not part of CRLF pairs.
     lone_cr = b"\r" in data.replace(b"\r\n", b"")
     if has_crlf and not lone_lf and not lone_cr:
-        crlf_only += 1
-        if len(sample) < 20:
-            sample.append(str(path.relative_to(repo)))
+        if path.suffix.lower() in windows_crlf_ext:
+            allowed_crlf += 1
+        else:
+            crlf_only += 1
+            if len(sample) < 20:
+                sample.append(str(path.relative_to(repo)))
     elif has_crlf and (lone_lf or lone_cr):
         mixed += 1
         if len(sample) < 20:
@@ -86,6 +91,7 @@ print(f"scopes: {', '.join(scopes)}")
 print(f"text_files_checked: {checked}")
 print(f"binary_files_skipped: {binary}")
 print(f"crlf_or_mixed: {crlf_only + mixed} (crlf_only={crlf_only}, mixed={mixed})")
+print(f"allowed_crlf_by_policy: {allowed_crlf}")
 
 if sample:
     print("sample_paths:")
