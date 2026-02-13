@@ -149,13 +149,13 @@ Disallowed patterns (except emergency diagnostics):
 ## Compatibility Gate Matrix (v0)
 Minimum gate means the command that must pass before synchronized cross-repo merge.
 
-| Repo | Minimum Gate Command | Status |
-|---|---|---|
-| `AaroneousAutomationSuite` | `python scripts/aas_cli.py health` | Defined |
-| `AaroneousAutomationSuite` (WSL stabilization path) | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Dev library\AaroneousAutomationSuite\scripts\run_headless_safe.ps1" -ExecuteBootstrap` | Defined |
-| `Maelstrom` | `bash scripts/run_repo_alignment_bottom_up.sh --repos-file docs/repo-alignment/repos.example.txt --dry-run` | Defined |
-| `AndroidApp` | `./scripts/ci.sh qa` | Defined (`AndroidApp/docs/README.md`, Android CI) |
-| `Library` | `python scripts/check_secret_hygiene.py --all && python scripts/validate_index_paths.py --index INDEX.md && python scripts/validate_resource_catalog.py && python scripts/validate_agent_interop_contract.py && python -m compileall -q plugins scripts` | Defined (Library CI) |
-| `Merlin` | `python scripts/check_secret_hygiene.py --all && python -m mypy && python -m pytest` | Defined baseline (`Merlin/docs/AGENT_TRANSITION.md`) |
-| `MyFortress` | `make check` | Defined (`MyFortress/Makefile`) |
-| `Workbench` | `python scripts/check_secret_hygiene.py --all && python -m compileall -q Assets plugins Tools` | Defined (Workbench CI) |
+| Repo | Minimum Gate Command | Owner | Review Cadence | Status |
+|---|---|---|---|---|
+| `AaroneousAutomationSuite` | `python scripts/aas_cli.py health` | AAS platform maintainers | Per release + quarterly audit | Defined |
+| `AaroneousAutomationSuite` (WSL stabilization path) | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Dev library\AaroneousAutomationSuite\scripts\run_headless_safe.ps1" -ExecuteBootstrap` | AAS platform maintainers | Per release + quarterly audit | Defined |
+| `Maelstrom` | `bash scripts/run_repo_alignment_bottom_up.sh --repos-file docs/repo-alignment/repos.example.txt --dry-run` | Maelstrom maintainers | Per release + quarterly audit | Defined |
+| `AndroidApp` | `./scripts/ci.sh qa` | AndroidApp maintainers | Per release + quarterly audit | Defined (`AndroidApp/docs/README.md`, Android CI) |
+| `Library` | `python scripts/check_secret_hygiene.py --all && python scripts/validate_index_paths.py --index INDEX.md && python scripts/validate_resource_catalog.py && python scripts/validate_agent_interop_contract.py && python -m compileall -q plugins scripts` | Library maintainers | Per release + quarterly audit | Defined (Library CI) |
+| `Merlin` | `python scripts/check_secret_hygiene.py --all && python -m mypy && python -m pytest` | Merlin maintainers | Per release + quarterly audit | Defined baseline (`Merlin/docs/AGENT_TRANSITION.md`) |
+| `MyFortress` | `make check` | MyFortress maintainers | Per release + quarterly audit | Defined (`MyFortress/Makefile`) |
+| `Workbench` | `python scripts/check_secret_hygiene.py --all && python -m compileall -q Assets plugins Tools` | Workbench maintainers | Per release + quarterly audit | Defined (Workbench CI) |
