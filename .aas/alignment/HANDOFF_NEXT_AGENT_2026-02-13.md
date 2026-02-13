@@ -90,7 +90,7 @@ Owner handoff point: 2026-02-13T00:28:22-05:00
 ## Sub-Repo Entry Map Snapshot
 - Source of truth: `docs/AAS_CONTROL_PLANE_ALIGNMENT.md` (`Sub-Repo Entry Map` section)
 
-| Repo | Entry Points | Pinned SHA |
+| Repo | Local Governance/Index Entry | Pinned Submodule SHA |
 |---|---|---|
 | `AndroidApp` | `README.md`, `docs/README.md`, `docs/README_INDEX_POINTER.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `0bfb409a64c1485258724f39d6195284c98685d6` |
 | `Library` | `README.md`, `INDEX.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `cbd6dc7f0d7aa6e1846712f3375394712243061a` |
