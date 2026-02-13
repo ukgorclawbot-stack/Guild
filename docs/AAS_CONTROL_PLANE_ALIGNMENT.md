@@ -145,3 +145,17 @@ Disallowed patterns (except emergency diagnostics):
 - Keep deprecation windows explicit with dates and migration paths.
 - Prefer additive fields and optional capabilities over renames/removals.
 - Keep orchestration policy deterministic and observable through logs.
+
+## Compatibility Gate Matrix (v0)
+Minimum gate means the command that must pass before synchronized cross-repo merge.
+
+| Repo | Minimum Gate Command | Status |
+|---|---|---|
+| `AaroneousAutomationSuite` | `python scripts/aas_cli.py health` | Defined |
+| `AaroneousAutomationSuite` (WSL stabilization path) | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Dev library\AaroneousAutomationSuite\scripts\run_headless_safe.ps1" -ExecuteBootstrap` | Defined |
+| `Maelstrom` | `bash scripts/run_repo_alignment_bottom_up.sh --repos-file docs/repo-alignment/repos.example.txt --dry-run` | Defined |
+| `AndroidApp` | `TBD: add one canonical gate command in repo root docs` | Required |
+| `Library` | `TBD: add one canonical gate command in repo root docs` | Required |
+| `Merlin` | `TBD: add one canonical gate command in repo root docs` | Required |
+| `MyFortress` | `TBD: add one canonical gate command in repo root docs` | Required |
+| `Workbench` | `TBD: add one canonical gate command in repo root docs` | Required |
