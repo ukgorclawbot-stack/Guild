@@ -26,10 +26,12 @@ Expected:
   - runs `scripts/check_submodule_integrity.sh`
 - `.github/workflows/snapshot-drift-check.yml`
   - runs daily (`17 6 * * *`) and on push/PR/manual
+  - initializes `guild` submodule before protocol-lock checks
   - validates:
     - sub-repo snapshot tables
     - submodule integrity
     - Guild protocol lock
+    - ARIP contract linkage
 
 ## Drift Recovery Commands
 

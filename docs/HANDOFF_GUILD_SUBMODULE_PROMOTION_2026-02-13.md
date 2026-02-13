@@ -129,3 +129,6 @@ Implemented:
 4. Added ARIP contract linkage guardrail:
    - `scripts/check_agent_repo_interop_contract.sh`
    - wired in `.github/workflows/snapshot-drift-check.yml`
+5. Updated snapshot workflow bootstrap for protocol checks:
+   - `.github/workflows/snapshot-drift-check.yml`
+   - initializes `guild` via `git submodule update --init --depth 1 guild`

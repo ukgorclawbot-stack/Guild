@@ -47,6 +47,7 @@ cd "$repo_root"
 
 if [[ ! -f "$protocol_file" ]]; then
   echo "error: protocol file not found: $protocol_file" >&2
+  echo "hint: initialize guild submodule first: git submodule update --init --depth 1 guild" >&2
   exit 1
 fi
 

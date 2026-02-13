@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Initialize guild submodule (protocol checks)
+        run: git submodule update --init --depth 1 guild
 
       - name: Validate handoff snapshot table is in sync
         run: bash scripts/check_subrepo_snapshot_sync.sh
