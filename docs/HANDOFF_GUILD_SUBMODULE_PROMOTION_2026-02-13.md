@@ -47,7 +47,7 @@ Promote `guild/` from an in-repo directory to a standalone repository and first-
 
 - Parent branch: `tools/opencode-autopilot`
 - Guild gitlink in parent HEAD points to:
-  - `3f91cfd6d802878fe7cbce59deba5c2c318c6451`
+  - `714e00633ac4477c22cc9356161dfef6c779ee1a`
 - `.gitmodules` contains:
   - `[submodule "guild"]`
   - `path = guild`
@@ -60,7 +60,7 @@ Run in `AaroneousAutomationSuite`:
 1. `git ls-tree HEAD guild`
    - verified mode `160000` and SHA matches expected Guild commit.
 2. `git submodule status --cached`
-   - verified `guild` entry resolves to `3f91cfd...`.
+   - verified `guild` entry resolves to `714e006...`.
 3. `bash scripts/check_submodule_integrity.sh`
    - validates `.gitmodules`, gitlink mode, SHA consistency, and URL format.
 
@@ -115,3 +115,14 @@ Implemented:
 Lock maintenance command:
 
 - `bash scripts/check_guild_protocol_lock.sh --update-lock`
+
+## Addendum (2026-02-13, operational runbook)
+
+Implemented:
+
+1. Added operator runbook:
+   - `docs/GUILD_GUARDRAILS_RUNBOOK.md`
+2. Added snapshot table refresh helper:
+   - `scripts/refresh_subrepo_snapshot_tables.sh`
+3. Updated snapshot references in this handoff to current Guild submodule SHA:
+   - `714e00633ac4477c22cc9356161dfef6c779ee1a`

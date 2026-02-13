@@ -43,6 +43,8 @@ This index provides a quick reference for the streamlined AAS architecture.
     - `GAME_LEARNING_STATUS.md`: Current status & quick reference for game learning
     - `SECURITY_GUIDELINES.md`: **NEW** - Security best practices & credential management
     - `AI_AGENT_GUIDELINES.md`: Agent collaboration protocols
+    - `AGENT_REPO_INTEROP_PROTOCOL.md`: Repo-scoped inter-agent session and handoff protocol
+    - `GUILD_GUARDRAILS_RUNBOOK.md`: Guild submodule/protocol/snapshot drift operations runbook
     - `AGENTS.md`: Quick reference for AI assistants
     - `DIVIDE_AND_CONQUER_CANDIDATES.md`: Decomposition targets shortlist
     - `GAME_AUTOMATION_FUNCTIONS.md`: Game automation callable functions

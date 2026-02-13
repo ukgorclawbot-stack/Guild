@@ -1,0 +1,101 @@
+# Guild Guardrails Runbook
+
+## Purpose
+- Keep Guild submodule, protocol contracts, and cross-repo snapshot docs synchronized.
+- Provide deterministic recovery commands when drift is detected.
+- Preserve low-load operations in large multi-repo sessions.
+
+## Canonical Guardrail Checks
+
+Run from repo root (`AaroneousAutomationSuite`):
+
+```bash
+bash scripts/check_submodule_integrity.sh
+bash scripts/check_guild_protocol_lock.sh
+bash scripts/check_subrepo_snapshot_sync.sh
+```
+
+Expected:
+- all checks pass with exit code `0`
+- no table drift or protocol lock mismatch
+
+## CI Coverage
+
+- `.github/workflows/ci.yml`
+  - runs `scripts/check_submodule_integrity.sh`
+- `.github/workflows/snapshot-drift-check.yml`
+  - runs daily (`17 6 * * *`) and on push/PR/manual
+  - validates:
+    - sub-repo snapshot tables
+    - submodule integrity
+    - Guild protocol lock
+
+## Drift Recovery Commands
+
+### Snapshot Table Drift
+
+Auto-fix both docs and re-validate:
+
+```bash
+bash scripts/check_subrepo_snapshot_sync.sh --fix
+```
+
+Optional helper alias:
+
+```bash
+bash scripts/refresh_subrepo_snapshot_tables.sh
+```
+
+### Guild Protocol Lock Drift
+
+After approved updates to `guild/protocols/HUB_IO_NETWORK.md`:
+
+```bash
+bash scripts/check_guild_protocol_lock.sh --update-lock
+bash scripts/check_guild_protocol_lock.sh
+```
+
+## Guild Update Procedure (Normal Path)
+
+1. Update Guild repo content:
+```bash
+git -C guild add -A
+git -C guild commit -m "<message>"
+git -C guild push origin main
+```
+2. Advance parent submodule pointer:
+```bash
+git add guild
+```
+3. Re-run guardrails:
+```bash
+bash scripts/check_submodule_integrity.sh
+bash scripts/check_guild_protocol_lock.sh
+bash scripts/check_subrepo_snapshot_sync.sh
+```
+4. Commit and push parent changes:
+```bash
+git add .github/workflows/snapshot-drift-check.yml contracts/locks/guild_hub_io_network.lock scripts/check_guild_protocol_lock.sh scripts/check_subrepo_snapshot_sync.sh
+git commit -m "<message>"
+git push origin tools/opencode-autopilot
+```
+
+## Rollback Procedure
+
+Dry-run preview:
+
+```bash
+bash scripts/workspace/rollback_guild_submodule.sh
+```
+
+Apply rollback:
+
+```bash
+bash scripts/workspace/rollback_guild_submodule.sh --apply
+```
+
+## CPU Hygiene Notes
+
+- Prefer scoped commands and explicit paths over broad workspace scans.
+- Use repo-local and indexed search wrappers for large scans.
+- Avoid parallel recursive scans across all repos by default.
