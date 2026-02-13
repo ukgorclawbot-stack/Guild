@@ -159,3 +159,18 @@ Minimum gate means the command that must pass before synchronized cross-repo mer
 | `Merlin` | `python scripts/check_secret_hygiene.py --all && python -m mypy && python -m pytest` | Merlin maintainers | Per release + quarterly audit | Defined baseline (`Merlin/docs/AGENT_TRANSITION.md`) |
 | `MyFortress` | `make check` | MyFortress maintainers | Per release + quarterly audit | Defined (`MyFortress/Makefile`) |
 | `Workbench` | `python scripts/check_secret_hygiene.py --all && python -m compileall -q Assets plugins Tools` | Workbench maintainers | Per release + quarterly audit | Defined (Workbench CI) |
+
+## Gate Governance
+Update a matrix row immediately when any of the following happens:
+
+1. Gate command renamed, moved, or removed.
+2. CI workflow changes the enforced quality gate sequence.
+3. Repo ownership changes (team handoff or maintainer reassignment).
+4. Release cadence or risk profile requires tighter/looser review cadence.
+
+Governance rules:
+
+- Owner listed in the matrix is accountable for keeping the command runnable.
+- Cross-repo PRs must reference the exact gate command(s) executed.
+- If a gate is temporarily waived, add a dated note in the PR and restore within one release cycle.
+- Quarterly audit should verify command validity against repo CI and docs.
