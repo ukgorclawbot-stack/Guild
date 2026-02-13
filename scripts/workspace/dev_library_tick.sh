@@ -78,8 +78,16 @@ for repo in "${repos[@]}"; do
 
     if [[ "${RUN_LINE_ENDINGS}" -eq 1 ]]; then
       echo "line_endings: auditing tracked files in scoped paths"
-      "${repo_path}/scripts/workspace/line_ending_audit.sh" "${repo_path}" \
-        docs/planning core/comm scripts/workspace tests
+      line_output="$(
+        "${repo_path}/scripts/workspace/line_ending_audit.sh" "${repo_path}" \
+          docs/planning core/comm scripts/workspace tests
+      )"
+      echo "${line_output}"
+      line_issues="$(printf '%s\n' "${line_output}" | sed -n 's/^crlf_or_mixed: \([0-9][0-9]*\).*/\1/p')"
+      if [[ -n "${line_issues}" && "${line_issues}" -gt 0 ]]; then
+        repo_recommendation="Batch 0 (worktree line-ending stabilization)"
+        ready_score=$((ready_score > 85 ? 85 : ready_score))
+      fi
     fi
     if [[ "${RUN_DOCS_LINKS}" -eq 1 ]]; then
       echo "docs_links: checking roadmap/index pathing"
