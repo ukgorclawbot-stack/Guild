@@ -16,6 +16,7 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-12: Batch 0 scoped normalization completed for `tests/` (92 LF conversions).
 - 2026-02-12: Tick line-ending signal now ignores windows-only file types for Batch 0 recommendation.
 - 2026-02-12: Tick fallback now reports `None` when all current gates are green.
+- 2026-02-12: Push scripts improved with fallback comparison base + auth preflight dry-run.
 
 ## Current Verified State
 
