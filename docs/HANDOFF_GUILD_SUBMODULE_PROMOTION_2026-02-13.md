@@ -1,0 +1,96 @@
+# Handoff: Guild Submodule Promotion (2026-02-13)
+
+## Objective
+
+Promote `guild/` from an in-repo directory to a standalone repository and first-class submodule while preserving AAS hub/module communication contracts, plugin allowance, and cross-repo agent interoperability.
+
+## Scope Covered
+
+- Parent repo: `AaroneousAutomationSuite`
+- New standalone repo: `https://github.com/Aarogaming/Guild.git`
+- Submodule path: `guild`
+- Contract/docs alignment for IDE agent interoperability and hub I/O wiring
+
+## Key Commits
+
+### Parent Repo (`AaroneousAutomationSuite`)
+
+- `a37593cb4ec139d5015e254a9c758b03c5af272d`
+  - `refactor(guild): promote guild to standalone submodule and wire module comms`
+- `370213796f1d524c2c95d3128ccdfb272e202d15`
+  - `ci(docs): enforce handoff snapshot table sync` (follow-up guardrail in same migration window)
+
+### Guild Repo (`Aarogaming/Guild`)
+
+- `f9e2af8`
+  - `chore: bootstrap Guild standalone repo from AAS module`
+- `3f91cfd`
+  - `docs: add repo-local onboarding, architecture, and interop baseline`
+
+## What Was Implemented
+
+1. Promoted `guild/` to a git submodule in the parent repo.
+2. Set submodule remote to canonical GitHub URL:
+   - `https://github.com/Aarogaming/Guild.git`
+3. Kept Guild module contract artifacts in the standalone repo:
+   - `guild/aas-module.json`
+   - `guild/aas-hive.json`
+   - `guild/aas-plugin.json`
+4. Preserved and clarified interop documentation in Guild:
+   - `guild/protocols/HUB_IO_NETWORK.md`
+   - `guild/protocols/AGENT_INTEROP_V1.md`
+5. Added migration guardrails in parent repo:
+   - `scripts/check_submodule_integrity.sh` for URL/gitlink/SHA integrity checks
+   - CI integration in `.github/workflows/ci.yml`
+
+## Current Snapshot (as of 2026-02-13)
+
+- Parent branch: `tools/opencode-autopilot`
+- Guild gitlink in parent HEAD points to:
+  - `3f91cfd6d802878fe7cbce59deba5c2c318c6451`
+- `.gitmodules` contains:
+  - `[submodule "guild"]`
+  - `path = guild`
+  - `url = https://github.com/Aarogaming/Guild.git`
+
+## Validation Performed
+
+Run in `AaroneousAutomationSuite`:
+
+1. `git ls-tree HEAD guild`
+   - verified mode `160000` and SHA matches expected Guild commit.
+2. `git submodule status --cached`
+   - verified `guild` entry resolves to `3f91cfd...`.
+3. `bash scripts/check_submodule_integrity.sh`
+   - validates `.gitmodules`, gitlink mode, SHA consistency, and URL format.
+
+## Rollback / Rehydration Path
+
+Use:
+
+- `scripts/workspace/rollback_guild_submodule.sh` (dry-run by default)
+
+Apply rollback:
+
+- `bash scripts/workspace/rollback_guild_submodule.sh --apply`
+
+Behavior in `--apply` mode:
+
+1. Exports current `guild/` submodule content (excluding `.git`) to backup.
+2. Removes the `guild` gitlink from index and submodule section from `.gitmodules`.
+3. Rehydrates `guild/` as a normal tracked directory.
+4. Stages rollback changes for commit.
+
+## Operational Notes
+
+1. Treat `Guild` as repo-local source of truth for Guild internals and protocols.
+2. Update parent pointer intentionally:
+   - commit in `Guild`, then update submodule SHA in parent.
+3. Keep protocol docs versioned in `Guild/protocols/` and reference them from parent coordination docs.
+4. Use targeted workspace/focused-repo workflows to reduce `rg.exe` indexing pressure in large multi-repo sessions.
+
+## Suggested Next Actions
+
+1. Add a scheduled CI run of `scripts/check_submodule_integrity.sh` (or keep on every PR/push).
+2. Add protocol version stamp/checksum handshake between hub and Guild (`HUB_IO_NETWORK.md` + runtime check).
+3. Expand per-repo AGENT interoperability docs with a shared schema registry for Codex/Kiro/VS Code/OpenCode agents.

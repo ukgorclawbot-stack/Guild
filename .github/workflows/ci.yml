@@ -9,6 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check submodule integrity
+        run: |
+          bash scripts/check_submodule_integrity.sh
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -29,6 +32,9 @@ jobs:
       - name: Check architecture boundaries (no new violations)
         run: |
           python scripts/check_architecture_boundaries.py --fail-on-new
+      - name: Check deprecated docs index
+        run: |
+          python eng/check_docs_deprecated_links.py
       - name: Validate envelope contracts
         run: |
           python -m pytest -q tests/test_envelope_contracts_validate.py
