@@ -167,6 +167,7 @@ Actions:
 2. Validate only the batch's touched surfaces.
 3. Commit and push immediately after a green gate.
 4. Run `scripts/workspace/run_batch_cycle.sh` to produce a timestamped report and next-batch recommendation.
+5. Use `scripts/workspace/run_batch_cycle.sh --attempt-push` after validation when credentials are available.
 
 Commit message format:
 - `<type>(<area>): <batch objective> [batch:<id>]`

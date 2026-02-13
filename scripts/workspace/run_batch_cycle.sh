@@ -4,10 +4,18 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 LIB_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+ATTEMPT_PUSH=0
 
-if [[ $# -gt 0 ]]; then
-  LIB_ROOT="$1"
-fi
+for arg in "$@"; do
+  case "$arg" in
+    --attempt-push)
+      ATTEMPT_PUSH=1
+      ;;
+    *)
+      LIB_ROOT="$arg"
+      ;;
+  esac
+done
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_DIR="${REPO_ROOT}/artifacts/workspace"
@@ -37,3 +45,9 @@ else
   echo "suggested_next_batch: unavailable"
 fi
 echo "report_saved: ${OUT_FILE}"
+
+if [[ "${ATTEMPT_PUSH}" -eq 1 ]]; then
+  echo
+  echo "push-attempt"
+  "${REPO_ROOT}/scripts/workspace/push_all.sh" "${LIB_ROOT}"
+fi
