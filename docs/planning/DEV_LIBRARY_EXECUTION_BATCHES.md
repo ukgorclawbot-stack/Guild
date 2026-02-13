@@ -13,6 +13,7 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-12: Push orchestration command added (`scripts/workspace/push_all.sh`).
 - 2026-02-12: Batch 1 roadmap pathing fix applied in `docs/ROADMAP.md`.
 - 2026-02-12: Tick recommendation now auto-prioritizes Batch 0 when CRLF/mixed files remain.
+- 2026-02-12: Batch 0 scoped normalization completed for `tests/` (92 LF conversions).
 
 ## Current Verified State
 
