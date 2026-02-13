@@ -7,6 +7,7 @@ LIB_ROOT="${DEFAULT_LIB_ROOT}"
 RUN_VALIDATE=0
 RUN_LINE_ENDINGS=0
 RUN_DOCS_LINKS=0
+RUN_PUSH_STATUS=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -18,6 +19,9 @@ for arg in "$@"; do
       ;;
     --docs-links)
       RUN_DOCS_LINKS=1
+      ;;
+    --push-status)
+      RUN_PUSH_STATUS=1
       ;;
     *)
       LIB_ROOT="$arg"
@@ -145,6 +149,11 @@ done
 
 if [[ -z "${NEXT_BATCH}" ]]; then
   NEXT_BATCH="Batch 1 (AAS roadmap/pathing consistency)"
+fi
+
+if [[ "${RUN_PUSH_STATUS}" -eq 1 ]]; then
+  echo
+  "${SCRIPT_DIR}/push_status.sh" "${LIB_ROOT}"
 fi
 
 echo "suggested_next_batch: ${NEXT_BATCH}"

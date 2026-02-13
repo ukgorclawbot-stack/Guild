@@ -24,7 +24,8 @@ echo
   "${LIB_ROOT}" \
   --validate \
   --line-endings \
-  --docs-links | tee "${OUT_FILE}"
+  --docs-links \
+  --push-status | tee "${OUT_FILE}"
 
 next_batch="$(awk -F': ' '/^suggested_next_batch:/{print $2}' "${OUT_FILE}" | tail -n 1)"
 

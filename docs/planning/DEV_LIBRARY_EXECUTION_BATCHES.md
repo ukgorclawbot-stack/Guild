@@ -9,6 +9,7 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-12: Batch 0.1 started (line-ending policy + scoped audit command).
 - 2026-02-12: Batch 1 guardrail started (markdown link checker + tick integration).
 - 2026-02-12: Batch 8 cycle command started (`scripts/workspace/run_batch_cycle.sh`).
+- 2026-02-12: Push visibility added (`scripts/workspace/push_status.sh` + tick flag).
 
 ## Current Verified State
 
