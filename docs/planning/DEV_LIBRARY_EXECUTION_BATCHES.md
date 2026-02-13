@@ -41,7 +41,7 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - `chatterbox`
   - Branch: `master`
   - Packaging modernization slice rebased and pushed to `fork/master` (`a29d61f`).
-  - `origin` remains the fetch/rebase upstream; push routing is configured to `fork`.
+  - Upstream and push routing are aligned to `fork/master`; `origin` is retained as upstream-source remote.
   - Ready for upstream PR creation from `Aarogaming/chatterbox:master`.
 
 - `alexa-skills-kit-sdk-for-java`
