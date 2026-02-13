@@ -86,3 +86,20 @@ Owner handoff point: 2026-02-13T00:28:22-05:00
 - Confirm `/health` is `ok`.
 - Confirm `/system/info` still reports scoped roots and conservative limits.
 - Confirm bottom-up dry-run and execute CSV logs were written for the new timestamp.
+
+## Sub-Repo Entry Map Snapshot
+- Source of truth: `docs/AAS_CONTROL_PLANE_ALIGNMENT.md` (`Sub-Repo Entry Map` section)
+
+| Repo | Entry Points | Pinned SHA |
+|---|---|---|
+| `AndroidApp` | `README.md`, `docs/README.md`, `docs/README_INDEX_POINTER.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `0bfb409a64c1485258724f39d6195284c98685d6` |
+| `Library` | `README.md`, `INDEX.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `cbd6dc7f0d7aa6e1846712f3375394712243061a` |
+| `Maelstrom` | `docs/repo-alignment/README.md` | `dca4fa95f5e3b5e822a8ce6a122cf6f56955d1c9` |
+| `Merlin` | `README.md`, `docs/protocols/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `67d14a3ac13391fae6484ee2b7bf0ac93149dd79` |
+| `MyFortress` | `README.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `7ee4be4b17e7006ccba6df70e61ef8bf7b8b3081` |
+| `Workbench` | `README.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `4d33e0b0d16f3d5cd489a2fd9c220889bbaf8955` |
+
+Refresh command:
+```bash
+git ls-tree HEAD AndroidApp Library Maelstrom Merlin MyFortress Workbench
+```
