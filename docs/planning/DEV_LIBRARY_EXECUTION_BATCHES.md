@@ -14,6 +14,8 @@ Scope: `AaroneousAutomationSuite`, `alexa-skills-kit-sdk-for-java`, `chatterbox`
 - 2026-02-12: Batch 1 roadmap pathing fix applied in `docs/ROADMAP.md`.
 - 2026-02-12: Tick recommendation now auto-prioritizes Batch 0 when CRLF/mixed files remain.
 - 2026-02-12: Batch 0 scoped normalization completed for `tests/` (92 LF conversions).
+- 2026-02-12: Tick line-ending signal now ignores windows-only file types for Batch 0 recommendation.
+- 2026-02-12: Tick fallback now reports `None` when all current gates are green.
 
 ## Current Verified State
 

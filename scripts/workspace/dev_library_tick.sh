@@ -83,10 +83,16 @@ for repo in "${repos[@]}"; do
           docs/planning core/comm scripts/workspace tests
       )"
       echo "${line_output}"
-      line_issues="$(printf '%s\n' "${line_output}" | sed -n 's/^crlf_or_mixed: \([0-9][0-9]*\).*/\1/p')"
+      line_issues="$(printf '%s\n' "${line_output}" | sed -n 's/^crlf_or_mixed: \([0-9][0-9]*\).*/\1/p' | tr -d ' \r')"
       if [[ -n "${line_issues}" && "${line_issues}" -gt 0 ]]; then
-        repo_recommendation="Batch 0 (worktree line-ending stabilization)"
-        ready_score=$((ready_score > 85 ? 85 : ready_score))
+        sample_total="$(printf '%s\n' "${line_output}" | awk '/^- /{n++} END{print n+0}' | tr -d ' \r')"
+        non_windows_samples="$(printf '%s\n' "${line_output}" | awk '/^- /{p=$2; if (p !~ /\.(ps1|bat|cmd|sln|csproj|props|targets)$/) n++} END{print n+0}' | tr -d ' \r')"
+        if [[ "${line_issues}" -le 20 && "${sample_total}" -gt 0 && "${non_windows_samples}" -eq 0 ]]; then
+          :
+        else
+          repo_recommendation="Batch 0 (worktree line-ending stabilization)"
+          ready_score=$((ready_score > 85 ? 85 : ready_score))
+        fi
       fi
     fi
     if [[ "${RUN_DOCS_LINKS}" -eq 1 ]]; then
@@ -156,7 +162,7 @@ for repo in "${repos[@]}"; do
 done
 
 if [[ -z "${NEXT_BATCH}" ]]; then
-  NEXT_BATCH="Batch 1 (AAS roadmap/pathing consistency)"
+  NEXT_BATCH="None (all current gates green; push pending)"
 fi
 
 if [[ "${RUN_PUSH_STATUS}" -eq 1 ]]; then
