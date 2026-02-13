@@ -154,8 +154,8 @@ Minimum gate means the command that must pass before synchronized cross-repo mer
 | `AaroneousAutomationSuite` | `python scripts/aas_cli.py health` | Defined |
 | `AaroneousAutomationSuite` (WSL stabilization path) | `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Dev library\AaroneousAutomationSuite\scripts\run_headless_safe.ps1" -ExecuteBootstrap` | Defined |
 | `Maelstrom` | `bash scripts/run_repo_alignment_bottom_up.sh --repos-file docs/repo-alignment/repos.example.txt --dry-run` | Defined |
-| `AndroidApp` | `TBD: add one canonical gate command in repo root docs` | Required |
-| `Library` | `TBD: add one canonical gate command in repo root docs` | Required |
-| `Merlin` | `TBD: add one canonical gate command in repo root docs` | Required |
-| `MyFortress` | `TBD: add one canonical gate command in repo root docs` | Required |
-| `Workbench` | `TBD: add one canonical gate command in repo root docs` | Required |
+| `AndroidApp` | `./scripts/ci.sh qa` | Defined (`AndroidApp/docs/README.md`, Android CI) |
+| `Library` | `python scripts/check_secret_hygiene.py --all && python scripts/validate_index_paths.py --index INDEX.md && python scripts/validate_resource_catalog.py && python scripts/validate_agent_interop_contract.py && python -m compileall -q plugins scripts` | Defined (Library CI) |
+| `Merlin` | `python scripts/check_secret_hygiene.py --all && python -m mypy && python -m pytest` | Defined baseline (`Merlin/docs/AGENT_TRANSITION.md`) |
+| `MyFortress` | `make check` | Defined (`MyFortress/Makefile`) |
+| `Workbench` | `python scripts/check_secret_hygiene.py --all && python -m compileall -q Assets plugins Tools` | Defined (Workbench CI) |
