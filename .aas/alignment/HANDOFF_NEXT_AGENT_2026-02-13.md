@@ -7,6 +7,7 @@ Owner handoff point: 2026-02-13T00:28:22-05:00
 - Keep AAS orchestration stable on Windows + WSL with low-load, scoped repo operations.
 - Continue using `scripts/run_headless_safe.ps1` as the primary entry point.
 - Canonical runbook: `docs/AAS_WSL_STABILIZATION_RUNBOOK.md`
+- Canonical boundaries/protocol: `docs/AAS_CONTROL_PLANE_ALIGNMENT.md`
 
 ## Current Repo State (AAS)
 - Modified:

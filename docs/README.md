@@ -5,6 +5,7 @@ This directory contains comprehensive documentation for the AAS Unified Plugin S
 ## 🚀 Start Here
 - [START_HERE](START_HERE.md) - Single-path quick start for running the Hub
 - [AAS_WSL_STABILIZATION_RUNBOOK](AAS_WSL_STABILIZATION_RUNBOOK.md) - Windows + WSL low-load orchestration and transition workflow
+- [AAS_CONTROL_PLANE_ALIGNMENT](AAS_CONTROL_PLANE_ALIGNMENT.md) - Canonical ownership boundaries, delegation rules, and cross-repo protocol
 - [HANDOFF_ANDROID_EDITOR_LAUNCH_STABILITY_2026-02-13](HANDOFF_ANDROID_EDITOR_LAUNCH_STABILITY_2026-02-13.md) - AndroidApp + neighboring repo launch-stability handoff for next agent
 - [NEXT_STEPS_HANDOFF](NEXT_STEPS_HANDOFF.md) - legacy phase handoff (historical context)
 

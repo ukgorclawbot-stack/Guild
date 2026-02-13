@@ -1,0 +1,147 @@
+# AAS Control Plane Alignment
+
+Date: 2026-02-13
+Status: Active baseline
+
+## Purpose
+This document makes the default operating model explicit:
+
+- AAS is the control plane and integration hub for the Dev Library.
+- Sub-repos own feature-plane implementation and heavy domain logic.
+- Cross-repo collaboration must be protocol-driven, bounded, and backwards-compatible.
+
+Use this with:
+
+- `docs/AAS_WSL_STABILIZATION_RUNBOOK.md`
+- `docs/ARCHITECTURE_CHARTER.md`
+
+## Repo Identity And Scope
+The repo name `AaroneousAutomationSuite` implies orchestration, not monolithic feature ownership.
+
+AAS should own:
+
+- Runtime orchestration and lifecycle (`scripts/aas_orchestrator.py`, `hub.py`)
+- Capability routing and policy (`core/capability_router.py`, `core/plugin_runtime.py`)
+- Contract definitions and schema validation (`contracts/`)
+- Cross-repo coordination workflows and handoff artifacts (`.aas/alignment/`, `docs/`)
+- Shared operational safeguards (resource profiles, scoped search, health checks)
+
+AAS should not become the default home for:
+
+- Large repo-specific business logic
+- Repo-specific generated assets or bulky data
+- Tooling that only one sub-repo uses and does not need global orchestration
+
+## Ownership Matrix (Default)
+1. AAS root: Control plane, contracts, orchestration, policy, integration APIs.
+2. `Maelstrom`: Game automation implementation and repo-alignment helpers specific to that domain.
+3. `AndroidApp`: Android client/runtime concerns and device-facing implementation.
+4. `Library`: Shared model/provider catalog and reusable capability inventory.
+5. `Merlin`, `MyFortress`, `Workbench`: Their own product/runtime code, with AAS-integrated contracts only.
+
+If a feature only serves one repo and does not require global policy, keep it in that repo.
+If a feature defines platform-wide control behavior, keep it in AAS.
+
+## Delegation Rules
+Create or move to a sub-repo when at least one is true:
+
+- The feature has repo-local release cadence and frequent churn.
+- The feature introduces heavy indexing/search footprint not needed globally.
+- The feature requires runtime/dependency isolation from AAS hub concerns.
+
+Keep in AAS when at least one is true:
+
+- It is a control-plane capability used by multiple repos.
+- It defines versioned contracts or compatibility policy.
+- It governs security, health, orchestration, or routing behavior globally.
+
+## Inter-Repo Agent Protocol (IDE + CLI Agents)
+Every agent operation should follow this sequence:
+
+1. Declare target scope before work:
+- `repo`: exact repo path
+- `roots`: explicit allowed roots (no parent traversal)
+- `task_id`: stable ID
+
+2. Use contract-first changes for cross-repo impact:
+- Update/add contract schema first under `contracts/` (or per-repo contract namespace).
+- Keep old contract versions active until all known consumers migrate.
+
+3. Record handoff metadata in-repo:
+- Primary handoff: `.aas/alignment/HANDOFF_*.md`
+- Checklist template: `.aas/alignment/CROSS_REPO_CHANGE_CHECKLIST.md`
+- Include exact command, timestamp, logs, and known-good checks.
+
+4. Verify compatibility before merge:
+- Producer tests pass.
+- Consumer compatibility checks pass.
+- No breaking rename/removal without version bump.
+
+### Suggested Operation Envelope (for docs/logs)
+Use this structure in PR notes, handoffs, or automation logs:
+
+```json
+{
+  "operation_id": "op-20260213-001",
+  "task_id": "AAS-XXXX",
+  "repo": "AaroneousAutomationSuite",
+  "roots": [
+    "C:\\Dev library\\AaroneousAutomationSuite",
+    "C:\\Dev library\\AaroneousAutomationSuite\\Maelstrom"
+  ],
+  "contract_refs": ["aas-comm-envelope.v1"],
+  "compatibility_mode": "backward_compatible",
+  "artifacts": ["logs/..."],
+  "status": "completed"
+}
+```
+
+## Low-CPU Search And Indexing Policy
+Goal: eliminate broad `rg.exe` bursts while preserving useful discovery.
+
+Required defaults:
+
+- Keep search/index roots explicit and small.
+- Prefer indexed/scoped search over root-wide recursive scans.
+- Keep `.ignore`, `.rgignore`, and IDE search/watch excludes aligned.
+
+Approved patterns:
+
+```bash
+# Scoped search in one area
+rg -n "CapabilityRouter" core scripts docs
+
+# Scoped file listing
+rg --files core plugins scripts docs
+
+# Bounded recency-aware navigation
+find . -maxdepth 3 -type f -name "*.md"
+```
+
+Disallowed patterns (except emergency diagnostics):
+
+- `rg` from broad parent paths like `/mnt/c`.
+- Unbounded recursive scans across all submodules.
+- High-concurrency multi-root scans without explicit depth and excludes.
+
+## Synchronization Model
+1. Sub-repo commits first for repo-local changes.
+2. AAS commit second, updating orchestration/docs/contract references and submodule pointers.
+3. Push sub-repo first, then push AAS.
+4. Handoff doc updated last with exact commit SHAs and verification commands.
+
+## Immediate Gaps To Close
+1. Consolidate canonical docs to reduce fragmentation:
+- This file
+- `docs/AAS_WSL_STABILIZATION_RUNBOOK.md`
+- `docs/ARCHITECTURE_CHARTER.md`
+
+2. Define one compatibility gate command per repo and document it in each repo root.
+
+3. Require `.aas/alignment/CROSS_REPO_CHANGE_CHECKLIST.md` (copied per task) for integration PRs.
+
+## Future-Proofing Standards
+- Version contracts, do not silently mutate semantics.
+- Keep deprecation windows explicit with dates and migration paths.
+- Prefer additive fields and optional capabilities over renames/removals.
+- Keep orchestration policy deterministic and observable through logs.
