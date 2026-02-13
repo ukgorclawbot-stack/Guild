@@ -24,5 +24,10 @@ All contracts must:
 3. Register in `contracts/contracts.json`
 4. Run `eng/validate-contracts.ps1` to verify
 
+## Interop Baseline
+- Agent repo interoperability session envelope:
+  - `contracts/schema/agent-repo-interop-envelope.v1.schema.json`
+  - `contracts/examples/agent-repo-interop-envelope.v1.example.json`
+
 ---
 See main README for architecture and orchestration details.

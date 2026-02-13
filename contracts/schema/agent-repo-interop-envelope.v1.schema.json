@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://aas.local/contracts/agent-repo-interop-envelope/v1",
+  "title": "AgentRepoInteropEnvelope v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "session_id",
+    "agent",
+    "workspace",
+    "timestamps"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "session_id": { "type": "string", "minLength": 1 },
+    "agent": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["name", "model", "host"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "host": { "type": "string", "minLength": 1 }
+      }
+    },
+    "workspace": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["primary_repo", "read_repos", "write_repos"],
+      "properties": {
+        "primary_repo": { "type": "string", "minLength": 1 },
+        "read_repos": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "write_repos": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "session_tag": { "type": "string" }
+      }
+    },
+    "resource_mode": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "routing": { "type": "string" },
+        "fallback_model": { "type": "string" },
+        "rg_governor": { "type": "boolean" },
+        "adaptive_watch": { "type": "boolean" },
+        "gpu_offload_intent": { "type": "number" },
+        "focus_window_active": { "type": "boolean" }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "cpu_percent": { "type": "number" },
+        "memory_percent": { "type": "number" },
+        "gpu_percent": { "type": "number" },
+        "gpu_memory_percent": { "type": "number" },
+        "ide_cpu_percent": { "type": "number" }
+      }
+    },
+    "timestamps": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["started_at", "updated_at"],
+      "properties": {
+        "started_at": { "type": "string", "minLength": 1 },
+        "updated_at": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

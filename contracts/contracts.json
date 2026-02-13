@@ -49,6 +49,15 @@
       "status": "active"
     },
     {
+      "name": "AgentRepoInteropEnvelope",
+      "version": "0.1.0",
+      "file": "schema/agent-repo-interop-envelope.v1.schema.json",
+      "id": "https://aas.local/contracts/agent-repo-interop-envelope/v1",
+      "channel": "agent-interop",
+      "owners": ["AaroneousAutomationSuite", "Guild"],
+      "status": "experimental"
+    },
+    {
       "name": "HiveCommEnvelope",
       "version": "1.0.0",
       "file": "schema/hive-comm-envelope.v1.schema.json",
