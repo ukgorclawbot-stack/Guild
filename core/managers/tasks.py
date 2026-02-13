@@ -42,7 +42,13 @@ def build_task_manager(hub: "ManagerHub") -> Any:
                 LinearGuildAdapter,
             )
 
-            hub._guild_kernel = GuildKernel(hub=hub)
+            manifest = None
+            try:
+                manifest = hub.module_registry.manifests.get("guild")
+            except Exception:
+                manifest = None
+
+            hub._guild_kernel = GuildKernel(hub=hub, manifest=manifest)
             adapter = MarkdownGuildAdapter(
                 task_manager=task_manager,
                 guild_manager=task_manager.guild,

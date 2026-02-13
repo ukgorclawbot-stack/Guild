@@ -614,6 +614,8 @@ class ModuleHiveRuntime:
         default_require_ack: bool = False,
         default_retries: int = 2,
         communication_channels: Optional[List[str]] = None,
+        communication_storage_root: Optional[Path] = None,
+        nats_subject_prefix: Optional[str] = None,
     ) -> None:
         self.hub = hub
         self.module_id = module_id
@@ -630,6 +632,8 @@ class ModuleHiveRuntime:
             hub,
             module_id,
             channels=communication_channels,
+            outbox_root=communication_storage_root,
+            nats_subject_prefix=nats_subject_prefix,
         )
         self.last_verification: Optional[VerificationResult] = None
         self.last_repair: Optional[Dict[str, Any]] = None

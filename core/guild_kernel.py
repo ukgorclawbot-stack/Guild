@@ -161,10 +161,51 @@ class LinearGuildAdapter(GuildAdapter):
 @dataclass
 class GuildKernel(ModuleKernel):
     hub: Any
+    manifest: Optional[Any] = None
     module_id: str = "guild"
     display_name: str = "Guild"
     adapters: List[GuildAdapter] = field(default_factory=list)
     primary_adapter_id: Optional[str] = None
+    plugin_paths: List[Path] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.plugin_paths = self._resolve_plugin_paths()
+
+    def _resolve_plugin_paths(self) -> List[Path]:
+        root_obj = getattr(self.manifest, "root", None)
+        root = root_obj if isinstance(root_obj, Path) else Path.cwd()
+        plugin_config = getattr(self.manifest, "plugins", {}) or {}
+        configured = plugin_config.get("paths") or []
+        if not configured:
+            guild_plugins = root / "guild" / "plugins"
+            configured = ["guild/plugins"] if guild_plugins.exists() else ["plugins"]
+
+        resolved: List[Path] = []
+        for entry in configured:
+            if not isinstance(entry, str) or not entry.strip():
+                continue
+            candidate = Path(entry.strip())
+            if not candidate.is_absolute():
+                candidate = root / candidate
+            resolved.append(candidate)
+        return resolved
+
+    def _list_plugins(self) -> List[str]:
+        entries: List[str] = []
+        for root in self.plugin_paths:
+            if not root.exists():
+                continue
+            try:
+                for item in root.iterdir():
+                    if item.name.startswith("."):
+                        continue
+                    if item.is_dir():
+                        entries.append(item.name)
+                    elif item.is_file() and item.suffix == ".py":
+                        entries.append(item.stem)
+            except Exception:
+                continue
+        return sorted(set(entries))
 
     def register_adapter(self, adapter: GuildAdapter, *, primary: bool = False) -> None:
         if adapter is None:
@@ -187,6 +228,7 @@ class GuildKernel(ModuleKernel):
         return [
             "guild.kernel.health",
             "guild.kernel.verify",
+            "guild.plugins.list",
             "guild.tasks.read",
             "guild.tasks.start",
             "guild.tasks.complete",
@@ -203,6 +245,11 @@ class GuildKernel(ModuleKernel):
                 "name": "guild.kernel.verify",
                 "description": "Guild kernel verification",
                 "tags": ["guild", "kernel"],
+            },
+            {
+                "name": "guild.plugins.list",
+                "description": "List guild module plugins",
+                "tags": ["guild", "plugins"],
             },
             {
                 "name": "guild.tasks.read",
@@ -232,9 +279,13 @@ class GuildKernel(ModuleKernel):
     def health(self) -> Dict[str, Any]:
         adapter = self.primary_adapter()
         adapter_status = adapter.get_status() if adapter else None
+        plugins = self._list_plugins()
         payload: Dict[str, Any] = {
             "module": self.module_id,
             "adapter": adapter_status,
+            "plugin_paths": [str(path) for path in self.plugin_paths],
+            "plugin_count": len(plugins),
+            "plugins": plugins,
         }
         try:
             tasks_payload = self.list_tasks()
@@ -245,10 +296,29 @@ class GuildKernel(ModuleKernel):
         return payload
 
     def verify(self) -> VerificationResult:
+        issues: List[str] = []
+        details: Dict[str, Any] = {
+            "plugin_paths": [str(path) for path in self.plugin_paths],
+        }
+
         adapter = self.primary_adapter()
         if adapter is None:
-            return VerificationResult(ok=False, issues=["adapter_missing"], details={})
-        return adapter.verify()
+            issues.append("adapter_missing")
+        else:
+            adapter_result = adapter.verify()
+            issues.extend(adapter_result.issues)
+            details["adapter"] = adapter_result.details
+
+        missing = [str(path) for path in self.plugin_paths if not path.exists()]
+        if missing:
+            issues.append("plugin_paths_missing")
+        details["missing_plugin_paths"] = missing
+
+        return VerificationResult(
+            ok=len(issues) == 0,
+            issues=sorted(set(issues)),
+            details=details,
+        )
 
     def repair(self, reason: str, attempt: int) -> Dict[str, Any]:
         adapter = self.primary_adapter()
@@ -268,6 +338,12 @@ class GuildKernel(ModuleKernel):
                 "ok": result.ok,
                 "issues": result.issues,
                 "details": result.details,
+            }
+        if capability == "guild.plugins.list":
+            return {
+                "ok": True,
+                "plugin_paths": [str(path) for path in self.plugin_paths],
+                "plugins": self._list_plugins(),
             }
         if capability == "guild.tasks.read":
             return self.list_tasks()

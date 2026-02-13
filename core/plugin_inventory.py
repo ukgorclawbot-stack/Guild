@@ -10,7 +10,7 @@ from loguru import logger
 from core.plugin_manifest import load_manifest, get_hive_metadata
 
 
-SUBMODULES = ["Merlin", "MyFortress", "Maelstrom", "AndroidApp"]
+SUBMODULES = ["Merlin", "MyFortress", "Maelstrom", "AndroidApp", "guild"]
 
 
 @dataclass

@@ -1,0 +1,42 @@
+{
+  "defaultProfile": "core",
+  "profiles": {
+    "core": [
+      "core",
+      "scripts",
+      "config",
+      "contracts",
+      "docs",
+      "tests",
+      "tools",
+      "pipeline",
+      "sdk",
+      "app",
+      "LocalAgent",
+      "FunctionalTestRunner"
+    ],
+    "automation": [
+      "core",
+      "scripts",
+      "config",
+      "contracts",
+      "docs",
+      "tests",
+      "tools",
+      "pipeline",
+      "sdk",
+      "app",
+      "dashboard",
+      "LocalAgent",
+      "FunctionalTestRunner",
+      "Maelstrom",
+      "Merlin",
+      "AndroidApp",
+      "MyFortress",
+      "guild",
+      "Library",
+      "Workbench"
+    ],
+    "full": []
+  }
+}

@@ -318,7 +318,7 @@ class ModuleRegistry:
                     LinearGuildAdapter,
                 )
 
-                kernel = GuildKernel(hub=self.hub)
+                kernel = GuildKernel(hub=self.hub, manifest=manifest)
                 try:
                     task_manager = getattr(self.hub, "tasks", None)
                     guild_manager = task_manager.guild if task_manager else None
@@ -376,9 +376,23 @@ class ModuleRegistry:
                 if retries is None:
                     retries = hive_config.get("communication", {}).get("retries", 2)
 
-                channels = hive_config.get("communication", {}).get("channels")
+                communication = hive_config.get("communication", {})
+                channels = communication.get("channels")
                 if not isinstance(channels, list) or not channels:
                     channels = None
+
+                nats_subject_prefix = communication.get("nats_subject_prefix")
+                if isinstance(nats_subject_prefix, str):
+                    nats_subject_prefix = nats_subject_prefix.strip() or None
+                else:
+                    nats_subject_prefix = None
+
+                storage_root = communication.get("storage_root")
+                storage_root_path: Optional[Path] = None
+                if isinstance(storage_root, str) and storage_root.strip():
+                    storage_root_path = Path(storage_root.strip())
+                    if not storage_root_path.is_absolute():
+                        storage_root_path = self.workspace_root / storage_root_path
 
                 hive_core = None
                 if os.getenv("AAS_HIVE_CORE_ENABLED", "true").lower() in {
@@ -402,6 +416,8 @@ class ModuleRegistry:
                     default_require_ack=require_ack,
                     default_retries=_as_int(retries, 2),
                     communication_channels=channels,
+                    communication_storage_root=storage_root_path,
+                    nats_subject_prefix=nats_subject_prefix,
                 )
                 module_tasks = await hive.start()
                 tasks.extend(module_tasks)
@@ -421,6 +437,8 @@ class ModuleRegistry:
                     elif module_id in {"local-agent", "local_agent"}:
                         node_type = HiveNodeType.EDGE_GATEWAY
                     elif module_id in {"android", "android_app", "android-app"}:
+                        node_type = HiveNodeType.EXTERNAL_SYSTEM
+                    elif module_id == "guild":
                         node_type = HiveNodeType.EXTERNAL_SYSTEM
                     elif module_id in {
                         "guild-tray",
@@ -455,6 +473,8 @@ class ModuleRegistry:
                     elif module_id in {"local-agent", "local_agent"}:
                         node_type_label = "edge_gateway"
                     elif module_id in {"android", "android_app", "android-app"}:
+                        node_type_label = "external_system"
+                    elif module_id == "guild":
                         node_type_label = "external_system"
                     self.hub.register_swarm_node(
                         node_id=f"module:{module_id}",
