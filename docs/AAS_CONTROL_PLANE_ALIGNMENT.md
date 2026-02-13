@@ -174,3 +174,21 @@ Governance rules:
 - Cross-repo PRs must reference the exact gate command(s) executed.
 - If a gate is temporarily waived, add a dated note in the PR and restore within one release cycle.
 - Quarterly audit should verify command validity against repo CI and docs.
+
+## Sub-Repo Entry Map (Snapshot: 2026-02-13)
+Use these local entry points for governance/index discovery in each sub-repo:
+
+| Repo | Local Governance/Index Entry | Pinned Submodule SHA |
+|---|---|---|
+| `AndroidApp` | `README.md`, `docs/README.md`, `docs/README_INDEX_POINTER.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `0bfb409a64c1485258724f39d6195284c98685d6` |
+| `Library` | `README.md`, `INDEX.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `cbd6dc7f0d7aa6e1846712f3375394712243061a` |
+| `Maelstrom` | `docs/repo-alignment/README.md` | `dca4fa95f5e3b5e822a8ce6a122cf6f56955d1c9` |
+| `Merlin` | `README.md`, `docs/protocols/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `67d14a3ac13391fae6484ee2b7bf0ac93149dd79` |
+| `MyFortress` | `README.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `7ee4be4b17e7006ccba6df70e61ef8bf7b8b3081` |
+| `Workbench` | `README.md`, `docs/README.md`, `docs/GATE_GOVERNANCE_POINTER.md` | `4d33e0b0d16f3d5cd489a2fd9c220889bbaf8955` |
+
+Refresh command:
+
+```bash
+git ls-tree HEAD AndroidApp Library Maelstrom Merlin MyFortress Workbench
+```
