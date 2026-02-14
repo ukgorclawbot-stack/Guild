@@ -148,3 +148,7 @@ Implemented:
 9. CI now uploads guardrail status as artifact:
    - `.github/workflows/snapshot-drift-check.yml`
    - artifact name: `guild-guardrails-status`
+10. Added guardrail status contract enforcement:
+   - `contracts/schema/guild-guardrails-status.v1.schema.json`
+   - `contracts/examples/guild-guardrails-status.v1.example.json`
+   - `scripts/check_guild_guardrails_status_contract.sh`

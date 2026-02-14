@@ -30,6 +30,7 @@ Expanded form:
 bash scripts/check_submodule_integrity.sh
 bash scripts/check_guild_protocol_lock.sh
 bash scripts/check_agent_repo_interop_contract.sh
+bash scripts/check_guild_guardrails_status_contract.sh
 bash scripts/check_subrepo_snapshot_sync.sh
 ```
 
@@ -49,6 +50,7 @@ Expected:
     - submodule integrity
     - Guild protocol lock
     - ARIP contract linkage
+    - guardrail status contract linkage
   - publishes and uploads artifact:
     - `artifacts/interop/guild_guardrails_status.json`
     - artifact name: `guild-guardrails-status`

@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://aas.local/contracts/guild-guardrails-status/v1",
+  "title": "GuildGuardrailsStatus v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema_version",
+    "generated_utc",
+    "repo",
+    "guild",
+    "protocol_locks",
+    "checks"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "generated_utc": { "type": "string", "minLength": 1 },
+    "repo": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["branch", "head_sha"],
+      "properties": {
+        "branch": { "type": "string", "minLength": 1 },
+        "head_sha": { "type": "string", "minLength": 1 }
+      }
+    },
+    "guild": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["submodule_sha", "submodule_ref"],
+      "properties": {
+        "submodule_sha": { "type": "string", "minLength": 1 },
+        "submodule_ref": { "type": "string", "minLength": 1 }
+      }
+    },
+    "protocol_locks": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["hub_io", "agent_interop"],
+      "properties": {
+        "hub_io": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["version", "sha256"],
+          "properties": {
+            "version": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "minLength": 1 }
+          }
+        },
+        "agent_interop": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["version", "sha256"],
+          "properties": {
+            "version": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "snapshot_sync",
+        "submodule_integrity",
+        "guild_protocol_lock",
+        "arip_contract_linkage",
+        "guardrail_status_contract"
+      ],
+      "properties": {
+        "snapshot_sync": { "type": "boolean" },
+        "submodule_integrity": { "type": "boolean" },
+        "guild_protocol_lock": { "type": "boolean" },
+        "arip_contract_linkage": { "type": "boolean" },
+        "guardrail_status_contract": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -58,6 +58,15 @@
       "status": "experimental"
     },
     {
+      "name": "GuildGuardrailsStatus",
+      "version": "1.0.0",
+      "file": "schema/guild-guardrails-status.v1.schema.json",
+      "id": "https://aas.local/contracts/guild-guardrails-status/v1",
+      "channel": "ops",
+      "owners": ["AaroneousAutomationSuite", "Guild"],
+      "status": "active"
+    },
+    {
       "name": "HiveCommEnvelope",
       "version": "1.0.0",
       "file": "schema/hive-comm-envelope.v1.schema.json",

@@ -14,6 +14,7 @@ Runs Guild-related cross-repo guardrails:
 2. submodule integrity check
 3. guild protocol lock check
 4. ARIP contract linkage check
+5. guardrail status contract linkage check
 
 Options:
   --fix-snapshots   Auto-fix snapshot tables before validation
@@ -63,6 +64,7 @@ fi
 bash scripts/check_submodule_integrity.sh
 bash scripts/check_guild_protocol_lock.sh
 bash scripts/check_agent_repo_interop_contract.sh
+bash scripts/check_guild_guardrails_status_contract.sh
 
 if [[ -n "$emit_json_path" ]]; then
   branch="$(git rev-parse --abbrev-ref HEAD)"
@@ -108,7 +110,8 @@ if [[ -n "$emit_json_path" ]]; then
     "snapshot_sync": true,
     "submodule_integrity": true,
     "guild_protocol_lock": true,
-    "arip_contract_linkage": true
+    "arip_contract_linkage": true,
+    "guardrail_status_contract": true
   }
 }
 EOF

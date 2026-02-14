@@ -31,6 +31,9 @@ jobs:
       - name: Publish Guild guardrail status JSON
         run: bash scripts/publish_guild_guardrails_status.sh
 
+      - name: Validate Guild guardrail status contract linkage
+        run: bash scripts/check_guild_guardrails_status_contract.sh --require-artifact
+
       - name: Upload Guild guardrail status artifact
         uses: actions/upload-artifact@v4
         with:

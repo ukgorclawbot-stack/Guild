@@ -1,0 +1,4 @@
+# Managed by scripts/workspace/apply_hybrid_repo_profile.py
+# One absolute repo path per line.
+
+C:\Dev library\AaroneousAutomationSuite

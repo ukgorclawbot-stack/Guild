@@ -28,6 +28,10 @@ All contracts must:
 - Agent repo interoperability session envelope:
   - `contracts/schema/agent-repo-interop-envelope.v1.schema.json`
   - `contracts/examples/agent-repo-interop-envelope.v1.example.json`
+- Guild guardrail status envelope:
+  - `contracts/schema/guild-guardrails-status.v1.schema.json`
+  - `contracts/examples/guild-guardrails-status.v1.example.json`
+  - generated artifact path: `artifacts/interop/guild_guardrails_status.json`
 
 ---
 See main README for architecture and orchestration details.

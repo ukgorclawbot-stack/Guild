@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "generated_utc": "2026-02-14T02:03:05Z",
+  "repo": {
+    "branch": "tools/opencode-autopilot",
+    "head_sha": "139156ce7b569bb6a137838709e03046731397fe"
+  },
+  "guild": {
+    "submodule_sha": "3733e180f83b32878e29bb7990d13cb6b7a9a370",
+    "submodule_ref": "heads/main"
+  },
+  "protocol_locks": {
+    "hub_io": {
+      "version": "1.0.0",
+      "sha256": "42cf92b88b47fdfa2e16a116cae2c446a8dae6f137f81f62bd96e51a219d48d9"
+    },
+    "agent_interop": {
+      "version": "1.0.0",
+      "sha256": "89af7d9690f6eed448d08ac1dd02643102a897a4ca2644456e788723553f1b92"
+    }
+  },
+  "checks": {
+    "snapshot_sync": true,
+    "submodule_integrity": true,
+    "guild_protocol_lock": true,
+    "arip_contract_linkage": true,
+    "guardrail_status_contract": true
+  }
+}
