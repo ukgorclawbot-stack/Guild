@@ -105,13 +105,16 @@ required_top_keys = [
     "repo",
     "guild",
     "protocol_locks",
+    "guildtray_protocol_locks",
     "checks",
 ]
 required_check_keys = [
     "snapshot_sync",
     "submodule_integrity",
     "guild_protocol_lock",
+    "guildtray_protocol_lock",
     "arip_contract_linkage",
+    "arip_protocol_consistency",
     "guardrail_status_contract",
 ]
 
@@ -169,6 +172,20 @@ else:
         if key not in example_checks:
             failures.append(f"fail: example.checks missing key '{key}'")
 
+for lock_group in ["protocol_locks", "guildtray_protocol_locks"]:
+    lock_obj = example.get(lock_group, {})
+    if not isinstance(lock_obj, dict):
+        failures.append(f"fail: example.{lock_group} is not an object")
+        continue
+    for lane in ["hub_io", "agent_interop"]:
+        lane_obj = lock_obj.get(lane, {})
+        if not isinstance(lane_obj, dict):
+            failures.append(f"fail: example.{lock_group}.{lane} is not an object")
+            continue
+        for key in ["version", "sha256"]:
+            if key not in lane_obj:
+                failures.append(f"fail: example.{lock_group}.{lane} missing key '{key}'")
+
 schemas = registry.get("schemas", [])
 entry = None
 for s in schemas:
@@ -225,6 +242,20 @@ if require_artifact:
             for key in required_check_keys:
                 if key not in artifact_checks:
                     failures.append(f"fail: artifact.checks missing key '{key}'")
+
+        for lock_group in ["protocol_locks", "guildtray_protocol_locks"]:
+            lock_obj = artifact.get(lock_group, {})
+            if not isinstance(lock_obj, dict):
+                failures.append(f"fail: artifact.{lock_group} is not an object")
+                continue
+            for lane in ["hub_io", "agent_interop"]:
+                lane_obj = lock_obj.get(lane, {})
+                if not isinstance(lane_obj, dict):
+                    failures.append(f"fail: artifact.{lock_group}.{lane} is not an object")
+                    continue
+                for key in ["version", "sha256"]:
+                    if key not in lane_obj:
+                        failures.append(f"fail: artifact.{lock_group}.{lane} missing key '{key}'")
     else:
         failures.append(f"fail: required artifact missing: {artifact_file}")
 

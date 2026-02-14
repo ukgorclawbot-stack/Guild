@@ -16,14 +16,26 @@
     },
     "agent_interop": {
       "version": "1.0.0",
-      "sha256": "89af7d9690f6eed448d08ac1dd02643102a897a4ca2644456e788723553f1b92"
+      "sha256": "254931064687a1aec66514cf81e359ec423a220bda878f5495aec31a584e4e67"
+    }
+  },
+  "guildtray_protocol_locks": {
+    "hub_io": {
+      "version": "1.0.0",
+      "sha256": "53986ba26f20dca8402db4a3962aa0017cb37122375a19b444b3578b95387a25"
+    },
+    "agent_interop": {
+      "version": "1.0.0",
+      "sha256": "4115a7655bdc39ed92a99008ff7b5c92d8a177014feebfe4981db2dd58f39880"
     }
   },
   "checks": {
     "snapshot_sync": true,
     "submodule_integrity": true,
     "guild_protocol_lock": true,
+    "guildtray_protocol_lock": true,
     "arip_contract_linkage": true,
+    "arip_protocol_consistency": true,
     "guardrail_status_contract": true
   }
 }

@@ -10,6 +10,7 @@
     "repo",
     "guild",
     "protocol_locks",
+    "guildtray_protocol_locks",
     "checks"
   ],
   "properties": {
@@ -58,6 +59,31 @@
         }
       }
     },
+    "guildtray_protocol_locks": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["hub_io", "agent_interop"],
+      "properties": {
+        "hub_io": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["version", "sha256"],
+          "properties": {
+            "version": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "minLength": 1 }
+          }
+        },
+        "agent_interop": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["version", "sha256"],
+          "properties": {
+            "version": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
     "checks": {
       "type": "object",
       "additionalProperties": true,
@@ -65,14 +91,18 @@
         "snapshot_sync",
         "submodule_integrity",
         "guild_protocol_lock",
+        "guildtray_protocol_lock",
         "arip_contract_linkage",
+        "arip_protocol_consistency",
         "guardrail_status_contract"
       ],
       "properties": {
         "snapshot_sync": { "type": "boolean" },
         "submodule_integrity": { "type": "boolean" },
         "guild_protocol_lock": { "type": "boolean" },
+        "guildtray_protocol_lock": { "type": "boolean" },
         "arip_contract_linkage": { "type": "boolean" },
+        "arip_protocol_consistency": { "type": "boolean" },
         "guardrail_status_contract": { "type": "boolean" }
       }
     }

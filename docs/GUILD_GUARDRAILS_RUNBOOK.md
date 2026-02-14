@@ -23,6 +23,7 @@ bash scripts/publish_guild_guardrails_status.sh
 
 Output artifact:
 - `artifacts/interop/guild_guardrails_status.json`
+- Includes lock snapshots for both `protocol_locks` (Guild) and `guildtray_protocol_locks` (GuildTray)
 
 Expanded form:
 
