@@ -142,3 +142,6 @@ Implemented:
    - `scripts/check_guild_protocol_lock.sh` now validates `hub_io` and `agent_interop`
    - added `contracts/locks/guild_agent_interop_v1.lock`
    - updated `guild/protocols/AGENT_INTEROP_V1.md` to `Protocol Version: 1.0.0`
+8. Added machine-readable guardrail status publishing:
+   - `scripts/publish_guild_guardrails_status.sh`
+   - outputs `artifacts/interop/guild_guardrails_status.json`

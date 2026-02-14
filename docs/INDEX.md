@@ -57,6 +57,7 @@ This index provides a quick reference for the streamlined AAS architecture.
 - **`scripts/`**: Utility scripts and unified CLI.
     - `pre-commit-security-check.ps1`: **NEW** - Pre-commit security scanner
     - `check_guild_guardrails.sh`: One-command Guild guardrail verification
+    - `publish_guild_guardrails_status.sh`: Emits machine-readable guardrail status JSON
 - **`eng/upgrade-deps.ps1`**: Refresh dependency lock to latest within bounds
 - **`scripts/aas_orchestrator.py`**: Preflight + dependency staging launcher (recommended)
 - **`public/index.html`**: Unified Launcher + Mission Control UI (Merlin Gate Sequence + view toggle)

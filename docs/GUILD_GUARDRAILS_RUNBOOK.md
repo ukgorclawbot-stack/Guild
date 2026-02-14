@@ -15,6 +15,15 @@ One-command:
 bash scripts/check_guild_guardrails.sh
 ```
 
+Machine-readable status publish:
+
+```bash
+bash scripts/publish_guild_guardrails_status.sh
+```
+
+Output artifact:
+- `artifacts/interop/guild_guardrails_status.json`
+
 Expanded form:
 
 ```bash
@@ -61,6 +70,12 @@ Or run all guardrails with auto-fix:
 
 ```bash
 bash scripts/check_guild_guardrails.sh --fix-snapshots
+```
+
+Publish JSON with optional auto-fix:
+
+```bash
+bash scripts/publish_guild_guardrails_status.sh --fix-snapshots
 ```
 
 ### Guild Protocol Lock Drift
