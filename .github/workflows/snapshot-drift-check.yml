@@ -27,3 +27,12 @@ jobs:
 
       - name: Validate Agent Repo Interop contract linkage
         run: bash scripts/check_agent_repo_interop_contract.sh
+
+      - name: Publish Guild guardrail status JSON
+        run: bash scripts/publish_guild_guardrails_status.sh
+
+      - name: Upload Guild guardrail status artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guild-guardrails-status
+          path: artifacts/interop/guild_guardrails_status.json

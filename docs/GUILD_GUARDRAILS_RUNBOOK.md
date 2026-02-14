@@ -49,6 +49,9 @@ Expected:
     - submodule integrity
     - Guild protocol lock
     - ARIP contract linkage
+  - publishes and uploads artifact:
+    - `artifacts/interop/guild_guardrails_status.json`
+    - artifact name: `guild-guardrails-status`
 
 ## Drift Recovery Commands
 

@@ -145,3 +145,6 @@ Implemented:
 8. Added machine-readable guardrail status publishing:
    - `scripts/publish_guild_guardrails_status.sh`
    - outputs `artifacts/interop/guild_guardrails_status.json`
+9. CI now uploads guardrail status as artifact:
+   - `.github/workflows/snapshot-drift-check.yml`
+   - artifact name: `guild-guardrails-status`
