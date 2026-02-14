@@ -15,8 +15,8 @@
       "sha256": "42cf92b88b47fdfa2e16a116cae2c446a8dae6f137f81f62bd96e51a219d48d9"
     },
     "agent_interop": {
-      "version": "1.0.0",
-      "sha256": "254931064687a1aec66514cf81e359ec423a220bda878f5495aec31a584e4e67"
+      "version": "1.0",
+      "sha256": "17382cb859b4fb1f870ee15249554056172e567ae5ca4eff9779c586ebee4dd9"
     }
   },
   "guildtray_protocol_locks": {

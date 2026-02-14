@@ -51,7 +51,7 @@ Promote `guild/` from an in-repo directory to a standalone repository and first-
 
 - Parent branch: `tools/opencode-autopilot`
 - Guild gitlink in parent HEAD points to:
-  - `3733e180f83b32878e29bb7990d13cb6b7a9a370`
+  - `b58d314fe65b713d7e5497fc382b853b5058afba`
 - `.gitmodules` contains:
   - `[submodule "guild"]`
   - `path = guild`
@@ -129,7 +129,7 @@ Implemented:
 2. Added snapshot table refresh helper:
    - `scripts/refresh_subrepo_snapshot_tables.sh`
 3. Updated snapshot references in this handoff to current Guild submodule SHA:
-   - `3733e180f83b32878e29bb7990d13cb6b7a9a370`
+   - `b58d314fe65b713d7e5497fc382b853b5058afba`
 4. Added ARIP contract linkage guardrail:
    - `scripts/check_agent_repo_interop_contract.sh`
    - wired in `.github/workflows/snapshot-drift-check.yml`
