@@ -45,12 +45,10 @@ Expected:
 - `.github/workflows/snapshot-drift-check.yml`
   - runs daily (`17 6 * * *`) and on push/PR/manual
   - initializes `guild` submodule before protocol-lock checks
-  - validates:
-    - sub-repo snapshot tables
-    - submodule integrity
-    - Guild protocol lock
-    - ARIP contract linkage
-    - guardrail status contract linkage
+  - runs unified guardrail validation:
+    - `bash scripts/check_guild_guardrails.sh --emit-json artifacts/interop/guild_guardrails_status.json`
+  - validates published status contract:
+    - `bash scripts/check_guild_guardrails_status_contract.sh --require-artifact`
   - publishes and uploads artifact:
     - `artifacts/interop/guild_guardrails_status.json`
     - artifact name: `guild-guardrails-status`

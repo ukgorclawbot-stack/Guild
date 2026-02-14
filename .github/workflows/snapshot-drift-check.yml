@@ -16,20 +16,8 @@ jobs:
       - name: Initialize guild submodule (protocol checks)
         run: git submodule update --init --depth 1 guild
 
-      - name: Validate handoff snapshot table is in sync
-        run: bash scripts/check_subrepo_snapshot_sync.sh
-
-      - name: Validate submodule integrity
-        run: bash scripts/check_submodule_integrity.sh
-
-      - name: Validate Guild protocol lock
-        run: bash scripts/check_guild_protocol_lock.sh
-
-      - name: Validate Agent Repo Interop contract linkage
-        run: bash scripts/check_agent_repo_interop_contract.sh
-
-      - name: Publish Guild guardrail status JSON
-        run: bash scripts/publish_guild_guardrails_status.sh
+      - name: Run unified Guild guardrails and emit status JSON
+        run: bash scripts/check_guild_guardrails.sh --emit-json artifacts/interop/guild_guardrails_status.json
 
       - name: Validate Guild guardrail status contract linkage
         run: bash scripts/check_guild_guardrails_status_contract.sh --require-artifact

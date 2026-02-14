@@ -2,3 +2,6 @@
 # One absolute repo path per line.
 
 C:\Dev library\AaroneousAutomationSuite
+C:\Dev library\Guild
+C:\Dev library\alexa-skills-kit-sdk-for-java
+C:\Dev library\chatterbox
