@@ -29,6 +29,7 @@ Expanded form:
 ```bash
 bash scripts/check_submodule_integrity.sh
 bash scripts/check_guild_protocol_lock.sh
+bash scripts/check_guildtray_protocol_lock.sh
 bash scripts/check_agent_repo_interop_contract.sh
 bash scripts/check_guild_guardrails_status_contract.sh
 bash scripts/check_subrepo_snapshot_sync.sh
@@ -97,6 +98,22 @@ bash scripts/check_guild_protocol_lock.sh --update-lock --protocol hub_io
 bash scripts/check_guild_protocol_lock.sh --update-lock --protocol agent_interop
 ```
 
+### GuildTray Protocol Lock Drift
+
+After approved updates to GuildTray protocol docs (`GuildTray/protocols/HUB_IO_NETWORK.md`, `GuildTray/protocols/AGENT_INTEROP_V1.md`):
+
+```bash
+bash scripts/check_guildtray_protocol_lock.sh --update-lock
+bash scripts/check_guildtray_protocol_lock.sh
+```
+
+Optional targeted lock update:
+
+```bash
+bash scripts/check_guildtray_protocol_lock.sh --update-lock --protocol hub_io
+bash scripts/check_guildtray_protocol_lock.sh --update-lock --protocol agent_interop
+```
+
 ## Guild Update Procedure (Normal Path)
 
 1. Update Guild repo content:
@@ -113,6 +130,7 @@ git add guild
 ```bash
 bash scripts/check_submodule_integrity.sh
 bash scripts/check_guild_protocol_lock.sh
+bash scripts/check_guildtray_protocol_lock.sh
 bash scripts/check_agent_repo_interop_contract.sh
 bash scripts/check_subrepo_snapshot_sync.sh
 ```
