@@ -65,11 +65,18 @@ bash scripts/check_guild_guardrails.sh --fix-snapshots
 
 ### Guild Protocol Lock Drift
 
-After approved updates to `guild/protocols/HUB_IO_NETWORK.md`:
+After approved updates to Guild protocol docs (`guild/protocols/HUB_IO_NETWORK.md`, `guild/protocols/AGENT_INTEROP_V1.md`):
 
 ```bash
 bash scripts/check_guild_protocol_lock.sh --update-lock
 bash scripts/check_guild_protocol_lock.sh
+```
+
+Optional targeted lock update:
+
+```bash
+bash scripts/check_guild_protocol_lock.sh --update-lock --protocol hub_io
+bash scripts/check_guild_protocol_lock.sh --update-lock --protocol agent_interop
 ```
 
 ## Guild Update Procedure (Normal Path)
@@ -96,6 +103,12 @@ bash scripts/check_subrepo_snapshot_sync.sh
 git add .github/workflows/snapshot-drift-check.yml contracts/locks/guild_hub_io_network.lock scripts/check_guild_protocol_lock.sh scripts/check_subrepo_snapshot_sync.sh
 git commit -m "<message>"
 git push origin tools/opencode-autopilot
+```
+
+If `guild/protocols/AGENT_INTEROP_V1.md` changes, also stage:
+
+```bash
+git add contracts/locks/guild_agent_interop_v1.lock
 ```
 
 ## Rollback Procedure

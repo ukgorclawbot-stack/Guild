@@ -26,6 +26,10 @@ Promote `guild/` from an in-repo directory to a standalone repository and first-
   - `chore: bootstrap Guild standalone repo from AAS module`
 - `3f91cfd`
   - `docs: add repo-local onboarding, architecture, and interop baseline`
+- `714e006`
+  - `docs(protocol): stamp HUB I/O network contract version`
+- `3733e18`
+  - `docs(protocol): stamp agent interop contract version`
 
 ## What Was Implemented
 
@@ -47,7 +51,7 @@ Promote `guild/` from an in-repo directory to a standalone repository and first-
 
 - Parent branch: `tools/opencode-autopilot`
 - Guild gitlink in parent HEAD points to:
-  - `714e00633ac4477c22cc9356161dfef6c779ee1a`
+  - `3733e180f83b32878e29bb7990d13cb6b7a9a370`
 - `.gitmodules` contains:
   - `[submodule "guild"]`
   - `path = guild`
@@ -60,7 +64,7 @@ Run in `AaroneousAutomationSuite`:
 1. `git ls-tree HEAD guild`
    - verified mode `160000` and SHA matches expected Guild commit.
 2. `git submodule status --cached`
-   - verified `guild` entry resolves to `714e006...`.
+   - verified `guild` entry resolves to `3733e18...`.
 3. `bash scripts/check_submodule_integrity.sh`
    - validates `.gitmodules`, gitlink mode, SHA consistency, and URL format.
 
@@ -134,3 +138,7 @@ Implemented:
    - initializes `guild` via `git submodule update --init --depth 1 guild`
 6. Added one-command local guardrail runner:
    - `scripts/check_guild_guardrails.sh`
+7. Expanded Guild protocol lock coverage:
+   - `scripts/check_guild_protocol_lock.sh` now validates `hub_io` and `agent_interop`
+   - added `contracts/locks/guild_agent_interop_v1.lock`
+   - updated `guild/protocols/AGENT_INTEROP_V1.md` to `Protocol Version: 1.0.0`
