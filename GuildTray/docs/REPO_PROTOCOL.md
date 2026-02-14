@@ -3,6 +3,8 @@
 ## Scope
 This document defines how agents and tools should operate inside `GuildTray` so the tray remains low-overhead, deterministic, and aligned with the AAS hub contracts.
 
+Repo-local agent defaults are in `GuildTray/AGENTS.md`.
+
 ## Canonical Protocols
 GuildTray now has repo-owned protocol docs:
 
