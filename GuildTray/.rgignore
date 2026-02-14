@@ -1,0 +1,14 @@
+# Build and runtime outputs
+bin/
+obj/
+artifacts/
+
+# IDE and local cache directories
+.vs/
+.idea/
+.vscode/
+
+# Transient files
+*.log
+*.tmp
+*.cache

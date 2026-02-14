@@ -9,9 +9,11 @@ internal sealed class LogHelper
     private readonly string _logFile;
     private readonly object _gate = new();
 
-    public LogHelper(string root)
+    public LogHelper(string rootOrLogsDir, bool useAsLogsDir = false)
     {
-        var dir = Path.Combine(root, "artifacts", "handoff", "logs");
+        var dir = useAsLogsDir
+            ? rootOrLogsDir
+            : Path.Combine(rootOrLogsDir, "artifacts", "handoff", "logs");
         Directory.CreateDirectory(dir);
         _logFile = Path.Combine(dir, "handofftray.log");
     }

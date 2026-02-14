@@ -6,7 +6,9 @@
     "manager": "core.module_kernels.ProjectShellKernel"
   },
   "plugins": {
-    "paths": []
+    "paths": [
+      "plugins"
+    ]
   },
   "hive": {
     "swarm_enabled": true,
@@ -16,7 +18,12 @@
   },
   "metadata": {
     "owner": "AAS",
-    "description": "Guild tray UI shell",
-    "tier": "edge"
+    "description": "Guild tray UI shell and handoff bridge",
+    "tier": "edge",
+    "repository": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+    "protocols": [
+      "protocols/HUB_IO_NETWORK.md",
+      "protocols/AGENT_INTEROP_V1.md"
+    ]
   }
 }

@@ -27,6 +27,7 @@ public class TrayForm : Form
     private readonly HandoffWatcher _watcher;
     private readonly ApiSender _apiSender = new();
     private readonly LogHelper _log;
+    private readonly RuntimePaths _paths;
     private readonly string _root;
     private bool _apiSendEnabled;
 
@@ -37,15 +38,19 @@ public class TrayForm : Form
     private string? _lastNotifiedJobId;
     private bool _initialLoadDone;
     private DateTime _nextRetryUtc;
+    private DateTime _nextAutomationsRefreshUtc;
 
     public TrayForm()
     {
         _root = Directory.GetCurrentDirectory();
-        _log = new LogHelper(_root);
-        var toDir = Path.Combine(_root, "artifacts", "handoff", "to_codex");
-        var fromDir = Path.Combine(_root, "artifacts", "handoff", "from_codex");
-        Directory.CreateDirectory(toDir);
-        Directory.CreateDirectory(fromDir);
+        _paths = RuntimePaths.Load(_root);
+        _paths.EnsureDirectories();
+        _log = new LogHelper(_paths.LogsDir, useAsLogsDir: true);
+        _log.Info(
+            $"Runtime I/O configured: to={_paths.ToCodexDir}; from={_paths.FromCodexDir}; " +
+            $"hive={_paths.HiveStorageRoot}; io_topics=({_paths.InboundTopic}, {_paths.OutboundTopic}, {_paths.StatusTopic})");
+        var toDir = _paths.ToCodexDir;
+        var fromDir = _paths.FromCodexDir;
 
         _watcher = new HandoffWatcher(toDir, fromDir);
         _watcher.PromptDetected += OnPromptDetected;
@@ -148,7 +153,7 @@ public class TrayForm : Form
         _log.Info($"Result detected: {path}");
     }
 
-    private string ReportsDir => Path.Combine(_root, "artifacts", "handoff", "reports");
+    private string ReportsDir => _paths.ReportsDir;
 
     private string? GetLatestFile(string dir)
     {
@@ -161,7 +166,7 @@ public class TrayForm : Form
 
     private void CopyLatestPrompt()
     {
-        var latest = GetLatestFile(Path.Combine(_root, "artifacts", "handoff", "to_codex"));
+        var latest = GetLatestFile(_paths.ToCodexDir);
         if (latest == null)
         {
             MessageBox.Show("No prompt found in to_codex.", "HandoffTray", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -181,7 +186,7 @@ public class TrayForm : Form
             var psi = new ProcessStartInfo
             {
                 FileName = "dotnet",
-                Arguments = "run --project MaelstromToolkit/MaelstromToolkit.csproj -- handoff import --out artifacts/handoff/reports",
+                Arguments = $"run --project MaelstromToolkit/MaelstromToolkit.csproj -- handoff import --out \"{ReportsDir}\"",
                 WorkingDirectory = _root,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -221,7 +226,7 @@ public class TrayForm : Form
             MessageBox.Show("API send is disabled. Toggle it on first.", "HandoffTray", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
-        var latest = GetLatestFile(Path.Combine(_root, "artifacts", "handoff", "to_codex"));
+        var latest = GetLatestFile(_paths.ToCodexDir);
         if (latest == null)
         {
             MessageBox.Show("No prompt found in to_codex.", "HandoffTray", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -286,7 +291,11 @@ public class TrayForm : Form
             _statusItem.Text = $"Status: {tip}";
             _notifyIcon.Text = $"HandoffTray ({tip})";
 
-            await RefreshAutomationsAsync(cts.Token);
+            if (forceNotify || DateTime.UtcNow >= _nextAutomationsRefreshUtc)
+            {
+                await RefreshAutomationsAsync(cts.Token);
+                _nextAutomationsRefreshUtc = DateTime.UtcNow.AddSeconds(30);
+            }
             MaybeNotify(jobs, forceNotify);
 
             _initialLoadDone = true;
@@ -351,7 +360,8 @@ public class TrayForm : Form
                 {
                     try
                     {
-                        await _botApi.SetAutomationAsync(a.Id, item.Checked, ct);
+                        using var clickCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                        await _botApi.SetAutomationAsync(a.Id, item.Checked, clickCts.Token);
                     }
                     catch
                     {
@@ -438,6 +448,7 @@ public class TrayForm : Form
         }
 
         _nextRetryUtc = DateTime.UtcNow;
+        _nextAutomationsRefreshUtc = DateTime.UtcNow;
     }
 
     private async Task PollOnceAsync()

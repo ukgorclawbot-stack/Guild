@@ -2,11 +2,25 @@
   "communication": {
     "channels": [
       "event_bus",
-      "outbox"
+      "outbox",
+      "nats"
     ],
-    "require_ack": false,
-    "retries": 1,
-    "heartbeat_sec": 60
+    "require_ack": true,
+    "retries": 2,
+    "heartbeat_sec": 30,
+    "nats_subject_prefix": "aas.hive.guildtray",
+    "storage_root": "artifacts/hives/guildtray",
+    "io": {
+      "inbound_topic": "guildtray.inbox",
+      "outbound_topic": "guildtray.outbox",
+      "status_topic": "guildtray.status"
+    }
+  },
+  "handoff": {
+    "to_codex_dir": "artifacts/handoff/to_codex",
+    "from_codex_dir": "artifacts/handoff/from_codex",
+    "reports_dir": "artifacts/handoff/reports",
+    "logs_dir": "artifacts/handoff/logs"
   },
   "verification": {
     "required": true,
