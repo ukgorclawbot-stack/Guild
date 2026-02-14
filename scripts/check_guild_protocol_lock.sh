@@ -169,6 +169,24 @@ EOF
   fi
 
   local local_failures=0
+  local guild_submodule_dirty=0
+  local guild_submodule_rel=""
+  local local_dirty_hint_printed=0
+  if [[ "$protocol_file" == guild/* ]]; then
+    guild_submodule_rel="${protocol_file#guild/}"
+    if [[ -n "$(git -C guild status --porcelain -- "$guild_submodule_rel" 2>/dev/null || true)" ]]; then
+      guild_submodule_dirty=1
+    fi
+  fi
+
+  maybe_print_local_dirty_hint() {
+    if [[ "$guild_submodule_dirty" -eq 1 && "$local_dirty_hint_printed" -eq 0 ]]; then
+      echo "hint: guild submodule file is locally modified: guild/$guild_submodule_rel" >&2
+      echo "      local-priority flow: commit/push in guild first, then update lock in parent repo" >&2
+      local_dirty_hint_printed=1
+    fi
+  }
+
   if [[ "$expected_key" != "$key" ]]; then
     echo "fail: protocol key mismatch for $lock_file (lock=$expected_key, expected=$key)" >&2
     local_failures=$((local_failures + 1))
@@ -179,12 +197,14 @@ EOF
   fi
   if [[ "$expected_protocol_version" != "$actual_protocol_version" ]]; then
     echo "fail: protocol version mismatch for $key (lock=$expected_protocol_version, doc=$actual_protocol_version)" >&2
+    maybe_print_local_dirty_hint
     local_failures=$((local_failures + 1))
   fi
   if [[ "$expected_sha256" != "$actual_sha256" ]]; then
     echo "fail: protocol checksum mismatch for $key" >&2
     echo "      lock=$expected_sha256" >&2
     echo "      doc =$actual_sha256" >&2
+    maybe_print_local_dirty_hint
     local_failures=$((local_failures + 1))
   fi
 
