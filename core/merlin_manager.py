@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import signal
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -28,6 +31,10 @@ class MerlinManager:
             if launcher_path
             else self.merlin_root / "merlin_launcher.py"
         )
+        api_url = (
+            os.getenv("MERLIN_API_URL", "http://127.0.0.1:8000").rstrip("/")
+        )
+        self.health_url = os.getenv("MERLIN_API_HEALTH_URL", f"{api_url}/health")
         self.pid_file = Path("artifacts/merlin.pid")
         self.runtime_file = Path("artifacts/merlin_runtime.json")
         self.log_file = Path("artifacts/merlin.log")
@@ -60,18 +67,47 @@ class MerlinManager:
         except Exception:
             return None
 
+    def _health_check(self, timeout_s: float = 1.5) -> tuple[bool, Optional[int], Optional[str]]:
+        request = urllib.request.Request(
+            self.health_url,
+            method="GET",
+            headers={"Accept": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout_s) as response:
+                status_code = int(getattr(response, "status", 0))
+                return status_code == 200, status_code, None
+        except urllib.error.HTTPError as exc:
+            return False, int(exc.code), str(exc)
+        except Exception as exc:
+            return False, None, str(exc)
+
     def status(self) -> Dict[str, Any]:
         pid = self._read_pid()
-        running = bool(pid and self._pid_alive(pid))
+        pid_running = bool(pid and self._pid_alive(pid))
+        health_ok, health_status, health_error = self._health_check()
+        running = bool(pid_running or health_ok)
+        if pid_running:
+            runtime_source = "pid"
+        elif health_ok:
+            runtime_source = "health"
+        else:
+            runtime_source = "none"
         return {
             "available": self.launcher.exists(),
             "running": running,
             "pid": pid,
+            "pid_running": pid_running,
             "pid_file": str(self.pid_file),
             "log_file": str(self.log_file),
             "launcher": str(self.launcher),
             "merlin_root": str(self.merlin_root),
-            "stale_pid": bool(pid and not running),
+            "health_url": self.health_url,
+            "health_ok": health_ok,
+            "health_status": health_status,
+            "health_error": health_error,
+            "runtime_source": runtime_source,
+            "stale_pid": bool(pid and not pid_running),
         }
 
     def start(self) -> Dict[str, Any]:
@@ -79,7 +115,13 @@ class MerlinManager:
         if not status["available"]:
             return {"ok": False, "error": "launcher_missing", "status": status}
         if status["running"]:
-            return {"ok": True, "status": "already_running", "pid": status["pid"]}
+            return {
+                "ok": True,
+                "status": "already_running",
+                "pid": status.get("pid"),
+                "runtime_source": status.get("runtime_source"),
+                "health_url": status.get("health_url"),
+            }
 
         self.log_file.parent.mkdir(parents=True, exist_ok=True)
         self.runtime_file.parent.mkdir(parents=True, exist_ok=True)
@@ -99,6 +141,9 @@ class MerlinManager:
         except Exception as exc:
             logger.error(f"Merlin start failed: {exc}")
             return {"ok": False, "error": str(exc)}
+        finally:
+            with contextlib.suppress(Exception):
+                stdout_handle.close()
 
         pid = process.pid
         self.pid_file.write_text(str(pid), encoding="utf-8")
@@ -114,14 +159,54 @@ class MerlinManager:
             ),
             encoding="utf-8",
         )
-        return {"ok": True, "status": "started", "pid": pid}
+
+        # If the launcher exits immediately, treat a healthy API as externally running.
+        time.sleep(0.3)
+        if process.poll() is not None:
+            health_ok, health_status, health_error = self._health_check()
+            self._cleanup_pid()
+            if health_ok:
+                return {
+                    "ok": True,
+                    "status": "already_running_external",
+                    "pid": None,
+                    "runtime_source": "health",
+                    "health_url": self.health_url,
+                    "health_status": health_status,
+                }
+            return {
+                "ok": False,
+                "error": "launcher_exited_early",
+                "pid": pid,
+                "health_url": self.health_url,
+                "health_status": health_status,
+                "health_error": health_error,
+            }
+
+        return {"ok": True, "status": "started", "pid": pid, "health_url": self.health_url}
 
     def stop(self, force: bool = False, timeout: int = 5) -> Dict[str, Any]:
         pid = self._read_pid()
         if not pid:
+            health_ok, health_status, _ = self._health_check()
+            if health_ok:
+                return {
+                    "ok": False,
+                    "status": "external_running_unmanaged",
+                    "health_url": self.health_url,
+                    "health_status": health_status,
+                }
             return {"ok": False, "status": "not_running"}
         if not self._pid_alive(pid):
             self._cleanup_pid()
+            health_ok, health_status, _ = self._health_check()
+            if health_ok:
+                return {
+                    "ok": False,
+                    "status": "external_running_unmanaged",
+                    "health_url": self.health_url,
+                    "health_status": health_status,
+                }
             return {"ok": False, "status": "stale_pid"}
 
         try:
@@ -131,7 +216,10 @@ class MerlinManager:
                     cmd.append("/")
                 subprocess.run(cmd, check=False, capture_output=True, text=True)
             else:
-                os.kill(pid, signal.SIGTERM)
+                try:
+                    os.killpg(pid, signal.SIGTERM)
+                except Exception:
+                    os.kill(pid, signal.SIGTERM)
         except Exception as exc:
             logger.error(f"Merlin stop failed: {exc}")
             return {"ok": False, "error": str(exc)}
@@ -151,7 +239,10 @@ class MerlinManager:
                         text=True,
                     )
                 else:
-                    os.kill(pid, signal.SIGKILL)
+                    try:
+                        os.killpg(pid, signal.SIGKILL)
+                    except Exception:
+                        os.kill(pid, signal.SIGKILL)
             except Exception as exc:
                 logger.error(f"Merlin force stop failed: {exc}")
                 return {"ok": False, "error": str(exc)}

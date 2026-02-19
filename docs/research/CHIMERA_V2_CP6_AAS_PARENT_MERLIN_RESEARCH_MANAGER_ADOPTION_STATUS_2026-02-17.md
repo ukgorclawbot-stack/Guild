@@ -1,0 +1,126 @@
+# CHIMERA V2 CP6 AAS Parent Merlin Research Manager Adoption Status
+
+Cycle ID: `CHIMERA-V2-RESEARCH-AND-EXECUTION-2026-02-15`
+Phase: `CP6 Cross-Repo Orchestration Wave`
+Artifact Date Label: `2026-02-17`
+Refreshed UTC: `2026-02-19T23:24:02Z`
+
+FUNCTION_STATEMENT
+- Refreshed parent-layer CP6 Merlin research-manager adoption with live runtime proof now passing for health, capabilities, success flow (`create -> signal -> brief`), and expected failure branches.
+
+EVIDENCE_REFERENCES
+- `core/integrations/merlin_client.py`
+- `core/merlin_manager.py`
+- `hub.py`
+- `core/managers/hub.py`
+- `scripts/workspace/with_repo_python.sh`
+- `scripts/workspace/shims/python`
+- `scripts/governance/validate_merlin_port_lane_policy.py`
+- `docs/governance/MERLIN_PORT_LANE_POLICY.md`
+- `tests/test_validate_merlin_port_lane_policy.py`
+- `scripts/governance/run_merlin_live_runtime_proof.py`
+- `tests/test_merlin_manager.py`
+- `artifacts/diagnostics/merlin_live_runtime_proof_latest.json`
+- `artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json`
+- `artifacts/diagnostics/merlin_port_lane_policy_status.json`
+- `docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md`
+
+CHANGES_APPLIED
+1. Updated `core/merlin_manager.py` to include health-based runtime detection (`runtime_source=pid|health|none`) so hub status remains accurate when pid files are stale or missing.
+2. Updated `core/merlin_manager.py` stop behavior on POSIX to terminate process groups (`killpg`) so launcher + uvicorn stop together when managed by hub.
+3. Updated `hub.py` Merlin UX output to include runtime source/health URL and explicit external-unmanaged stop messaging.
+4. Added `tests/test_merlin_manager.py` covering health fallback, start short-circuit, early-exit external runtime mapping, unmanaged stop handling, and process-group stop signaling.
+5. Added repo-local Python shim wrappers (`scripts/workspace/shims/python`, `scripts/workspace/with_repo_python.sh`) so required `python -c` style checks can run deterministically without host-level alias changes.
+6. Added Merlin lane policy contract `docs/governance/MERLIN_PORT_LANE_POLICY.md` (`hub.py` lane = `8000`, runtime-proof lane = `8001`).
+7. Added fail-closed validator `scripts/governance/validate_merlin_port_lane_policy.py` plus tests in `tests/test_validate_merlin_port_lane_policy.py`.
+8. Updated this parent-layer adoption artifact with current command outcomes.
+
+VERIFICATION_COMMANDS_RUN
+1. `python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"`
+   - Outcome: FAIL
+   - Result: `/bin/bash: line 1: python: command not found`
+2. `python3 -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"`
+   - Outcome: PASS
+   - Result: `PASS create->signal->brief payload builders`
+3. `python3 -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_operation_envelope(operation_name='merlin.research.manager.session.create', payload=c.build_research_manager_session_create_payload(objective='o')); b=c.build_operation_envelope(operation_name='merlin.research.manager.session.signal.add', payload=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7)); d=c.build_operation_envelope(operation_name='merlin.research.manager.brief.get', payload=c.build_research_manager_brief_get_payload(session_id='s')); assert a['operation']['name']=='merlin.research.manager.session.create' and b['operation']['name']=='merlin.research.manager.session.signal.add' and d['operation']['name']=='merlin.research.manager.brief.get'; print('PASS create->signal->brief envelope flow')"`
+   - Outcome: PASS
+   - Result: `PASS create->signal->brief envelope flow`
+4. `python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); ro=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'RESEARCH_MANAGER_READ_ONLY'}}}}); ve=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'VALIDATION_ERROR'}}}}); assert ro and ve and ro.get('code')=='RESEARCH_MANAGER_READ_ONLY' and ve.get('code')=='VALIDATION_ERROR'; print('PASS expected failure branches')"`
+   - Outcome: FAIL
+   - Result: `/bin/bash: line 1: python: command not found`
+5. `python3 -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); ro=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'RESEARCH_MANAGER_READ_ONLY'}}}}); ve=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'VALIDATION_ERROR'}}}}); assert ro and ve and ro.get('code')=='RESEARCH_MANAGER_READ_ONLY' and ve.get('code')=='VALIDATION_ERROR'; print('PASS expected failure branches')"`
+   - Outcome: PASS
+   - Result: `PASS expected failure branches`
+6. `python -c "from pathlib import Path; print(Path('docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md').exists(), Path('docs/research/CHIMERA_V2_CP6_HUB_MERLIN_RESEARCH_MANAGER_BINDING_STATUS_2026-02-17.md').exists())"`
+   - Outcome: FAIL
+   - Result: `/bin/bash: line 1: python: command not found`
+7. `python3 -c "from pathlib import Path; print(Path('docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md').exists(), Path('docs/research/CHIMERA_V2_CP6_HUB_MERLIN_RESEARCH_MANAGER_BINDING_STATUS_2026-02-17.md').exists())"`
+   - Outcome: PASS
+   - Result: `True True`
+8. `/mnt/c/Dev\ library/AaroneousAutomationSuite/.venv_wsl/bin/python scripts/governance/run_merlin_live_runtime_proof.py --base-url http://127.0.0.1:8001 --api-key merlin-secret-key --verify-read-only-branch --auto-start --disable-metrics-on-start`
+   - Outcome: PASS
+   - Result: `artifacts/diagnostics/merlin_live_runtime_proof_latest.json` emitted with:
+     - `health.ok=true` (HTTP 200)
+     - `capabilities.required_research_operations_present=true`
+     - `success_flow.sequence=create->signal->brief` with `create_http_status=200`, `signal_http_status=200`, `brief_http_status=200`
+     - `expected_failure_invalid_session.error_code=VALIDATION_ERROR` (HTTP 422)
+     - `expected_failure_read_only.error_code=RESEARCH_MANAGER_READ_ONLY` (HTTP 403)
+9. `python3 -c "import json; from pathlib import Path; obj=json.loads(Path('artifacts/diagnostics/merlin_live_runtime_proof_latest.json').read_text(encoding='utf-8')); checks=obj['checks']; assert checks['health']['ok'] is True; assert checks['success_flow']['sequence']=='create->signal->brief'; assert checks['success_flow']['trace']['create']['correlation_id']; assert checks['expected_failure_invalid_session']['error_code']=='VALIDATION_ERROR'; assert checks['expected_failure_read_only']['error_code']=='RESEARCH_MANAGER_READ_ONLY'; assert checks['expected_failure_read_only']['trace']['correlation_id']; print('PASS live proof trace assertions')"`
+   - Outcome: PASS
+   - Result: `PASS live proof trace assertions` (create correlation ID `cc242ac2-f716-4ef7-aa81-2063e92de566`, read-only correlation ID `580a4ea8-9ddd-41d3-a63b-4220d49c1f60`)
+10. `set -euo pipefail; cd "Merlin"; MERLIN_API_KEY=merlin-secret-key MERLIN_DISABLE_PROMETHEUS_METRICS=1 /mnt/c/Dev\ library/AaroneousAutomationSuite/.venv_wsl/bin/python -m uvicorn merlin_api_server:app --host 127.0.0.1 --port 8001 > ../artifacts/diagnostics/merlin_cap_probe_server.log 2>&1 & PID=$!; trap 'kill "$PID" >/dev/null 2>&1 || true' EXIT; for i in $(seq 1 40); do if curl -fsS "http://127.0.0.1:8001/health" >/dev/null 2>&1; then break; fi; sleep 0.5; done; curl -sS -H "X-Merlin-Key: merlin-secret-key" http://127.0.0.1:8001/merlin/operations/capabilities | python3 -c "import sys,json; d=json.load(sys.stdin); names=[c['name'] if isinstance(c,dict) else c for c in d.get('capabilities',[])]; req=['merlin.research.manager.session.create','merlin.research.manager.sessions.list','merlin.research.manager.session.get','merlin.research.manager.session.signal.add','merlin.research.manager.brief.get']; print('required_present=' + str(all(r in names for r in req))); print('capability_count=' + str(len(names)))"`
+   - Outcome: PASS
+   - Result: `required_present=True`, `capability_count=52`
+11. `python3 -c "import json;from pathlib import Path; obj=json.loads(Path('artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json').read_text(encoding='utf-8')); c=obj['checks']; assert c['health_after_hub_start']['ok'] is True; assert c['capability_gate']['enabled'] is True; assert c['success_flow']['sequence']=='create->signal->brief'; assert c['success_flow']['create_flow_path']=='research_manager_operations'; assert c['expected_failure_invalid_session']['error_code']=='VALIDATION_ERROR'; print('PASS hub binding live proof assertions')"`
+   - Outcome: PASS
+   - Result: `PASS hub binding live proof assertions`
+12. `python3 -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(base_url='http://127.0.0.1:8000', api_key='merlin-secret-key'); create=c.create_research_session(objective='hub scope validation flow'); assert create.get('success') and (create.get('flow') or {}).get('path')=='research_manager_operations'; sid=((create.get('data') or {}).get('payload') or {}).get('session',{}).get('session_id'); assert sid; signal=c.add_research_signal(session_id=sid, source='hub_scope_validation', claim='proof', confidence=0.8); brief=c.get_research_brief(session_id=sid); assert signal.get('success') and brief.get('success'); assert (signal.get('flow') or {}).get('path')=='research_manager_operations'; assert (brief.get('flow') or {}).get('path')=='research_manager_operations'; print('PASS hub-targeted create->signal->brief via port 8000', sid)"`
+   - Outcome: PASS
+   - Result: `PASS hub-targeted create->signal->brief via port 8000 8ab0a1bb2f864b4abd01ce5972ee78fb`
+13. `python3 -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(base_url='http://127.0.0.1:8000', api_key='merlin-secret-key'); bad=c.get_research_session(session_id='../bad'); err=((bad.get('data') or {}).get('payload') or {}).get('error') or {}; code=err.get('code'); fb=c.map_research_manager_fallback({'success':bool(bad.get('success')),'data':bad.get('data'),'error':bad.get('error')}); assert (bad.get('flow') or {}).get('path')=='research_manager_operations_error'; assert code=='VALIDATION_ERROR'; assert fb and fb.get('code')=='VALIDATION_ERROR'; print('PASS hub-targeted expected failure VALIDATION_ERROR')"`
+   - Outcome: PASS
+   - Result: `PASS hub-targeted expected failure VALIDATION_ERROR`
+14. `python3 -m pytest -q tests/test_merlin_manager.py`
+   - Outcome: PASS
+   - Result: `5 passed`
+15. `python3 -m pytest -q tests/test_merlin_research_manager_consumer.py tests/test_run_merlin_live_runtime_proof.py`
+   - Outcome: PASS
+   - Result: `11 passed`
+16. `"/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python" hub.py merlin status`
+   - Outcome: PASS
+   - Result: `Merlin status: RUNNING`, `Runtime Source: health` when unmanaged runtime was detected.
+17. `"/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python" hub.py merlin stop`
+   - Outcome: PASS
+   - Result: explicit non-destructive protection branch: `external runtime is healthy but not managed by this pid file`.
+18. `"/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python" hub.py merlin start`
+   - Outcome: PASS
+   - Result: `Merlin started (PID 448482)`; follow-up `hub.py merlin start` returned `Merlin already running via pid ...` confirming deduped running-state detection.
+19. `"/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python" hub.py merlin stop`
+   - Outcome: PASS
+   - Result: `Merlin stopped (PID 448482)` and no residual `uvicorn merlin_api_server:app` process remained after cleanup.
+20. `bash scripts/workspace/with_repo_python.sh python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"`
+   - Outcome: PASS
+   - Result: `PASS create->signal->brief payload builders`
+21. `bash scripts/workspace/with_repo_python.sh python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); ro=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'RESEARCH_MANAGER_READ_ONLY'}}}}); ve=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'VALIDATION_ERROR'}}}}); assert ro and ve and ro.get('code')=='RESEARCH_MANAGER_READ_ONLY' and ve.get('code')=='VALIDATION_ERROR'; print('PASS expected failure branches')"`
+   - Outcome: PASS
+   - Result: `PASS expected failure branches`
+22. `bash scripts/workspace/with_repo_python.sh python -c "from pathlib import Path; print(Path('docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md').exists(), Path('docs/research/CHIMERA_V2_CP6_HUB_MERLIN_RESEARCH_MANAGER_BINDING_STATUS_2026-02-17.md').exists())"`
+   - Outcome: PASS
+   - Result: `True True`
+23. `python3 scripts/governance/validate_merlin_port_lane_policy.py --json-out artifacts/diagnostics/merlin_port_lane_policy_status.json`
+   - Outcome: PASS
+   - Result: `status: ok` (`errors: 0`) and artifact written.
+24. `python3 -m pytest -q tests/test_validate_merlin_port_lane_policy.py tests/test_merlin_manager.py tests/test_merlin_research_manager_consumer.py tests/test_run_merlin_live_runtime_proof.py`
+   - Outcome: PASS
+   - Result: `19 passed`
+
+ARTIFACTS_PRODUCED
+- `docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md`
+- `artifacts/diagnostics/merlin_live_runtime_proof_latest.json`
+- `artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json`
+- `docs/governance/MERLIN_PORT_LANE_POLICY.md`
+- `artifacts/diagnostics/merlin_port_lane_policy_status.json`
+
+RISKS_AND_NEXT_PASS
+1. Direct host-level `python` is still absent; use `bash scripts/workspace/with_repo_python.sh python ...` for deterministic CP6 command parity.
+2. Port-lane policy is now codified and validated; keep running `validate_merlin_port_lane_policy.py` to prevent `8000/8001` drift.

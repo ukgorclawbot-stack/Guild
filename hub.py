@@ -8,12 +8,14 @@ import contextlib
 import signal
 import atexit
 import subprocess
+import shutil
 from loguru import logger
-from typing import Optional
+from typing import Optional, Any
 from pathlib import Path
 import hashlib
 import json
 import time
+from datetime import datetime, timezone
 from core.config import load_config
 from core.ipc_server import serve_ipc
 from core.web_server import create_app
@@ -100,6 +102,242 @@ def _launch_mission_control() -> bool:
     except Exception as exc:
         logger.warning(f"Failed to launch Mission Control: {exc}")
         return False
+
+
+class InlineAutomationTrayModel:
+    """Caches CP5/CP6 + scheduler posture for inline tray menus."""
+
+    REFRESH_SECONDS = 12
+    PRESET_TASKS = (
+        "AAS_CP56_SteadyMatrix_15m",
+        "AAS_CP56_ObserveLoop_5m",
+        "AAS_CP56_DispatchOnly_20m",
+    )
+
+    def __init__(self, repo_root: Path):
+        self.repo_root = repo_root
+        self._lock = threading.Lock()
+        self._last_refresh = 0.0
+        self._state: dict[str, Any] = {
+            "can_control": False,
+            "has_scheduler": False,
+            "powershell": None,
+            "cp5": "?/ ?/ ?",
+            "cp6": "?/ ?/ ?",
+            "strict": "unknown",
+            "last_nonzero": "none",
+            "tasks": {},
+        }
+
+    def get_state(self, force: bool = False) -> dict[str, Any]:
+        self._refresh(force=force)
+        with self._lock:
+            return {
+                "can_control": self._state.get("can_control", False),
+                "has_scheduler": self._state.get("has_scheduler", False),
+                "powershell": self._state.get("powershell"),
+                "cp5": self._state.get("cp5", "?/ ?/ ?"),
+                "cp6": self._state.get("cp6", "?/ ?/ ?"),
+                "strict": self._state.get("strict", "unknown"),
+                "last_nonzero": self._state.get("last_nonzero", "none"),
+                "tasks": dict(self._state.get("tasks", {})),
+            }
+
+    def _refresh(self, force: bool = False) -> None:
+        now = time.time()
+        with self._lock:
+            if not force and now - self._last_refresh < self.REFRESH_SECONDS:
+                return
+
+        ps_host = self._resolve_powershell_host()
+        scripts = {
+            "scheduled_run": self.repo_root
+            / "scripts"
+            / "governance"
+            / "cp56_flex_scheduled_run.ps1",
+            "install_scheduler": self.repo_root
+            / "scripts"
+            / "governance"
+            / "install_cp56_flex_scheduler.ps1",
+            "install_presets": self.repo_root
+            / "scripts"
+            / "governance"
+            / "install_cp56_flex_presets.ps1",
+        }
+        has_scripts = all(path.exists() for path in scripts.values())
+
+        cp5 = self._read_recommendation_triplet(
+            self.repo_root
+            / "artifacts"
+            / "diagnostics"
+            / "composition_maelstrom_cp5_collector_status.json",
+            ("cp5_execute", "cp5_close", "cp5_removal_window"),
+        )
+        cp6 = self._read_recommendation_triplet(
+            self.repo_root
+            / "artifacts"
+            / "diagnostics"
+            / "composition_maelstrom_cp6_collector_status.json",
+            ("cp6_execute", "cp6_close", "cp6_removal_window"),
+        )
+        strict = self._read_strict_status(
+            self.repo_root
+            / "artifacts"
+            / "diagnostics"
+            / "governance_guardrails_status.json"
+        )
+        last_nonzero = self._read_latest_nonzero_status(
+            self.repo_root
+            / "artifacts"
+            / "automation"
+            / "cp56_flex_scheduler_latest_nonzero.json"
+        )
+
+        task_states = self._read_scheduler_states()
+        can_control = bool(ps_host and has_scripts and os.name == "nt")
+
+        with self._lock:
+            self._state = {
+                "can_control": can_control,
+                "has_scheduler": os.name == "nt"
+                and shutil.which("schtasks") is not None,
+                "powershell": ps_host,
+                "cp5": cp5,
+                "cp6": cp6,
+                "strict": strict,
+                "last_nonzero": last_nonzero,
+                "tasks": task_states,
+            }
+            self._last_refresh = now
+
+    def _resolve_powershell_host(self) -> Optional[str]:
+        for candidate in ("pwsh", "powershell"):
+            found = shutil.which(candidate)
+            if found:
+                return found
+        if os.name == "nt":
+            fallback = (
+                Path(os.getenv("WINDIR", r"C:\Windows"))
+                / "System32"
+                / "WindowsPowerShell"
+                / "v1.0"
+                / "powershell.exe"
+            )
+            if fallback.exists():
+                return str(fallback)
+        return None
+
+    def _read_recommendation_triplet(
+        self, json_path: Path, keys: tuple[str, str, str]
+    ) -> str:
+        payload = self._read_json(json_path)
+        if not payload:
+            return "?/ ?/ ?"
+        rec = payload.get("recommendations") or {}
+        values = [str(rec.get(k, "?")).upper() for k in keys]
+        return "/".join(values)
+
+    def _read_strict_status(self, json_path: Path) -> str:
+        payload = self._read_json(json_path)
+        if not payload:
+            return "unknown"
+        checks = payload.get("checks") or {}
+        settings = payload.get("settings") or {}
+        strict_enabled = bool(settings.get("enforce_single_writer"))
+        strict_ok = bool(checks.get("single_writer_capability"))
+        if strict_enabled and strict_ok:
+            return "ready"
+        if strict_ok:
+            return "advisory"
+        return "degraded"
+
+    def _read_latest_nonzero_status(self, json_path: Path) -> str:
+        payload = self._read_json(json_path)
+        if not payload:
+            return "none"
+
+        mode = str(payload.get("mode") or "?")
+        exit_code = payload.get("exitCode")
+        if isinstance(exit_code, int):
+            exit_label = f"e{exit_code}"
+        elif isinstance(exit_code, str) and exit_code.strip().lstrip("-").isdigit():
+            exit_label = f"e{int(exit_code)}"
+        else:
+            exit_label = "e?"
+
+        age = self._compact_age(str(payload.get("generatedUtc") or ""))
+        if age:
+            return f"{exit_label} {mode} {age}"
+        return f"{exit_label} {mode}"
+
+    @staticmethod
+    def _compact_age(utc_stamp: str) -> str:
+        if not utc_stamp:
+            return ""
+        try:
+            stamp = datetime.fromisoformat(utc_stamp.replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            delta_seconds = int(
+                max(0.0, (datetime.now(timezone.utc) - stamp).total_seconds())
+            )
+        except Exception:
+            return ""
+
+        if delta_seconds < 60:
+            return f"{delta_seconds}s"
+        minutes = delta_seconds // 60
+        if minutes < 60:
+            return f"{minutes}m"
+        hours = minutes // 60
+        if hours < 48:
+            return f"{hours}h"
+        return f"{hours // 24}d"
+
+    def _read_scheduler_states(self) -> dict[str, str]:
+        states: dict[str, str] = {}
+        if os.name != "nt" or shutil.which("schtasks") is None:
+            return states
+        for task_name in self.PRESET_TASKS:
+            states[task_name] = self._query_task_state(task_name)
+        return states
+
+    def _query_task_state(self, task_name: str) -> str:
+        try:
+            proc = subprocess.run(
+                ["schtasks", "/Query", "/TN", task_name, "/FO", "LIST", "/V"],
+                capture_output=True,
+                text=True,
+                timeout=4,
+                check=False,
+            )
+        except Exception:
+            return "unknown"
+
+        if proc.returncode != 0:
+            return "missing"
+
+        status_value = ""
+        for line in proc.stdout.splitlines():
+            if ":" not in line:
+                continue
+            key, value = line.split(":", 1)
+            if key.strip().lower() == "status":
+                status_value = value.strip()
+                break
+
+        if not status_value:
+            return "present"
+        return status_value
+
+    @staticmethod
+    def _read_json(path: Path) -> Optional[dict[str, Any]]:
+        try:
+            if not path.exists():
+                return None
+            return json.loads(path.read_text(encoding="utf-8-sig"))
+        except Exception:
+            return None
 
 
 class TaskCLI:
@@ -539,6 +777,181 @@ async def main():
             logger.warning("Inline tray icon could not be created; skipping tray UI.")
             return None
 
+        repo_root = Path(__file__).resolve().parent
+        automation_model = InlineAutomationTrayModel(repo_root)
+
+        def _flex_state(force: bool = False) -> dict[str, Any]:
+            return automation_model.get_state(force=force)
+
+        def _notify(title: str, text: str, timeout_ms: int = 2200) -> None:
+            try:
+                icon = tray_state.get("icon")
+                if icon is not None:
+                    icon.BalloonTipTitle = title
+                    icon.BalloonTipText = text
+                    icon.ShowBalloonTip(timeout_ms)
+            except Exception:
+                pass
+
+        def _format_task_state(raw: str) -> str:
+            normalized = (raw or "").strip().lower()
+            if not normalized:
+                return "?"
+            if normalized == "ready":
+                return "Rdy"
+            if normalized == "running":
+                return "Run"
+            if normalized == "disabled":
+                return "Off"
+            if normalized == "queued":
+                return "Q"
+            if normalized == "missing":
+                return "-"
+            if normalized == "present":
+                return "P"
+            return raw[:6]
+
+        def _task_summary(state: dict[str, Any]) -> str:
+            tasks = state.get("tasks") or {}
+            if not tasks:
+                return "n/a"
+            steady = _format_task_state(tasks.get("AAS_CP56_SteadyMatrix_15m", ""))
+            observe = _format_task_state(tasks.get("AAS_CP56_ObserveLoop_5m", ""))
+            dispatch = _format_task_state(tasks.get("AAS_CP56_DispatchOnly_20m", ""))
+            return f"S:{steady} O:{observe} D:{dispatch}"
+
+        def _automation_status_line_1(_item=None) -> str:
+            state = _flex_state()
+            return f"CP5 {state.get('cp5', '?/?/?')} | CP6 {state.get('cp6', '?/?/?')}"
+
+        def _automation_status_line_2(_item=None) -> str:
+            state = _flex_state()
+            strict = state.get("strict", "unknown")
+            tasks = _task_summary(state)
+            return f"Strict {strict} | Tasks {tasks}"
+
+        def _automation_status_line_3(_item=None) -> str:
+            state = _flex_state()
+            return f"Last non-zero {state.get('last_nonzero', 'none')}"
+
+        def _automation_available(_item=None) -> bool:
+            return bool(_flex_state().get("can_control"))
+
+        def _mission_control_available(_item=None) -> bool:
+            return _resolve_mission_control_exe() is not None
+
+        def _open_automation_logs(_icon=None, _item=None) -> None:
+            logs_dir = repo_root / "artifacts" / "automation"
+            logs_dir.mkdir(parents=True, exist_ok=True)
+            try:
+                if os.name == "nt":
+                    os.startfile(str(logs_dir))  # type: ignore[attr-defined]
+                elif sys.platform == "darwin":
+                    subprocess.Popen(["open", str(logs_dir)])
+                else:
+                    subprocess.Popen(["xdg-open", str(logs_dir)])
+            except Exception as exc:
+                logger.warning(f"Failed to open automation logs folder: {exc}")
+
+        def _launch_powershell(script_name: str, args: list[str], label: str) -> None:
+            state = _flex_state(force=True)
+            ps_host = state.get("powershell")
+            if not ps_host:
+                _notify("AAS Hub", "PowerShell not available for automation control.")
+                return
+
+            script_path = repo_root / "scripts" / "governance" / script_name
+            if not script_path.exists():
+                _notify("AAS Hub", f"Missing script: {script_name}")
+                return
+
+            command = [
+                str(ps_host),
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                str(script_path),
+                *args,
+            ]
+            creation_flags = 0
+            if os.name == "nt":
+                creation_flags = (
+                    getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    | getattr(subprocess, "DETACHED_PROCESS", 0)
+                    | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                )
+
+            try:
+                subprocess.Popen(
+                    command,
+                    cwd=str(repo_root),
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    creationflags=creation_flags,
+                )
+                _notify("AAS Hub", f"{label} started.")
+            except Exception as exc:
+                logger.warning(f"Failed to start automation command ({label}): {exc}")
+                _notify("AAS Hub", f"Failed to start: {label}")
+
+        def _run_matrix_once(_icon=None, _item=None) -> None:
+            _launch_powershell(
+                "cp56_flex_scheduled_run.ps1",
+                ["-Mode", "matrix"],
+                "CP56 matrix run",
+            )
+
+        def _run_observe_once(_icon=None, _item=None) -> None:
+            _launch_powershell(
+                "cp56_flex_scheduled_run.ps1",
+                ["-Mode", "loop", "-Profile", "observe"],
+                "CP56 observe run",
+            )
+
+        def _run_dispatch_once(_icon=None, _item=None) -> None:
+            _launch_powershell(
+                "cp56_flex_scheduled_run.ps1",
+                [
+                    "-Mode",
+                    "loop",
+                    "-Profile",
+                    "dispatch-only",
+                    "-SkipStrictBaseline",
+                    "-SkipPostVerify",
+                ],
+                "CP56 dispatch-only run",
+            )
+
+        def _install_presets(_icon=None, _item=None) -> None:
+            _launch_powershell(
+                "install_cp56_flex_presets.ps1",
+                [],
+                "CP56 preset install",
+            )
+
+        def _install_presets_logon(_icon=None, _item=None) -> None:
+            _launch_powershell(
+                "install_cp56_flex_presets.ps1",
+                ["-AtLogon"],
+                "CP56 preset install (+logon)",
+            )
+
+        def _remove_presets(_icon=None, _item=None) -> None:
+            _launch_powershell(
+                "install_cp56_flex_presets.ps1",
+                ["-Remove"],
+                "CP56 preset remove",
+            )
+
+        def _refresh_automation_now(_icon=None, _item=None) -> None:
+            state = _flex_state(force=True)
+            _notify(
+                "AAS Hub",
+                f"Refreshed: CP6 {state.get('cp6', '?/?/?')} | Strict {state.get('strict', 'unknown')}",
+                timeout_ms=1800,
+            )
+
         def open_dashboard(icon, item):
             try:
                 webbrowser.open("http://localhost:8000")
@@ -567,9 +980,58 @@ async def main():
             logger.info("Inline tray quit requested; terminating Hub.")
             os._exit(0)
 
+        automation_menu = pystray.MenuItem(
+            "Automation Center",
+            pystray.Menu(
+                pystray.MenuItem(_automation_status_line_1, None, enabled=False),
+                pystray.MenuItem(_automation_status_line_2, None, enabled=False),
+                pystray.MenuItem(_automation_status_line_3, None, enabled=False),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem(
+                    "Run Matrix Once (steady,observe,cp6-pulse)",
+                    _run_matrix_once,
+                    visible=_automation_available,
+                ),
+                pystray.MenuItem(
+                    "Run Observe Once",
+                    _run_observe_once,
+                    visible=_automation_available,
+                ),
+                pystray.MenuItem(
+                    "Run Dispatch-Only Once",
+                    _run_dispatch_once,
+                    visible=_automation_available,
+                ),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem(
+                    "Install Preset Schedulers",
+                    _install_presets,
+                    visible=_automation_available,
+                ),
+                pystray.MenuItem(
+                    "Install Presets (+AtLogon)",
+                    _install_presets_logon,
+                    visible=_automation_available,
+                ),
+                pystray.MenuItem(
+                    "Remove Preset Schedulers",
+                    _remove_presets,
+                    visible=_automation_available,
+                ),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem("Open Automation Logs", _open_automation_logs),
+                pystray.MenuItem("Refresh Smart Status", _refresh_automation_now),
+            ),
+        )
+
         menu = pystray.Menu(
             pystray.MenuItem("Open Dashboard", open_dashboard),
-            pystray.MenuItem("Open Mission Control", open_mission_control),
+            pystray.MenuItem(
+                "Open Mission Control",
+                open_mission_control,
+                visible=_mission_control_available,
+            ),
+            automation_menu,
             pystray.MenuItem("Restart Tray", restart_tray),
             pystray.MenuItem("Quit Hub", quit_hub),
         )
@@ -1255,12 +1717,29 @@ async def main():
                 print(f"\nMerlin status: {running}")
                 print(f"  Available: {status.get('available')}")
                 print(f"  PID: {status.get('pid')}")
+                print(f"  Runtime Source: {status.get('runtime_source')}")
+                print(
+                    f"  Health: {status.get('health_ok')} "
+                    f"(status={status.get('health_status')}, url={status.get('health_url')})"
+                )
                 print(f"  Launcher: {status.get('launcher')}")
                 print(f"  Log: {status.get('log_file')}\n")
             elif subcmd == "start":
                 result = hub.merlin.start()
                 if result.get("ok"):
-                    print(f"\n[OK] Merlin started (PID {result.get('pid')})\n")
+                    state = str(result.get("status") or "")
+                    if state == "already_running":
+                        print(
+                            f"\n[OK] Merlin already running via {result.get('runtime_source')} "
+                            f"(PID {result.get('pid')}, {result.get('health_url')})\n"
+                        )
+                    elif state == "already_running_external":
+                        print(
+                            f"\n[OK] Merlin already running via external runtime "
+                            f"({result.get('health_url')})\n"
+                        )
+                    else:
+                        print(f"\n[OK] Merlin started (PID {result.get('pid')})\n")
                 else:
                     print(f"\n[ERROR] Merlin start failed: {result.get('error')}\n")
             elif subcmd == "stop":
@@ -1269,7 +1748,13 @@ async def main():
                 if result.get("ok"):
                     print(f"\n[OK] Merlin stopped (PID {result.get('pid')})\n")
                 else:
-                    print(f"\n[ERROR] Merlin stop failed: {result.get('status')}\n")
+                    if result.get("status") == "external_running_unmanaged":
+                        print(
+                            "\n[ERROR] Merlin stop failed: external runtime is healthy but not "
+                            f"managed by this pid file ({result.get('health_url')}).\n"
+                        )
+                    else:
+                        print(f"\n[ERROR] Merlin stop failed: {result.get('status')}\n")
             elif subcmd == "restart":
                 result = hub.merlin.restart()
                 if result.get("ok"):
