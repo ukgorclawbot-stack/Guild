@@ -3,7 +3,7 @@
 Cycle ID: `CHIMERA-V2-RESEARCH-AND-EXECUTION-2026-02-15`
 Phase: `CP6 Cross-Repo Orchestration Wave`
 Artifact Date Label: `2026-02-17`
-Refreshed UTC: `2026-02-19T23:24:02Z`
+Refreshed UTC: `2026-02-19T23:47:40Z`
 
 FUNCTION_STATEMENT
 - Refreshed parent-layer CP6 Merlin research-manager adoption with live runtime proof now passing for health, capabilities, success flow (`create -> signal -> brief`), and expected failure branches.
@@ -37,8 +37,8 @@ CHANGES_APPLIED
 
 VERIFICATION_COMMANDS_RUN
 1. `python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"`
-   - Outcome: FAIL
-   - Result: `/bin/bash: line 1: python: command not found`
+   - Outcome: PASS
+   - Result: `PASS create->signal->brief payload builders`
 2. `python3 -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"`
    - Outcome: PASS
    - Result: `PASS create->signal->brief payload builders`
@@ -46,14 +46,14 @@ VERIFICATION_COMMANDS_RUN
    - Outcome: PASS
    - Result: `PASS create->signal->brief envelope flow`
 4. `python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); ro=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'RESEARCH_MANAGER_READ_ONLY'}}}}); ve=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'VALIDATION_ERROR'}}}}); assert ro and ve and ro.get('code')=='RESEARCH_MANAGER_READ_ONLY' and ve.get('code')=='VALIDATION_ERROR'; print('PASS expected failure branches')"`
-   - Outcome: FAIL
-   - Result: `/bin/bash: line 1: python: command not found`
+   - Outcome: PASS
+   - Result: `PASS expected failure branches`
 5. `python3 -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); ro=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'RESEARCH_MANAGER_READ_ONLY'}}}}); ve=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'VALIDATION_ERROR'}}}}); assert ro and ve and ro.get('code')=='RESEARCH_MANAGER_READ_ONLY' and ve.get('code')=='VALIDATION_ERROR'; print('PASS expected failure branches')"`
    - Outcome: PASS
    - Result: `PASS expected failure branches`
 6. `python -c "from pathlib import Path; print(Path('docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md').exists(), Path('docs/research/CHIMERA_V2_CP6_HUB_MERLIN_RESEARCH_MANAGER_BINDING_STATUS_2026-02-17.md').exists())"`
-   - Outcome: FAIL
-   - Result: `/bin/bash: line 1: python: command not found`
+   - Outcome: PASS
+   - Result: `True True`
 7. `python3 -c "from pathlib import Path; print(Path('docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md').exists(), Path('docs/research/CHIMERA_V2_CP6_HUB_MERLIN_RESEARCH_MANAGER_BINDING_STATUS_2026-02-17.md').exists())"`
    - Outcome: PASS
    - Result: `True True`
@@ -113,6 +113,12 @@ VERIFICATION_COMMANDS_RUN
 24. `python3 -m pytest -q tests/test_validate_merlin_port_lane_policy.py tests/test_merlin_manager.py tests/test_merlin_research_manager_consumer.py tests/test_run_merlin_live_runtime_proof.py`
    - Outcome: PASS
    - Result: `19 passed`
+25. `python scripts/governance/run_merlin_live_runtime_proof.py --base-url http://127.0.0.1:8001 --api-key merlin-secret-key --verify-read-only-branch --auto-start --disable-metrics-on-start`
+   - Outcome: FAIL
+   - Result: system interpreter lacks Merlin runtime parity for harness-managed startup; health check on `8001` refused.
+26. `/mnt/c/Dev\ library/AaroneousAutomationSuite/.venv_wsl/bin/python scripts/governance/run_merlin_live_runtime_proof.py --base-url http://127.0.0.1:8001 --api-key merlin-secret-key --verify-read-only-branch --auto-start --disable-metrics-on-start`
+   - Outcome: PASS
+   - Result: `artifacts/diagnostics/merlin_live_runtime_proof_latest.json` refreshed; `create->signal->brief`, `VALIDATION_ERROR`, and `RESEARCH_MANAGER_READ_ONLY` checks all passed.
 
 ARTIFACTS_PRODUCED
 - `docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md`
@@ -122,5 +128,5 @@ ARTIFACTS_PRODUCED
 - `artifacts/diagnostics/merlin_port_lane_policy_status.json`
 
 RISKS_AND_NEXT_PASS
-1. Direct host-level `python` is still absent; use `bash scripts/workspace/with_repo_python.sh python ...` for deterministic CP6 command parity.
+1. Host-level `python` is now available; keep CP6 runtime-proof execution pinned to `.venv_wsl/bin/python` for Merlin dependency parity.
 2. Port-lane policy is now codified and validated; keep running `validate_merlin_port_lane_policy.py` to prevent `8000/8001` drift.
