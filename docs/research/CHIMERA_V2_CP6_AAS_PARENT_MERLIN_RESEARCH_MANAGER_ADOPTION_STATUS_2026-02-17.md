@@ -3,7 +3,7 @@
 Cycle ID: `CHIMERA-V2-RESEARCH-AND-EXECUTION-2026-02-15`
 Phase: `CP6 Cross-Repo Orchestration Wave`
 Artifact Date Label: `2026-02-17`
-Refreshed UTC: `2026-02-19T23:47:40Z`
+Refreshed UTC: `2026-02-19T23:53:24Z`
 
 FUNCTION_STATEMENT
 - Refreshed parent-layer CP6 Merlin research-manager adoption with live runtime proof now passing for health, capabilities, success flow (`create -> signal -> brief`), and expected failure branches.
@@ -33,7 +33,8 @@ CHANGES_APPLIED
 5. Added repo-local Python shim wrappers (`scripts/workspace/shims/python`, `scripts/workspace/with_repo_python.sh`) so required `python -c` style checks can run deterministically without host-level alias changes.
 6. Added Merlin lane policy contract `docs/governance/MERLIN_PORT_LANE_POLICY.md` (`hub.py` lane = `8000`, runtime-proof lane = `8001`).
 7. Added fail-closed validator `scripts/governance/validate_merlin_port_lane_policy.py` plus tests in `tests/test_validate_merlin_port_lane_policy.py`.
-8. Updated this parent-layer adoption artifact with current command outcomes.
+8. Wired Merlin lane-policy validation into `scripts/check_governance_guardrails.sh` so governance runs now enforce lane drift checks automatically.
+9. Updated this parent-layer adoption artifact with current command outcomes.
 
 VERIFICATION_COMMANDS_RUN
 1. `python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"`
@@ -119,6 +120,12 @@ VERIFICATION_COMMANDS_RUN
 26. `/mnt/c/Dev\ library/AaroneousAutomationSuite/.venv_wsl/bin/python scripts/governance/run_merlin_live_runtime_proof.py --base-url http://127.0.0.1:8001 --api-key merlin-secret-key --verify-read-only-branch --auto-start --disable-metrics-on-start`
    - Outcome: PASS
    - Result: `artifacts/diagnostics/merlin_live_runtime_proof_latest.json` refreshed; `create->signal->brief`, `VALIDATION_ERROR`, and `RESEARCH_MANAGER_READ_ONLY` checks all passed.
+27. `bash scripts/check_governance_guardrails.sh --emit-json artifacts/diagnostics/governance_guardrails_status.json`
+   - Outcome: PASS
+   - Result: governance bundle includes `merlin-port-lane-policy-validate` with `status: ok`; emitted JSON contains `checks.merlin_port_lane_policy=true`.
+28. `python -m pytest -q tests/test_collect_composition_maelstrom_cp4a_status.py tests/test_collect_composition_maelstrom_cp5_status.py tests/test_collect_composition_maelstrom_cp6_status.py tests/test_orchestrator_release_posture.py tests/test_orchestrator_weekly_digest.py tests/test_append_composition_maelstrom_cp3_canary_status.py tests/test_run_cp4a_evidence_refresh_loop.py`
+   - Outcome: PASS
+   - Result: `20 passed`
 
 ARTIFACTS_PRODUCED
 - `docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md`
@@ -129,4 +136,4 @@ ARTIFACTS_PRODUCED
 
 RISKS_AND_NEXT_PASS
 1. Host-level `python` is now available; keep CP6 runtime-proof execution pinned to `.venv_wsl/bin/python` for Merlin dependency parity.
-2. Port-lane policy is now codified and validated; keep running `validate_merlin_port_lane_policy.py` to prevent `8000/8001` drift.
+2. Port-lane policy is now codified and enforced in governance guardrails; keep `check_governance_guardrails.sh` in regular gates to prevent `8000/8001` drift.
