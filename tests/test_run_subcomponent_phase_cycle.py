@@ -92,6 +92,7 @@ def test_json_schema_fields_present_after_main(tmp_path: Path) -> None:
     payload = json.loads(json_out.read_text(encoding="utf-8"))
     assert payload["schema_version"] == "aas.subcomponent_phase_cycle.v1"
     assert payload["phase_count"] == 3
+    assert payload["options"]["run_live_merlin_probe"] is False
     assert "components" in payload
 
 
@@ -128,3 +129,91 @@ def test_resolve_component_python_prefers_local_venv(tmp_path: Path) -> None:
     venv_python.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
     resolved = module._resolve_component_python(tmp_path)
     assert resolved.replace("\\", "/").endswith(".venv/bin/python")
+
+
+def test_build_parser_accepts_live_merlin_probe_flag() -> None:
+    module = _load_module()
+    parser = module._build_parser()
+    args = parser.parse_args(["--run-live-merlin-probe"])
+    assert args.run_live_merlin_probe is True
+
+
+def test_build_component_status_runs_live_merlin_probe_for_root(tmp_path: Path) -> None:
+    module = _load_module()
+    root = tmp_path / "repo"
+    docs = root / "docs" / "research"
+    docs.mkdir(parents=True)
+    (docs / "CHIMERA_V2_CP6_TEST.md").write_text(
+        "# CP6\n\nRISKS_AND_NEXT_PASS\n- none\n",
+        encoding="utf-8",
+    )
+    calls: list[list[str]] = []
+
+    class Proc:
+        def __init__(self, returncode: int = 0, stdout: str = "", stderr: str = ""):
+            self.returncode = returncode
+            self.stdout = stdout
+            self.stderr = stderr
+
+    def fake_run(args, *, cwd):
+        del cwd
+        calls.append(args)
+        if args[:3] == ["git", "rev-parse", "--abbrev-ref"]:
+            return Proc(stdout="main\n")
+        if args[:3] == ["git", "rev-parse", "--short"]:
+            return Proc(stdout="abc123\n")
+        if args[:2] == ["git", "status"]:
+            return Proc(stdout="")
+        return Proc(stdout="ok\n")
+
+    module._run = fake_run  # type: ignore[attr-defined]
+    status = module._build_component_status(
+        root,
+        {"name": "repo", "path": str(root)},
+        run_merlin_tests=False,
+        run_consumer_smoke=False,
+        run_live_merlin_probe=True,
+    )
+    assert status["status"] == "PASS"
+    check_names = [item.get("name") for item in status["checks"]]
+    assert "merlin_live_runtime_proof" in check_names
+    assert any(
+        "run_merlin_live_runtime_proof.py" in " ".join(cmd) for cmd in calls
+    )
+
+
+def test_build_component_status_skips_live_merlin_probe_when_disabled(
+    tmp_path: Path,
+) -> None:
+    module = _load_module()
+    root = tmp_path / "repo"
+    docs = root / "docs" / "research"
+    docs.mkdir(parents=True)
+    (docs / "CHIMERA_V2_CP6_TEST.md").write_text("# CP6\n", encoding="utf-8")
+
+    class Proc:
+        def __init__(self, returncode: int = 0, stdout: str = "", stderr: str = ""):
+            self.returncode = returncode
+            self.stdout = stdout
+            self.stderr = stderr
+
+    def fake_run(args, *, cwd):
+        del cwd
+        if args[:3] == ["git", "rev-parse", "--abbrev-ref"]:
+            return Proc(stdout="main\n")
+        if args[:3] == ["git", "rev-parse", "--short"]:
+            return Proc(stdout="abc123\n")
+        if args[:2] == ["git", "status"]:
+            return Proc(stdout="")
+        return Proc(stdout="ok\n")
+
+    module._run = fake_run  # type: ignore[attr-defined]
+    status = module._build_component_status(
+        root,
+        {"name": "repo", "path": str(root)},
+        run_merlin_tests=False,
+        run_consumer_smoke=False,
+        run_live_merlin_probe=False,
+    )
+    check_names = [item.get("name") for item in status["checks"]]
+    assert "merlin_live_runtime_proof" not in check_names

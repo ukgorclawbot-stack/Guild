@@ -141,6 +141,7 @@ def _build_component_status(
     component: dict[str, Any],
     run_merlin_tests: bool,
     run_consumer_smoke: bool,
+    run_live_merlin_probe: bool,
 ) -> dict[str, Any]:
     component_root = Path(component["path"]).resolve()
     name = str(component["name"])
@@ -325,6 +326,30 @@ def _build_component_status(
             proc = _run(cmd, cwd=component_root)
             checks.append(_command_record(check_name, " ".join(cmd), proc))
 
+    if run_live_merlin_probe and name == repo_root.name:
+        python_bin = _resolve_component_python(component_root)
+        cmd = [
+            python_bin,
+            "scripts/governance/run_merlin_live_runtime_proof.py",
+            "--base-url",
+            "http://127.0.0.1:8001",
+            "--api-key",
+            "merlin-secret-key",
+            "--verify-read-only-branch",
+            "--auto-start",
+            "--disable-metrics-on-start",
+            "--artifact",
+            "artifacts/diagnostics/merlin_live_runtime_proof_latest.json",
+        ]
+        proc = _run(cmd, cwd=component_root)
+        checks.append(
+            _command_record(
+                "merlin_live_runtime_proof",
+                " ".join(cmd),
+                proc,
+            )
+        )
+
     failures = [item for item in checks if item.get("ok") is False]
     blocked = bool(failures)
     blocked_env = blocked and all(item.get("failure_class") == "missing_dependency" for item in failures)
@@ -354,6 +379,23 @@ def _build_component_status(
 
 
 def _write_markdown(path: Path, *, payload: dict[str, Any]) -> None:
+    options = payload.get("options", {})
+    run_consumer_smoke = bool(
+        options.get("run_consumer_smoke") if isinstance(options, dict) else False
+    )
+    run_live_merlin_probe = bool(
+        options.get("run_live_merlin_probe") if isinstance(options, dict) else False
+    )
+    phase_lines = [
+        "1. Phase 1: Inventory and CP6 artifact detection",
+        "2. Phase 2: Component-specific checks",
+        "3. Phase 3: Next-action queue derivation",
+    ]
+    if run_consumer_smoke:
+        phase_lines.append("4. Phase 4: Consumer-smoke validation wave")
+    if run_live_merlin_probe:
+        phase_lines.append("5. Phase 5: Live Merlin runtime proof (AAS root)")
+
     lines: list[str] = [
         "# Subcomponent Phase Cycle Status",
         "",
@@ -361,9 +403,7 @@ def _write_markdown(path: Path, *, payload: dict[str, Any]) -> None:
         "",
         "## Phase Progress",
         "",
-        "1. Phase 1: Inventory and CP6 artifact detection",
-        "2. Phase 2: Component-specific checks",
-        "3. Phase 3: Next-action queue derivation",
+        *phase_lines,
         "",
         "| Component | Status | Dirty | CP6 Doc | Next Action |",
         "| --- | --- | ---: | --- | --- |",
@@ -424,6 +464,11 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Run repo-specific consumer smoke checks for each component.",
     )
+    parser.add_argument(
+        "--run-live-merlin-probe",
+        action="store_true",
+        help="Run live Merlin runtime proof check from AAS root component.",
+    )
     return parser
 
 
@@ -446,6 +491,7 @@ def main(argv: list[str] | None = None) -> int:
             component,
             run_merlin_tests=not bool(args.skip_merlin_tests),
             run_consumer_smoke=bool(args.run_consumer_smoke),
+            run_live_merlin_probe=bool(args.run_live_merlin_probe),
         )
         for component in component_refs
     ]
@@ -455,7 +501,16 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": "aas.subcomponent_phase_cycle.v1",
         "generated_at_utc": _utc_now(),
         "repo_root": str(repo_root),
-        "phase_count": 3,
+        "phase_count": (
+            3
+            + (1 if bool(args.run_consumer_smoke) else 0)
+            + (1 if bool(args.run_live_merlin_probe) else 0)
+        ),
+        "options": {
+            "run_merlin_tests": not bool(args.skip_merlin_tests),
+            "run_consumer_smoke": bool(args.run_consumer_smoke),
+            "run_live_merlin_probe": bool(args.run_live_merlin_probe),
+        },
         "components": component_statuses,
         "summary": {
             "component_count": len(component_statuses),
