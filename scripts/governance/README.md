@@ -264,6 +264,26 @@ python scripts/governance/run_merlin_live_proof_suite.py \
   --api-key merlin-secret-key
 ```
 
+Run Merlin live-proof suite scheduled entrypoint once (dry-run):
+```bash
+bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh -DryRun
+```
+
+Install recurring Merlin live-proof suite scheduler task:
+```bash
+bash scripts/governance/install_merlin_live_proof_suite_scheduler.sh -TaskName AAS_Merlin_LiveProofSuite_30m -EveryMinutes 30 -AtLogon
+```
+
+Check Merlin live-proof suite scheduler task status:
+```bash
+bash scripts/governance/install_merlin_live_proof_suite_scheduler.sh -TaskName AAS_Merlin_LiveProofSuite_30m -Status
+```
+
+Remove Merlin live-proof suite scheduler task:
+```bash
+bash scripts/governance/install_merlin_live_proof_suite_scheduler.sh -TaskName AAS_Merlin_LiveProofSuite_30m -Remove
+```
+
 Run dependency-mirror scheduled entrypoint once (PowerShell runner via bash bridge):
 ```bash
 bash scripts/governance/library_dependency_mirror_scheduled_run.sh -DbWriteMode never -DryRun

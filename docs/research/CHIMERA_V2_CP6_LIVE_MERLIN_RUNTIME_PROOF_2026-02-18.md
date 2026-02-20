@@ -98,7 +98,7 @@ VERIFICATION_COMMANDS_RUN
    - Result: `6 passed`.
 4. `python scripts/governance/run_hub_merlin_binding_live_proof.py --base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
    - Outcome: PASS
-   - Result: `artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json` with `generated_at_utc=2026-02-20T12:41:21Z`, `success_flow.sequence=create->signal->brief`, and expected invalid-session branch `error_code=VALIDATION_ERROR`.
+   - Result: `artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json` refreshed with `success_flow.sequence=create->signal->brief` and expected invalid-session branch `error_code=VALIDATION_ERROR`.
 5. `python -m pytest -q tests/test_run_hub_merlin_binding_live_proof.py`
    - Outcome: PASS
    - Result: `4 passed`.
@@ -110,7 +110,7 @@ VERIFICATION_COMMANDS_RUN
    - Result: validator output reports both artifacts as PASS with latest generated timestamps and venv-scoped managed runtime python.
 8. `python scripts/governance/run_merlin_live_proof_suite.py --runtime-base-url http://127.0.0.1:8001 --hub-base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
    - Outcome: PASS
-   - Result: `artifacts/diagnostics/merlin_live_proof_suite_latest.json` with `generated_at_utc=2026-02-20T12:41:21Z`, `success=True`, and zero failed steps.
+   - Result: `artifacts/diagnostics/merlin_live_proof_suite_latest.json` with `success=True` and zero failed steps.
 
 ARTIFACTS_PRODUCED
 - `artifacts/diagnostics/merlin_live_runtime_proof_latest.json` (refreshed)
@@ -119,4 +119,4 @@ ARTIFACTS_PRODUCED
 
 RISKS_AND_NEXT_PASS
 1. Keep `.venv_wsl` provisioned in repo bootstrap paths because managed runtime proof now depends on that interpreter priority.
-2. Optional next pass: add a scheduled CP6 live-proof gate that asserts `managed_runtime.managed_python_command` remains venv-scoped.
+2. Scheduled gate entrypoints now exist (`merlin_live_proof_suite_scheduled_run` + installer); next pass is to enable them on host cadence and monitor scheduler run logs in `artifacts/automation/`.
