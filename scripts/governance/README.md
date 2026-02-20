@@ -184,6 +184,13 @@ python scripts/governance/run_subcomponent_cycle_audit.py \
   --markdown-out docs/planning/SUBCOMPONENT_CYCLE_AUDIT_LATEST.md
 ```
 
+Run sequential phase-cycle status checks (inventory -> checks -> next actions):
+```bash
+python scripts/governance/run_subcomponent_phase_cycle.py \
+  --json-out artifacts/diagnostics/subcomponent_phase_cycle_latest.json \
+  --markdown-out docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md
+```
+
 Run meta-gate with strict single-writer canary:
 ```bash
 bash scripts/governance/governance_meta_gate.sh \
