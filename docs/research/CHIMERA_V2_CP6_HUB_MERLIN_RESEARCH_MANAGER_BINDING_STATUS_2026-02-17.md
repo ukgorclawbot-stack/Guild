@@ -147,7 +147,7 @@ RISKS_AND_NEXT_PASS
   - Outcome: PASS (`True True`)
 - `python scripts/governance/run_merlin_live_runtime_proof.py --base-url http://127.0.0.1:8001 --api-key merlin-secret-key --verify-read-only-branch --auto-start --disable-metrics-on-start`
   - Outcome: PASS (`artifacts/diagnostics/merlin_live_runtime_proof_latest.json`)
-  - Evidence: `managed_python=C:\Dev library\AaroneousAutomationSuite\.venv\Scripts\python.exe` (repo `.venv` path), `success_sequence=create->signal->brief`, `invalid_code=VALIDATION_ERROR`, `readonly_code=RESEARCH_MANAGER_READ_ONLY`
+  - Evidence: `managed_python` resolves to repo venv (`.venv` or `.venv_wsl`), `success_sequence=create->signal->brief`, `invalid_code=VALIDATION_ERROR`, `readonly_code=RESEARCH_MANAGER_READ_ONLY`
 - `python scripts/governance/run_hub_merlin_binding_live_proof.py --base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
   - Outcome: PASS (`artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json`)
   - Evidence: `generated_at_utc=2026-02-20T12:41:21Z`, `capability_gate.enabled=True`, `success_flow.sequence=create->signal->brief`, `success_flow.create_flow_path=research_manager_operations`, `expected_failure_invalid_session.error_code=VALIDATION_ERROR`, `fallback_code=VALIDATION_ERROR`.
@@ -156,7 +156,7 @@ RISKS_AND_NEXT_PASS
   - Evidence: `17 passed` (consumer capability/fallback + both live-proof runners).
 - `python scripts/governance/verify_merlin_live_proofs.py --merlin-artifact artifacts/diagnostics/merlin_live_runtime_proof_latest.json --hub-artifact artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json`
   - Outcome: PASS
-  - Evidence: `merlin_live_runtime_proof generated_at=2026-02-20T12:41:37Z managed_python=C:\Dev library\AaroneousAutomationSuite\.venv\Scripts\python.exe` and `hub_merlin_binding_live_proof generated_at=2026-02-20T12:41:21Z`.
+  - Evidence: validator reports both artifacts as PASS with latest generated timestamps and venv-scoped managed runtime python.
 - `python scripts/governance/run_merlin_live_proof_suite.py --runtime-base-url http://127.0.0.1:8001 --hub-base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
   - Outcome: PASS (`artifacts/diagnostics/merlin_live_proof_suite_latest.json`)
   - Evidence: `generated_at_utc=2026-02-20T12:41:21Z`, `success=True`, `failure_count=0`, `steps=runtime_live_proof,hub_binding_live_proof,verify_live_proof_artifacts`.
