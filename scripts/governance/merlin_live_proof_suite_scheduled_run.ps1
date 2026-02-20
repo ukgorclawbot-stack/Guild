@@ -29,11 +29,25 @@ if (-not (Test-Path $suiteScript)) {
 }
 
 function Resolve-PythonHost {
-    $candidates = @("python3", "python")
+    $repoCandidates = @(
+        (Join-Path $projectRoot ".venv\Scripts\python.exe"),
+        (Join-Path $projectRoot ".venv_wsl\Scripts\python.exe")
+    )
+    foreach ($candidate in $repoCandidates) {
+        if (Test-Path $candidate) {
+            return $candidate
+        }
+    }
+
+    $candidates = @("python3", "python", "py")
     foreach ($candidate in $candidates) {
         $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
         if ($cmd) {
-            return $cmd.Source
+            $source = $cmd.Source
+            if ($source -match "\\WindowsApps\\python(3)?\.exe$") {
+                continue
+            }
+            return $source
         }
     }
     throw "No python host found (python3/python)."

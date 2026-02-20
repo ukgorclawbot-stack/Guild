@@ -119,4 +119,4 @@ ARTIFACTS_PRODUCED
 
 RISKS_AND_NEXT_PASS
 1. Keep `.venv_wsl` provisioned in repo bootstrap paths because managed runtime proof now depends on that interpreter priority.
-2. Scheduled gate entrypoints now exist (`merlin_live_proof_suite_scheduled_run` + installer); next pass is to enable them on host cadence and monitor scheduler run logs in `artifacts/automation/`.
+2. Scheduled gate is now enabled (`AAS_Merlin_LiveProofSuite_30m`) and observed with `LastResult=0`; next pass is to monitor repeated cadence health in `artifacts/automation/merlin_live_proof_suite_scheduler.log`.

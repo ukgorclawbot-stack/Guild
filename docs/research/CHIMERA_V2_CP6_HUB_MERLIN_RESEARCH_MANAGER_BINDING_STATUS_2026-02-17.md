@@ -166,4 +166,10 @@ RISKS_AND_NEXT_PASS
 - `bash scripts/governance/install_merlin_live_proof_suite_scheduler.sh -DryRun`
   - Outcome: PASS
   - Evidence: prints scheduler install plan (`TaskName=AAS_Merlin_LiveProofSuite_30m`, `EveryMinutes=30`, `AtLogon=False`).
+- `bash scripts/governance/install_merlin_live_proof_suite_scheduler.sh -TaskName AAS_Merlin_LiveProofSuite_30m -EveryMinutes 30 -AtLogon`
+  - Outcome: PASS
+  - Evidence: scheduler installed via `Register-ScheduledTask`.
+- `bash scripts/governance/install_merlin_live_proof_suite_scheduler.sh -TaskName AAS_Merlin_LiveProofSuite_30m -Status`
+  - Outcome: PASS
+  - Evidence: `State: Ready`, `LastResult: 0`, `NextRun` populated; scheduler index log shows latest run `done exit=0`.
 - Result: plain `python` invocation now succeeds and hub-scope runtime proof remains on the venv-managed path.

@@ -40,8 +40,11 @@ def _select_hub_python_command(
         repo_root / ".venv" / "Scripts" / "python.exe",
     ]
     for candidate in candidates:
-        if candidate.exists():
-            return str(candidate)
+        try:
+            if candidate.exists():
+                return str(candidate)
+        except OSError:
+            continue
     return sys.executable
 
 

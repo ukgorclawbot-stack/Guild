@@ -196,8 +196,12 @@ def _select_managed_python_command(
         repo_root / ".venv" / "Scripts" / "python.exe",
     ]
     for candidate in venv_candidates:
-        if candidate.exists():
-            candidates.append([str(candidate)])
+        try:
+            if candidate.exists():
+                candidates.append([str(candidate)])
+        except OSError:
+            # Some cross-host paths (e.g. WSL venv entries under Windows) can be inaccessible.
+            continue
 
     if os.name == "nt":
         candidates.extend(
