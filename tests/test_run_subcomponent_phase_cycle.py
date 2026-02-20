@@ -108,6 +108,19 @@ def test_command_record_classifies_missing_dependency() -> None:
     assert record["failure_class"] == "missing_dependency"
 
 
+def test_command_record_classifies_missing_tooling() -> None:
+    module = _load_module()
+
+    class Proc:
+        returncode = 127
+        stdout = ""
+        stderr = "/bin/sh: rg: not found"
+
+    record = module._command_record("x", "rg -n x", Proc())
+    assert record["ok"] is False
+    assert record["failure_class"] == "missing_tooling"
+
+
 def test_resolve_component_python_prefers_local_venv(tmp_path: Path) -> None:
     module = _load_module()
     venv_python = tmp_path / ".venv" / "bin" / "python"

@@ -119,6 +119,8 @@ def _command_record(name: str, command: str, proc: subprocess.CompletedProcess[s
     if proc.returncode != 0:
         if "No module named" in combined or "ModuleNotFoundError" in combined:
             failure_class = "missing_dependency"
+        elif "not found" in combined.lower() or "not recognized" in combined.lower():
+            failure_class = "missing_tooling"
         elif "no tests ran" in combined and "FileNotFoundError" in combined:
             failure_class = "pytest_capture_runtime"
         else:
@@ -138,6 +140,7 @@ def _build_component_status(
     repo_root: Path,
     component: dict[str, Any],
     run_merlin_tests: bool,
+    run_consumer_smoke: bool,
 ) -> dict[str, Any]:
     component_root = Path(component["path"]).resolve()
     name = str(component["name"])
@@ -205,6 +208,122 @@ def _build_component_status(
                     proc,
                 )
             )
+
+    if run_consumer_smoke:
+        python_bin = _resolve_component_python(component_root)
+        repo_name = name.lower()
+        smoke_specs: list[tuple[str, list[str], Path | None]] = []
+        if repo_name == repo_root.name.lower():
+            smoke_specs.append(
+                (
+                    "aas_consumer_smoke_tests",
+                    [
+                        python_bin,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "tests/test_merlin_research_manager_consumer.py",
+                    ],
+                    component_root / "tests" / "test_merlin_research_manager_consumer.py",
+                )
+            )
+        elif repo_name == "androidapp":
+            smoke_specs.append(
+                (
+                    "androidapp_consumer_reference_probe",
+                    [
+                        "rg",
+                        "-n",
+                        "MerlinResearchManagerConsumer",
+                        "app/src/main",
+                        "app/src/test",
+                    ],
+                    component_root / "app" / "src" / "main" / "java",
+                )
+            )
+        elif repo_name == "library":
+            smoke_specs.append(
+                (
+                    "library_consumer_script_probe",
+                    [
+                        python_bin,
+                        "scripts/chimera_v2_merlin_research_manager_consumer.py",
+                        "--help",
+                    ],
+                    component_root / "scripts" / "chimera_v2_merlin_research_manager_consumer.py",
+                )
+            )
+        elif repo_name == "maelstrom":
+            smoke_specs.append(
+                (
+                    "maelstrom_consumer_smoke_tests",
+                    [
+                        python_bin,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "tests/python/test_merlin_research_manager_consumer.py",
+                    ],
+                    component_root / "tests" / "python" / "test_merlin_research_manager_consumer.py",
+                )
+            )
+        elif repo_name == "myfortress":
+            smoke_specs.append(
+                (
+                    "myfortress_consumer_smoke_tests",
+                    [
+                        python_bin,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "tests/test_merlin_research_manager_consumer.py",
+                    ],
+                    component_root / "tests" / "test_merlin_research_manager_consumer.py",
+                )
+            )
+        elif repo_name == "workbench":
+            smoke_specs.append(
+                (
+                    "workbench_consumer_smoke_tests",
+                    [
+                        python_bin,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "tests/test_merlin_research_manager_consumer.py",
+                        "tests/test_merlin_mock_capabilities_server.py",
+                    ],
+                    component_root / "tests" / "test_merlin_research_manager_consumer.py",
+                )
+            )
+        elif repo_name == "guild":
+            smoke_specs.append(
+                (
+                    "guild_consumer_smoke_tests",
+                    [
+                        python_bin,
+                        "-m",
+                        "pytest",
+                        "-q",
+                        "tests/test_integration_merlin_research_routing.py",
+                        "tests/test_developer_interface_merlin_op.py",
+                    ],
+                    component_root / "tests" / "test_integration_merlin_research_routing.py",
+                )
+            )
+
+        for check_name, cmd, required_path in smoke_specs:
+            if required_path is not None and not required_path.exists():
+                checks.append(
+                    {
+                        "name": check_name,
+                        "ok": True,
+                        "detail": f"skipped (missing path): {required_path}",
+                    }
+                )
+                continue
+            proc = _run(cmd, cwd=component_root)
+            checks.append(_command_record(check_name, " ".join(cmd), proc))
 
     failures = [item for item in checks if item.get("ok") is False]
     blocked = bool(failures)
@@ -300,6 +419,11 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip Merlin targeted pytest execution.",
     )
+    parser.add_argument(
+        "--run-consumer-smoke",
+        action="store_true",
+        help="Run repo-specific consumer smoke checks for each component.",
+    )
     return parser
 
 
@@ -321,6 +445,7 @@ def main(argv: list[str] | None = None) -> int:
             repo_root,
             component,
             run_merlin_tests=not bool(args.skip_merlin_tests),
+            run_consumer_smoke=bool(args.run_consumer_smoke),
         )
         for component in component_refs
     ]

@@ -190,6 +190,13 @@ python scripts/governance/run_subcomponent_phase_cycle.py \
   --json-out artifacts/diagnostics/subcomponent_phase_cycle_latest.json \
   --markdown-out docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md
 ```
+Deep component verification mode (adds repo-specific consumer smoke checks):
+```bash
+python scripts/governance/run_subcomponent_phase_cycle.py \
+  --run-consumer-smoke \
+  --json-out artifacts/diagnostics/subcomponent_phase_cycle_latest.json \
+  --markdown-out docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md
+```
 CI mode (skip heavy component-targeted tests but still emit phase status):
 ```bash
 python scripts/governance/run_subcomponent_phase_cycle.py \
