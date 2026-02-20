@@ -92,13 +92,13 @@ VERIFICATION_COMMANDS_RUN
    - Result: `artifacts/diagnostics/merlin_live_runtime_proof_latest.json`
 2. `python - <<'PY' ... read managed python + check result codes from merlin_live_runtime_proof_latest.json ... PY`
    - Outcome: PASS
-   - Result: `managed_python=/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python`, `health_ok=True`, `success_sequence=create->signal->brief`, `invalid_code=VALIDATION_ERROR`, `readonly_code=RESEARCH_MANAGER_READ_ONLY`.
+   - Result: `managed_python=C:\Dev library\AaroneousAutomationSuite\.venv\Scripts\python.exe` (repo `.venv` path), `health_ok=True`, `success_sequence=create->signal->brief`, `invalid_code=VALIDATION_ERROR`, `readonly_code=RESEARCH_MANAGER_READ_ONLY`.
 3. `python -m pytest -q tests/test_run_merlin_live_runtime_proof.py`
    - Outcome: PASS
    - Result: `6 passed`.
 4. `python scripts/governance/run_hub_merlin_binding_live_proof.py --base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
    - Outcome: PASS
-   - Result: `artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json` with `generated_at_utc=2026-02-20T07:30:58Z`, `success_flow.sequence=create->signal->brief`, and expected invalid-session branch `error_code=VALIDATION_ERROR`.
+   - Result: `artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json` with `generated_at_utc=2026-02-20T12:41:21Z`, `success_flow.sequence=create->signal->brief`, and expected invalid-session branch `error_code=VALIDATION_ERROR`.
 5. `python -m pytest -q tests/test_run_hub_merlin_binding_live_proof.py`
    - Outcome: PASS
    - Result: `4 passed`.
@@ -107,11 +107,15 @@ VERIFICATION_COMMANDS_RUN
    - Result: `17 passed`.
 7. `python scripts/governance/verify_merlin_live_proofs.py --merlin-artifact artifacts/diagnostics/merlin_live_runtime_proof_latest.json --hub-artifact artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json`
    - Outcome: PASS
-   - Result: `[PASS] merlin_live_runtime_proof generated_at=2026-02-20T07:30:24Z managed_python=/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python` and `[PASS] hub_merlin_binding_live_proof generated_at=2026-02-20T07:30:58Z`.
+   - Result: `[PASS] merlin_live_runtime_proof generated_at=2026-02-20T12:41:37Z managed_python=C:\Dev library\AaroneousAutomationSuite\.venv\Scripts\python.exe` and `[PASS] hub_merlin_binding_live_proof generated_at=2026-02-20T12:41:21Z`.
+8. `python scripts/governance/run_merlin_live_proof_suite.py --runtime-base-url http://127.0.0.1:8001 --hub-base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
+   - Outcome: PASS
+   - Result: `artifacts/diagnostics/merlin_live_proof_suite_latest.json` with `generated_at_utc=2026-02-20T12:41:21Z`, `success=True`, and zero failed steps.
 
 ARTIFACTS_PRODUCED
 - `artifacts/diagnostics/merlin_live_runtime_proof_latest.json` (refreshed)
 - `artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json` (refreshed)
+- `artifacts/diagnostics/merlin_live_proof_suite_latest.json` (new)
 
 RISKS_AND_NEXT_PASS
 1. Keep `.venv_wsl` provisioned in repo bootstrap paths because managed runtime proof now depends on that interpreter priority.

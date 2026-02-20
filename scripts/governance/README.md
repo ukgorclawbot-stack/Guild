@@ -256,6 +256,14 @@ python scripts/governance/verify_merlin_live_proofs.py \
   --hub-artifact artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json
 ```
 
+Run full CP6 Merlin live-proof suite (runtime proof + hub proof + verification):
+```bash
+python scripts/governance/run_merlin_live_proof_suite.py \
+  --runtime-base-url http://127.0.0.1:8001 \
+  --hub-base-url http://127.0.0.1:8000 \
+  --api-key merlin-secret-key
+```
+
 Run dependency-mirror scheduled entrypoint once (PowerShell runner via bash bridge):
 ```bash
 bash scripts/governance/library_dependency_mirror_scheduled_run.sh -DbWriteMode never -DryRun
