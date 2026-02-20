@@ -160,4 +160,10 @@ RISKS_AND_NEXT_PASS
 - `python scripts/governance/run_merlin_live_proof_suite.py --runtime-base-url http://127.0.0.1:8001 --hub-base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
   - Outcome: PASS (`artifacts/diagnostics/merlin_live_proof_suite_latest.json`)
   - Evidence: `generated_at_utc=2026-02-20T12:41:21Z`, `success=True`, `failure_count=0`, `steps=runtime_live_proof,hub_binding_live_proof,verify_live_proof_artifacts`.
+- `bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh -DryRun`
+  - Outcome: PASS
+  - Evidence: prints scheduler run plan and command projection for `run_merlin_live_proof_suite.py`.
+- `bash scripts/governance/install_merlin_live_proof_suite_scheduler.sh -DryRun`
+  - Outcome: PASS
+  - Evidence: prints scheduler install plan (`TaskName=AAS_Merlin_LiveProofSuite_30m`, `EveryMinutes=30`, `AtLogon=False`).
 - Result: plain `python` invocation now succeeds and hub-scope runtime proof remains on the venv-managed path.
