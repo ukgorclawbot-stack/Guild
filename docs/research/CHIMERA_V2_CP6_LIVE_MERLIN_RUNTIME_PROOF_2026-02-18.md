@@ -111,12 +111,49 @@ VERIFICATION_COMMANDS_RUN
 8. `python scripts/governance/run_merlin_live_proof_suite.py --runtime-base-url http://127.0.0.1:8001 --hub-base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
    - Outcome: PASS
    - Result: `artifacts/diagnostics/merlin_live_proof_suite_latest.json` with `success=True` and zero failed steps.
+9. `python scripts/governance/check_merlin_live_proof_scheduler_health.py --log-path artifacts/automation/merlin_live_proof_suite_scheduler.log --max-age-minutes 90 --json-out artifacts/diagnostics/merlin_live_proof_scheduler_health.json`
+   - Outcome: PASS
+   - Result: scheduler health check passed using latest `done exit=0` record and emitted `artifacts/diagnostics/merlin_live_proof_scheduler_health.json`.
 
 ARTIFACTS_PRODUCED
 - `artifacts/diagnostics/merlin_live_runtime_proof_latest.json` (refreshed)
 - `artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json` (refreshed)
 - `artifacts/diagnostics/merlin_live_proof_suite_latest.json` (new)
+- `artifacts/diagnostics/merlin_live_proof_scheduler_health.json` (new)
 
 RISKS_AND_NEXT_PASS
 1. Keep `.venv_wsl` provisioned in repo bootstrap paths because managed runtime proof now depends on that interpreter priority.
 2. Scheduled gate is now enabled (`AAS_Merlin_LiveProofSuite_30m`) and observed with `LastResult=0`; next pass is to monitor repeated cadence health in `artifacts/automation/merlin_live_proof_suite_scheduler.log`.
+
+## 2026-02-20 Scheduler + CI Hardening Refresh
+
+FUNCTION_STATEMENT
+- Hardened scheduled-run reliability and wired CP6 smoke checks into CI with non-blocking scheduler-health reporting.
+
+EVIDENCE_REFERENCES
+- `scripts/governance/merlin_live_proof_suite_scheduled_run.ps1`
+- `scripts/governance/check_merlin_live_proof_scheduler_health.py`
+- `.github/workflows/ci.yml`
+- `scripts/check_governance_guardrails.sh`
+
+VERIFICATION_COMMANDS_RUN
+1. `bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh`
+   - Outcome: PASS
+   - Result: wrapper exits `0`; index log records `done exit=0`.
+2. `(bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh ...) & sleep 1; bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh ...`
+   - Outcome: PASS
+   - Result: overlap is controlled with `skip reason=lock-held mutex=Global\AAS_MerlinLiveProofSuiteScheduler`.
+3. `python3 scripts/governance/check_merlin_live_proof_scheduler_health.py --log-path artifacts/automation/does_not_exist_scheduler.log --max-age-minutes 90 --report-only --json-out artifacts/diagnostics/merlin_live_proof_scheduler_health_missing_log.json`
+   - Outcome: PASS
+   - Result: exits `0` and writes JSON with `reasons=["log_not_found"]`.
+4. `python3 -m pytest -q tests/test_check_merlin_live_proof_scheduler_health.py tests/test_merlin_live_proof_scheduler_shell_scripts.py`
+   - Outcome: PASS
+   - Result: `7 passed`.
+5. `bash scripts/check_governance_guardrails.sh --emit-json artifacts/diagnostics/governance_guardrails_status.json`
+   - Outcome: PASS
+   - Result: summary now includes `checks.merlin_scheduler_health` + `merlin_scheduler_health.report`.
+
+ARTIFACTS_PRODUCED
+- `artifacts/diagnostics/merlin_live_proof_scheduler_health.json` (refreshed)
+- `artifacts/diagnostics/merlin_live_proof_scheduler_health_missing_log.json` (new)
+- `artifacts/diagnostics/governance_guardrails_status.json` (refreshed)

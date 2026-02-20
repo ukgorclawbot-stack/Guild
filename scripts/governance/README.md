@@ -268,6 +268,9 @@ Run Merlin live-proof suite scheduled entrypoint once (dry-run):
 ```bash
 bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh -DryRun
 ```
+Note: non-dry-run execution uses a single-instance mutex lock. When an overlap is
+detected, the run exits cleanly and records `skip reason=lock-held` in
+`artifacts/automation/merlin_live_proof_suite_scheduler.log`.
 
 Install recurring Merlin live-proof suite scheduler task:
 ```bash
@@ -283,6 +286,24 @@ Remove Merlin live-proof suite scheduler task:
 ```bash
 bash scripts/governance/install_merlin_live_proof_suite_scheduler.sh -TaskName AAS_Merlin_LiveProofSuite_30m -Remove
 ```
+
+Validate Merlin live-proof scheduler health from index log (fail-closed):
+```bash
+python scripts/governance/check_merlin_live_proof_scheduler_health.py \
+  --log-path artifacts/automation/merlin_live_proof_suite_scheduler.log \
+  --max-age-minutes 90 \
+  --json-out artifacts/diagnostics/merlin_live_proof_scheduler_health.json
+```
+CI/report-only mode (always emits JSON, even when log is missing):
+```bash
+python scripts/governance/check_merlin_live_proof_scheduler_health.py \
+  --log-path artifacts/automation/merlin_live_proof_suite_scheduler.log \
+  --max-age-minutes 90 \
+  --report-only \
+  --json-out artifacts/diagnostics/merlin_live_proof_scheduler_health.json
+```
+The default governance guardrails run this check in report-only mode and writes
+`artifacts/diagnostics/merlin_live_proof_scheduler_health.json`.
 
 Run dependency-mirror scheduled entrypoint once (PowerShell runner via bash bridge):
 ```bash

@@ -173,3 +173,33 @@ RISKS_AND_NEXT_PASS
   - Outcome: PASS
   - Evidence: `State: Ready`, `LastResult: 0`, `NextRun` populated; scheduler index log shows latest run `done exit=0`.
 - Result: plain `python` invocation now succeeds and hub-scope runtime proof remains on the venv-managed path.
+
+## 2026-02-20 Scheduler Reliability Hardening
+
+- Updated `scripts/governance/merlin_live_proof_suite_scheduled_run.ps1` to:
+  - capture native process exit status via `Start-Process -PassThru -Wait` instead of `$LASTEXITCODE` dependence,
+  - run with single-instance mutex (`Global\AAS_MerlinLiveProofSuiteScheduler`) to prevent overlap churn,
+  - preserve deterministic run-log evidence (`run_log` + `done exit=...`).
+- Updated `scripts/governance/check_merlin_live_proof_scheduler_health.py` local-time parsing to convert scheduler timestamps to UTC before staleness checks.
+- `bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh`
+  - Outcome: PASS (`EXIT:0`)
+  - Evidence: latest index log includes `done exit=0` and latest run-log file is non-empty.
+- overlap simulation:
+  - Command: `(bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh ...) & sleep 1; bash scripts/governance/merlin_live_proof_suite_scheduled_run.sh ...`
+  - Outcome: PASS (`RUN1:0`, `RUN2:0`)
+  - Evidence: index log includes `skip reason=lock-held mutex=Global\AAS_MerlinLiveProofSuiteScheduler`.
+- `python3 scripts/governance/check_merlin_live_proof_scheduler_health.py --log-path artifacts/automation/merlin_live_proof_suite_scheduler.log --max-age-minutes 90 --json-out artifacts/diagnostics/merlin_live_proof_scheduler_health.json`
+  - Outcome: PASS (`latest_done=2026-02-20T16:05:32Z`, `exit=0`)
+- `python3 -m pytest -q tests/test_merlin_live_proof_scheduler_shell_scripts.py tests/test_check_merlin_live_proof_scheduler_health.py`
+  - Outcome: PASS (`6 passed`)
+
+## 2026-02-20 CI Gate Wiring Refresh
+
+- `.github/workflows/ci.yml` now includes:
+  - CP6 payload/fallback smoke commands (`create->signal->brief` builders + expected failure mapping).
+  - scheduler-health parser report-only command that emits
+    `artifacts/diagnostics/merlin_live_proof_scheduler_health.json`.
+  - diagnostics upload for `artifacts/diagnostics/merlin_live_proof_scheduler_health.json`.
+- `scripts/governance/check_merlin_live_proof_scheduler_health.py` now writes JSON output in report-only mode even when scheduler log is missing (`reasons=["log_not_found"]`).
+- `python3 -m pytest -q tests/test_check_merlin_live_proof_scheduler_health.py tests/test_merlin_live_proof_scheduler_shell_scripts.py`
+  - Outcome: PASS (`7 passed`)

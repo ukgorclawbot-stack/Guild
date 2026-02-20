@@ -12,6 +12,9 @@ jobs:
       - name: Check submodule integrity
         run: |
           bash scripts/check_submodule_integrity.sh
+      - name: Governance guardrails (default-safe)
+        run: |
+          bash scripts/check_governance_guardrails.sh --emit-json artifacts/diagnostics/governance_guardrails_status.json
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -44,8 +47,46 @@ jobs:
           AAS_COMM_VALIDATE_OUTBOUND: "true"
         run: |
           python -m pytest -q tests/test_comm_inbound_validation.py tests/test_comm_outbound_validation.py tests/test_comm_strict_smoke_edges.py
+      - name: Validate Library consumption contract (read-only ownership)
+        run: |
+          python scripts/validate_library_consumption_contract.py
+      - name: CP6 Merlin payload/fallback smoke
+        run: |
+          python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"
+          python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); ro=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'RESEARCH_MANAGER_READ_ONLY'}}}}); ve=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'VALIDATION_ERROR'}}}}); assert ro and ve and ro.get('code')=='RESEARCH_MANAGER_READ_ONLY' and ve.get('code')=='VALIDATION_ERROR'; print('PASS expected failure branches')"
+      - name: CP6 Merlin scheduler-health parser (report-only artifact)
+        run: |
+          python scripts/governance/check_merlin_live_proof_scheduler_health.py --log-path artifacts/automation/merlin_live_proof_suite_scheduler.log --max-age-minutes 90 --report-only --json-out artifacts/diagnostics/merlin_live_proof_scheduler_health.json
+          python -c "import json, pathlib; p=pathlib.Path('artifacts/diagnostics/merlin_live_proof_scheduler_health.json'); assert p.exists(); data=json.loads(p.read_text(encoding='utf-8')); assert data.get('schema_version')=='aas.merlin.live_proof_scheduler_health.v1'; assert isinstance(data.get('ok'), bool); print('PASS scheduler-health report artifact')"
+      - name: Build Library control-plane mirror (dry-run)
+        run: |
+          python scripts/build_library_control_plane_mirror.py --dry-run
+      - name: Build Library control-plane mirror (deterministic artifact)
+        run: |
+          python scripts/build_library_control_plane_mirror.py
+      - name: Build Library dependency mirror (dry-run)
+        run: |
+          python scripts/build_library_dependency_mirror.py --dry-run --db-write-mode never
+      - name: Build Library dependency mirror (deterministic artifact)
+        run: |
+          python scripts/build_library_dependency_mirror.py --db-write-mode never
       - name: Run tests
         run: pytest --cov --cov-branch --cov-report=xml
+      - name: Upload governance diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: governance-diagnostics
+          path: |
+            artifacts/diagnostics/governance_guardrails_status.json
+            artifacts/diagnostics/governance_component_registry_validation.json
+            artifacts/diagnostics/governance_capability_naming_validation.json
+            artifacts/diagnostics/governance_next_agent_prompt_validation.json
+            artifacts/diagnostics/library_consumption_contract_status.json
+            artifacts/diagnostics/library_control_plane_mirror.json
+            artifacts/diagnostics/library_dependency_mirror.json
+            artifacts/diagnostics/merlin_live_proof_scheduler_health.json
+          if-no-files-found: ignore
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
         with:

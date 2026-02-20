@@ -22,7 +22,10 @@ $suiteScript = Join-Path $projectRoot "scripts\governance\run_merlin_live_proof_
 $logDir = Join-Path $projectRoot "artifacts\automation"
 $logPath = Join-Path $logDir "merlin_live_proof_suite_scheduler.log"
 $runStamp = Get-Date -Format "yyyyMMdd_HHmmss"
-$runLogPath = Join-Path $logDir ("merlin_live_proof_suite_scheduler_{0}_{1}.log" -f $runStamp, $PID)
+$runId = "{0}_{1}" -f $runStamp, $PID
+$runLogPath = Join-Path $logDir ("merlin_live_proof_suite_scheduler_{0}.log" -f $runId)
+$runErrPath = Join-Path $logDir ("merlin_live_proof_suite_scheduler_{0}.stderr.log" -f $runId)
+$singleRunMutexName = "Global\AAS_MerlinLiveProofSuiteScheduler"
 
 if (-not (Test-Path $suiteScript)) {
     throw "Missing script: $suiteScript"
@@ -31,6 +34,7 @@ if (-not (Test-Path $suiteScript)) {
 function Resolve-PythonHost {
     $repoCandidates = @(
         (Join-Path $projectRoot ".venv\Scripts\python.exe"),
+        (Join-Path $projectRoot ".venv_win\Scripts\python.exe"),
         (Join-Path $projectRoot ".venv_wsl\Scripts\python.exe")
     )
     foreach ($candidate in $repoCandidates) {
@@ -48,6 +52,17 @@ function Resolve-PythonHost {
                 continue
             }
             return $source
+        }
+    }
+    $localAppData = [Environment]::GetFolderPath("LocalApplicationData")
+    $fallbacks = @(
+        (Join-Path $localAppData "Programs\Python\Python313\python.exe"),
+        (Join-Path $localAppData "Programs\Python\Python312\python.exe"),
+        (Join-Path $localAppData "Programs\Python\Python311\python.exe")
+    )
+    foreach ($candidate in $fallbacks) {
+        if (Test-Path $candidate) {
+            return $candidate
         }
     }
     throw "No python host found (python3/python)."
@@ -101,11 +116,13 @@ function Write-IndexLog {
     for ($i = 0; $i -lt 20; $i++) {
         try {
             Add-Content -Path $logPath -Value $Line -Encoding ascii -ErrorAction Stop
-            return
+            return $true
         } catch {
             Start-Sleep -Milliseconds 100
         }
     }
+    Write-Warning "could not append scheduler index log line after retries: $Line"
+    return $false
 }
 
 $args = @(
@@ -118,6 +135,13 @@ $args = @(
     "$HubBaseUrl",
     "--api-key",
     "$ApiKey"
+)
+$startProcessArgLine = (
+    "scripts/governance/run_merlin_live_proof_suite.py " +
+    "--repo-root `"$projectRoot`" " +
+    "--runtime-base-url `"$RuntimeBaseUrl`" " +
+    "--hub-base-url `"$HubBaseUrl`" " +
+    "--api-key `"$ApiKey`""
 )
 
 if ($DryRun) {
@@ -134,23 +158,70 @@ $pythonHost = Resolve-PythonHost
 $display = "$pythonHost " + ($args -join " ")
 
 New-Item -ItemType Directory -Path $logDir -Force | Out-Null
-Rotate-Log -Path $logPath -MaxMb $MaxLogMB -MaxBackups $MaxLogBackups
-
-Write-IndexLog ("[{0}] merlin-live-proof-suite start" -f (Get-Date -Format s))
-Write-IndexLog ("[{0}] command: {1}" -f (Get-Date -Format s), $display)
-Write-IndexLog ("[{0}] run_log: {1}" -f (Get-Date -Format s), $runLogPath)
-
-$previousErrorActionPreference = $ErrorActionPreference
-$ErrorActionPreference = "Continue"
-$exitCode = 1
+$mutex = New-Object System.Threading.Mutex($false, $singleRunMutexName)
+$lockAcquired = $false
+$finalExitCode = 0
 try {
-    & $pythonHost @args 2>&1 | Out-File -FilePath $runLogPath -Append -Encoding ascii
-    if ($null -ne $LASTEXITCODE) {
-        $exitCode = [int]$LASTEXITCODE
+    try {
+        $lockAcquired = $mutex.WaitOne(0)
+    } catch {
+        $lockAcquired = $false
+    }
+
+    if (-not $lockAcquired) {
+        Write-IndexLog ("[{0}] merlin-live-proof-suite skip reason=lock-held mutex={1}" -f (Get-Date -Format s), $singleRunMutexName) | Out-Null
+        $finalExitCode = 0
+    } else {
+        Rotate-Log -Path $logPath -MaxMb $MaxLogMB -MaxBackups $MaxLogBackups
+
+        Write-IndexLog ("[{0}] merlin-live-proof-suite start" -f (Get-Date -Format s)) | Out-Null
+        Write-IndexLog ("[{0}] command: {1}" -f (Get-Date -Format s), $display) | Out-Null
+        Write-IndexLog ("[{0}] run_log: {1}" -f (Get-Date -Format s), $runLogPath) | Out-Null
+
+        $exitCode = 1
+        try {
+            if (Test-Path $runErrPath) {
+                Remove-Item $runErrPath -Force -ErrorAction SilentlyContinue
+            }
+            $process = Start-Process `
+                -FilePath $pythonHost `
+                -ArgumentList $startProcessArgLine `
+                -WorkingDirectory $projectRoot `
+                -NoNewWindow `
+                -PassThru `
+                -Wait `
+                -RedirectStandardOutput $runLogPath `
+                -RedirectStandardError $runErrPath
+            if ($null -ne $process) {
+                $exitCode = [int]$process.ExitCode
+            }
+
+            if (Test-Path $runErrPath) {
+                $stderrText = Get-Content -Path $runErrPath -Raw -ErrorAction SilentlyContinue
+                if (-not [string]::IsNullOrWhiteSpace($stderrText)) {
+                    Add-Content -Path $runLogPath -Value $stderrText -Encoding ascii -ErrorAction SilentlyContinue
+                }
+                Remove-Item $runErrPath -Force -ErrorAction SilentlyContinue
+            }
+        } catch {
+            $message = $_.Exception.Message
+            Set-Content -Path $runLogPath -Value ("scheduler runner exception: {0}`r`n" -f $message) -Encoding ascii -Force
+            $exitCode = 1
+        }
+
+        Write-IndexLog ("[{0}] merlin-live-proof-suite done exit={1}" -f (Get-Date -Format s), $exitCode) | Out-Null
+        $finalExitCode = $exitCode
     }
 } finally {
-    $ErrorActionPreference = $previousErrorActionPreference
+    if ($lockAcquired) {
+        try {
+            $mutex.ReleaseMutex() | Out-Null
+        } catch {
+        }
+    }
+    if ($null -ne $mutex) {
+        $mutex.Dispose()
+    }
 }
 
-Write-IndexLog ("[{0}] merlin-live-proof-suite done exit={1}" -f (Get-Date -Format s), $exitCode)
-exit $exitCode
+exit $finalExitCode

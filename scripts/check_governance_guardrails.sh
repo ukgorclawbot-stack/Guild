@@ -14,6 +14,7 @@ single_writer_capabilities=("game.command")
 lifecycle_change_guard=1
 architecture_boundary_check=1
 merlin_port_lane_check=1
+merlin_scheduler_health_check=1
 
 usage() {
   cat <<'USAGE'
@@ -33,6 +34,7 @@ Validates governance baselines:
 10. lifecycle change guard for component maturity fields (required)
 11. architecture boundary guard (no new violations)
 12. Merlin port-lane policy guard (required)
+13. Merlin live-proof scheduler health (report-only)
 
 Options:
   --emit-json <path>          Write summary status JSON.
@@ -50,6 +52,8 @@ Options:
   --no-architecture-boundary-check
                                Disable architecture boundary guard validation.
   --no-merlin-port-lane-check Disable Merlin port-lane policy validation.
+  --no-merlin-scheduler-health-check
+                               Disable Merlin scheduler health report check.
 USAGE
 }
 
@@ -123,6 +127,10 @@ while [[ $# -gt 0 ]]; do
       merlin_port_lane_check=0
       shift
       ;;
+    --no-merlin-scheduler-health-check)
+      merlin_scheduler_health_check=0
+      shift
+      ;;
     -h|--help)
       usage
       exit 0
@@ -172,6 +180,7 @@ host_policy_pack_report="$diagnostics_dir/host_control_policy_pack_validation.js
 salvage_manifest_report="$diagnostics_dir/salvage_manifest_validation.json"
 library_consumption_report="$diagnostics_dir/library_consumption_contract_status.json"
 merlin_port_lane_report="$diagnostics_dir/merlin_port_lane_policy_status.json"
+merlin_scheduler_health_report="$diagnostics_dir/merlin_live_proof_scheduler_health.json"
 component_tmp="$(mktemp "$diagnostics_dir/governance_component_registry_validation.tmp.XXXXXX.json")"
 capability_tmp="$(mktemp "$diagnostics_dir/governance_capability_naming_validation.tmp.XXXXXX.json")"
 next_agent_tmp="$(mktemp "$diagnostics_dir/governance_next_agent_prompt_validation.tmp.XXXXXX.json")"
@@ -181,12 +190,13 @@ host_policy_pack_tmp="$(mktemp "$diagnostics_dir/host_control_policy_pack_valida
 salvage_manifest_tmp="$(mktemp "$diagnostics_dir/salvage_manifest_validation.tmp.XXXXXX.json")"
 library_consumption_tmp="$(mktemp "$diagnostics_dir/library_consumption_contract_status.tmp.XXXXXX.json")"
 merlin_port_lane_tmp="$(mktemp "$diagnostics_dir/merlin_port_lane_policy_status.tmp.XXXXXX.json")"
+merlin_scheduler_health_tmp="$(mktemp "$diagnostics_dir/merlin_live_proof_scheduler_health.tmp.XXXXXX.json")"
 single_writer_tmp="$(mktemp "$diagnostics_dir/single_writer_capability_status.tmp.XXXXXX.json")"
 lifecycle_change_tmp="$(mktemp "$diagnostics_dir/governance_lifecycle_change_guard.tmp.XXXXXX.json")"
 architecture_boundary_tmp="$(mktemp "$diagnostics_dir/governance_architecture_boundary_status.tmp.XXXXXX.json")"
 
 cleanup_tmp() {
-  rm -f "$component_tmp" "$capability_tmp" "$next_agent_tmp" "$ratchet_tmp" "$step_back_playbook_tmp" "$host_policy_pack_tmp" "$salvage_manifest_tmp" "$library_consumption_tmp" "$merlin_port_lane_tmp" "$single_writer_tmp" "$lifecycle_change_tmp" "$architecture_boundary_tmp" 2>/dev/null || true
+  rm -f "$component_tmp" "$capability_tmp" "$next_agent_tmp" "$ratchet_tmp" "$step_back_playbook_tmp" "$host_policy_pack_tmp" "$salvage_manifest_tmp" "$library_consumption_tmp" "$merlin_port_lane_tmp" "$merlin_scheduler_health_tmp" "$single_writer_tmp" "$lifecycle_change_tmp" "$architecture_boundary_tmp" 2>/dev/null || true
 }
 trap cleanup_tmp EXIT
 
@@ -196,6 +206,40 @@ component_args=(
 )
 if [[ "$strict_paths" -eq 1 ]]; then
   component_args+=("--strict-paths")
+fi
+
+merlin_scheduler_health_exit=0
+if [[ "$merlin_scheduler_health_check" -eq 1 ]]; then
+  merlin_scheduler_health_args=(
+    "scripts/governance/check_merlin_live_proof_scheduler_health.py"
+    "--log-path" "artifacts/automation/merlin_live_proof_suite_scheduler.log"
+    "--max-age-minutes" "90"
+    "--report-only"
+    "--json-out" "$merlin_scheduler_health_tmp"
+  )
+  python3 "${merlin_scheduler_health_args[@]}" || merlin_scheduler_health_exit=$?
+  if [[ -f "$merlin_scheduler_health_tmp" ]]; then
+    mv "$merlin_scheduler_health_tmp" "$merlin_scheduler_health_report"
+  fi
+else
+  python3 - <<'PY' "$merlin_scheduler_health_report"
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+payload = {
+    "schema_version": "aas.merlin.live_proof_scheduler_health.v1",
+    "generated_at_utc": None,
+    "warnings": ["merlin scheduler health check disabled"],
+    "status": "ok",
+    "ok": True,
+    "reasons": [],
+}
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+print(f"wrote merlin scheduler health status: {path}")
+PY
 fi
 
 component_exit=0
@@ -450,7 +494,7 @@ if [[ -n "$emit_json_path" ]]; then
   generated_utc="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
   single_writer_capabilities_csv="$(IFS=,; echo "${single_writer_capabilities[*]}")"
 
-  python3 - <<'PY' "$component_report" "$capability_report" "$next_agent_report" "$step_back_playbook_report" "$host_policy_pack_report" "$salvage_manifest_report" "$library_consumption_report" "$merlin_port_lane_report" "$ratchet_report" "$single_writer_report" "$lifecycle_change_report" "$architecture_boundary_report" "$emit_json_path" "$generated_utc" "$branch" "$head_sha" "$strict_capabilities" "$max_unmapped" "$fail_on_duplicates" "$strict_paths" "$enforce_ratchet" "$ratchet_wave_id" "$enforce_single_writer" "$single_writer_capabilities_csv" "$lifecycle_change_guard" "$architecture_boundary_check" "$merlin_port_lane_check"
+  python3 - <<'PY' "$component_report" "$capability_report" "$next_agent_report" "$step_back_playbook_report" "$host_policy_pack_report" "$salvage_manifest_report" "$library_consumption_report" "$merlin_port_lane_report" "$merlin_scheduler_health_report" "$ratchet_report" "$single_writer_report" "$lifecycle_change_report" "$architecture_boundary_report" "$emit_json_path" "$generated_utc" "$branch" "$head_sha" "$strict_capabilities" "$max_unmapped" "$fail_on_duplicates" "$strict_paths" "$enforce_ratchet" "$ratchet_wave_id" "$enforce_single_writer" "$single_writer_capabilities_csv" "$lifecycle_change_guard" "$architecture_boundary_check" "$merlin_port_lane_check" "$merlin_scheduler_health_check"
 import json
 from pathlib import Path
 import sys
@@ -463,25 +507,27 @@ host_policy_pack_report = Path(sys.argv[5])
 salvage_manifest_report = Path(sys.argv[6])
 library_consumption_report = Path(sys.argv[7])
 merlin_port_lane_report = Path(sys.argv[8])
-ratchet_report = Path(sys.argv[9])
-single_writer_report = Path(sys.argv[10])
-lifecycle_change_report = Path(sys.argv[11])
-architecture_boundary_report = Path(sys.argv[12])
-emit_json_path = Path(sys.argv[13])
-generated_utc = sys.argv[14]
-branch = sys.argv[15]
-head_sha = sys.argv[16]
-strict_capabilities = bool(int(sys.argv[17]))
-max_unmapped = int(sys.argv[18])
-fail_on_duplicates = bool(int(sys.argv[19]))
-strict_paths = bool(int(sys.argv[20]))
-enforce_ratchet = bool(int(sys.argv[21]))
-ratchet_wave_id = str(sys.argv[22] or "")
-enforce_single_writer = bool(int(sys.argv[23]))
-single_writer_capabilities = [item for item in str(sys.argv[24]).split(",") if item]
-lifecycle_change_guard = bool(int(sys.argv[25]))
-architecture_boundary_check = bool(int(sys.argv[26]))
-merlin_port_lane_check = bool(int(sys.argv[27]))
+merlin_scheduler_health_report = Path(sys.argv[9])
+ratchet_report = Path(sys.argv[10])
+single_writer_report = Path(sys.argv[11])
+lifecycle_change_report = Path(sys.argv[12])
+architecture_boundary_report = Path(sys.argv[13])
+emit_json_path = Path(sys.argv[14])
+generated_utc = sys.argv[15]
+branch = sys.argv[16]
+head_sha = sys.argv[17]
+strict_capabilities = bool(int(sys.argv[18]))
+max_unmapped = int(sys.argv[19])
+fail_on_duplicates = bool(int(sys.argv[20]))
+strict_paths = bool(int(sys.argv[21]))
+enforce_ratchet = bool(int(sys.argv[22]))
+ratchet_wave_id = str(sys.argv[23] or "")
+enforce_single_writer = bool(int(sys.argv[24]))
+single_writer_capabilities = [item for item in str(sys.argv[25]).split(",") if item]
+lifecycle_change_guard = bool(int(sys.argv[26]))
+architecture_boundary_check = bool(int(sys.argv[27]))
+merlin_port_lane_check = bool(int(sys.argv[28]))
+merlin_scheduler_health_check = bool(int(sys.argv[29]))
 
 component = json.loads(component_report.read_text(encoding="utf-8"))
 capability = json.loads(capability_report.read_text(encoding="utf-8"))
@@ -491,6 +537,7 @@ host_policy_pack = json.loads(host_policy_pack_report.read_text(encoding="utf-8"
 salvage_manifest = json.loads(salvage_manifest_report.read_text(encoding="utf-8"))
 library_consumption = json.loads(library_consumption_report.read_text(encoding="utf-8"))
 merlin_port_lane = json.loads(merlin_port_lane_report.read_text(encoding="utf-8"))
+merlin_scheduler_health = json.loads(merlin_scheduler_health_report.read_text(encoding="utf-8"))
 ratchet = json.loads(ratchet_report.read_text(encoding="utf-8"))
 single_writer = json.loads(single_writer_report.read_text(encoding="utf-8"))
 lifecycle_change = json.loads(lifecycle_change_report.read_text(encoding="utf-8"))
@@ -515,6 +562,7 @@ payload = {
         "lifecycle_change_guard": lifecycle_change_guard,
         "architecture_boundary_check": architecture_boundary_check,
         "merlin_port_lane_check": merlin_port_lane_check,
+        "merlin_scheduler_health_check": merlin_scheduler_health_check,
     },
     "checks": {
         "component_registry": bool(component.get("ok")),
@@ -525,6 +573,7 @@ payload = {
         "salvage_manifests": bool(salvage_manifest.get("ok")),
         "library_consumption_contract": bool(library_consumption.get("ok")),
         "merlin_port_lane_policy": bool(merlin_port_lane.get("ok")),
+        "merlin_scheduler_health": bool(merlin_scheduler_health.get("ok")),
         "capability_ratchet": bool(ratchet.get("ok")),
         "single_writer_capability": bool(single_writer.get("ok")),
         "lifecycle_change_guard": bool(lifecycle_change.get("ok")),
@@ -579,6 +628,12 @@ payload = {
         "warnings": len(merlin_port_lane.get("warnings") or []),
         "errors": len(merlin_port_lane.get("errors") or []),
         "report": str(merlin_port_lane_report),
+    },
+    "merlin_scheduler_health": {
+        "status": merlin_scheduler_health.get("status"),
+        "ok": bool(merlin_scheduler_health.get("ok")),
+        "reasons": merlin_scheduler_health.get("reasons", []),
+        "report": str(merlin_scheduler_health_report),
     },
     "capability_ratchet": {
         "wave_id": (ratchet.get("wave") or {}).get("waveId"),
