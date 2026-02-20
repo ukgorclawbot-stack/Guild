@@ -177,6 +177,13 @@ Run portable governance meta-gate (policy-gate-equivalent without `make`):
 bash scripts/governance/governance_meta_gate.sh
 ```
 
+Run divide-and-conquer unfinished-work cycle audit across AAS + submodules:
+```bash
+python scripts/governance/run_subcomponent_cycle_audit.py \
+  --json-out artifacts/diagnostics/subcomponent_cycle_audit_latest.json \
+  --markdown-out docs/planning/SUBCOMPONENT_CYCLE_AUDIT_LATEST.md
+```
+
 Run meta-gate with strict single-writer canary:
 ```bash
 bash scripts/governance/governance_meta_gate.sh \
