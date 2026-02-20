@@ -1,10 +1,10 @@
 # AAS Subcomponent Divide-and-Conquer Cycle Audit
 
-- Generated UTC: `2026-02-20T16:39:33Z`
+- Generated UTC: `2026-02-20T17:08:43Z`
 
 | Component | Branch | Head | Dirty | TODO/FIXME/TBD | NEXT_PASS | CP6 Doc |
 | --- | --- | --- | ---: | ---: | ---: | --- |
-| AaroneousAutomationSuite | tools/opencode-autopilot | c6579083 | 436 | 47 | 11 | /mnt/c/Dev library/AaroneousAutomationSuite/docs/research/CHIMERA_V2_CP6_LIVE_MERLIN_RUNTIME_PROOF_2026-02-18.md |
+| AaroneousAutomationSuite | tools/opencode-autopilot | bf7efbe8 | 437 | 48 | 13 | /mnt/c/Dev library/AaroneousAutomationSuite/docs/research/CHIMERA_V2_CP6_LIVE_MERLIN_RUNTIME_PROOF_2026-02-18.md |
 | AndroidApp | main | 4d0db09 | 72 | 0 | 2 | /mnt/c/Dev library/AaroneousAutomationSuite/AndroidApp/docs/research/CHIMERA_V2_CP6_PARALLEL_CONSUMER_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md |
 | guild | main | b58d314 | 33 | 26 | 1 | /mnt/c/Dev library/AaroneousAutomationSuite/guild/docs/research/CHIMERA_V2_CP6_PARALLEL_CONSUMER_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md |
 | Library | main | 6eed2d1 | 74 | 0 | 12 | /mnt/c/Dev library/AaroneousAutomationSuite/Library/docs/research/CHIMERA_V2_CP6_PARALLEL_CONSUMER_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md |
@@ -15,7 +15,7 @@
 
 ## Prioritized Queue
 
-1. `AaroneousAutomationSuite` priority=458 (dirty=436, todo_hits=47, next_pass_hits=11)
+1. `AaroneousAutomationSuite` priority=460 (dirty=437, todo_hits=48, next_pass_hits=13)
    - Merlin currently runs with `MERLIN_DISABLE_PROMETHEUS_METRICS=1`; if metrics are required in this environment, instrumentator wiring should be finalized before production-like use.
    - Live proof now covers both expected branches (`VALIDATION_ERROR` and `RESEARCH_MANAGER_READ_ONLY`); next pass can wire `run_merlin_live_runtime_proof.py` into scheduled governance automation.
 2. `Merlin` priority=290 (dirty=286, todo_hits=0, next_pass_hits=13)

@@ -50,6 +50,17 @@ jobs:
       - name: Validate Library consumption contract (read-only ownership)
         run: |
           python scripts/validate_library_consumption_contract.py
+      - name: Build subcomponent cycle audit status artifacts
+        run: |
+          python scripts/governance/run_subcomponent_cycle_audit.py \
+            --json-out artifacts/diagnostics/subcomponent_cycle_audit_latest.json \
+            --markdown-out docs/planning/SUBCOMPONENT_CYCLE_AUDIT_LATEST.md
+      - name: Build subcomponent phase-cycle status artifacts
+        run: |
+          python scripts/governance/run_subcomponent_phase_cycle.py \
+            --skip-merlin-tests \
+            --json-out artifacts/diagnostics/subcomponent_phase_cycle_latest.json \
+            --markdown-out docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md
       - name: CP6 Merlin payload/fallback smoke
         run: |
           python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"
@@ -86,6 +97,8 @@ jobs:
             artifacts/diagnostics/library_control_plane_mirror.json
             artifacts/diagnostics/library_dependency_mirror.json
             artifacts/diagnostics/merlin_live_proof_scheduler_health.json
+            artifacts/diagnostics/subcomponent_cycle_audit_latest.json
+            artifacts/diagnostics/subcomponent_phase_cycle_latest.json
           if-no-files-found: ignore
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
