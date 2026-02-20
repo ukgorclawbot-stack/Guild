@@ -135,3 +135,26 @@ ARTIFACTS_PRODUCED
 RISKS_AND_NEXT_PASS
 1. Host-level `python` is now available; keep CP6 runtime-proof execution pinned to `.venv_wsl/bin/python` for Merlin dependency parity.
 2. Lane split is now enforced by governance guardrails; keep `check_governance_guardrails.sh` in routine gates to prevent `8000/8001` drift.
+
+## 2026-02-20 Venv Live-Proof Refresh
+
+- Refresh UTC: `2026-02-20T07:30:58Z`
+- `python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"`
+  - Outcome: PASS (`PASS create->signal->brief payload builders`)
+- `python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); ro=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'RESEARCH_MANAGER_READ_ONLY'}}}}); ve=c.map_research_manager_fallback({'success':False,'data':{'payload':{'error':{'code':'VALIDATION_ERROR'}}}}); assert ro and ve and ro.get('code')=='RESEARCH_MANAGER_READ_ONLY' and ve.get('code')=='VALIDATION_ERROR'; print('PASS expected failure branches')"`
+  - Outcome: PASS (`PASS expected failure branches`)
+- `python -c "from pathlib import Path; print(Path('docs/research/CHIMERA_V2_CP6_AAS_PARENT_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md').exists(), Path('docs/research/CHIMERA_V2_CP6_HUB_MERLIN_RESEARCH_MANAGER_BINDING_STATUS_2026-02-17.md').exists())"`
+  - Outcome: PASS (`True True`)
+- `python scripts/governance/run_merlin_live_runtime_proof.py --base-url http://127.0.0.1:8001 --api-key merlin-secret-key --verify-read-only-branch --auto-start --disable-metrics-on-start`
+  - Outcome: PASS (`artifacts/diagnostics/merlin_live_runtime_proof_latest.json`)
+  - Evidence: `managed_python=/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python`, `success_sequence=create->signal->brief`, `invalid_code=VALIDATION_ERROR`, `readonly_code=RESEARCH_MANAGER_READ_ONLY`
+- `python scripts/governance/run_hub_merlin_binding_live_proof.py --base-url http://127.0.0.1:8000 --api-key merlin-secret-key`
+  - Outcome: PASS (`artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json`)
+  - Evidence: `generated_at_utc=2026-02-20T07:30:58Z`, `capability_gate.enabled=True`, `success_flow.sequence=create->signal->brief`, `success_flow.create_flow_path=research_manager_operations`, `expected_failure_invalid_session.error_code=VALIDATION_ERROR`, `fallback_code=VALIDATION_ERROR`.
+- `python -m pytest -q tests/test_merlin_research_manager_consumer.py tests/test_run_merlin_live_runtime_proof.py tests/test_run_hub_merlin_binding_live_proof.py`
+  - Outcome: PASS
+  - Evidence: `17 passed` (consumer capability/fallback + both live-proof runners).
+- `python scripts/governance/verify_merlin_live_proofs.py --merlin-artifact artifacts/diagnostics/merlin_live_runtime_proof_latest.json --hub-artifact artifacts/diagnostics/hub_merlin_binding_live_proof_latest.json`
+  - Outcome: PASS
+  - Evidence: `merlin_live_runtime_proof generated_at=2026-02-20T07:30:24Z managed_python=/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python` and `hub_merlin_binding_live_proof generated_at=2026-02-20T07:30:58Z`.
+- Result: plain `python` invocation now succeeds and hub-scope runtime proof remains on the venv-managed path.
