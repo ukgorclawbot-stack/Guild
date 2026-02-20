@@ -49,6 +49,33 @@ def test_select_hub_python_command_respects_override(tmp_path: Path) -> None:
     assert selected == "/custom/python"
 
 
+def test_select_hub_python_command_skips_inaccessible_venv_candidate(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    good_venv_python = tmp_path / ".venv" / "bin" / "python"
+    good_venv_python.parent.mkdir(parents=True, exist_ok=True)
+    good_venv_python.write_text("", encoding="utf-8")
+
+    path_cls = type(tmp_path)
+    original_exists = path_cls.exists
+
+    def fake_exists(path_obj: Path) -> bool:
+        normalized = str(path_obj).replace("\\", "/")
+        if normalized.endswith("/.venv_wsl/bin/python"):
+            raise OSError(1920, "inaccessible path")
+        return bool(original_exists(path_obj))
+
+    monkeypatch.setattr(path_cls, "exists", fake_exists, raising=True)
+
+    selected = module._select_hub_python_command(
+        repo_root=tmp_path,
+        override_executable=None,
+    )
+    assert selected == str(good_venv_python)
+
+
 def test_operation_error_code_extraction() -> None:
     module = _load_module()
     code = module._operation_error_code(

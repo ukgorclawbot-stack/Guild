@@ -127,3 +127,44 @@ def test_select_managed_python_command_prefers_repo_venv_candidate(
         assert calls[0] == [str(venv_python)]
     finally:
         setattr(module, "_probe_merlin_runtime_python", original_probe)
+
+
+def test_select_managed_python_command_skips_inaccessible_venv_candidate(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    module = _load_module()
+    original_probe = module._probe_merlin_runtime_python
+    calls: list[list[str]] = []
+
+    merlin_dir = tmp_path / "Merlin"
+    good_venv_python = tmp_path / ".venv" / "bin" / "python"
+    merlin_dir.mkdir(parents=True, exist_ok=True)
+    good_venv_python.parent.mkdir(parents=True, exist_ok=True)
+    good_venv_python.write_text("", encoding="utf-8")
+
+    path_cls = type(tmp_path)
+    original_exists = path_cls.exists
+
+    def fake_exists(path_obj: Path) -> bool:
+        normalized = str(path_obj).replace("\\", "/")
+        if normalized.endswith("/.venv_wsl/bin/python"):
+            raise OSError(1920, "inaccessible path")
+        return bool(original_exists(path_obj))
+
+    monkeypatch.setattr(path_cls, "exists", fake_exists, raising=True)
+
+    try:
+        def fake_probe(command: list[str], *, merlin_dir: Path) -> bool:
+            calls.append(command)
+            return True
+
+        setattr(module, "_probe_merlin_runtime_python", fake_probe)
+        selected = module._select_managed_python_command(
+            merlin_dir=merlin_dir,
+            override_executable=None,
+        )
+        assert selected == [str(good_venv_python)]
+        assert calls[0] == [str(good_venv_python)]
+    finally:
+        setattr(module, "_probe_merlin_runtime_python", original_probe)
