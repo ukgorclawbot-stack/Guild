@@ -158,6 +158,15 @@ def _build_component_status(
             "detail": str(cp6_doc) if cp6_doc else "missing docs/research/CHIMERA_V2_CP6*.md",
         }
     )
+    git_probe_cmd = ["git", "status", "--short"]
+    git_probe_proc = _run(git_probe_cmd, cwd=component_root)
+    checks.append(
+        _command_record(
+            "component_git_status_probe",
+            " ".join(git_probe_cmd),
+            git_probe_proc,
+        )
+    )
 
     if name == repo_root.name:
         cmd = [
@@ -257,13 +266,10 @@ def _write_markdown(path: Path, *, payload: dict[str, Any]) -> None:
     for component in payload["components"]:
         lines.append(f"### {component['name']}")
         command_records = [item for item in component["checks"] if "command" in item]
-        if not command_records:
-            lines.append("- No command checks executed for this component.")
-        else:
-            for record in command_records:
-                outcome = "PASS" if record.get("ok") else "FAIL"
-                lines.append(f"- `{record['command']}`")
-                lines.append(f"  - Outcome: {outcome} (exit={record['exit_code']})")
+        for record in command_records:
+            outcome = "PASS" if record.get("ok") else "FAIL"
+            lines.append(f"- `{record['command']}`")
+            lines.append(f"  - Outcome: {outcome} (exit={record['exit_code']})")
         lines.append("")
 
     path.parent.mkdir(parents=True, exist_ok=True)

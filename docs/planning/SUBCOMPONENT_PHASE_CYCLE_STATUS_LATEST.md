@@ -1,6 +1,6 @@
 # Subcomponent Phase Cycle Status
 
-- Generated UTC: `2026-02-20T16:50:35Z`
+- Generated UTC: `2026-02-20T16:53:12Z`
 
 ## Phase Progress
 
@@ -10,7 +10,7 @@
 
 | Component | Status | Dirty | CP6 Doc | Next Action |
 | --- | --- | ---: | --- | --- |
-| AaroneousAutomationSuite | PASS | 437 | /mnt/c/Dev library/AaroneousAutomationSuite/docs/research/CHIMERA_V2_CP6_LIVE_MERLIN_RUNTIME_PROOF_2026-02-18.md | review dirty worktree and isolate next safe micro-batch |
+| AaroneousAutomationSuite | PASS | 435 | /mnt/c/Dev library/AaroneousAutomationSuite/docs/research/CHIMERA_V2_CP6_LIVE_MERLIN_RUNTIME_PROOF_2026-02-18.md | review dirty worktree and isolate next safe micro-batch |
 | AndroidApp | PASS | 72 | /mnt/c/Dev library/AaroneousAutomationSuite/AndroidApp/docs/research/CHIMERA_V2_CP6_PARALLEL_CONSUMER_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md | Live capabilities evidence remains blocked because local Merlin endpoint `localhost:8001` is unavailable. |
 | guild | PASS | 33 | /mnt/c/Dev library/AaroneousAutomationSuite/guild/docs/research/CHIMERA_V2_CP6_PARALLEL_CONSUMER_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md | Environment mismatch risk: required exact `python` command strings still fail because `python` binary is unavailable; local verification requires `python3`. |
 | Library | PASS | 74 | /mnt/c/Dev library/AaroneousAutomationSuite/Library/docs/research/CHIMERA_V2_CP6_PARALLEL_CONSUMER_MERLIN_RESEARCH_MANAGER_ADOPTION_STATUS_2026-02-17.md | review dirty worktree and isolate next safe micro-batch |
@@ -22,28 +22,38 @@
 ## Command Evidence
 
 ### AaroneousAutomationSuite
+- `git status --short`
+  - Outcome: PASS (exit=0)
 - `bash scripts/check_governance_guardrails.sh --emit-json artifacts/diagnostics/governance_guardrails_status.json`
   - Outcome: PASS (exit=0)
 
 ### AndroidApp
-- No command checks executed for this component.
+- `git status --short`
+  - Outcome: PASS (exit=0)
 
 ### guild
-- No command checks executed for this component.
+- `git status --short`
+  - Outcome: PASS (exit=0)
 
 ### Library
-- No command checks executed for this component.
+- `git status --short`
+  - Outcome: PASS (exit=0)
 
 ### Maelstrom
-- No command checks executed for this component.
+- `git status --short`
+  - Outcome: PASS (exit=0)
 
 ### Merlin
+- `git status --short`
+  - Outcome: PASS (exit=0)
 - `/mnt/c/Dev library/AaroneousAutomationSuite/Merlin/.venv/bin/python -m pytest --capture=no -q tests/test_merlin_research_manager.py tests/test_operation_expected_responses.py`
   - Outcome: PASS (exit=0)
 
 ### MyFortress
-- No command checks executed for this component.
+- `git status --short`
+  - Outcome: PASS (exit=0)
 
 ### Workbench
-- No command checks executed for this component.
+- `git status --short`
+  - Outcome: PASS (exit=0)
 

@@ -35,10 +35,12 @@ def test_discover_components_includes_root(tmp_path: Path) -> None:
 
     def fake_run(args, *, cwd):
         proc_calls.append((args, cwd))
+
         class Proc:
             returncode = 0
             stdout = "+0123456789abcdef AndroidApp (heads/main)\n"
             stderr = ""
+
         return Proc()
 
     module._run = fake_run  # type: ignore[attr-defined]
@@ -112,4 +114,4 @@ def test_resolve_component_python_prefers_local_venv(tmp_path: Path) -> None:
     venv_python.parent.mkdir(parents=True, exist_ok=True)
     venv_python.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
     resolved = module._resolve_component_python(tmp_path)
-    assert resolved.endswith(".venv/bin/python")
+    assert resolved.replace("\\", "/").endswith(".venv/bin/python")
