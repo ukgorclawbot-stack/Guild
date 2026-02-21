@@ -79,7 +79,10 @@ def read_manifest(source: str) -> Dict[str, Any]:
             payload = resp.read().decode("utf-8")
         return json.loads(payload)
     if parsed.scheme == "file":
-        path = Path(unquote(parsed.path))
+        file_part = unquote(parsed.path or "")
+        if parsed.netloc and parsed.netloc not in {"", "localhost"}:
+            file_part = f"//{parsed.netloc}{file_part}"
+        path = Path(urllib.request.url2pathname(file_part))
     else:
         path = Path(source)
     return json.loads(path.read_text(encoding="utf-8"))
@@ -109,6 +112,7 @@ def verify_manifest_signature(
     manifest: Dict[str, Any],
     *,
     public_key_path: Optional[Path],
+    public_key_ring_path: Optional[str] = None,
     key_id: str = "",
     require_signature: bool = False,
 ) -> Dict[str, Any]:
@@ -118,19 +122,94 @@ def verify_manifest_signature(
             raise ValueError("manifest missing signatures")
         return {"verified": False, "reason": "unsigned"}
 
-    if not public_key_path:
-        if require_signature:
-            raise ValueError("public key required for signature verification")
-        return {"verified": False, "reason": "public_key_missing"}
-
     if serialization is None:
         raise RuntimeError(
             "cryptography package is required for signature verification"
         )
-
-    key_bytes = Path(public_key_path).read_bytes()
-    public_key = serialization.load_pem_public_key(key_bytes)
     payload = canonical_manifest_bytes(manifest)
+
+    keyring_payload: Dict[str, Any] = {}
+    keyring_source = str(public_key_ring_path or "").strip()
+    keyring_path_obj: Optional[Path] = None
+    if keyring_source:
+        keyring_payload = read_manifest(keyring_source)
+        parsed_ring = urlparse(keyring_source)
+        if parsed_ring.scheme not in {"http", "https"}:
+            if parsed_ring.scheme == "file":
+                keyring_path_obj = Path(unquote(parsed_ring.path))
+            else:
+                keyring_path_obj = Path(keyring_source)
+
+    if not public_key_path and not keyring_payload:
+        if require_signature:
+            raise ValueError(
+                "public key or public key ring required for signature verification"
+            )
+        return {"verified": False, "reason": "public_key_missing"}
+
+    def _parse_timestamp(raw: str) -> Optional[datetime]:
+        text = str(raw or "").strip()
+        if not text:
+            return None
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        try:
+            stamp = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+        if stamp.tzinfo is None:
+            return stamp.replace(tzinfo=timezone.utc)
+        return stamp.astimezone(timezone.utc)
+
+    def _resolve_public_key_bytes_for_signature(signature_row: Dict[str, Any]) -> bytes:
+        if keyring_payload:
+            entries = keyring_payload.get("keys")
+            if not isinstance(entries, list):
+                raise ValueError("key ring payload missing keys list")
+            signature_key_id = str(signature_row.get("key_id") or "").strip()
+            if not signature_key_id:
+                raise ValueError("manifest signature missing key_id")
+            now = datetime.now(timezone.utc)
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                if str(entry.get("key_id") or "").strip() != signature_key_id:
+                    continue
+                if bool(entry.get("revoked")):
+                    raise ValueError(
+                        f"key ring entry is revoked for key_id={signature_key_id}"
+                    )
+                not_before = _parse_timestamp(str(entry.get("not_before_utc") or ""))
+                not_after = _parse_timestamp(str(entry.get("not_after_utc") or ""))
+                if not_before and now < not_before:
+                    raise ValueError(
+                        f"key ring entry not yet valid for key_id={signature_key_id}"
+                    )
+                if not_after and now > not_after:
+                    raise ValueError(
+                        f"key ring entry expired for key_id={signature_key_id}"
+                    )
+                public_key_pem = str(entry.get("public_key_pem") or "").strip()
+                if public_key_pem:
+                    return public_key_pem.encode("utf-8")
+                public_key_ref = str(entry.get("public_key_path") or "").strip()
+                if not public_key_ref:
+                    raise ValueError(
+                        f"key ring entry missing key material for key_id={signature_key_id}"
+                    )
+                key_path = Path(public_key_ref)
+                if not key_path.is_absolute() and keyring_path_obj is not None:
+                    key_path = keyring_path_obj.parent / key_path
+                elif not key_path.is_absolute() and keyring_path_obj is None:
+                    raise ValueError(
+                        "relative public_key_path in key ring requires local key ring file"
+                    )
+                return key_path.read_bytes()
+            raise ValueError(f"key ring entry not found for key_id={signature_key_id}")
+
+        if not public_key_path:
+            raise ValueError("public key path not provided")
+        return Path(public_key_path).read_bytes()
 
     selected: Optional[Dict[str, Any]] = None
     if key_id:
@@ -138,11 +217,20 @@ def verify_manifest_signature(
             if str(row.get("key_id") or "") == key_id:
                 selected = row
                 break
+    elif keyring_payload:
+        for row in signature_rows:
+            with contextlib.suppress(Exception):
+                _resolve_public_key_bytes_for_signature(row)
+                selected = row
+                break
     else:
         selected = signature_rows[0]
 
     if not selected:
         raise ValueError(f"manifest signature not found for key_id={key_id}")
+
+    key_bytes = _resolve_public_key_bytes_for_signature(selected)
+    public_key = serialization.load_pem_public_key(key_bytes)
 
     algorithm = str(selected.get("algorithm") or "").lower().strip()
     signature_b64 = str(selected.get("signature") or "").strip()
@@ -495,6 +583,10 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--channel", default="stable")
     check.add_argument("--asset-id", default="windows-x64")
     check.add_argument("--public-key", default=os.getenv("AAS_RELEASE_PUBLIC_KEY", ""))
+    check.add_argument(
+        "--public-key-ring",
+        default=os.getenv("AAS_RELEASE_PUBLIC_KEY_RING", ""),
+    )
     check.add_argument("--key-id", default=os.getenv("AAS_RELEASE_KEY_ID", ""))
     check.add_argument("--require-signature", action="store_true")
 
@@ -504,6 +596,10 @@ def build_parser() -> argparse.ArgumentParser:
     stage.add_argument("--install-root", required=True)
     stage.add_argument("--staging-root", default=str(DEFAULT_STAGING_ROOT))
     stage.add_argument("--public-key", default=os.getenv("AAS_RELEASE_PUBLIC_KEY", ""))
+    stage.add_argument(
+        "--public-key-ring",
+        default=os.getenv("AAS_RELEASE_PUBLIC_KEY_RING", ""),
+    )
     stage.add_argument("--key-id", default=os.getenv("AAS_RELEASE_KEY_ID", ""))
     stage.add_argument("--require-signature", action="store_true")
 
@@ -539,6 +635,7 @@ def main(argv: list[str] | None = None) -> int:
                 public_key_path=Path(args.public_key).resolve()
                 if str(args.public_key or "").strip()
                 else None,
+                public_key_ring_path=str(args.public_key_ring or "").strip() or None,
                 key_id=str(args.key_id or ""),
                 require_signature=bool(args.require_signature),
             )
@@ -559,6 +656,7 @@ def main(argv: list[str] | None = None) -> int:
                 public_key_path=Path(args.public_key).resolve()
                 if str(args.public_key or "").strip()
                 else None,
+                public_key_ring_path=str(args.public_key_ring or "").strip() or None,
                 key_id=str(args.key_id or ""),
                 require_signature=bool(args.require_signature),
             )

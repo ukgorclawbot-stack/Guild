@@ -169,3 +169,79 @@ def test_apply_staged_update_rolls_back_on_health_failure(tmp_path: Path) -> Non
     assert applied["ok"] is False
     assert applied["rollback_ok"] is True
     assert (install_root / "version.txt").read_text(encoding="utf-8") == "old"
+
+
+def test_manifest_signature_verification_with_key_ring(tmp_path: Path) -> None:
+    pytest.importorskip("cryptography")
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ed25519
+
+    repo_root = Path(__file__).resolve().parents[1]
+    mod = _load_release_manager(repo_root)
+
+    private_key = ed25519.Ed25519PrivateKey.generate()
+    public_key = private_key.public_key()
+    public_key_pem = public_key.public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode("utf-8")
+
+    manifest = {
+        "schema": "aas-release-manifest/v1",
+        "channel": "stable",
+        "version": "0.2.0",
+        "assets": {
+            "windows-x64": {
+                "url": "https://example.com/aas.zip",
+                "sha256": "abcd",
+            }
+        },
+    }
+    payload = mod.canonical_manifest_bytes(manifest)
+    signature = private_key.sign(payload)
+    import base64
+
+    manifest["signatures"] = [
+        {
+            "algorithm": "ed25519",
+            "key_id": "unit-test-ring",
+            "signature": base64.b64encode(signature).decode("ascii"),
+        }
+    ]
+
+    key_ring_path = tmp_path / "release_public_key_ring.json"
+    key_ring_path.write_text(
+        json.dumps(
+            {
+                "schema": "aas-release-key-ring/v1",
+                "keys": [
+                    {
+                        "key_id": "unit-test-ring",
+                        "public_key_pem": public_key_pem,
+                        "not_before_utc": "2020-01-01T00:00:00Z",
+                        "not_after_utc": "2999-01-01T00:00:00Z",
+                        "revoked": False,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    verified = mod.verify_manifest_signature(
+        manifest,
+        public_key_path=None,
+        public_key_ring_path=key_ring_path,
+        key_id="unit-test-ring",
+        require_signature=True,
+    )
+    assert verified["verified"] is True
+
+    verified_via_file_url = mod.verify_manifest_signature(
+        manifest,
+        public_key_path=None,
+        public_key_ring_path=key_ring_path.as_uri(),
+        key_id="unit-test-ring",
+        require_signature=True,
+    )
+    assert verified_via_file_url["verified"] is True

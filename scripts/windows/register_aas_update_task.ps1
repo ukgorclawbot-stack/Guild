@@ -4,9 +4,10 @@ param(
     [string]$InstallRoot = "C:\Program Files\AAS Hub",
     [string]$Manifest = "",
     [string]$Channel = "stable",
-    [string]$CurrentVersion = "0.0.0",
+    [string]$CurrentVersion = "auto",
     [string]$AssetId = "windows-x64",
     [string]$PublicKey = "",
+    [string]$PublicKeyRing = "",
     [string]$KeyId = "",
     [switch]$RequireSignature,
     [int]$IntervalMinutes = 360,
@@ -35,6 +36,9 @@ if ($Manifest) {
 }
 if ($PublicKey) {
     $argsList += @("-PublicKey", "`"$PublicKey`"")
+}
+if ($PublicKeyRing) {
+    $argsList += @("-PublicKeyRing", "`"$PublicKeyRing`"")
 }
 if ($KeyId) {
     $argsList += @("-KeyId", "`"$KeyId`"")

@@ -11,13 +11,29 @@ on:
         description: "Release channel"
         required: true
         default: "stable"
+      publish_release:
+        description: "Publish GitHub release with generated assets"
+        required: false
+        default: false
+        type: boolean
   push:
     tags:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
   package-windows-runtime:
     runs-on: windows-latest
+    outputs:
+      release_version: ${{ steps.meta.outputs.release_version }}
+      release_channel: ${{ steps.meta.outputs.release_channel }}
+      release_zip: ${{ steps.meta.outputs.release_zip }}
+      release_manifest: ${{ steps.meta.outputs.release_manifest }}
+      release_channel_manifest: ${{ steps.meta.outputs.release_channel_manifest }}
+      release_installer: ${{ steps.meta.outputs.release_installer }}
+      publish_release: ${{ steps.meta.outputs.publish_release }}
     steps:
       - uses: actions/checkout@v4
 
@@ -32,25 +48,45 @@ jobs:
           python -m pip install cryptography
 
       - name: Resolve release metadata
+        id: meta
         shell: pwsh
         run: |
           if ("${{ github.event_name }}" -eq "workflow_dispatch") {
             $version = "${{ github.event.inputs.version }}"
             $channel = "${{ github.event.inputs.channel }}"
+            $publishRelease = "${{ github.event.inputs.publish_release }}"
           } else {
             $version = "${{ github.ref_name }}"
             if ($version.StartsWith("v")) { $version = $version.Substring(1) }
             $channel = "stable"
+            $publishRelease = "true"
           }
           $zipName = "AASHubRuntime-$version-windows-x64.zip"
+          $installerName = "AASHubSetup-$version-windows-x64.exe"
           $manifestName = "manifest-$version-$channel.json"
+          $channelManifestName = "manifest-$channel.json"
           $assetUrl = "https://github.com/${{ github.repository }}/releases/download/v$version/$zipName"
+          $channelManifestUrl = "https://github.com/${{ github.repository }}/releases/latest/download/$channelManifestName"
+          $keyRingUrl = "https://github.com/${{ github.repository }}/releases/latest/download/release_public_key_ring.json"
 
           "AAS_RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "AAS_RELEASE_CHANNEL=$channel" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "AAS_RELEASE_ZIP=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_RELEASE_INSTALLER=$installerName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "AAS_RELEASE_MANIFEST=$manifestName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_RELEASE_CHANNEL_MANIFEST=$channelManifestName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "AAS_RELEASE_ASSET_URL=$assetUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_RELEASE_CHANNEL_MANIFEST_URL=$channelManifestUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_RELEASE_KEY_RING_URL=$keyRingUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_PUBLISH_RELEASE=$publishRelease" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          "release_version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "release_channel=$channel" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "release_zip=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "release_manifest=$manifestName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "release_channel_manifest=$channelManifestName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "release_installer=$installerName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "publish_release=$publishRelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Prepare signing key
         shell: pwsh
@@ -74,9 +110,83 @@ jobs:
         run: |
           python scripts/windows/generate_aas_release_manifest.py --version "${{ env.AAS_RELEASE_VERSION }}" --channel "${{ env.AAS_RELEASE_CHANNEL }}" --asset-id windows-x64 --asset-path "artifacts/releases/${{ env.AAS_RELEASE_ZIP }}" --asset-url "${{ env.AAS_RELEASE_ASSET_URL }}" --private-key "artifacts/releases/release_private_key.pem" --key-id "${{ env.AAS_RELEASE_KEY_ID }}" --public-key-out "artifacts/releases/release_public_key.pem" --output "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}"
 
+      - name: Build release public key ring
+        shell: pwsh
+        run: |
+          $keyPem = Get-Content "artifacts/releases/release_public_key.pem" -Raw
+          $published = (Get-Date).ToUniversalTime().ToString("o")
+          $notAfter = (Get-Date).ToUniversalTime().AddYears(2).ToString("o")
+          $ring = @{
+            schema = "aas-release-key-ring/v1"
+            generated_utc = $published
+            keys = @(
+              @{
+                key_id = "${{ env.AAS_RELEASE_KEY_ID }}"
+                algorithm = "ed25519-or-rsa-sha256"
+                not_before_utc = $published
+                not_after_utc = $notAfter
+                revoked = $false
+                public_key_pem = $keyPem
+              }
+            )
+          }
+          $ring | ConvertTo-Json -Depth 8 | Out-File -FilePath "artifacts/releases/release_public_key_ring.json" -Encoding utf8
+          Copy-Item "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}" "artifacts/releases/${{ env.AAS_RELEASE_CHANNEL_MANIFEST }}" -Force
+
+      - name: Install Inno Setup compiler
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+
+      - name: Prepare installer Authenticode certificate
+        shell: pwsh
+        run: |
+          if ("${{ secrets.AAS_WINDOWS_CODESIGN_PFX_B64 }}" -and "${{ secrets.AAS_WINDOWS_CODESIGN_PASSWORD }}") {
+            [IO.File]::WriteAllBytes("artifacts/releases/codesign.pfx", [Convert]::FromBase64String("${{ secrets.AAS_WINDOWS_CODESIGN_PFX_B64 }}"))
+            $timestampUrl = "${{ secrets.AAS_WINDOWS_CODESIGN_TIMESTAMP_URL }}"
+            if (-not $timestampUrl) {
+              $timestampUrl = "http://timestamp.digicert.com"
+            }
+            "AAS_CODESIGN_ENABLED=true" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            "AAS_CODESIGN_TIMESTAMP_URL=$timestampUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          } else {
+            "AAS_CODESIGN_ENABLED=false" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            "AAS_CODESIGN_TIMESTAMP_URL=http://timestamp.digicert.com" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+
+      - name: Build Windows installer (Inno Setup)
+        shell: pwsh
+        env:
+          AAS_CODESIGN_PASSWORD: ${{ secrets.AAS_WINDOWS_CODESIGN_PASSWORD }}
+        run: |
+          $args = @(
+            "scripts/windows/build_aas_inno_installer.py",
+            "--version", "${{ env.AAS_RELEASE_VERSION }}",
+            "--runtime-zip", "artifacts/releases/${{ env.AAS_RELEASE_ZIP }}",
+            "--output-installer", "artifacts/releases/${{ env.AAS_RELEASE_INSTALLER }}",
+            "--manifest-url", "${{ env.AAS_RELEASE_CHANNEL_MANIFEST_URL }}",
+            "--channel", "${{ env.AAS_RELEASE_CHANNEL }}",
+            "--asset-id", "windows-x64",
+            "--public-key-ring", "${{ env.AAS_RELEASE_KEY_RING_URL }}",
+            "--key-id", "${{ env.AAS_RELEASE_KEY_ID }}",
+            "--require-signature",
+            "--compile"
+          )
+          if ("${{ env.AAS_CODESIGN_ENABLED }}" -eq "true") {
+            $certPath = (Resolve-Path "artifacts/releases/codesign.pfx").Path
+            $timestampUrl = "${{ env.AAS_CODESIGN_TIMESTAMP_URL }}"
+            $signCmd = "signtool sign /f `"$certPath`" /p `"$env:AAS_CODESIGN_PASSWORD`" /fd SHA256 /tr `"$timestampUrl`" /td SHA256 `$f"
+            $args += @("--sign-tool-command", $signCmd)
+          }
+          python @args
+
       - name: Verify manifest signature and update availability contract
         run: |
-          python scripts/windows/aas_release_manager.py check --manifest "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}" --current-version 0.0.0 --channel "${{ env.AAS_RELEASE_CHANNEL }}" --asset-id windows-x64 --public-key "artifacts/releases/release_public_key.pem" --key-id "${{ env.AAS_RELEASE_KEY_ID }}" --require-signature
+          python scripts/windows/aas_release_manager.py check --manifest "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}" --current-version 0.0.0 --channel "${{ env.AAS_RELEASE_CHANNEL }}" --asset-id windows-x64 --public-key-ring "artifacts/releases/release_public_key_ring.json" --key-id "${{ env.AAS_RELEASE_KEY_ID }}" --require-signature
+
+      - name: Verify release bundle integrity
+        run: |
+          python scripts/windows/verify_release_bundle.py --runtime-zip "artifacts/releases/${{ env.AAS_RELEASE_ZIP }}" --installer "artifacts/releases/${{ env.AAS_RELEASE_INSTALLER }}" --manifest "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}" --channel-manifest "artifacts/releases/${{ env.AAS_RELEASE_CHANNEL_MANIFEST }}" --key-ring "artifacts/releases/release_public_key_ring.json" --asset-id windows-x64 --key-id "${{ env.AAS_RELEASE_KEY_ID }}"
 
       - name: Upload runtime release artifacts
         uses: actions/upload-artifact@v4
@@ -85,5 +195,91 @@ jobs:
           path: |
             artifacts/releases/${{ env.AAS_RELEASE_ZIP }}
             artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}
+            artifacts/releases/${{ env.AAS_RELEASE_CHANNEL_MANIFEST }}
             artifacts/releases/release_public_key.pem
+            artifacts/releases/release_public_key_ring.json
+            artifacts/releases/${{ env.AAS_RELEASE_INSTALLER }}
           if-no-files-found: error
+
+  smoke-install-windows:
+    needs: package-windows-runtime
+    runs-on: windows-latest
+    steps:
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aas-windows-runtime-${{ needs.package-windows-runtime.outputs.release_version }}
+          path: artifacts/smoke
+
+      - name: Install and verify scheduled tasks
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "artifacts/smoke" -Recurse -Filter "AASHubSetup-*-windows-x64.exe" | Select-Object -First 1
+          if (-not $installer) {
+            throw "Installer executable not found in downloaded artifacts."
+          }
+
+          $installArgs = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-")
+          $installProc = Start-Process -FilePath $installer.FullName -ArgumentList $installArgs -Wait -PassThru
+          if ($installProc.ExitCode -ne 0) {
+            throw "Installer exited with code $($installProc.ExitCode)."
+          }
+
+          Start-Sleep -Seconds 8
+          $startupTask = Get-ScheduledTask -TaskName "AAS Orchestrator Startup" -ErrorAction SilentlyContinue
+          if (-not $startupTask) {
+            throw "Missing scheduled task: AAS Orchestrator Startup"
+          }
+          $updateTask = Get-ScheduledTask -TaskName "AAS Self Update" -ErrorAction SilentlyContinue
+          if (-not $updateTask) {
+            throw "Missing scheduled task: AAS Self Update"
+          }
+
+      - name: Uninstall and verify scheduled task cleanup
+        shell: pwsh
+        run: |
+          $installRoot = "C:\Program Files\AAS Hub"
+          $uninstaller = Get-ChildItem $installRoot -Filter "unins*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $uninstaller) {
+            throw "Uninstaller not found under $installRoot"
+          }
+
+          $uninstallArgs = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
+          $uninstallProc = Start-Process -FilePath $uninstaller.FullName -ArgumentList $uninstallArgs -Wait -PassThru
+          if ($uninstallProc.ExitCode -ne 0) {
+            throw "Uninstaller exited with code $($uninstallProc.ExitCode)."
+          }
+
+          Start-Sleep -Seconds 8
+          $startupTask = Get-ScheduledTask -TaskName "AAS Orchestrator Startup" -ErrorAction SilentlyContinue
+          $updateTask = Get-ScheduledTask -TaskName "AAS Self Update" -ErrorAction SilentlyContinue
+          if ($startupTask -or $updateTask) {
+            throw "Scheduled task cleanup failed after uninstall."
+          }
+
+  publish-github-release:
+    needs:
+      - package-windows-runtime
+      - smoke-install-windows
+    if: needs.package-windows-runtime.outputs.publish_release == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aas-windows-runtime-${{ needs.package-windows-runtime.outputs.release_version }}
+          path: artifacts/publish
+
+      - name: Publish GitHub release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.package-windows-runtime.outputs.release_version }}
+          name: AAS Runtime v${{ needs.package-windows-runtime.outputs.release_version }}
+          generate_release_notes: true
+          files: |
+            artifacts/publish/${{ needs.package-windows-runtime.outputs.release_zip }}
+            artifacts/publish/${{ needs.package-windows-runtime.outputs.release_manifest }}
+            artifacts/publish/${{ needs.package-windows-runtime.outputs.release_channel_manifest }}
+            artifacts/publish/release_public_key.pem
+            artifacts/publish/release_public_key_ring.json
+            artifacts/publish/${{ needs.package-windows-runtime.outputs.release_installer }}

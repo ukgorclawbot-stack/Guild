@@ -21,16 +21,35 @@ installable Windows runtime with staged, manifest-driven updates.
 - **Manifest generator:** `scripts/windows/generate_aas_release_manifest.py`
   - produces deterministic JSON manifest for a built artifact.
   - supports public-key signatures (Ed25519 / RSA-SHA256).
+- **Trust-root key ring support:** `scripts/windows/aas_release_manager.py`
+  - supports `--public-key-ring` with key validity windows and revocation flags.
+- **Release bundle verifier:** `scripts/windows/verify_release_bundle.py`
+  - validates runtime zip hash/size, installer naming, channel manifest parity, and
+    key-ring coverage before publish.
 - **Portable runtime packager:** `scripts/windows/build_aas_windows_runtime_zip.py`
   - builds runtime payload zip for release assets.
+- **Windows installer builder:** `scripts/windows/build_aas_inno_installer.py`
+  - stages runtime zip payload into an Inno Setup installer.
+  - can compile `AASHubSetup-<version>-windows-x64.exe` with scheduled-task registration.
+  - supports optional Authenticode `SignTool` command injection for signed setup builds.
 - **Scheduled update task wrappers:**
   - `scripts/windows/run_aas_self_update.ps1`
   - `scripts/windows/register_aas_update_task.ps1`
+  - auto-resolves installed runtime version from `VERSION` / `release_metadata.json`
+    / `version.txt` when `-CurrentVersion auto`.
 - **Startup orchestration task wrapper:**
   - `scripts/windows/start_aas_orchestrator_runtime.ps1`
   - `scripts/windows/register_aas_orchestrator_startup_task.ps1`
+- **Uninstall cleanup task wrapper:**
+  - `scripts/windows/uninstall_aas_scheduled_tasks.ps1`
+  - removes installer-managed scheduled tasks during uninstall.
 - **CI packaging workflow:**
   - `.github/workflows/windows-runtime-package.yml`
+  - builds runtime zip + signed manifest + key ring + Inno installer exe.
+  - optional GitHub Release publish on `workflow_dispatch` and automatic publish on
+    `v*` tag builds.
+  - installer smoke job installs/uninstalls exe and validates task registration + cleanup.
+  - release publish job now waits for package + smoke success before attaching assets.
 
 ## Proposed release channel contract
 
@@ -80,6 +99,27 @@ python scripts/windows/generate_aas_release_manifest.py `
   --output "artifacts/releases/manifest-0.2.0.json"
 ```
 
+Build installer executable from runtime zip:
+
+```powershell
+python scripts/windows/build_aas_inno_installer.py `
+  --version 0.2.0 `
+  --runtime-zip "artifacts/releases/AASHubRuntime-0.2.0-windows-x64.zip" `
+  --output-installer "artifacts/releases/AASHubSetup-0.2.0-windows-x64.exe" `
+  --manifest-url "https://github.com/<owner>/<repo>/releases/latest/download/manifest-stable.json" `
+  --public-key-ring "https://github.com/<owner>/<repo>/releases/latest/download/release_public_key_ring.json" `
+  --key-id "aas-release-key-1" `
+  --require-signature `
+  --compile
+```
+
+Enable Authenticode signing in CI (optional):
+
+- `AAS_WINDOWS_CODESIGN_PFX_B64`: base64-encoded PFX certificate blob.
+- `AAS_WINDOWS_CODESIGN_PASSWORD`: PFX password.
+- `AAS_WINDOWS_CODESIGN_TIMESTAMP_URL` (optional): timestamp URL
+  (defaults to `http://timestamp.digicert.com`).
+
 Check for updates:
 
 ```powershell
@@ -88,7 +128,7 @@ python scripts/windows/aas_release_manager.py check `
   --current-version "0.1.0" `
   --channel stable `
   --asset-id windows-x64 `
-  --public-key "artifacts/releases/release_public_key.pem" `
+  --public-key-ring "artifacts/releases/release_public_key_ring.json" `
   --key-id "aas-release-key-1" `
   --require-signature
 ```
@@ -101,7 +141,7 @@ python scripts/windows/aas_release_manager.py stage `
   --asset-id windows-x64 `
   --install-root "C:\Program Files\AAS Hub" `
   --staging-root "artifacts/updates" `
-  --public-key "artifacts/releases/release_public_key.pem" `
+  --public-key-ring "artifacts/releases/release_public_key_ring.json" `
   --key-id "aas-release-key-1" `
   --require-signature
 ```
@@ -121,14 +161,12 @@ Register startup + update scheduled tasks:
 ```powershell
 powershell -File scripts/windows/register_aas_orchestrator_startup_task.ps1 -RunNow
 powershell -File scripts/windows/register_aas_update_task.ps1 `
-  -Manifest "https://releases.example.com/aas/manifest-stable.json" `
-  -CurrentVersion "0.1.0"
+  -Manifest "https://releases.example.com/aas/manifest-stable.json"
 ```
 
 ## Next implementation steps
 
-1. Build signed Windows installer (MSIX/Inno) that lays down runtime + updater.
-2. Add trust-root rotation policy for release public keys (keyring + expiry).
-3. Add channel pinning policy (`stable` default) and staged rollout percentages.
-4. Expose update state in tray/dashboard (`available`, `staged`, `applied`, `rollback`).
-5. Add release artifact notarization/signature verification at installer boundary.
+1. Add trust-root rotation policy for release public keys (keyring + expiry).
+2. Add channel pinning policy (`stable` default) and staged rollout percentages.
+3. Expose update state in tray/dashboard (`available`, `staged`, `applied`, `rollback`).
+4. Add release artifact notarization/signature verification at installer boundary.
