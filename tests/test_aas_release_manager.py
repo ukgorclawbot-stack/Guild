@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from zipfile import ZipFile
+
+import pytest
 
 
 def _load_release_manager(repo_root: Path):
@@ -76,3 +79,93 @@ def test_stage_update_writes_plan_and_extracts_payload(tmp_path: Path) -> None:
     payload_root = Path(payload["payload_root"])
     assert (payload_root / "AAS Hub.exe").exists()
     assert (payload_root / "version.txt").exists()
+
+
+def test_manifest_signature_verification(tmp_path: Path) -> None:
+    pytest.importorskip("cryptography")
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ed25519
+
+    repo_root = Path(__file__).resolve().parents[1]
+    mod = _load_release_manager(repo_root)
+
+    private_key = ed25519.Ed25519PrivateKey.generate()
+    public_key = private_key.public_key()
+    public_key_path = tmp_path / "release_public.pem"
+    public_key_path.write_bytes(
+        public_key.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+    )
+
+    manifest = {
+        "schema": "aas-release-manifest/v1",
+        "channel": "stable",
+        "version": "0.2.0",
+        "assets": {
+            "windows-x64": {
+                "url": "https://example.com/aas.zip",
+                "sha256": "abcd",
+            }
+        },
+    }
+    payload = mod.canonical_manifest_bytes(manifest)
+    signature = private_key.sign(payload)
+    import base64
+
+    manifest["signatures"] = [
+        {
+            "algorithm": "ed25519",
+            "key_id": "unit-test",
+            "signature": base64.b64encode(signature).decode("ascii"),
+        }
+    ]
+
+    verified = mod.verify_manifest_signature(
+        manifest,
+        public_key_path=public_key_path,
+        key_id="unit-test",
+        require_signature=True,
+    )
+    assert verified["verified"] is True
+
+
+def test_apply_staged_update_rolls_back_on_health_failure(tmp_path: Path) -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    mod = _load_release_manager(repo_root)
+
+    install_root = tmp_path / "install"
+    install_root.mkdir(parents=True, exist_ok=True)
+    (install_root / "version.txt").write_text("old", encoding="utf-8")
+
+    zip_path = tmp_path / "release.zip"
+    with ZipFile(zip_path, "w") as zf:
+        zf.writestr("version.txt", "new")
+
+    manifest = {
+        "channel": "stable",
+        "version": "0.2.0",
+        "assets": {
+            "windows-x64": {
+                "url": str(zip_path),
+                "sha256": mod.sha256_file(zip_path),
+                "size_bytes": zip_path.stat().st_size,
+            }
+        },
+    }
+    staged = mod.stage_update(
+        manifest,
+        asset_id="windows-x64",
+        install_root=install_root,
+        staging_root=tmp_path / "staging",
+    )
+
+    applied = mod.apply_staged_update(
+        Path(staged["plan_path"]),
+        health_command=[sys.executable, "-c", "import sys; sys.exit(1)"],
+        health_timeout_seconds=5.0,
+    )
+    assert applied["ok"] is False
+    assert applied["rollback_ok"] is True
+    assert (install_root / "version.txt").read_text(encoding="utf-8") == "old"

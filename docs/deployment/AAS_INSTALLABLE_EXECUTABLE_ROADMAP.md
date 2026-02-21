@@ -17,13 +17,20 @@ installable Windows runtime with staged, manifest-driven updates.
   - `check`: compare current vs manifest version by channel.
   - `stage`: download/copy release archive, verify SHA-256, extract payload,
     and emit apply plan JSON for next-restart replacement.
+  - `apply` / `apply-latest`: atomic swap-in with rollback on health-gate failure.
 - **Manifest generator:** `scripts/windows/generate_aas_release_manifest.py`
   - produces deterministic JSON manifest for a built artifact.
+  - supports public-key signatures (Ed25519 / RSA-SHA256).
+- **Portable runtime packager:** `scripts/windows/build_aas_windows_runtime_zip.py`
+  - builds runtime payload zip for release assets.
 - **Scheduled update task wrappers:**
   - `scripts/windows/run_aas_self_update.ps1`
   - `scripts/windows/register_aas_update_task.ps1`
 - **Startup orchestration task wrapper:**
+  - `scripts/windows/start_aas_orchestrator_runtime.ps1`
   - `scripts/windows/register_aas_orchestrator_startup_task.ps1`
+- **CI packaging workflow:**
+  - `.github/workflows/windows-runtime-package.yml`
 
 ## Proposed release channel contract
 
@@ -39,13 +46,17 @@ Manifest schema (v1) fields:
   - `url`
   - `sha256`
   - `size_bytes`
+- `signatures[]`:
+  - `algorithm`
+  - `key_id`
+  - `signature` (base64)
 
 Example `asset_id`: `windows-x64`.
 
 ## Suggested rollout flow
 
 1. Build Windows bundle (`AAS Hub.exe` + support payload zip).
-2. Generate manifest with SHA-256 and publish manifest + zip.
+2. Generate signed manifest + public key and publish manifest + zip.
 3. `AAS Self Update` scheduled task runs `check` periodically.
 4. If new version found, run `stage` and write apply plan under
    `artifacts/updates/plans/`.
@@ -63,6 +74,9 @@ python scripts/windows/generate_aas_release_manifest.py `
   --asset-id windows-x64 `
   --asset-path "dist/AASHub-windows-x64.zip" `
   --asset-url "https://releases.example.com/aas/AASHub-windows-x64.zip" `
+  --private-key "secrets/release_private_key.pem" `
+  --key-id "aas-release-key-1" `
+  --public-key-out "artifacts/releases/release_public_key.pem" `
   --output "artifacts/releases/manifest-0.2.0.json"
 ```
 
@@ -73,7 +87,10 @@ python scripts/windows/aas_release_manager.py check `
   --manifest "artifacts/releases/manifest-0.2.0.json" `
   --current-version "0.1.0" `
   --channel stable `
-  --asset-id windows-x64
+  --asset-id windows-x64 `
+  --public-key "artifacts/releases/release_public_key.pem" `
+  --key-id "aas-release-key-1" `
+  --require-signature
 ```
 
 Stage update payload:
@@ -83,7 +100,20 @@ python scripts/windows/aas_release_manager.py stage `
   --manifest "artifacts/releases/manifest-0.2.0.json" `
   --asset-id windows-x64 `
   --install-root "C:\Program Files\AAS Hub" `
-  --staging-root "artifacts/updates"
+  --staging-root "artifacts/updates" `
+  --public-key "artifacts/releases/release_public_key.pem" `
+  --key-id "aas-release-key-1" `
+  --require-signature
+```
+
+Apply latest staged update atomically on restart:
+
+```powershell
+python scripts/windows/aas_release_manager.py apply-latest `
+  --staging-root "artifacts/updates" `
+  --start-command "C:\Program Files\AAS Hub\AAS Hub.exe" `
+  --health-url "http://127.0.0.1:8000/health" `
+  --health-timeout 90
 ```
 
 Register startup + update scheduled tasks:
@@ -98,7 +128,7 @@ powershell -File scripts/windows/register_aas_update_task.ps1 `
 ## Next implementation steps
 
 1. Build signed Windows installer (MSIX/Inno) that lays down runtime + updater.
-2. Add signature verification for manifest and payload (not hash-only).
-3. Implement atomic apply engine with rollback + health-gate in launcher.
-4. Add channel pinning policy (`stable` default) and staged rollout percentages.
-5. Expose update state in tray/dashboard (`available`, `staged`, `applied`, `rollback`).
+2. Add trust-root rotation policy for release public keys (keyring + expiry).
+3. Add channel pinning policy (`stable` default) and staged rollout percentages.
+4. Expose update state in tray/dashboard (`available`, `staged`, `applied`, `rollback`).
+5. Add release artifact notarization/signature verification at installer boundary.

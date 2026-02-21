@@ -6,6 +6,9 @@ param(
     [string]$Channel = "stable",
     [string]$CurrentVersion = "0.0.0",
     [string]$AssetId = "windows-x64",
+    [string]$PublicKey = "",
+    [string]$KeyId = "",
+    [switch]$RequireSignature,
     [int]$IntervalMinutes = 360,
     [switch]$RunNow
 )
@@ -29,6 +32,15 @@ $argsList = @(
 )
 if ($Manifest) {
     $argsList += @("-Manifest", "`"$Manifest`"")
+}
+if ($PublicKey) {
+    $argsList += @("-PublicKey", "`"$PublicKey`"")
+}
+if ($KeyId) {
+    $argsList += @("-KeyId", "`"$KeyId`"")
+}
+if ($RequireSignature) {
+    $argsList += "-RequireSignature"
 }
 
 $arguments = $argsList -join " "

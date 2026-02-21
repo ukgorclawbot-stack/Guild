@@ -1,0 +1,89 @@
+name: Windows Runtime Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.3.0)"
+        required: true
+        default: "0.1.0"
+      channel:
+        description: "Release channel"
+        required: true
+        default: "stable"
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  package-windows-runtime:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packaging deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install cryptography
+
+      - name: Resolve release metadata
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $version = "${{ github.event.inputs.version }}"
+            $channel = "${{ github.event.inputs.channel }}"
+          } else {
+            $version = "${{ github.ref_name }}"
+            if ($version.StartsWith("v")) { $version = $version.Substring(1) }
+            $channel = "stable"
+          }
+          $zipName = "AASHubRuntime-$version-windows-x64.zip"
+          $manifestName = "manifest-$version-$channel.json"
+          $assetUrl = "https://github.com/${{ github.repository }}/releases/download/v$version/$zipName"
+
+          "AAS_RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_RELEASE_CHANNEL=$channel" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_RELEASE_ZIP=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_RELEASE_MANIFEST=$manifestName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "AAS_RELEASE_ASSET_URL=$assetUrl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Prepare signing key
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path artifacts\releases -Force | Out-Null
+          if ("${{ secrets.AAS_RELEASE_PRIVATE_KEY_PEM_B64 }}") {
+            [IO.File]::WriteAllBytes("artifacts\releases\release_private_key.pem", [Convert]::FromBase64String("${{ secrets.AAS_RELEASE_PRIVATE_KEY_PEM_B64 }}"))
+            $keyId = "${{ secrets.AAS_RELEASE_KEY_ID }}"
+            if (-not $keyId) { $keyId = "aas-release-key-1" }
+          } else {
+            python -c "from pathlib import Path; from cryptography.hazmat.primitives.asymmetric import ed25519; from cryptography.hazmat.primitives import serialization; key=ed25519.Ed25519PrivateKey.generate(); pem=key.private_bytes(encoding=serialization.Encoding.PEM, format=serialization.PrivateFormat.PKCS8, encryption_algorithm=serialization.NoEncryption()); Path('artifacts/releases/release_private_key.pem').write_bytes(pem)"
+            $keyId = "ci-ephemeral"
+          }
+          "AAS_RELEASE_KEY_ID=$keyId" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build runtime zip payload
+        run: |
+          python scripts/windows/build_aas_windows_runtime_zip.py --version "${{ env.AAS_RELEASE_VERSION }}" --output-zip "artifacts/releases/${{ env.AAS_RELEASE_ZIP }}"
+
+      - name: Generate signed release manifest
+        run: |
+          python scripts/windows/generate_aas_release_manifest.py --version "${{ env.AAS_RELEASE_VERSION }}" --channel "${{ env.AAS_RELEASE_CHANNEL }}" --asset-id windows-x64 --asset-path "artifacts/releases/${{ env.AAS_RELEASE_ZIP }}" --asset-url "${{ env.AAS_RELEASE_ASSET_URL }}" --private-key "artifacts/releases/release_private_key.pem" --key-id "${{ env.AAS_RELEASE_KEY_ID }}" --public-key-out "artifacts/releases/release_public_key.pem" --output "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}"
+
+      - name: Verify manifest signature and update availability contract
+        run: |
+          python scripts/windows/aas_release_manager.py check --manifest "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}" --current-version 0.0.0 --channel "${{ env.AAS_RELEASE_CHANNEL }}" --asset-id windows-x64 --public-key "artifacts/releases/release_public_key.pem" --key-id "${{ env.AAS_RELEASE_KEY_ID }}" --require-signature
+
+      - name: Upload runtime release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: aas-windows-runtime-${{ env.AAS_RELEASE_VERSION }}
+          path: |
+            artifacts/releases/${{ env.AAS_RELEASE_ZIP }}
+            artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}
+            artifacts/releases/release_public_key.pem
+          if-no-files-found: error

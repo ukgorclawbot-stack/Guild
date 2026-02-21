@@ -3,6 +3,9 @@ param(
     [string]$InstallRoot = "C:\Program Files\AAS Hub",
     [string]$ExecutablePath = "",
     [string]$FallbackRepoPath = "C:\Dev library\AaroneousAutomationSuite",
+    [string]$StagingRoot = "",
+    [string]$HealthUrl = "http://127.0.0.1:8000/health",
+    [int]$HealthTimeoutSeconds = 90,
     [switch]$RunNow
 )
 
@@ -11,22 +14,28 @@ $ErrorActionPreference = "Stop"
 if (-not $ExecutablePath) {
     $ExecutablePath = Join-Path $InstallRoot "AAS Hub.exe"
 }
-
-$action = $null
-if (Test-Path $ExecutablePath) {
-    $action = New-ScheduledTaskAction -Execute $ExecutablePath
-} else {
-    $bootScript = Join-Path $FallbackRepoPath "scripts\aas_boot_all.py"
-    if (-not (Test-Path $bootScript)) {
-        throw "Startup executable and fallback script both missing. Checked: $ExecutablePath and $bootScript"
-    }
-    $pythonExe = Join-Path $FallbackRepoPath ".venv\Scripts\python.exe"
-    if (-not (Test-Path $pythonExe)) {
-        $pythonExe = "python"
-    }
-    $args = "`"$bootScript`" --startup-profile headless --no-dashboard"
-    $action = New-ScheduledTaskAction -Execute $pythonExe -Argument $args -WorkingDirectory $FallbackRepoPath
+if (-not $StagingRoot) {
+    $StagingRoot = Join-Path $FallbackRepoPath "artifacts\updates"
 }
+
+$startupRunner = Join-Path $FallbackRepoPath "scripts\windows\start_aas_orchestrator_runtime.ps1"
+if (-not (Test-Path $startupRunner)) {
+    throw "Startup runner script missing: $startupRunner"
+}
+
+$runnerArgs = @(
+    "-NoProfile",
+    "-ExecutionPolicy", "Bypass",
+    "-File", "`"$startupRunner`"",
+    "-RepoPath", "`"$FallbackRepoPath`"",
+    "-InstallRoot", "`"$InstallRoot`"",
+    "-ExecutablePath", "`"$ExecutablePath`"",
+    "-StagingRoot", "`"$StagingRoot`"",
+    "-HealthUrl", "`"$HealthUrl`"",
+    "-HealthTimeoutSeconds", "$HealthTimeoutSeconds"
+) -join " "
+
+$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $runnerArgs
 
 $principalCheck = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 $runLevel = "Highest"
@@ -41,7 +50,8 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 
 Write-Host "Scheduled startup task created: $TaskName"
-Write-Host "Executable: $ExecutablePath"
+Write-Host "Executable target: $ExecutablePath"
+Write-Host "Startup runner: $startupRunner"
 
 if ($RunNow) {
     Start-ScheduledTask -TaskName $TaskName

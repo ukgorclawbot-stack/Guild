@@ -5,6 +5,9 @@ param(
     [string]$Channel = "stable",
     [string]$CurrentVersion = "0.0.0",
     [string]$AssetId = "windows-x64",
+    [string]$PublicKey = "",
+    [string]$KeyId = "",
+    [switch]$RequireSignature,
     [switch]$CheckOnly
 )
 
@@ -15,6 +18,19 @@ if (-not $Manifest) {
 }
 if (-not $Manifest) {
     throw "Manifest path/URL missing. Set -Manifest or AAS_RELEASE_MANIFEST_URL."
+}
+
+if (-not $PublicKey) {
+    $PublicKey = $env:AAS_RELEASE_PUBLIC_KEY
+}
+if (-not $KeyId) {
+    $KeyId = $env:AAS_RELEASE_KEY_ID
+}
+if (-not $RequireSignature -and $env:AAS_RELEASE_REQUIRE_SIGNATURE) {
+    $normalized = $env:AAS_RELEASE_REQUIRE_SIGNATURE.Trim().ToLower()
+    if (@("1", "true", "yes", "on") -contains $normalized) {
+        $RequireSignature = $true
+    }
 }
 
 $pythonExe = Join-Path $RepoPath ".venv\Scripts\python.exe"
@@ -39,6 +55,15 @@ $checkArgs = @(
     "--channel", $Channel,
     "--asset-id", $AssetId
 )
+if ($PublicKey) {
+    $checkArgs += @("--public-key", $PublicKey)
+}
+if ($KeyId) {
+    $checkArgs += @("--key-id", $KeyId)
+}
+if ($RequireSignature) {
+    $checkArgs += "--require-signature"
+}
 
 Push-Location $RepoPath
 try {
@@ -62,6 +87,15 @@ try {
         "--install-root", $InstallRoot,
         "--staging-root", (Join-Path $RepoPath "artifacts\updates")
     )
+    if ($PublicKey) {
+        $stageArgs += @("--public-key", $PublicKey)
+    }
+    if ($KeyId) {
+        $stageArgs += @("--key-id", $KeyId)
+    }
+    if ($RequireSignature) {
+        $stageArgs += "--require-signature"
+    }
     & $pythonExe @stageArgs 2>&1 | Tee-Object -FilePath $logFile -Append
     exit $LASTEXITCODE
 }
