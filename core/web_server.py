@@ -10,7 +10,7 @@ import uuid
 from urllib.parse import urlencode
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, cast
 from asyncio.subprocess import PIPE
 from fastapi import FastAPI, Request, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
@@ -29,6 +29,7 @@ from core.observability import configure_otel
 from core.security.auth import AuthGate
 from core.phase2 import get_phase2_registry
 from core.coordination.routes import build_coordination_router
+from core.runtime_service_toggles import RuntimeServiceToggles
 from core.web.public import register_public_routes
 from core.web.middleware import (
     register_auth_middleware,
@@ -469,6 +470,27 @@ def create_app(hub: ManagerHub) -> FastAPI:
     @app.get("/status", include_in_schema=False)
     async def status():
         return {"status": "ok"}
+
+    @app.get("/capabilities/lifecycle-policy")
+    async def capabilities_lifecycle_policy_status():
+        try:
+            return hub.capability_router.get_lifecycle_policy_status()
+        except Exception as e:
+            logger.error(f"Web: Failed to read lifecycle policy status: {e}")
+            raise HTTPException(
+                status_code=500, detail="Failed to read lifecycle policy status"
+            )
+
+    @app.get("/capabilities/lifecycle-decisions")
+    async def capabilities_lifecycle_decisions(limit: int = 50):
+        try:
+            decisions = hub.capability_router.list_lifecycle_decisions(limit=limit)
+            return {"count": len(decisions), "decisions": decisions}
+        except Exception as e:
+            logger.error(f"Web: Failed to read lifecycle decisions: {e}")
+            raise HTTPException(
+                status_code=500, detail="Failed to read lifecycle decisions"
+            )
 
     @app.get("/hives/status")
     async def hives_status():
@@ -1118,7 +1140,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
             body = await request.json()
             plugin_id = body.get("id")
             url = body.get("url")
-            ref = body.get("re", "main")
+            ref = body.get("ref") or body.get("re") or "main"
             if not plugin_id or not url:
                 raise HTTPException(status_code=400, detail="id and url are required")
             hub.plugin_runtime.install_git(plugin_id, url, ref)
@@ -1141,7 +1163,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
         try:
             body = await request.json()
             plugin_id = body.get("id")
-            ref = body.get("re")
+            ref = body.get("ref") or body.get("re")
             if not plugin_id:
                 raise HTTPException(status_code=400, detail="id is required")
             record = await asyncio.to_thread(
@@ -2889,6 +2911,27 @@ def create_app(hub: ManagerHub) -> FastAPI:
             logger.warning(f"Swarm: Failed to persist proposals: {exc}")
 
     bot_automations_path = Path("artifacts") / "automation" / "automations.json"
+    runtime_service_toggles = getattr(hub, "runtime_service_toggles", None)
+    runtime_service_estimator = getattr(hub, "runtime_service_estimator", None)
+    if runtime_service_toggles is None:
+        runtime_service_toggles = RuntimeServiceToggles(
+            Path(
+                os.getenv(
+                    "AAS_RUNTIME_SERVICE_TOGGLES_FILE",
+                    "artifacts/runtime_service_toggles.json",
+                )
+            ),
+            defaults={
+                "batch_auto_monitor": bool(
+                    getattr(hub.config, "batch_auto_monitor", False)
+                ),
+                "github_loop": True,
+                "ws_broadcaster": True,
+                "maintenance_loop": True,
+            },
+        )
+        with contextlib.suppress(Exception):
+            setattr(hub, "runtime_service_toggles", runtime_service_toggles)
 
     def _normalize_bot_automation(raw: Dict[str, Any]) -> Dict[str, Any]:
         return {
@@ -2927,36 +2970,103 @@ def create_app(hub: ManagerHub) -> FastAPI:
             logger.warning(f"Bot: Failed to persist automations: {exc}")
 
     def _build_builtin_automations() -> List[Dict[str, Any]]:
+        services = {
+            "batch_auto_monitor": bool(
+                getattr(hub.config, "batch_auto_monitor", False)
+            ),
+            "github_loop": True,
+            "ws_broadcaster": True,
+            "maintenance_loop": True,
+        }
+        if runtime_service_toggles is not None:
+            with contextlib.suppress(Exception):
+                services.update(runtime_service_toggles.snapshot())
+
+        estimates: Dict[str, Dict[str, float]] = {}
+        if runtime_service_estimator is not None:
+            with contextlib.suppress(Exception):
+                estimates = runtime_service_estimator.estimate_savings(services)
+
+        def _estimate(service_id: str) -> Dict[str, float]:
+            row = estimates.get(service_id) or {}
+            return {
+                "estimated_cpu_pct": float(row.get("estimated_cpu_pct", 0.0)),
+                "estimated_ram_mb": float(row.get("estimated_ram_mb", 0.0)),
+            }
+
+        batch_est = _estimate("batch_auto_monitor")
+        github_est = _estimate("github_loop")
+        ws_est = _estimate("ws_broadcaster")
+        maintenance_est = _estimate("maintenance_loop")
+
         return [
             {
                 "id": "batch_auto_monitor",
                 "label": "Batch Auto Monitor",
                 "description": "Auto-scan and submit OpenAI batch jobs.",
-                "enabled": bool(getattr(hub.config, "batch_auto_monitor", False)),
+                "enabled": bool(services.get("batch_auto_monitor", False)),
                 "source": "config",
-            }
+                **batch_est,
+            },
+            {
+                "id": "github_loop",
+                "label": "GitHub Poll/Analyze Loop",
+                "description": "Background GitHub polling and OpenAI reconcile loop.",
+                "enabled": bool(services.get("github_loop", True)),
+                "source": "runtime",
+                **github_est,
+            },
+            {
+                "id": "ws_broadcaster",
+                "label": "WebSocket Broadcaster",
+                "description": "Broadcast periodic health/agent updates to dashboard clients.",
+                "enabled": bool(services.get("ws_broadcaster", True)),
+                "source": "runtime",
+                **ws_est,
+            },
+            {
+                "id": "maintenance_loop",
+                "label": "Workspace Maintenance Loop",
+                "description": "Daily autonomous workspace maintenance loop.",
+                "enabled": bool(services.get("maintenance_loop", True)),
+                "source": "runtime",
+                **maintenance_est,
+            },
         ]
 
     async def _set_builtin_automation(automation_id: str, enabled: bool) -> bool:
-        if automation_id != "batch_auto_monitor":
+        builtin_ids = {
+            "batch_auto_monitor",
+            "github_loop",
+            "ws_broadcaster",
+            "maintenance_loop",
+        }
+        if automation_id not in builtin_ids:
             return False
-        hub.config.batch_auto_monitor = enabled
-        from core.db_repositories import ConfigRepository
 
-        with hub.db.get_session() as session:
-            ConfigRepository.set(
-                session, "batch_auto_monitor", enabled, value_type="bool"
-            )
-        if hub.ws:
-            await hub.ws.broadcast(
-                {
-                    "event_type": "AUTO_MONITOR_TOGGLED",
-                    "enabled": enabled,
-                    "timestamp": datetime.now().isoformat(),
-                }
-            )
+        if runtime_service_toggles is not None:
+            with contextlib.suppress(Exception):
+                runtime_service_toggles.set_enabled(automation_id, enabled)
+
+        if automation_id == "batch_auto_monitor":
+            hub.config.batch_auto_monitor = enabled
+            from core.db_repositories import ConfigRepository
+
+            with hub.db.get_session() as session:
+                ConfigRepository.set(
+                    session, "batch_auto_monitor", enabled, value_type="bool"
+                )
+            if hub.ws:
+                await hub.ws.broadcast(
+                    {
+                        "event_type": "AUTO_MONITOR_TOGGLED",
+                        "enabled": enabled,
+                        "timestamp": datetime.now().isoformat(),
+                    }
+                )
+
         logger.info(
-            f"Batch auto-monitor {'enabled' if enabled else 'disabled'} (bot automation toggle)"
+            f"{automation_id} {'enabled' if enabled else 'disabled'} (bot automation toggle)"
         )
         return True
 
@@ -4727,19 +4837,21 @@ def create_app(hub: ManagerHub) -> FastAPI:
             builtins = {item["id"]: item for item in _build_builtin_automations()}
             return {"ok": True, "automation": builtins.get(automation_id)}
         automations = _load_bot_automations()
-        entry = next(
+        existing = next(
             (item for item in automations if item.get("id") == automation_id), None
         )
-        if entry is None:
-            entry = {
+        if existing is None:
+            entry_obj: Dict[str, Any] = {
                 "id": automation_id,
                 "label": automation_id.replace("-", " ").replace("_", " ").title(),
             }
-            automations.append(entry)
-        entry["enabled"] = enabled
-        entry["updated_at"] = datetime.utcnow().isoformat()
+            automations.append(entry_obj)
+        else:
+            entry_obj = cast(Dict[str, Any], existing)
+        entry_obj["enabled"] = bool(enabled)
+        entry_obj["updated_at"] = datetime.utcnow().isoformat()
         _save_bot_automations(automations)
-        return {"ok": True, "automation": _normalize_bot_automation(entry)}
+        return {"ok": True, "automation": _normalize_bot_automation(entry_obj)}
 
     @app.post("/swarm/vote")
     async def swarm_vote(request: Request):

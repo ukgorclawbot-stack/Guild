@@ -23,6 +23,8 @@ from core.preflight import run_preflight
 from core.grpc_service import serve_grpc
 from core.nats_bootstrap import ensure_nats_running
 from core.smart_functions import WebRuntime, run_api_self_repair
+from core.runtime_service_toggles import RuntimeServiceToggles
+from core.runtime_service_estimator import RuntimeServiceEstimator
 
 try:
     from PIL import Image, ImageDraw
@@ -719,6 +721,12 @@ async def main():
     cli_mode = len(sys.argv) > 1
 
     tray_state = {"icon": None}
+    runtime_service_context: dict[str, Any] = {
+        "toggles": None,
+        "hub": None,
+        "defaults": {},
+        "estimator": None,
+    }
 
     def create_inline_tray_icon():
         """Create a lightweight tray icon for inline mode."""
@@ -836,6 +844,193 @@ async def main():
 
         def _automation_available(_item=None) -> bool:
             return bool(_flex_state().get("can_control"))
+
+        def _service_toggles_available(_item=None) -> bool:
+            return runtime_service_context.get("toggles") is not None
+
+        def _service_enabled(service_id: str, default: bool = True) -> bool:
+            toggles = runtime_service_context.get("toggles")
+            if toggles is None:
+                return default
+            try:
+                return bool(toggles.is_enabled(service_id))
+            except Exception:
+                return default
+
+        def _service_badge(enabled: bool) -> str:
+            return "On" if enabled else "Off"
+
+        def _service_savings(service_id: str) -> tuple[float, float]:
+            estimator = runtime_service_context.get("estimator")
+            toggles = runtime_service_context.get("toggles")
+            if estimator is None or toggles is None:
+                return 0.0, 0.0
+            try:
+                enabled_map = toggles.snapshot()
+                savings = estimator.estimate_savings(enabled_map)
+                row = savings.get(service_id) or {}
+                return (
+                    float(row.get("estimated_cpu_pct", 0.0)),
+                    float(row.get("estimated_ram_mb", 0.0)),
+                )
+            except Exception:
+                return 0.0, 0.0
+
+        def _service_item_label(service_id: str, base_label: str) -> str:
+            if not _service_enabled(service_id, True):
+                return f"{base_label} (paused)"
+            cpu_pct, ram_mb = _service_savings(service_id)
+            if cpu_pct <= 0.0 and ram_mb <= 0.0:
+                return f"{base_label} (est n/a)"
+            return f"{base_label} (~{cpu_pct:.1f}% CPU / {ram_mb:.1f} MB)"
+
+        def _service_status_line(_item=None) -> str:
+            batch = _service_badge(_service_enabled("batch_auto_monitor", True))
+            github = _service_badge(_service_enabled("github_loop", True))
+            wsb = _service_badge(_service_enabled("ws_broadcaster", True))
+            maint = _service_badge(_service_enabled("maintenance_loop", True))
+            return f"Services Batch:{batch} GitHub:{github} WS:{wsb} Maint:{maint}"
+
+        def _resource_saver_line(_item=None) -> str:
+            ids = (
+                "batch_auto_monitor",
+                "github_loop",
+                "ws_broadcaster",
+                "maintenance_loop",
+            )
+            enabled_count = sum(
+                1 for service_id in ids if _service_enabled(service_id, True)
+            )
+            if enabled_count == 0:
+                return "Resource Saver: ON"
+            return "Resource Saver: OFF"
+
+        def _persist_batch_toggle(enabled: bool) -> None:
+            hub_obj = runtime_service_context.get("hub")
+            if hub_obj is None:
+                return
+            hub_obj.config.batch_auto_monitor = enabled
+            try:
+                from core.db_repositories import ConfigRepository
+
+                with hub_obj.db.get_session() as session:
+                    ConfigRepository.set(
+                        session,
+                        "batch_auto_monitor",
+                        enabled,
+                        value_type="bool",
+                    )
+            except Exception as exc:
+                logger.warning(f"Failed to persist batch monitor toggle: {exc}")
+
+        def _set_service_enabled(
+            service_id: str,
+            label: str,
+            enabled: bool,
+            *,
+            persist_batch: bool = False,
+            notify: bool = True,
+        ) -> bool:
+            toggles = runtime_service_context.get("toggles")
+            if toggles is None:
+                if notify:
+                    _notify("AAS Hub", "Background service toggles not ready yet.")
+                return False
+            try:
+                toggles.set_enabled(service_id, bool(enabled))
+                if persist_batch and service_id == "batch_auto_monitor":
+                    _persist_batch_toggle(bool(enabled))
+                if notify:
+                    state_word = "enabled" if enabled else "paused"
+                    _notify("AAS Hub", f"{label} {state_word}.")
+                logger.info(f"Tray toggle: {service_id} -> {enabled}")
+                return True
+            except Exception as exc:
+                logger.warning(f"Failed to set {service_id}: {exc}")
+                if notify:
+                    _notify("AAS Hub", f"Failed to toggle {label}.")
+                return False
+
+        def _toggle_service(service_id: str, label: str, persist_batch: bool = False):
+            current = _service_enabled(service_id, True)
+            _set_service_enabled(
+                service_id,
+                label,
+                not current,
+                persist_batch=persist_batch,
+                notify=True,
+            )
+
+        def _pause_background_services(_icon=None, _item=None) -> None:
+            _set_service_enabled(
+                "batch_auto_monitor",
+                "Batch auto monitor",
+                False,
+                persist_batch=True,
+                notify=False,
+            )
+            _set_service_enabled(
+                "github_loop",
+                "GitHub loop",
+                False,
+                notify=False,
+            )
+            _set_service_enabled(
+                "ws_broadcaster",
+                "WebSocket broadcaster",
+                False,
+                notify=False,
+            )
+            _set_service_enabled(
+                "maintenance_loop",
+                "Maintenance loop",
+                False,
+                notify=False,
+            )
+            _notify("AAS Hub", "Resource Saver enabled. Background services paused.")
+
+        def _resume_background_services(_icon=None, _item=None) -> None:
+            defaults = runtime_service_context.get("defaults") or {}
+            _set_service_enabled(
+                "batch_auto_monitor",
+                "Batch auto monitor",
+                bool(defaults.get("batch_auto_monitor", True)),
+                persist_batch=True,
+                notify=False,
+            )
+            _set_service_enabled(
+                "github_loop",
+                "GitHub loop",
+                bool(defaults.get("github_loop", True)),
+                notify=False,
+            )
+            _set_service_enabled(
+                "ws_broadcaster",
+                "WebSocket broadcaster",
+                bool(defaults.get("ws_broadcaster", True)),
+                notify=False,
+            )
+            _set_service_enabled(
+                "maintenance_loop",
+                "Maintenance loop",
+                bool(defaults.get("maintenance_loop", True)),
+                notify=False,
+            )
+            _notify("AAS Hub", "Background services restored to defaults.")
+
+        def _toggle_batch_service(_icon=None, _item=None) -> None:
+            _toggle_service(
+                "batch_auto_monitor", "Batch auto monitor", persist_batch=True
+            )
+
+        def _toggle_github_service(_icon=None, _item=None) -> None:
+            _toggle_service("github_loop", "GitHub loop")
+
+        def _toggle_ws_service(_icon=None, _item=None) -> None:
+            _toggle_service("ws_broadcaster", "WebSocket broadcaster")
+
+        def _toggle_maintenance_service(_icon=None, _item=None) -> None:
+            _toggle_service("maintenance_loop", "Maintenance loop")
 
         def _mission_control_available(_item=None) -> bool:
             return _resolve_mission_control_exe() is not None
@@ -1024,6 +1219,58 @@ async def main():
             ),
         )
 
+        background_services_menu = pystray.MenuItem(
+            "Background Services",
+            pystray.Menu(
+                pystray.MenuItem(_service_status_line, None, enabled=False),
+                pystray.MenuItem(_resource_saver_line, None, enabled=False),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem(
+                    "Enable Resource Saver (Pause All)",
+                    _pause_background_services,
+                    enabled=_service_toggles_available,
+                ),
+                pystray.MenuItem(
+                    "Restore Service Defaults",
+                    _resume_background_services,
+                    enabled=_service_toggles_available,
+                ),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem(
+                    lambda _item: _service_item_label(
+                        "batch_auto_monitor", "Batch Auto Monitor"
+                    ),
+                    _toggle_batch_service,
+                    enabled=_service_toggles_available,
+                    checked=lambda _item: _service_enabled("batch_auto_monitor", True),
+                ),
+                pystray.MenuItem(
+                    lambda _item: _service_item_label(
+                        "github_loop", "GitHub Poll/Analyze Loop"
+                    ),
+                    _toggle_github_service,
+                    enabled=_service_toggles_available,
+                    checked=lambda _item: _service_enabled("github_loop", True),
+                ),
+                pystray.MenuItem(
+                    lambda _item: _service_item_label(
+                        "ws_broadcaster", "WebSocket Broadcaster"
+                    ),
+                    _toggle_ws_service,
+                    enabled=_service_toggles_available,
+                    checked=lambda _item: _service_enabled("ws_broadcaster", True),
+                ),
+                pystray.MenuItem(
+                    lambda _item: _service_item_label(
+                        "maintenance_loop", "Workspace Maintenance Loop"
+                    ),
+                    _toggle_maintenance_service,
+                    enabled=_service_toggles_available,
+                    checked=lambda _item: _service_enabled("maintenance_loop", True),
+                ),
+            ),
+        )
+
         menu = pystray.Menu(
             pystray.MenuItem("Open Dashboard", open_dashboard),
             pystray.MenuItem(
@@ -1032,6 +1279,7 @@ async def main():
                 visible=_mission_control_available,
             ),
             automation_menu,
+            background_services_menu,
             pystray.MenuItem("Restart Tray", restart_tray),
             pystray.MenuItem("Quit Hub", quit_hub),
         )
@@ -1095,6 +1343,7 @@ async def main():
     if (
         preflight.needs_reexec
         and preflight.preferred_python
+        and not cli_mode
         and not os.getenv("AAS_PREFLIGHT_REEXEC")
     ):
         try:
@@ -1242,10 +1491,226 @@ async def main():
     except Exception as e:
         logger.warning(f"Failed to write PID file: {e}")
 
+    if cli_mode and len(sys.argv) > 1:
+        cmd = sys.argv[1].lower()
+        task_subcmd = sys.argv[2].lower() if cmd == "task" and len(sys.argv) > 2 else ""
+        lightweight_task_cli = cmd in {"board", "blocked"} or (
+            cmd == "task" and task_subcmd not in {"mission", "siphon-ui"}
+        )
+        if lightweight_task_cli:
+            from core.task_manager import TaskManager
+
+            task_cli = TaskCLI(TaskManager(config=config), hub=None)
+
+            if cmd == "task":
+                if len(sys.argv) < 3:
+                    print("\nUsage: python hub.py task <command> [args]")
+                    print("\nCommands:")
+                    print("  quest <goal> [--priority High] - Accept a high-level goal")
+                    print("  decompose <goal> [--priority High] - Alias for quest")
+                    print(
+                        "  create <title> [--priority High] [--depends AAS-001,AAS-002] [--description 'text']"
+                    )
+                    print("  start <task_id> [actor_name]")
+                    print("  complete <task_id>")
+                    print(
+                        "  list [--status queued] [--priority High] [--assignee Copilot]"
+                    )
+                    print("  show <task_id>")
+                    print("  available")
+                    print("  validate-deps - Validate task dependency graph")
+                    print("  mission <context> - Trigger a Mimic's Mission")
+                    print("  siphon-ui <exe_path> <target_name> - Mimic an app's UI")
+                    print("\n")
+                    return
+
+                subcmd = sys.argv[2].lower()
+                if subcmd in {"quest", "decompose"}:
+                    if len(sys.argv) < 4:
+                        print(
+                            "\nUsage: python hub.py task decompose <goal> [--priority High]\n"
+                        )
+                        return
+                    goal = sys.argv[3]
+                    priority = "Medium"
+                    if len(sys.argv) > 5 and sys.argv[4] == "--priority":
+                        priority = sys.argv[5]
+                    await task_cli.accept_quest(goal, priority)
+                elif subcmd == "create":
+                    if len(sys.argv) < 4:
+                        print(
+                            "\nUsage: python hub.py task create <title> [--priority High] [--depends AAS-001]\n"
+                        )
+                        return
+
+                    title = sys.argv[3]
+                    priority = "Medium"
+                    depends = None
+                    description = None
+                    i = 4
+                    while i < len(sys.argv):
+                        if sys.argv[i] == "--priority" and i + 1 < len(sys.argv):
+                            priority = sys.argv[i + 1]
+                            i += 2
+                        elif sys.argv[i] == "--depends" and i + 1 < len(sys.argv):
+                            depends = sys.argv[i + 1]
+                            i += 2
+                        elif sys.argv[i] == "--description" and i + 1 < len(sys.argv):
+                            description = sys.argv[i + 1]
+                            i += 2
+                        else:
+                            i += 1
+
+                    task_cli.create_task(title, priority, depends, description)
+                elif subcmd == "start":
+                    if len(sys.argv) < 4:
+                        print(
+                            "\nUsage: python hub.py task start <task_id> [actor_name]\n"
+                        )
+                        return
+                    task_id = sys.argv[3]
+                    actor = sys.argv[4] if len(sys.argv) > 4 else "Copilot"
+                    task_cli.start_task(task_id, actor)
+                elif subcmd == "complete":
+                    if len(sys.argv) < 4:
+                        print("\nUsage: python hub.py task complete <task_id>\n")
+                        return
+                    task_id = sys.argv[3]
+                    if task_cli.complete_task(task_id):
+                        print(f"\n[OK] Task {task_id} marked as Done\n")
+                    else:
+                        print(
+                            f"\n[ERROR] Task {task_id} not found or already completed\n"
+                        )
+                elif subcmd == "list":
+                    status = None
+                    priority = None
+                    assignee = None
+                    i = 3
+                    while i < len(sys.argv):
+                        if sys.argv[i] == "--status" and i + 1 < len(sys.argv):
+                            status = sys.argv[i + 1]
+                            i += 2
+                        elif sys.argv[i] == "--priority" and i + 1 < len(sys.argv):
+                            priority = sys.argv[i + 1]
+                            i += 2
+                        elif sys.argv[i] == "--assignee" and i + 1 < len(sys.argv):
+                            assignee = sys.argv[i + 1]
+                            i += 2
+                        else:
+                            i += 1
+                    task_cli.list_tasks(status, priority, assignee)
+                elif subcmd == "show":
+                    if len(sys.argv) < 4:
+                        print("\nUsage: python hub.py task show <task_id>\n")
+                        return
+                    task_cli.show_task(sys.argv[3])
+                elif subcmd == "available":
+                    task_cli.available_tasks()
+                elif subcmd in {"validate-deps", "validate-dependencies", "deps"}:
+                    task_cli.validate_dependencies()
+                else:
+                    print(f"\n[ERROR] Unknown task command: {subcmd}\n")
+                return
+
+            if cmd == "board":
+                if not task_cli.task_manager.guild:
+                    print("\n[ERROR] Guild board not available\n")
+                    return
+                _, tasks, _status_map = task_cli.task_manager.guild.parse_board()
+                active_tasks = [t for t in tasks if t["status"] == "In Progress"]
+                priority_order = {"High": 0, "Medium": 1, "Low": 2}
+                active_tasks.sort(key=lambda x: priority_order.get(x["priority"], 3))
+
+                print("\n--- AAS ACTIVE TASK BOARD (In Progress) ---")
+                if not active_tasks:
+                    print("\n[!] No tasks currently in progress.\n")
+                else:
+                    current_priority = None
+                    for t in active_tasks:
+                        if t["priority"] != current_priority:
+                            current_priority = t["priority"]
+                            print(f"\n[{current_priority.upper()} PRIORITY]")
+                            print("-" * 80)
+                            print(f"{'ID':<10} | {'Assignee':<12} | {'Title'}")
+                            print("-" * 80)
+
+                        assignee = t.get("assignee", "Unassigned")
+                        safe_title = _safe_text(t.get("title", ""))
+                        print(f"{t['id']:<10} | {assignee:<12} | {safe_title[:60]}")
+
+                print("\n" + "=" * 80)
+                done = sum(1 for t in tasks if t["status"] == "Done")
+                in_progress = len(active_tasks)
+                queued = sum(1 for t in tasks if t["status"] == "queued")
+                blocked_tasks = task_cli.task_manager.guild.get_blocked_tasks()
+                blocked_count = len(blocked_tasks)
+                print(
+                    f" Summary: {done} Done | {in_progress} In Progress | {queued} Queued | {blocked_count} Blocked"
+                )
+
+                if blocked_tasks:
+                    print(f"\n Blocked Tasks ({blocked_count}):")
+                    for bt in blocked_tasks[:5]:
+                        print(
+                            f"   - {bt['id']} waiting on {', '.join(bt['blocking_tasks'])}"
+                        )
+                    if len(blocked_tasks) > 5:
+                        print(f"   ... and {len(blocked_tasks) - 5} more")
+                print()
+                return
+
+            if cmd == "blocked":
+                if not task_cli.task_manager.guild:
+                    print("\n[ERROR] Guild board not available\n")
+                    return
+                blocked_tasks = task_cli.task_manager.guild.get_blocked_tasks()
+                if not blocked_tasks:
+                    print("\n[OK] No blocked tasks! All dependencies are satisfied.\n")
+                    return
+
+                print(f"\n BLOCKED TASKS ({len(blocked_tasks)})")
+                print("-" * 80)
+                for bt in blocked_tasks:
+                    blocking = ", ".join(bt["blocking_tasks"])
+                    print(
+                        f"\n{bt['id']} [{bt['priority'].upper()}]: {_safe_text(bt.get('title', ''))}"
+                    )
+                    print(f"   Waiting on: {blocking}")
+                print("\n" + "-" * 80)
+                print(f"Total: {len(blocked_tasks)} tasks blocked\n")
+                return
+
     # 2. Initialize Manager Hub (Unified access to all managers)
+    runtime_service_defaults = {
+        "batch_auto_monitor": bool(getattr(config, "batch_auto_monitor", False)),
+        "github_loop": True,
+        "ws_broadcaster": True,
+        "maintenance_loop": True,
+    }
+    runtime_service_context["defaults"] = dict(runtime_service_defaults)
+
+    runtime_service_toggles = RuntimeServiceToggles(
+        Path(
+            os.getenv(
+                "AAS_RUNTIME_SERVICE_TOGGLES_FILE",
+                "artifacts/runtime_service_toggles.json",
+            )
+        ),
+        defaults=runtime_service_defaults,
+    )
+    runtime_service_context["toggles"] = runtime_service_toggles
+    runtime_service_estimator = RuntimeServiceEstimator()
+    runtime_service_context["estimator"] = runtime_service_estimator
+    if not runtime_service_toggles.is_enabled("batch_auto_monitor"):
+        config.batch_auto_monitor = False
+
     from core.managers import ManagerHub
 
     hub = ManagerHub.create(config=config)
+    setattr(hub, "runtime_service_toggles", runtime_service_toggles)
+    setattr(hub, "runtime_service_estimator", runtime_service_estimator)
+    runtime_service_context["hub"] = hub
 
     hive_core_task = None
     if not cli_mode and os.getenv("AAS_HIVE_CORE_ENABLED", "true").lower() in {
@@ -2326,6 +2791,15 @@ async def main():
         server=web_server,
     )
 
+    def _runtime_service_enabled(service_id: str, default: bool = True) -> bool:
+        toggles = runtime_service_context.get("toggles")
+        if toggles is None:
+            return default
+        try:
+            return bool(toggles.is_enabled(service_id))
+        except Exception:
+            return default
+
     # 5. Start background batch monitor (always running, checks config dynamically)
     batch_monitor_task = None
     if hub.batch_manager:
@@ -2339,6 +2813,9 @@ async def main():
             while True:
                 try:
                     # Check if auto-monitor is enabled (allows runtime toggling)
+                    if not _runtime_service_enabled("batch_auto_monitor", True):
+                        await asyncio.sleep(10)
+                        continue
                     if not hub.config.batch_auto_monitor:
                         await asyncio.sleep(10)
                         continue
@@ -2435,6 +2912,8 @@ async def main():
         while True:
             try:
                 await asyncio.sleep(15)
+                if not _runtime_service_enabled("ws_broadcaster", True):
+                    continue
                 if not hub.ws:
                     continue
                 # Offload sync health/agent aggregation to keep the loop responsive.
@@ -2476,6 +2955,9 @@ async def main():
         model = os.getenv("OPENAI_MODEL", "gpt-4.1")
         while True:
             try:
+                if not _runtime_service_enabled("github_loop", True):
+                    await asyncio.sleep(min(60, poll_interval))
+                    continue
                 # Poll GitHub if enabled
                 if (
                     owner
@@ -2524,6 +3006,9 @@ async def main():
     async def run_maintenance_loop():
         while True:
             try:
+                if not _runtime_service_enabled("maintenance_loop", True):
+                    await asyncio.sleep(60)
+                    continue
                 logger.info("Triggering autonomous workspace maintenance...")
                 # Run maintenance off the event loop so startup stays responsive.
                 await asyncio.to_thread(hub.workspace.auto_maintain_workspace)

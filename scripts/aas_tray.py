@@ -143,6 +143,7 @@ else:
 
 # Dashboard URL settings
 DASHBOARD_URL = os.getenv("DASHBOARD_URL", "http://localhost:8000")
+HUB_API_BASE = os.getenv("AAS_HUB_API_BASE", "http://127.0.0.1:8000")
 DEV_DASHBOARD_URL = os.getenv("AAS_DASHBOARD_DEV_URL", "")
 DEV_DASHBOARD_CANDIDATES = [
     url
@@ -195,6 +196,13 @@ REPORTS_DIR = ROOT_DIR / "artifacts" / "guild" / "reports"
 GUILD_TO_DIR.mkdir(parents=True, exist_ok=True)
 GUILD_FROM_DIR.mkdir(parents=True, exist_ok=True)
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
+RUNTIME_SERVICE_LABELS = {
+    "batch_auto_monitor": "Batch Auto Monitor",
+    "github_loop": "GitHub Poll/Analyze Loop",
+    "ws_broadcaster": "WebSocket Broadcaster",
+    "maintenance_loop": "Workspace Maintenance Loop",
+}
 
 
 def load_tray_state():
@@ -923,6 +931,138 @@ def refresh_status(icon):
     send_notification(icon, "Status Refreshed", summary)
 
 
+def _fetch_runtime_service_states() -> dict:
+    try:
+        resp = requests.get(
+            f"{HUB_API_BASE.rstrip('/')}/bot/api/automations", timeout=1.5
+        )
+        if resp.status_code >= 400:
+            return {}
+        payload = resp.json() if resp.content else {}
+        automations = payload.get("automations") if isinstance(payload, dict) else []
+        if not isinstance(automations, list):
+            return {}
+        states = {}
+        for entry in automations:
+            if not isinstance(entry, dict):
+                continue
+            automation_id = str(entry.get("id") or "")
+            if automation_id not in RUNTIME_SERVICE_LABELS:
+                continue
+            states[automation_id] = {
+                "enabled": bool(entry.get("enabled")),
+                "estimated_cpu_pct": float(entry.get("estimated_cpu_pct") or 0.0),
+                "estimated_ram_mb": float(entry.get("estimated_ram_mb") or 0.0),
+            }
+        return states
+    except Exception:
+        return {}
+
+
+def toggle_runtime_service(icon, service_id: str):
+    if service_id not in RUNTIME_SERVICE_LABELS:
+        send_notification(icon, "Service Toggle", f"Unknown service: {service_id}")
+        return
+    if not is_hub_running():
+        send_notification(icon, "Service Toggle", "Hub is not running")
+        return
+
+    states = _fetch_runtime_service_states()
+    current = bool((states.get(service_id) or {}).get("enabled", True))
+    target = not current
+    _set_runtime_service_enabled(icon, service_id, target, notify=True)
+
+
+def _set_runtime_service_enabled(
+    icon,
+    service_id: str,
+    enabled: bool,
+    *,
+    notify: bool = False,
+) -> bool:
+    if service_id not in RUNTIME_SERVICE_LABELS:
+        if notify:
+            send_notification(icon, "Service Toggle", f"Unknown service: {service_id}")
+        return False
+
+    try:
+        resp = requests.put(
+            f"{HUB_API_BASE.rstrip('/')}/bot/api/automations/{service_id}",
+            json={"enabled": bool(enabled)},
+            timeout=1.5,
+        )
+        if resp.status_code >= 400:
+            if notify:
+                send_notification(
+                    icon,
+                    "Service Toggle Failed",
+                    f"{RUNTIME_SERVICE_LABELS[service_id]} ({resp.status_code})",
+                )
+            return False
+        if notify:
+            state_word = "enabled" if enabled else "paused"
+            send_notification(
+                icon,
+                "Service Toggled",
+                f"{RUNTIME_SERVICE_LABELS[service_id]} {state_word}",
+            )
+        return True
+    except Exception as exc:
+        if notify:
+            send_notification(icon, "Service Toggle Failed", str(exc)[:180])
+        return False
+
+
+def set_runtime_service_profile(icon, mode: str):
+    if not is_hub_running():
+        send_notification(icon, "Background Services", "Hub is not running")
+        return
+
+    if mode == "saver":
+        target = {
+            "batch_auto_monitor": False,
+            "github_loop": False,
+            "ws_broadcaster": False,
+            "maintenance_loop": False,
+        }
+        label = "Resource Saver enabled"
+    elif mode == "normal":
+        target = {
+            "batch_auto_monitor": True,
+            "github_loop": True,
+            "ws_broadcaster": True,
+            "maintenance_loop": True,
+        }
+        label = "Background services restored"
+    else:
+        send_notification(icon, "Background Services", f"Unknown mode: {mode}")
+        return
+
+    changed = 0
+    for service_id, enabled in target.items():
+        ok = _set_runtime_service_enabled(icon, service_id, enabled, notify=False)
+        if ok:
+            changed += 1
+
+    if changed == len(target):
+        send_notification(icon, "Background Services", label)
+    else:
+        send_notification(icon, "Background Services", "Some service toggles failed")
+
+
+def _service_menu_label(service_id: str, runtime_services: dict) -> str:
+    base = RUNTIME_SERVICE_LABELS.get(service_id, service_id)
+    info = runtime_services.get(service_id) or {}
+    enabled = bool(info.get("enabled", True))
+    if not enabled:
+        return f"{base} (paused)"
+    cpu_pct = float(info.get("estimated_cpu_pct") or 0.0)
+    ram_mb = float(info.get("estimated_ram_mb") or 0.0)
+    if cpu_pct <= 0.0 and ram_mb <= 0.0:
+        return f"{base} (est n/a)"
+    return f"{base} (~{cpu_pct:.1f}% CPU / {ram_mb:.1f} MB)"
+
+
 def _is_url_ok(url: str, path: str = "/", timeout: float = 0.6) -> bool:
     try:
         resp = requests.get(f"{url.rstrip('/')}{path}", timeout=timeout)
@@ -1429,6 +1569,12 @@ def create_menu(icon):
     )
 
     dev_running = is_dev_dashboard_running()
+    runtime_service_states = _fetch_runtime_service_states() if running else {}
+
+    def _runtime_checked(service_id: str):
+        return lambda _item: bool(
+            (runtime_service_states.get(service_id) or {}).get("enabled", True)
+        )
 
     return pystray.Menu(
         item("🚀 AAS Hub", lambda: None, enabled=False),
@@ -1445,6 +1591,54 @@ def create_menu(icon):
             "🔕 Do Not Disturb",
             lambda: toggle_dnd(icon),
             checked=lambda _: load_tray_state().get("dnd", False),
+        ),
+        item(
+            "⚙️ Background Services",
+            pystray.Menu(
+                item(
+                    "💤 Enable Resource Saver (Pause All)",
+                    lambda: set_runtime_service_profile(icon, "saver"),
+                    enabled=running,
+                ),
+                item(
+                    "⚡ Restore Full Services",
+                    lambda: set_runtime_service_profile(icon, "normal"),
+                    enabled=running,
+                ),
+                pystray.Menu.SEPARATOR,
+                item(
+                    lambda _item: _service_menu_label(
+                        "batch_auto_monitor", runtime_service_states
+                    ),
+                    lambda: toggle_runtime_service(icon, "batch_auto_monitor"),
+                    enabled=running,
+                    checked=_runtime_checked("batch_auto_monitor"),
+                ),
+                item(
+                    lambda _item: _service_menu_label(
+                        "github_loop", runtime_service_states
+                    ),
+                    lambda: toggle_runtime_service(icon, "github_loop"),
+                    enabled=running,
+                    checked=_runtime_checked("github_loop"),
+                ),
+                item(
+                    lambda _item: _service_menu_label(
+                        "ws_broadcaster", runtime_service_states
+                    ),
+                    lambda: toggle_runtime_service(icon, "ws_broadcaster"),
+                    enabled=running,
+                    checked=_runtime_checked("ws_broadcaster"),
+                ),
+                item(
+                    lambda _item: _service_menu_label(
+                        "maintenance_loop", runtime_service_states
+                    ),
+                    lambda: toggle_runtime_service(icon, "maintenance_loop"),
+                    enabled=running,
+                    checked=_runtime_checked("maintenance_loop"),
+                ),
+            ),
         ),
         pystray.Menu.SEPARATOR,
         item(

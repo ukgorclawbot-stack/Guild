@@ -53,6 +53,7 @@ This index provides a quick reference for the streamlined AAS architecture.
     - `COMPATIBILITY_MATRIX.md`: Capability-to-provider compatibility snapshot
     - `CAPABILITY_RUNNER_SPEC.md`: Standardized capability invocation behavior
     - `CONTRACT_TOOLING.md`: Contract-first validation tooling and CI hooks
+    - `deployment/AAS_INSTALLABLE_EXECUTABLE_ROADMAP.md`: Windows installer and patch-channel rollout plan
 - **`constraints.txt`**: Locked dependency set for reproducible installs
 - **`scripts/`**: Utility scripts and unified CLI.
     - `pre-commit-security-check.ps1`: **NEW** - Pre-commit security scanner
