@@ -251,6 +251,12 @@ def _pid_running(pid: int) -> bool:
     if _IS_WINDOWS:
         return _windows_pid_running(pid)
     try:
+        proc_stat = Path(f"/proc/{int(pid)}/stat")
+        if proc_stat.exists():
+            parts = proc_stat.read_text(encoding="utf-8", errors="ignore").split()
+            if len(parts) > 2 and parts[2] == "Z":
+                # Zombie processes are no longer runnable for our purposes.
+                return False
         import signal
 
         os.kill(int(pid), 0)
@@ -540,12 +546,14 @@ class RuntimeUnitRunner:
     def stop(self, unit_id: str) -> RuntimeUnitHandle:
         with self._lock:
             data = self._units.get(unit_id)
-            if not data:
-                return self.status(unit_id)
-            proc = data.get("proc")
-            spec: RuntimeUnitSpec = data["spec"]
-            job = data.get("job")
-            pid = data.get("pid")
+            if data:
+                proc = data.get("proc")
+                spec: RuntimeUnitSpec = data["spec"]
+                job = data.get("job")
+                pid = data.get("pid")
+
+        if not data:
+            return self.status(unit_id)
 
         # Best-effort stop.
         if job is not None and spec.kill_tree:
@@ -576,9 +584,24 @@ class RuntimeUnitRunner:
                         import signal
 
                         os.kill(int(pid), signal.SIGTERM)
-                        time.sleep(0.2)
                     except Exception:
                         pass
+                    if _pid_running(int(pid)):
+                        deadline = time.time() + 1.0
+                        while time.time() < deadline:
+                            if not _pid_running(int(pid)):
+                                break
+                            time.sleep(0.05)
+                    if _pid_running(int(pid)):
+                        try:
+                            os.kill(int(pid), signal.SIGKILL)
+                        except Exception:
+                            pass
+                        deadline = time.time() + 1.0
+                        while time.time() < deadline:
+                            if not _pid_running(int(pid)):
+                                break
+                            time.sleep(0.05)
             return self.status(unit_id)
 
         if proc.poll() is None:

@@ -1,6 +1,7 @@
 """Property-based tests for optimization config management."""
 
 import importlib.util
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -89,3 +90,32 @@ def test_configuration_impact_logging_property():
         log_file = Path(temp_dir) / "configuration_impact.log"
         assert log_file.exists()
         manager.stop_file_watching()
+
+
+def test_hot_reload_ignores_transient_invalid_file_without_reset():
+    with tempfile.TemporaryDirectory() as temp_dir:
+        prev_watch = os.environ.get("AAS_CONFIG_WATCH_ENABLED")
+        os.environ["AAS_CONFIG_WATCH_ENABLED"] = "0"
+        try:
+            config_file = Path(temp_dir) / "optimization.yaml"
+            manager = OptimizationConfigManager(config_file=str(config_file))
+            errors = manager.update_configuration(
+                {"batch_processing_config": {"max_batch_size": 32}}
+            )
+            assert not errors
+            assert (
+                manager.get_configuration().batch_processing_config.max_batch_size == 32
+            )
+
+            # Simulate a transient write race where the file watcher observes an empty file.
+            config_file.write_text("", encoding="utf-8")
+            manager._reload_configuration()
+
+            assert (
+                manager.get_configuration().batch_processing_config.max_batch_size == 32
+            )
+        finally:
+            if prev_watch is None:
+                os.environ.pop("AAS_CONFIG_WATCH_ENABLED", None)
+            else:
+                os.environ["AAS_CONFIG_WATCH_ENABLED"] = prev_watch

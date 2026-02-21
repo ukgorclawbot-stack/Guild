@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -25,12 +26,23 @@ from fastapi import (
     FastAPI,
     Header,
     HTTPException,
+    Query,
     Request,
     WebSocket,
     WebSocketDisconnect,
 )
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+
+from plugins.local_agent_host.continue_loop import (
+    ContinueLoopConfig,
+    run_until_terminal,
+)
+from plugins.local_agent_host.step_back import (
+    HardBlockQualification,
+    classify_outcome,
+    resolve_step_back_command_plan,
+)
 
 
 def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
@@ -342,6 +354,24 @@ class WorkPacketDelegateVerifyPayload(BaseModel):
     note: Optional[str] = None
 
 
+class WorkPacketChatTerminalPayload(BaseModel):
+    packetId: str
+    role: str = "verify"
+    runId: Optional[str] = "latest"
+    attemptsUsed: int = 0
+    retryBudget: int = 3
+    pollSec: float = 1.0
+    maxPolls: int = 120
+    alternativePathAttempted: bool = False
+    externalUnblockRequired: bool = False
+    unblockInputs: list[str] = Field(default_factory=list)
+    softBlockCommands: list[str] = Field(default_factory=list)
+    autoSoftBlockPlanId: Optional[str] = None
+    autoSoftBlockPlanPath: Optional[str] = None
+    cancelOnTimeout: bool = True
+    cancelTokenPath: Optional[str] = None
+
+
 def _env_first(*names: str) -> Optional[str]:
     for name in names:
         value = os.getenv(name)
@@ -606,23 +636,31 @@ async def _proxy_json(
     params: Optional[Dict[str, Any]] = None,
     headers: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
-    async with aiohttp.ClientSession() as session:
-        async with session.request(
-            method,
-            url,
-            json=payload,
-            params=params,
-            headers=headers,
-        ) as resp:
-            text = await resp.text()
-            if resp.status >= 400:
-                raise HTTPException(status_code=resp.status, detail=text)
-            if not text:
-                return {}
-            try:
-                return json.loads(text)
-            except json.JSONDecodeError:
-                return {"text": text}
+    try:
+        timeout = aiohttp.ClientTimeout(
+            total=15, connect=3, sock_connect=3, sock_read=15
+        )
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            async with session.request(
+                method,
+                url,
+                json=payload,
+                params=params,
+                headers=headers,
+            ) as resp:
+                text = await resp.text()
+                if resp.status >= 400:
+                    raise HTTPException(status_code=resp.status, detail=text)
+                if not text:
+                    return {}
+                try:
+                    return json.loads(text)
+                except json.JSONDecodeError:
+                    return {"text": text}
+    except HTTPException:
+        raise
+    except (aiohttp.ClientError, OSError, TimeoutError) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 async def _proxy_stream(
@@ -632,14 +670,21 @@ async def _proxy_stream(
     params: Optional[Dict[str, Any]] = None,
     headers: Optional[Dict[str, str]] = None,
 ) -> StreamingResponse:
-    session = aiohttp.ClientSession()
-    resp = await session.request(
-        method,
-        url,
-        json=payload,
-        params=params,
-        headers=headers,
+    timeout = aiohttp.ClientTimeout(
+        total=None, connect=3, sock_connect=3, sock_read=None
     )
+    session = aiohttp.ClientSession(timeout=timeout)
+    try:
+        resp = await session.request(
+            method,
+            url,
+            json=payload,
+            params=params,
+            headers=headers,
+        )
+    except (aiohttp.ClientError, OSError, TimeoutError) as exc:
+        await session.close()
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     if resp.status >= 400:
         text = await resp.text()
         await resp.release()
@@ -1157,6 +1202,16 @@ class LocalAgentState:
                 os.getenv(
                     "AAS_LOCAL_AGENT_WORK_PACKETS_DIR",
                     "artifacts/local_agent/work_packets",
+                )
+            )
+            .expanduser()
+            .resolve()
+        )
+        self.work_packet_traces_dir = (
+            Path(
+                os.getenv(
+                    "AAS_LOCAL_AGENT_WORK_PACKET_TRACES_DIR",
+                    "artifacts/local_agent/work_packet_traces",
                 )
             )
             .expanduser()
@@ -1839,6 +1894,10 @@ def create_app() -> FastAPI:
         safe = _safe_work_packet_id(packet_id)
         return _state.work_packets_dir / f"{safe}.json"
 
+    def _work_packet_trace_path(packet_id: str) -> Path:
+        safe = _safe_work_packet_id(packet_id)
+        return _state.work_packet_traces_dir / f"{safe}.json"
+
     def _load_work_packet(packet_id: str) -> Dict[str, Any]:
         path = _work_packet_path(packet_id)
         if not path.exists():
@@ -2475,6 +2534,400 @@ def create_app() -> FastAPI:
             },
             "items": items,
             "extensions": {},
+        }
+
+    @app.get("/work/packet/trace/{packet_id}")
+    def work_packet_trace_get(
+        packet_id: str, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        path = _work_packet_trace_path(str(packet_id))
+        if not path.exists():
+            raise HTTPException(status_code=404, detail="Work packet trace not found")
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500, detail="Work packet trace read failed"
+            ) from exc
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=500, detail="Work packet trace invalid")
+        return payload
+
+    @app.get("/work/packet/trace-list")
+    def work_packet_trace_list(
+        packetId: Optional[str] = None,
+        _: None = Depends(_verify_token),
+    ) -> Dict[str, Any]:
+        base = _state.work_packet_traces_dir
+        items: list[Dict[str, Any]] = []
+        want_packet = str(packetId or "").strip() if packetId is not None else None
+        want_safe = _safe_work_packet_id(want_packet) if want_packet else None
+
+        if base.exists() and base.is_dir():
+            paths = sorted(
+                base.glob("*.json"),
+                key=lambda p: p.stat().st_mtime if p.exists() else 0,
+                reverse=True,
+            )
+            for p in paths:
+                packet_guess = p.stem
+                if want_safe and packet_guess != want_safe:
+                    continue
+                stat = p.stat()
+                items.append(
+                    {
+                        "packetId": packet_guess,
+                        "path": str(p),
+                        "sizeBytes": int(stat.st_size),
+                        "mtimeUtc": datetime.fromtimestamp(
+                            stat.st_mtime, tz=timezone.utc
+                        ).isoformat(),
+                    }
+                )
+
+        return {
+            "schemaName": "WorkPacketTraceListResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "packetId": want_packet if want_packet else None,
+            "items": items,
+            "extensions": {},
+        }
+
+    @app.get("/work/packet/trace-index")
+    def work_packet_trace_index(_: None = Depends(_verify_token)) -> Dict[str, Any]:
+        base = _state.work_packet_traces_dir
+        totals = {
+            "files": 0,
+            "complete": 0,
+            "hard_block": 0,
+            "soft_block": 0,
+            "cancelled": 0,
+            "in_progress": 0,
+            "unknown": 0,
+        }
+        items: list[Dict[str, Any]] = []
+
+        if base.exists() and base.is_dir():
+            paths = sorted(
+                base.glob("*.json"),
+                key=lambda p: p.stat().st_mtime if p.exists() else 0,
+                reverse=True,
+            )
+            for p in paths:
+                totals["files"] += 1
+                outcome = "unknown"
+                terminal = False
+                packet_id = p.stem
+                try:
+                    payload = json.loads(p.read_text(encoding="utf-8"))
+                    if isinstance(payload, dict):
+                        packet_id = str(payload.get("packetId") or packet_id)
+                        result = payload.get("result") or {}
+                        if isinstance(result, dict):
+                            outcome = (
+                                str(result.get("outcome") or "unknown").strip().lower()
+                            )
+                            terminal = bool(result.get("terminal"))
+                except Exception:
+                    outcome = "unknown"
+
+                if outcome in totals:
+                    totals[outcome] += 1
+                else:
+                    totals["unknown"] += 1
+
+                stat = p.stat()
+                items.append(
+                    {
+                        "packetId": packet_id,
+                        "outcome": outcome,
+                        "terminal": bool(terminal),
+                        "path": str(p),
+                        "mtimeUtc": datetime.fromtimestamp(
+                            stat.st_mtime, tz=timezone.utc
+                        ).isoformat(),
+                    }
+                )
+
+        return {
+            "schemaName": "WorkPacketTraceIndexResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "traceDir": str(base),
+            "totals": totals,
+            "items": items,
+            "extensions": {},
+        }
+
+    @app.get("/work/packet/terminal-outcome/{packet_id}")
+    def work_packet_terminal_outcome(
+        packet_id: str,
+        role: str = "verify",
+        runId: Optional[str] = None,
+        attemptsUsed: int = 0,
+        retryBudget: int = 3,
+        alternativePathAttempted: bool = False,
+        externalUnblockRequired: bool = False,
+        unblockInput: Optional[list[str]] = Query(default=None),
+        _: None = Depends(_verify_token),
+    ) -> Dict[str, Any]:
+        packet = _load_work_packet(str(packet_id))
+        packet_state = str(packet.get("state") or "").strip().lower() or "open"
+
+        attempts_used = max(0, int(attemptsUsed))
+        retry_budget = max(0, int(retryBudget))
+        unblock_inputs = [
+            str(x).strip() for x in (unblockInput or []) if str(x).strip()
+        ]
+
+        verify_summary = work_packet_verify_summary(
+            packet_id=str(packet_id),
+            role=role,
+            runId=runId,
+            failedOnly=False,
+            includeLogs=False,
+            which="stderr",
+            max_bytes=8000,
+            _=_,
+        )
+
+        verify_overall = str(verify_summary.get("overall") or "unknown").strip().lower()
+        qualification = HardBlockQualification(
+            retries_exhausted=(attempts_used >= retry_budget),
+            alternative_path_attempted=bool(alternativePathAttempted),
+            external_unblock_required=bool(externalUnblockRequired),
+            unblock_inputs_provided=(len(unblock_inputs) > 0),
+        )
+        hard_block_qualification = qualification.as_dict()
+
+        classified = classify_outcome(
+            verify_overall=verify_overall,
+            packet_state=packet_state,
+            qualification=qualification,
+        )
+        outcome = str(classified["outcome"])
+        terminal = bool(classified["terminal"])
+        recommendation = str(classified["recommendation"])
+
+        return {
+            "schemaName": "WorkPacketTerminalOutcomeResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "packetId": str(packet.get("packetId") or packet_id),
+            "role": str(verify_summary.get("role") or role),
+            "runId": verify_summary.get("runId"),
+            "packetState": packet_state,
+            "verifyOverall": verify_overall,
+            "outcome": outcome,
+            "terminal": bool(terminal),
+            "retryBudget": int(retry_budget),
+            "attemptsUsed": int(attempts_used),
+            "hardBlockQualification": hard_block_qualification,
+            "unblockInputs": unblock_inputs,
+            "recommendation": recommendation,
+            "summary": {
+                "overall": verify_overall,
+                "totals": verify_summary.get("totals") or {},
+            },
+            "extensions": {},
+        }
+
+    @app.post("/work/packet/chat-terminal")
+    def work_packet_chat_terminal(
+        payload: WorkPacketChatTerminalPayload, _: None = Depends(_verify_token)
+    ) -> Dict[str, Any]:
+        packet_id = str(payload.packetId or "").strip()
+        if not packet_id:
+            raise HTTPException(status_code=400, detail="Missing packetId")
+
+        unblock_inputs = [
+            str(x).strip() for x in (payload.unblockInputs or []) if str(x).strip()
+        ]
+        soft_block_commands = [
+            str(x).strip() for x in (payload.softBlockCommands or []) if str(x).strip()
+        ]
+        step_back_plan = resolve_step_back_command_plan(
+            explicit_commands=soft_block_commands,
+            playbook_id=payload.autoSoftBlockPlanId,
+            playbook_path=payload.autoSoftBlockPlanPath,
+            unblock_inputs=unblock_inputs,
+            external_unblock_required=bool(payload.externalUnblockRequired),
+        )
+        resolved_soft_block_commands = [
+            str(x).strip()
+            for x in (step_back_plan.get("commands") or [])
+            if str(x).strip()
+        ]
+        cancel_token_path = (
+            Path(str(payload.cancelTokenPath)).expanduser().resolve()
+            if payload.cancelTokenPath
+            else None
+        )
+        step_back_actions: list[Dict[str, Any]] = []
+
+        def _fetch(current_attempts: int) -> Dict[str, Any]:
+            if cancel_token_path is not None and cancel_token_path.exists():
+                return {
+                    "schemaName": "WorkPacketTerminalOutcomeResult",
+                    "schemaVersion": "1.0.0",
+                    "generatedUtc": datetime.now(timezone.utc).isoformat(),
+                    "packetId": packet_id,
+                    "role": str(payload.role or "verify"),
+                    "runId": payload.runId,
+                    "packetState": "cancelled",
+                    "verifyOverall": "unknown",
+                    "outcome": "cancelled",
+                    "terminal": True,
+                    "retryBudget": int(payload.retryBudget),
+                    "attemptsUsed": int(current_attempts),
+                    "hardBlockQualification": {
+                        "retriesExhausted": False,
+                        "alternativePathAttempted": False,
+                        "externalUnblockRequired": False,
+                        "unblockInputsProvided": False,
+                    },
+                    "unblockInputs": [],
+                    "recommendation": "stop",
+                    "summary": {"overall": "unknown", "totals": {}},
+                    "extensions": {
+                        "cancelledByTokenPath": str(cancel_token_path),
+                    },
+                }
+            return work_packet_terminal_outcome(
+                packet_id=packet_id,
+                role=str(payload.role or "verify"),
+                runId=payload.runId,
+                attemptsUsed=int(current_attempts),
+                retryBudget=int(payload.retryBudget),
+                alternativePathAttempted=bool(payload.alternativePathAttempted),
+                externalUnblockRequired=bool(payload.externalUnblockRequired),
+                unblockInput=unblock_inputs,
+                _=_,
+            )
+
+        def _on_soft_block(
+            current_attempts: int, current_payload: Dict[str, Any]
+        ) -> None:
+            if len(resolved_soft_block_commands) == 0:
+                return
+            if not _state.config.allow_shell:
+                step_back_actions.append(
+                    {
+                        "generatedUtc": datetime.now(timezone.utc).isoformat(),
+                        "attempt": int(current_attempts),
+                        "command": None,
+                        "exitCode": 403,
+                        "stdoutTail": "",
+                        "stderrTail": "shell execution disabled",
+                        "triggerOutcome": str(
+                            current_payload.get("outcome") or "soft_block"
+                        ),
+                    }
+                )
+                return
+            for cmdline in resolved_soft_block_commands:
+                res = _run_shell_command(
+                    command=cmdline,
+                    timeout_sec=120,
+                    limit=int(_state.config.max_output_chars),
+                )
+                step_back_actions.append(
+                    {
+                        "generatedUtc": datetime.now(timezone.utc).isoformat(),
+                        "attempt": int(current_attempts),
+                        "command": cmdline,
+                        "exitCode": int(res.exit_code),
+                        "stdoutTail": str(res.stdout or "")[-4000:],
+                        "stderrTail": str(res.stderr or "")[-4000:],
+                        "triggerOutcome": str(
+                            current_payload.get("outcome") or "soft_block"
+                        ),
+                    }
+                )
+
+        loop_run = run_until_terminal(
+            _fetch,
+            attempts_used=max(0, int(payload.attemptsUsed)),
+            config=ContinueLoopConfig(
+                retry_budget=max(0, int(payload.retryBudget)),
+                max_polls=max(1, int(payload.maxPolls)),
+                poll_sec=max(0.05, float(payload.pollSec)),
+                auto_increment_attempts=True,
+            ),
+            on_soft_block=_on_soft_block
+            if len(resolved_soft_block_commands) > 0
+            else None,
+        )
+
+        terminal_outcome = loop_run.get("result") or {}
+        if not isinstance(terminal_outcome, dict):
+            terminal_outcome = {}
+
+        loop_meta = loop_run.get("loop") or {}
+        if not isinstance(loop_meta, dict):
+            loop_meta = {}
+
+        timeout_reached = bool(loop_meta.get("maxPollsReached")) and not bool(
+            terminal_outcome.get("terminal")
+        )
+        if timeout_reached and bool(payload.cancelOnTimeout):
+            terminal_outcome = {
+                **terminal_outcome,
+                "outcome": "cancelled",
+                "terminal": True,
+                "recommendation": "stop",
+                "extensions": {
+                    **(
+                        terminal_outcome.get("extensions")
+                        if isinstance(terminal_outcome.get("extensions"), dict)
+                        else {}
+                    ),
+                    "timeoutReached": True,
+                    "timeoutSource": "work_packet_chat_terminal",
+                },
+            }
+
+        outcome = str(terminal_outcome.get("outcome") or "in_progress")
+        terminal = bool(terminal_outcome.get("terminal"))
+
+        hard_block_report: Optional[Dict[str, Any]] = None
+        if outcome == "hard_block":
+            hard_block_report = {
+                "reason": "retry budget exhausted; external unblock required",
+                "requiredUnblockInputs": unblock_inputs,
+                "qualification": terminal_outcome.get("hardBlockQualification") or {},
+            }
+
+        return {
+            "schemaName": "WorkPacketChatTerminalResult",
+            "schemaVersion": "1.0.0",
+            "generatedUtc": datetime.now(timezone.utc).isoformat(),
+            "packetId": packet_id,
+            "role": str(payload.role or "verify"),
+            "runId": payload.runId,
+            "outcome": outcome,
+            "terminal": bool(terminal),
+            "timeoutReached": bool(timeout_reached),
+            "suppressedInterimPolls": max(
+                0, int(loop_meta.get("pollsExecuted", 0)) - 1
+            ),
+            "hardBlockReport": hard_block_report,
+            "terminalOutcome": terminal_outcome,
+            "loop": loop_meta,
+            "stepBackActions": step_back_actions,
+            "extensions": {
+                "stepBackPlan": {
+                    "source": str(step_back_plan.get("source") or "none"),
+                    "planId": step_back_plan.get("planId"),
+                    "inferred": bool(step_back_plan.get("inferred")),
+                    "title": str(step_back_plan.get("title") or ""),
+                    "summary": str(step_back_plan.get("summary") or ""),
+                    "playbookPath": step_back_plan.get("playbookPath"),
+                    "commandCount": len(resolved_soft_block_commands),
+                    "availablePlans": step_back_plan.get("availablePlans") or [],
+                }
+            },
         }
 
     @app.post("/work/packet/delegate/runtime")
@@ -4448,14 +4901,43 @@ def create_app() -> FastAPI:
 app = create_app()
 
 
+def _shell_env_with_git() -> Dict[str, str]:
+    env = os.environ.copy()
+    if os.name != "nt":
+        return env
+
+    default_pathext = ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC;.CPL"
+    current_pathext = (env.get("PATHEXT") or "").upper()
+    if ".EXE" not in current_pathext.split(";"):
+        env["PATHEXT"] = default_pathext
+
+    path_value = env.get("PATH", "")
+    if shutil.which("git", path=path_value):
+        return env
+
+    candidates = [
+        r"C:\Program Files\Git\cmd",
+        r"C:\Program Files\Git\bin",
+    ]
+    for candidate in candidates:
+        if Path(candidate, "git.exe").exists():
+            env["PATH"] = (
+                candidate if not path_value else f"{candidate}{os.pathsep}{path_value}"
+            )
+            break
+    return env
+
+
 def _run_shell_command(command: str, timeout_sec: int, limit: int) -> ShellResponse:
     try:
+        env = _shell_env_with_git()
         proc = subprocess.run(
             command,
             shell=True,
             capture_output=True,
             text=True,
             timeout=timeout_sec,
+            env=env,
         )
         stdout = _truncate(proc.stdout or "", limit)
         stderr = _truncate(proc.stderr or "", limit)

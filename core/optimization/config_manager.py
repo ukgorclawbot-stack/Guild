@@ -454,6 +454,11 @@ class OptimizationConfigManager:
                 else:
                     config_data = json.load(f)
 
+            if config_data is None:
+                raise ValueError("Configuration file is empty")
+            if not isinstance(config_data, dict):
+                raise ValueError("Configuration payload must be an object")
+
             # Convert nested dictionaries to dataclass objects
             if "communication_protocols" in config_data:
                 config_data["communication_protocols"] = [
@@ -493,18 +498,23 @@ class OptimizationConfigManager:
 
         except Exception as e:
             print(f"Error loading configuration: {e}")
-            self._create_default_configuration()
+            # Keep current in-memory config on transient parse/read errors to avoid
+            # flapping back to defaults during hot-reload races.
+            if not self.config_file.exists():
+                self._create_default_configuration()
 
     def _save_configuration(self):
         """Save current configuration to file."""
         try:
             config_data = asdict(self.config)
 
-            with open(self.config_file, "w") as f:
+            temp_file = self.config_file.with_suffix(self.config_file.suffix + ".tmp")
+            with open(temp_file, "w") as f:
                 if self.config_file.suffix.lower() == ".yaml":
                     yaml.dump(config_data, f, default_flow_style=False, indent=2)
                 else:
                     json.dump(config_data, f, indent=2)
+            temp_file.replace(self.config_file)
 
         except Exception as e:
             print(f"Error saving configuration: {e}")
