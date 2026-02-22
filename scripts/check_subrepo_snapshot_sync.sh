@@ -66,7 +66,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 tmp_expected_raw="$tmp_dir/expected_raw.md"
 tmp_expected_table="$tmp_dir/expected_table.md"
 
-./scripts/print_subrepo_snapshot.sh > "$tmp_expected_raw"
+bash scripts/print_subrepo_snapshot.sh > "$tmp_expected_raw"
 
 awk '
   /^\| Repo \|/ {in_table=1}
@@ -168,7 +168,7 @@ check_target() {
     echo
     echo "snapshot table drift detected in $file" >&2
     echo "expected table source: scripts/print_subrepo_snapshot.sh" >&2
-    echo "refresh command: ./scripts/print_subrepo_snapshot.sh" >&2
+    echo "refresh command: bash scripts/print_subrepo_snapshot.sh" >&2
     return 1
   fi
 
