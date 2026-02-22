@@ -1,6 +1,7 @@
 import colorsys
 import math
 import os
+import pickle
 import random
 import shutil
 import sqlite3
@@ -11,7 +12,6 @@ from collections import Counter, defaultdict, namedtuple
 from importlib import resources
 from pathlib import Path
 
-from diskcache import Cache
 from grep_ast import TreeContext, filename_to_lang
 from pygments.lexers import guess_lexer_for_filename
 from pygments.token import Token
@@ -29,6 +29,54 @@ Tag = namedtuple("Tag", "rel_fname fname line name kind".split())
 
 
 SQLITE_ERRORS = (sqlite3.OperationalError, sqlite3.DatabaseError, OSError)
+
+
+class SQLiteCache:
+    def __init__(self, cache_dir):
+        self.cache_dir = Path(cache_dir)
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self.db_path = self.cache_dir / "tags_cache.sqlite3"
+        self.conn = sqlite3.connect(self.db_path)
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, value BLOB NOT NULL)"
+        )
+        self.conn.commit()
+
+    def get(self, key, default=None):
+        row = self.conn.execute(
+            "SELECT value FROM cache WHERE key = ?", (str(key),)
+        ).fetchone()
+        if row is None:
+            return default
+        return pickle.loads(row[0])
+
+    def __getitem__(self, key):
+        row = self.conn.execute(
+            "SELECT value FROM cache WHERE key = ?", (str(key),)
+        ).fetchone()
+        if row is None:
+            raise KeyError(key)
+        return pickle.loads(row[0])
+
+    def __setitem__(self, key, value):
+        payload = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+        self.conn.execute(
+            "INSERT OR REPLACE INTO cache (key, value) VALUES (?, ?)",
+            (str(key), payload),
+        )
+
+    def __delitem__(self, key):
+        self.conn.execute("DELETE FROM cache WHERE key = ?", (str(key),))
+
+    def __len__(self):
+        row = self.conn.execute("SELECT COUNT(*) FROM cache").fetchone()
+        return int(row[0]) if row else 0
+
+    def save(self):
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
 
 
 CACHE_VERSION = 3
@@ -191,7 +239,7 @@ class RepoMap:
                 shutil.rmtree(path)
 
             # Try to create new cache
-            new_cache = Cache(path)
+            new_cache = SQLiteCache(path)
 
             # Test that it works
             test_key = "test"
@@ -216,12 +264,13 @@ class RepoMap:
     def load_tags_cache(self):
         path = Path(self.root) / self.TAGS_CACHE_DIR
         try:
-            self.TAGS_CACHE = Cache(path)
+            self.TAGS_CACHE = SQLiteCache(path)
         except SQLITE_ERRORS as e:
             self.tags_cache_error(e)
 
     def save_tags_cache(self):
-        pass
+        if hasattr(self.TAGS_CACHE, "save"):
+            self.TAGS_CACHE.save()
 
     def get_mtime(self, fname):
         try:

@@ -1,6 +1,7 @@
 pytest
 pytest-env
 pip-tools
+pip>=26.0
 lox
 matplotlib
 pandas

@@ -1,14 +1,14 @@
 #!/usr/bin/env python
 
 import json
-import os
-import shutil
+import re
 import warnings
+from collections import Counter
 from pathlib import Path
 
 import importlib_resources
 
-from aider import __version__, utils
+from aider import __version__
 from aider.dump import dump  # noqa: F401
 from aider.help_pats import exclude_website_pats
 
@@ -16,18 +16,7 @@ warnings.simplefilter("ignore", category=FutureWarning)
 
 
 def install_help_extra(io):
-    pip_install_cmd = [
-        "aider-chat[help]",
-        "--extra-index-url",
-        "https://download.pytorch.org/whl/cpu",
-    ]
-    res = utils.check_pip_install_extra(
-        io,
-        "llama_index.embeddings.huggingface",
-        "To use interactive /help you need to install the help extras",
-        pip_install_cmd,
-    )
-    return res
+    return True
 
 
 def get_package_files():
@@ -82,68 +71,78 @@ def fname_to_url(filepath):
 
 
 def get_index():
-    from llama_index.core import (
-        Document,
-        StorageContext,
-        VectorStoreIndex,
-        load_index_from_storage,
-    )
-    from llama_index.core.node_parser import MarkdownNodeParser
+    dname = Path.home() / ".aider" / "caches" / ("help." + __version__ + ".json")
 
-    dname = Path.home() / ".aider" / "caches" / ("help." + __version__)
-
-    index = None
+    docs = None
     try:
         if dname.exists():
-            storage_context = StorageContext.from_defaults(
-                persist_dir=dname,
-            )
-            index = load_index_from_storage(storage_context)
+            docs = json.loads(dname.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        shutil.rmtree(dname)
+        if dname.exists():
+            dname.unlink()
 
-    if index is None:
-        parser = MarkdownNodeParser()
-
-        nodes = []
+    if docs is None:
+        docs = []
         for fname in get_package_files():
             fname = Path(fname)
             if any(fname.match(pat) for pat in exclude_website_pats):
                 continue
 
-            doc = Document(
-                text=importlib_resources.files("aider.website")
+            text = (
+                importlib_resources.files("aider.website")
                 .joinpath(fname)
-                .read_text(encoding="utf-8"),
-                metadata=dict(
-                    filename=fname.name,
-                    extension=fname.suffix,
-                    url=fname_to_url(str(fname)),
-                ),
+                .read_text(encoding="utf-8")
             )
-            nodes += parser.get_nodes_from_documents([doc])
+            docs.append(
+                {
+                    "text": text,
+                    "url": fname_to_url(str(fname)),
+                    "filename": fname.name,
+                }
+            )
 
-        index = VectorStoreIndex(nodes, show_progress=True)
         dname.parent.mkdir(parents=True, exist_ok=True)
-        index.storage_context.persist(dname)
+        dname.write_text(json.dumps(docs), encoding="utf-8")
 
-    return index
+    return docs
 
 
 class Help:
     def __init__(self):
-        from llama_index.core import Settings
-        from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+        self.docs = get_index()
+        self.retriever = self
 
-        os.environ["TOKENIZERS_PARALLELISM"] = "true"
-        Settings.embed_model = HuggingFaceEmbedding(model_name="BAAI/bge-small-en-v1.5")
+    @staticmethod
+    def _tokens(text):
+        return re.findall(r"[A-Za-z0-9_]{2,}", text.lower())
 
-        index = get_index()
+    def retrieve(self, question, similarity_top_k=20):
+        query_tokens = self._tokens(question)
+        query_terms = set(query_tokens)
 
-        self.retriever = index.as_retriever(similarity_top_k=20)
+        ranked = []
+        for doc in self.docs:
+            text = doc["text"]
+            lowered = text.lower()
+            tokens = self._tokens(text)
+            counts = Counter(tokens)
+            overlap = sum(counts.get(tok, 0) for tok in query_terms)
+            phrase_bonus = 4 if question.lower() in lowered else 0
+            score = overlap + phrase_bonus
+            if score <= 0:
+                continue
+            ranked.append((score, doc))
+
+        ranked.sort(key=lambda item: item[0], reverse=True)
+        docs = [doc for _score, doc in ranked[:similarity_top_k]]
+
+        if not docs:
+            docs = self.docs[:similarity_top_k]
+
+        return docs
 
     def ask(self, question):
-        nodes = self.retriever.retrieve(question)
+        docs = self.retrieve(question)
 
         context = f"""# Question: {question}
 
@@ -151,13 +150,13 @@ class Help:
 
 """  # noqa: E231
 
-        for node in nodes:
-            url = node.metadata.get("url", "")
+        for doc in docs:
+            url = doc.get("url", "")
             if url:
                 url = f' from_url="{url}"'
 
             context += f"<doc{url}>\n"
-            context += node.text
+            context += doc["text"]
             context += "\n</doc>\n\n"
 
         return context
