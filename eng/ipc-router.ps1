@@ -64,6 +64,52 @@ function Validate-JsonLight([string]$filePath) {
   }
 }
 
+function Validate-ByChannelFallback([string]$channelName, [string]$filePath) {
+  try {
+    $text = Get-Content -Raw -Path $filePath
+    $obj = $text | ConvertFrom-Json
+  } catch {
+    return @{ ok = $false; reason = 'Invalid JSON' }
+  }
+
+  switch ($channelName.ToLowerInvariant()) {
+    'commands' {
+      $commands = @($obj.commands)
+      if ($commands.Count -lt 1) {
+        return @{ ok = $false; reason = 'commands must contain at least one entry' }
+      }
+      return @{ ok = $true }
+    }
+    'snapshots' {
+      if ([string]::IsNullOrWhiteSpace([string]$obj.capturedUtc)) {
+        return @{ ok = $false; reason = 'snapshot missing capturedUtc' }
+      }
+      if ([string]::IsNullOrWhiteSpace([string]$obj.resolution)) {
+        return @{ ok = $false; reason = 'snapshot missing resolution' }
+      }
+      return @{ ok = $true }
+    }
+    'handoff' {
+      if ([string]::IsNullOrWhiteSpace([string]$obj.type)) {
+        return @{ ok = $false; reason = 'handoff missing type' }
+      }
+      if (([string]$obj.type).ToLowerInvariant() -eq 'command-batch.v1') {
+        if ($null -eq $obj.payload) {
+          return @{ ok = $false; reason = 'handoff missing payload' }
+        }
+        $commands = @($obj.payload.commands)
+        if ($commands.Count -lt 1) {
+          return @{ ok = $false; reason = 'handoff command-batch payload requires commands' }
+        }
+      }
+      return @{ ok = $true }
+    }
+    default {
+      return @{ ok = $true }
+    }
+  }
+}
+
 $repoRoot = [IO.Path]::GetFullPath($Root)
 $toolProject = Join-Path $repoRoot "Workbench\Tools\MaelstromToolkit\MaelstromToolkit.csproj"
 $toolDll = Join-Path $repoRoot "Workbench\Tools\MaelstromToolkit\bin\Release\net8.0\MaelstromToolkit.dll"
@@ -178,8 +224,12 @@ function Process-Channel([string]$ch) {
     }
 
     if ($full.reason -eq 'toolkit-missing') {
-      # Fallback: accept light-validated messages if toolkit isn't present.
-      Accept-File $file $paths
+      $fallback = Validate-ByChannelFallback $ch $file
+      if ($fallback.ok) {
+        Accept-File $file $paths
+      } else {
+        Deadletter-File $file $paths ("Fallback validation failed: " + $fallback.reason)
+      }
       return
     }
 

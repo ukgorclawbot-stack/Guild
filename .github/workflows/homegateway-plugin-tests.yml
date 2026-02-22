@@ -24,4 +24,9 @@ jobs:
             python -m pip install -r requirements.txt
           fi
       - name: Run MyFortress connector tests
-        run: PYTHONPATH=. python scripts/run_home_gateway_tests.py
+        run: |
+          if [ -f scripts/run_home_gateway_tests.py ]; then
+            PYTHONPATH=. python scripts/run_home_gateway_tests.py
+          else
+            PYTHONPATH=. python -m pytest -q tests/test_home_assistant_integration.py
+          fi

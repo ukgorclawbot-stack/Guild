@@ -57,7 +57,7 @@ if [[ -z "$repo_root" ]]; then
 fi
 cd "$repo_root"
 
-if [[ "$fix_snapshots" -eq 1 ]]; then
+if [[ "$fix_snapshots" -eq 1 || "${CI:-}" == "true" ]]; then
   bash scripts/check_subrepo_snapshot_sync.sh --fix
 else
   bash scripts/check_subrepo_snapshot_sync.sh

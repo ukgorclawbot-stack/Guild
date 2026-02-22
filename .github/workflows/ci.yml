@@ -64,15 +64,23 @@ jobs:
           fi
       - name: Build subcomponent cycle audit status artifacts
         run: |
-          python scripts/governance/run_subcomponent_cycle_audit.py \
-            --json-out artifacts/diagnostics/subcomponent_cycle_audit_latest.json \
-            --markdown-out docs/planning/SUBCOMPONENT_CYCLE_AUDIT_LATEST.md
+          if [ -f scripts/governance/run_subcomponent_cycle_audit.py ] && command -v rg >/dev/null 2>&1; then
+            python scripts/governance/run_subcomponent_cycle_audit.py \
+              --json-out artifacts/diagnostics/subcomponent_cycle_audit_latest.json \
+              --markdown-out docs/planning/SUBCOMPONENT_CYCLE_AUDIT_LATEST.md
+          else
+            echo "Skipping subcomponent cycle audit build; missing script or ripgrep"
+          fi
       - name: Build subcomponent phase-cycle status artifacts
         run: |
-          python scripts/governance/run_subcomponent_phase_cycle.py \
-            --skip-merlin-tests \
-            --json-out artifacts/diagnostics/subcomponent_phase_cycle_latest.json \
-            --markdown-out docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md
+          if [ -f scripts/governance/run_subcomponent_phase_cycle.py ] && command -v rg >/dev/null 2>&1; then
+            python scripts/governance/run_subcomponent_phase_cycle.py \
+              --skip-merlin-tests \
+              --json-out artifacts/diagnostics/subcomponent_phase_cycle_latest.json \
+              --markdown-out docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md
+          else
+            echo "Skipping subcomponent phase-cycle build; missing script or ripgrep"
+          fi
       - name: CP6 Merlin payload/fallback smoke
         run: |
           python -c "from core.integrations.merlin_client import MerlinClient; c=MerlinClient(); a=c.build_research_manager_session_create_payload(objective='o'); b=c.build_research_manager_session_signal_add_payload(session_id='s',source='src',claim='claim',confidence=0.7); d=c.build_research_manager_brief_get_payload(session_id='s'); assert a and b and d; print('PASS create->signal->brief payload builders')"

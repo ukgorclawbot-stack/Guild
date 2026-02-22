@@ -38,7 +38,7 @@ function Process-Message([string]$filePath) {
     Write-Host "Archived: $dest" -ForegroundColor Green
   } catch {
     # Failure: move to deadletter
-    Write-Host "ERROR processing $filePath: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "ERROR processing ${filePath}: $($_.Exception.Message)" -ForegroundColor Red
     $name = [IO.Path]::GetFileName($filePath)
     $dest = Join-Path $deadletter $name
     Move-Item -Force -Path $filePath -Destination $dest
