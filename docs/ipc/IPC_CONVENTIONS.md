@@ -71,7 +71,8 @@ Success moves to `archive/<consumerId>/`, failure to `deadletter/` with error fi
 ## Validation
 - Every JSON file should include `schemaName` and `schemaVersion`.
 - Run contract validation for schemas/examples:
-  - `eng/validate-contracts.ps1`
+  - `python scripts/validate_contracts.py`
+  - PowerShell wrapper: `eng/validate-contracts.ps1`
 - Use the IPC router for inbox validation/routing:
   - `eng/ipc-router.ps1` (routes inbox -> outbox/deadletter)
 

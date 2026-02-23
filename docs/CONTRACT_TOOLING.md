@@ -34,20 +34,20 @@ Contract JSON Schemas live under `contracts/schema/` and have example payloads
 under `contracts/examples/`.
 
 Example naming conventions:
-- `*.sample.json`: picked up by `contracts validate` (requires schemaName -> schema file mapping)
-- `*.example.json`: payload examples that can be validated via `contracts checkfile`
+- `*.sample.json`: CI-enforced fixtures validated by the repo-native validator.
+- `*.example.json`: opt-in fixtures for broader local validation while examples are normalized.
 
-Validate `*.sample.json` examples against schemas:
+Primary command (native, fail-closed):
+- `python scripts/validate_contracts.py`
+
+PowerShell wrapper (same validation path):
 - `eng/validate-contracts.ps1`
 
-Direct invocation (same underlying tool):
-- `dotnet run --project Workbench/Tools/MaelstromToolkit/MaelstromToolkit.csproj -c Release -- contracts validate --root .`
+Optional expanded local coverage:
+- `python scripts/validate_contracts.py --include-examples`
 
-Validate a specific payload file against a specific schema file:
-- `dotnet run --project Workbench/Tools/MaelstromToolkit/MaelstromToolkit.csproj -c Release -- contracts checkfile --root . --schema <schema-file> --file <json-file>`
-
-Note:
-- Today, CI validates `*.sample.json` (including control-plane EventEnvelope fixtures).
-- `*.example.json` payload examples are intended as canonical payload fixtures and
-  are validated via `contracts checkfile` (manual/local) unless/until a dedicated
-  CI step is added.
+Validation behavior:
+- Discovers schemas under `contracts/schema/**/*.json`.
+- Discovers `*.sample.json` fixtures under `contracts/examples/**` by default.
+- Resolves schema links locally (including `https://aas.local/...` IDs and local `$ref` files) without remote fetches.
+- Fails nonzero on malformed JSON, unresolved schema mapping, or schema violations.
