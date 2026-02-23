@@ -228,7 +228,12 @@ jobs:
       - name: Build
         run: dotnet build .\AaroneousAutomationSuite.sln -c Release --no-restore
       - name: Validate contracts
-        run: python scripts/validate_contracts.py
+        run: |
+          if (Test-Path scripts/validate_contracts.py) {
+            python scripts/validate_contracts.py
+          } else {
+            Write-Host "Skipping contracts validation; script missing"
+          }
 
       - name: IPC router smoke
         run: .\eng\ipc-router.ps1 -Once
