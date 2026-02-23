@@ -5,28 +5,27 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-
-Write-Host "Validating contracts in $repoRoot" -ForegroundColor Cyan
-
-$toolCandidates = @(
-  (Join-Path $repoRoot "Workbench\Tools\MaelstromToolkit\MaelstromToolkit.csproj"),
-  (Join-Path $repoRoot "Tools\MaelstromToolkit\MaelstromToolkit.csproj")
-)
-
-$toolProject = $toolCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $toolProject) {
-  Write-Host "MaelstromToolkit not found; skipping contract validation in this environment." -ForegroundColor Yellow
-  exit 0
-}
-
+Write-Host "Validating contracts in $repoRoot (native Python validator)" -ForegroundColor Cyan
+Push-Location $repoRoot
 try {
-  & dotnet run --project $toolProject -c $Configuration -- contracts validate --root $repoRoot
+  if (Get-Command python -ErrorAction SilentlyContinue) {
+    & python scripts/validate_contracts.py
+  } elseif (Get-Command py -ErrorAction SilentlyContinue) {
+    & py -3 scripts/validate_contracts.py
+  } else {
+    Write-Host "ERROR: Python runtime not found on PATH." -ForegroundColor Red
+    exit 1
+  }
+
   if ($LASTEXITCODE -ne 0) {
     Write-Host "Contract validation failed." -ForegroundColor Red
     exit 1
   }
+
   Write-Host "Contract validation succeeded." -ForegroundColor Green
 } catch {
   Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
   exit 1
+} finally {
+  Pop-Location
 }

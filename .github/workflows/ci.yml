@@ -211,6 +211,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install contract validator dependency
+        run: |
+          python -m pip install --upgrade pip
+          if (Test-Path .\constraints.txt) {
+            python -m pip install 'jsonschema>=4.0.0' -c .\constraints.txt
+          } else {
+            python -m pip install 'jsonschema>=4.0.0'
+          }
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
