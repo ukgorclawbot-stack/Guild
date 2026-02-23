@@ -75,7 +75,7 @@ class MyFortressClient:
         data = {"entity_id": entity_id}
         if action == "turn_on":
             return "turn_on", data
-        if action == "turn_o":
+        if action == "turn_off":
             return "turn_off", data
         if action == "set_brightness":
             data["brightness"] = value
