@@ -35,7 +35,7 @@ under `contracts/examples/`.
 
 Example naming conventions:
 - `*.sample.json`: CI-enforced fixtures validated by the repo-native validator.
-- `*.example.json`: opt-in fixtures for broader local validation while examples are normalized.
+- `*.example.json`: opt-in fixtures for broader local validation (not CI-enforced by default).
 
 Primary command (native, fail-closed):
 - `python scripts/validate_contracts.py`

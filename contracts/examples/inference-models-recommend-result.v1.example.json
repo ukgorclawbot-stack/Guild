@@ -13,6 +13,9 @@
       "backendType": "llama_cpp_python_server",
       "reason": "Embedding-tagged model in configured roots",
       "loadPayload": {
+        "schemaName": "InferenceModelLoad",
+        "schemaVersion": "1.0.0",
+        "issuedUtc": "2026-02-08T00:00:05Z",
         "backendType": "llama_cpp_python_server",
         "backendId": "nomic-embed-text-v1.5.Q4_K_M",
         "modelPath": "C:/Users/aarog/.lmstudio/.internal/bundled-models/nomic-ai/nomic-embed-text-v1.5-GGUF/nomic-embed-text-v1.5.Q4_K_M.gguf",
