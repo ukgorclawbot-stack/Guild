@@ -35,16 +35,16 @@ under `contracts/examples/`.
 
 Example naming conventions:
 - `*.sample.json`: CI-enforced fixtures validated by the repo-native validator.
-- `*.example.json`: opt-in fixtures for broader local validation (not CI-enforced by default).
+- `*.example.json`: CI-enforced fixtures validated by the repo-native validator.
 
 Primary command (native, fail-closed):
-- `python scripts/validate_contracts.py`
+- `python scripts/validate_contracts.py --include-examples`
 
 PowerShell wrapper (same validation path):
 - `eng/validate-contracts.ps1`
 
-Optional expanded local coverage:
-- `python scripts/validate_contracts.py --include-examples`
+Sample-only local sweep:
+- `python scripts/validate_contracts.py --samples-only`
 
 Validation behavior:
 - Discovers schemas under `contracts/schema/**/*.json`.

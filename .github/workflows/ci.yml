@@ -228,7 +228,7 @@ jobs:
       - name: Build
         run: dotnet build .\AaroneousAutomationSuite.sln -c Release --no-restore
       - name: Validate contracts
-        run: python scripts/validate_contracts.py
+        run: python scripts/validate_contracts.py --include-examples
 
       - name: IPC router smoke
         run: .\eng\ipc-router.ps1 -Once
