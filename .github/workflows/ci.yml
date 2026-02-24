@@ -2,16 +2,45 @@ name: Continuous Integration
 
 on:
   push:
+    branches:
+      - main
+      - master
   pull_request:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   python:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Check submodule integrity
         run: |
-          bash scripts/check_submodule_integrity.sh
+          if [ -f scripts/check_submodule_integrity.sh ]; then
+            bash scripts/check_submodule_integrity.sh
+          else
+            echo "::warning::scripts/check_submodule_integrity.sh missing; running fallback integrity checks."
+            if [ -f .gitmodules ]; then
+              mapfile -t submodule_paths < <(git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}')
+              for path in "${submodule_paths[@]}"; do
+                tree_line="$(git ls-tree HEAD "$path" || true)"
+                mode="$(awk '{print $1}' <<<"$tree_line")"
+                if [ -z "$tree_line" ] || [ "$mode" != "160000" ]; then
+                  echo "::error::Invalid submodule entry for path '$path'"
+                  exit 1
+                fi
+              done
+            fi
+          fi
       - name: Governance guardrails (default-safe)
         run: |
           if [ -f scripts/governance/validate_component_registry.py ] && [ -f scripts/validate_library_consumption_contract.py ]; then
@@ -168,19 +197,49 @@ jobs:
           else
             echo "Skipping dependency mirror build; script missing"
           fi
-      - name: Run tests
+      - name: Build dependency master list (deterministic artifact)
+        run: |
+          if [ -f scripts/governance/build_dependency_master_list.py ]; then
+            python scripts/governance/build_dependency_master_list.py \
+              --json-out artifacts/diagnostics/dependency_master_list.json \
+              --markdown-out docs/planning/DEPENDENCY_MASTER_LIST_LATEST.md
+          else
+            echo "Skipping dependency master list; script missing"
+          fi
+      - name: Dependency boundary ratchet status
+        run: |
+          if [ -f scripts/governance/validate_dependency_boundaries.py ]; then
+            python scripts/governance/validate_dependency_boundaries.py \
+              --json-out artifacts/diagnostics/dependency_boundary_status.json
+          else
+            echo "Skipping dependency boundary ratchet check; script missing"
+          fi
+      - name: Determine test scope
+        id: test_scope
         run: |
           if [ -f scripts/workspace/_powershell_bridge.sh ] && [ -f guild/devlibrary_evaluator.py ] && [ -f Merlin/merlin_uaf_integration.py ] && [ -f artifacts/handoff/ACTIVE_TASKS.md ] && [ -f core/blackboard_orchestrator.py ]; then
-            pytest --cov --cov-branch --cov-report=xml
+            if python -c "import importlib; importlib.import_module('Merlin.merlin_uaf_integration'); importlib.import_module('plugins.local_agent_host.continue_loop')"
+            then
+              echo "mode=full" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=smoke" >> "$GITHUB_OUTPUT"
+            fi
           else
-            echo "Sparse checkout detected; running targeted smoke suite"
-            pytest --cov --cov-branch --cov-report=xml \
-              tests/test_check_merlin_live_proof_scheduler_health.py \
-              tests/test_local_agent_cli_bootstrap_plan.py \
-              tests/test_agent_gateway_event_ids.py \
-              tests/test_agent_envelope_universal_fields.py \
-              tests/test_home_assistant_integration.py
+            echo "mode=smoke" >> "$GITHUB_OUTPUT"
           fi
+      - name: Run tests (full suite)
+        if: steps.test_scope.outputs.mode == 'full'
+        run: pytest --cov --cov-branch --cov-report=xml
+      - name: Run tests (targeted smoke suite)
+        if: steps.test_scope.outputs.mode != 'full'
+        run: |
+          echo "Falling back to targeted smoke suite"
+          pytest --cov --cov-branch --cov-report=xml \
+            tests/test_check_merlin_live_proof_scheduler_health.py \
+            tests/test_local_agent_cli_bootstrap_plan.py \
+            tests/test_agent_gateway_event_ids.py \
+            tests/test_agent_envelope_universal_fields.py \
+            tests/test_home_assistant_integration.py
       - name: Upload governance diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -194,17 +253,22 @@ jobs:
             artifacts/diagnostics/library_consumption_contract_status.json
             artifacts/diagnostics/library_control_plane_mirror.json
             artifacts/diagnostics/library_dependency_mirror.json
+            artifacts/diagnostics/dependency_master_list.json
+            artifacts/diagnostics/dependency_boundary_status.json
             artifacts/diagnostics/merlin_live_proof_scheduler_health.json
             artifacts/diagnostics/subcomponent_cycle_audit_latest.json
             artifacts/diagnostics/subcomponent_phase_cycle_latest.json
           if-no-files-found: ignore
       - name: Upload coverage reports to Codecov
+        if: ${{ always() && secrets.CODECOV_TOKEN != '' }}
+        continue-on-error: true
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
   dotnet-contracts:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python

@@ -2,14 +2,46 @@ name: Sub-Repo Snapshot Drift Check
 
 on:
   push:
+    branches:
+      - main
+      - master
+    paths:
+      - ".gitmodules"
+      - "guild"
+      - "guild/**"
+      - ".aas/alignment/HANDOFF_NEXT_AGENT_2026-02-13.md"
+      - "docs/AAS_CONTROL_PLANE_ALIGNMENT.md"
+      - "scripts/check_guild_guardrails.sh"
+      - "scripts/check_guild_guardrails_status_contract.sh"
+      - ".github/workflows/snapshot-drift-check.yml"
   pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - ".gitmodules"
+      - "guild"
+      - "guild/**"
+      - ".aas/alignment/HANDOFF_NEXT_AGENT_2026-02-13.md"
+      - "docs/AAS_CONTROL_PLANE_ALIGNMENT.md"
+      - "scripts/check_guild_guardrails.sh"
+      - "scripts/check_guild_guardrails_status_contract.sh"
+      - ".github/workflows/snapshot-drift-check.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 6 * * *"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: snapshot-drift-check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   snapshot-drift-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4

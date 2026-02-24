@@ -2,68 +2,183 @@ name: Linear Integration
 
 on:
   issues:
-    types: [opened, edited, closed]
+    types: [opened, edited, reopened, closed]
   pull_request:
-    types: [opened, edited, closed, merged]
+    branches:
+      - main
+      - master
+    types: [opened, edited, reopened, synchronize, closed]
   push:
     branches:
       - master
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: linear-integration-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sync-linear:
+    if: ${{ secrets.LINEAR_API_KEY != '' }}
     runs-on: ubuntu-latest
-    if: contains(github.event.head_commit.message, 'AAS-') || contains(github.event.pull_request.body, 'AAS-') || contains(github.event.issue.body, 'AAS-')
-
+    timeout-minutes: 10
     steps:
-      - name: Extract Linear Issue ID
-        id: linear
-        run: |
-          # Extract AAS-XXX from commit message, PR body, or issue body
-          if [[ "${{ github.event_name }}" == "push" ]]; then
-            MESSAGE="${{ github.event.head_commit.message }}"
-          elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            MESSAGE="${{ github.event.pull_request.body }}"
-          else
-            MESSAGE="${{ github.event.issue.body }}"
-          fi
-
-          ISSUE_ID=$(echo "$MESSAGE" | grep -oP 'AAS-\d+' | head -1)
-          echo "issue_id=$ISSUE_ID" >> $GITHUB_OUTPUT
-          echo "Found Linear issue: $ISSUE_ID"
-
-      - name: Comment on Linear Issue
-        if: steps.linear.outputs.issue_id != ''
-        run: |
-          # Post comment to Linear via API
-          curl -X POST https://api.linear.app/graphql \
-            -H "Authorization: ${{ secrets.LINEAR_API_KEY }}" \
-            -H "Content-Type: application/json" \
-            -d '{
-              "query": "mutation { commentCreate(input: { issueId: \"${{ steps.linear.outputs.issue_id }}\", body: \"GitHub Activity: ${{ github.event_name }} in ${{ github.repository }}\\n${{ github.event.head_commit.message || github.event.pull_request.title || github.event.issue.title }}\\n\\n[View on GitHub](${{ github.event.head_commit.url || github.event.pull_request.html_url || github.event.issue.html_url }})\" }) { success } }"
-            }'
-
-  update-task-board:
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.10'
-
-      - name: Install dependencies
-        run: |
-          pip install requests pydantic loguru
-
-      - name: Sync ACTIVE_TASKS to Linear
+      - name: Sync GitHub activity to Linear
         env:
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
-          LINEAR_TEAM_ID: ${{ secrets.LINEAR_TEAM_ID }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
-          # Run Linear sync script (if you want automated sync)
-          # python scripts/sync_linear.py
-          echo "Task board sync would run here"
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+
+          token = os.getenv("LINEAR_API_KEY", "").strip()
+          if not token:
+              print("LINEAR_API_KEY is missing; skipping.")
+              raise SystemExit(0)
+
+          event_name = os.getenv("GITHUB_EVENT_NAME", "").strip()
+          event_path = os.getenv("GITHUB_EVENT_PATH", "").strip()
+          repo = os.getenv("GITHUB_REPOSITORY", "").strip()
+          sha = os.getenv("GITHUB_SHA", "").strip()
+          with open(event_path, "r", encoding="utf-8") as handle:
+              payload = json.load(handle)
+
+          def _text(value):
+              return value if isinstance(value, str) else ""
+
+          source_text = ""
+          activity_title = ""
+          activity_url = ""
+          if event_name == "push":
+              head = payload.get("head_commit") or {}
+              source_text = "\n".join(
+                  [
+                      _text(head.get("message")),
+                      "\n".join(_text(c.get("message")) for c in (payload.get("commits") or [])),
+                  ]
+              )
+              activity_title = _text(head.get("message")) or f"push {sha[:7]}"
+              activity_url = _text(head.get("url"))
+          elif event_name == "pull_request":
+              pr = payload.get("pull_request") or {}
+              source_text = "\n".join([_text(pr.get("title")), _text(pr.get("body"))])
+              activity_title = _text(pr.get("title")) or "pull request update"
+              activity_url = _text(pr.get("html_url"))
+          elif event_name == "issues":
+              issue = payload.get("issue") or {}
+              source_text = "\n".join([_text(issue.get("title")), _text(issue.get("body"))])
+              activity_title = _text(issue.get("title")) or "issue update"
+              activity_url = _text(issue.get("html_url"))
+          else:
+              print(f"Unsupported event '{event_name}'; skipping.")
+              raise SystemExit(0)
+
+          match = re.search(r"\bAAS-\d+\b", source_text, flags=re.IGNORECASE)
+          if not match:
+              print("No AAS task marker found in payload. Skipping.")
+              raise SystemExit(0)
+          task_marker = match.group(0).upper()
+
+          def call_linear(query: str, variables: dict) -> dict:
+              request_payload = json.dumps({"query": query, "variables": variables}).encode("utf-8")
+              request = urllib.request.Request(
+                  "https://api.linear.app/graphql",
+                  data=request_payload,
+                  headers={
+                      "Authorization": token,
+                      "Content-Type": "application/json",
+                  },
+                  method="POST",
+              )
+              try:
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      return json.loads(response.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode("utf-8", errors="replace")
+                  print(f"Linear API HTTP error {exc.code}: {body}")
+                  return {"errors": [{"message": body, "status": exc.code}]}
+              except urllib.error.URLError as exc:
+                  print(f"Linear API network error: {exc}")
+                  return {"errors": [{"message": str(exc), "status": "network_error"}]}
+
+          search_response = call_linear(
+              """
+              query SearchIssues($term: String!) {
+                searchIssues(term: $term, first: 5) {
+                  nodes {
+                    id
+                    identifier
+                    title
+                  }
+                }
+              }
+              """,
+              {"term": task_marker},
+          )
+
+          if search_response.get("errors"):
+              print(f"Linear search error: {search_response['errors']}")
+              raise SystemExit(0)
+
+          nodes = search_response.get("data", {}).get("searchIssues", {}).get("nodes", [])
+          if not nodes:
+              print(f"No Linear issue found for marker '{task_marker}'.")
+              raise SystemExit(0)
+
+          selected = nodes[0]
+          for node in nodes:
+              identifier = _text(node.get("identifier"))
+              title = _text(node.get("title"))
+              if task_marker == identifier or task_marker in title:
+                  selected = node
+                  break
+
+          linear_issue_id = selected.get("id")
+          linear_identifier = _text(selected.get("identifier")) or task_marker
+          comment_body = "\n".join(
+              line
+              for line in [
+                  f"GitHub activity in `{repo}`.",
+                  f"- marker: `{task_marker}`",
+                  f"- event: `{event_name}`",
+                  f"- title: {activity_title}",
+                  f"- url: {activity_url}" if activity_url else "",
+              ]
+              if line
+          )
+
+          comment_response = call_linear(
+              """
+              mutation CommentCreate($issueId: String!, $body: String!) {
+                commentCreate(input: { issueId: $issueId, body: $body }) {
+                  success
+                }
+              }
+              """,
+              {"issueId": linear_issue_id, "body": comment_body},
+          )
+          if comment_response.get("errors"):
+              print(f"Linear comment error: {comment_response['errors']}")
+              raise SystemExit(0)
+
+          success = (
+              comment_response.get("data", {})
+              .get("commentCreate", {})
+              .get("success")
+          )
+          if success:
+              print(f"Posted activity comment to Linear issue {linear_identifier}.")
+          else:
+              print(f"Linear commentCreate returned success=false for {linear_identifier}.")
+          PY

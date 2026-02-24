@@ -2,11 +2,41 @@ name: MyFortress Plugin Tests
 
 on:
   push:
+    branches:
+      - main
+      - master
+    paths:
+      - "plugins/**"
+      - "core/**"
+      - "tests/test_home_assistant_integration.py"
+      - "requirements.txt"
+      - "requirements.lock"
+      - "constraints.txt"
+      - ".github/workflows/homegateway-plugin-tests.yml"
   pull_request:
+    branches:
+      - main
+      - master
+    paths:
+      - "plugins/**"
+      - "core/**"
+      - "tests/test_home_assistant_integration.py"
+      - "requirements.txt"
+      - "requirements.lock"
+      - "constraints.txt"
+      - ".github/workflows/homegateway-plugin-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: myfortress-plugin-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-home-gateway:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       TMPDIR: /tmp
     steps:

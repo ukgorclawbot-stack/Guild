@@ -2,17 +2,31 @@ name: Dashboard CI
 
 on:
   push:
+    branches:
+      - main
+      - master
     paths:
       - "dashboard/**"
       - ".github/workflows/dashboard-ci.yml"
   pull_request:
+    branches:
+      - main
+      - master
     paths:
       - "dashboard/**"
       - ".github/workflows/dashboard-ci.yml"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   dashboard-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: dashboard
@@ -29,6 +43,7 @@ jobs:
 
   dashboard-lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: dashboard
@@ -45,6 +60,7 @@ jobs:
 
   dashboard-typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: dashboard
