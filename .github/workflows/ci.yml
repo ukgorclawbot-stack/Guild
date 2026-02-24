@@ -260,7 +260,6 @@ jobs:
             artifacts/diagnostics/subcomponent_phase_cycle_latest.json
           if-no-files-found: ignore
       - name: Upload coverage reports to Codecov
-        if: ${{ always() && secrets.CODECOV_TOKEN != '' }}
         continue-on-error: true
         uses: codecov/codecov-action@v5
         with:

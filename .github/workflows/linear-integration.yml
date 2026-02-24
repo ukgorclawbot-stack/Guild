@@ -22,7 +22,6 @@ concurrency:
 
 jobs:
   sync-linear:
-    if: ${{ secrets.LINEAR_API_KEY != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
