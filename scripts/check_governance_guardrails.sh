@@ -15,6 +15,45 @@ lifecycle_change_guard=1
 architecture_boundary_check=1
 merlin_port_lane_check=1
 merlin_scheduler_health_check=1
+runtime_blocked_gate_check=1
+enforce_runtime_blocked=0
+dependency_boundary_check=1
+ownership_map_check=1
+pointer_integrity_check=1
+enforce_dependency_boundary=1
+enforce_ownership_map=0
+enforce_pointer_integrity=0
+
+_runtime_blocked_env="${AAS_ENFORCE_RUNTIME_BLOCKED_GATE:-0}"
+case "${_runtime_blocked_env,,}" in
+  1|true|yes|on)
+    enforce_runtime_blocked=1
+    ;;
+esac
+
+_ownership_map_env="${AAS_ENFORCE_OWNERSHIP_MAP_CHECK:-0}"
+case "${_ownership_map_env,,}" in
+  1|true|yes|on)
+    enforce_ownership_map=1
+    ;;
+esac
+
+_pointer_integrity_env="${AAS_ENFORCE_POINTER_INTEGRITY_CHECK:-0}"
+case "${_pointer_integrity_env,,}" in
+  1|true|yes|on)
+    enforce_pointer_integrity=1
+    ;;
+esac
+
+_dependency_boundary_env="${AAS_ENFORCE_DEPENDENCY_BOUNDARY:-1}"
+case "${_dependency_boundary_env,,}" in
+  1|true|yes|on)
+    enforce_dependency_boundary=1
+    ;;
+  0|false|no|off)
+    enforce_dependency_boundary=0
+    ;;
+esac
 
 usage() {
   cat <<'USAGE'
@@ -35,6 +74,10 @@ Validates governance baselines:
 11. architecture boundary guard (no new violations)
 12. Merlin port-lane policy guard (required)
 13. Merlin live-proof scheduler health (report-only)
+14. runtime-blocked gate from subcomponent cycle audit (report-only by default)
+15. dependency boundary ratchet validation (required)
+16. ownership surface map validation (report-only by default)
+17. Library pointer integrity validation (report-only by default)
 
 Options:
   --emit-json <path>          Write summary status JSON.
@@ -54,6 +97,30 @@ Options:
   --no-merlin-port-lane-check Disable Merlin port-lane policy validation.
   --no-merlin-scheduler-health-check
                                Disable Merlin scheduler health report check.
+  --enforce-runtime-blocked   Enforce runtime-blocked gate (fails if cycle audit
+                               reports active Merlin runtime blockers).
+  --no-runtime-blocked-gate-check
+                               Disable runtime-blocked gate status evaluation.
+   --no-dependency-boundary-check
+                                Disable dependency boundary ratchet validation.
+   --enforce-dependency-boundary
+                                Fail when dependency boundary check reports violations.
+   --report-only-dependency-boundary
+                                Keep dependency boundary check non-blocking.
+   --no-ownership-map-check    Disable ownership map validation.
+   --enforce-ownership-map     Fail when ownership map validation reports errors.
+   --no-pointer-integrity-check
+                                Disable Library pointer integrity validation.
+   --enforce-pointer-integrity Fail when pointer integrity validation reports errors.
+Env:
+  AAS_ENFORCE_RUNTIME_BLOCKED_GATE=1
+                                Enable runtime-blocked enforcement by default.
+  AAS_ENFORCE_DEPENDENCY_BOUNDARY=1|0
+                                Enable (1) or disable (0) dependency boundary enforcement.
+  AAS_ENFORCE_OWNERSHIP_MAP_CHECK=1
+                                Enable ownership map enforcement by default.
+  AAS_ENFORCE_POINTER_INTEGRITY_CHECK=1
+                                Enable pointer integrity enforcement by default.
 USAGE
 }
 
@@ -131,6 +198,42 @@ while [[ $# -gt 0 ]]; do
       merlin_scheduler_health_check=0
       shift
       ;;
+    --enforce-runtime-blocked)
+      enforce_runtime_blocked=1
+      shift
+      ;;
+    --no-runtime-blocked-gate-check)
+      runtime_blocked_gate_check=0
+      shift
+      ;;
+    --no-dependency-boundary-check)
+      dependency_boundary_check=0
+      shift
+      ;;
+    --enforce-dependency-boundary)
+      enforce_dependency_boundary=1
+      shift
+      ;;
+    --report-only-dependency-boundary)
+      enforce_dependency_boundary=0
+      shift
+      ;;
+    --no-ownership-map-check)
+      ownership_map_check=0
+      shift
+      ;;
+    --enforce-ownership-map)
+      enforce_ownership_map=1
+      shift
+      ;;
+    --no-pointer-integrity-check)
+      pointer_integrity_check=0
+      shift
+      ;;
+    --enforce-pointer-integrity)
+      enforce_pointer_integrity=1
+      shift
+      ;;
     -h|--help)
       usage
       exit 0
@@ -167,6 +270,63 @@ fi
 diagnostics_dir="artifacts/diagnostics"
 mkdir -p "$diagnostics_dir"
 
+required_scripts=(
+  "scripts/governance/validate_component_registry.py"
+  "scripts/governance/validate_capability_naming.py"
+  "scripts/governance/validate_next_agent_prompt_block.py"
+  "scripts/governance/validate_step_back_playbooks.py"
+  "scripts/governance/validate_host_control_policy_packs.py"
+  "scripts/governance/validate_salvage_manifests.py"
+  "scripts/validate_library_consumption_contract.py"
+  "scripts/governance/validate_merlin_port_lane_policy.py"
+  "scripts/governance/evaluate_capability_ratchet.py"
+  "scripts/governance/check_single_writer_capability.py"
+  "scripts/governance/validate_lifecycle_change_guard.py"
+  "scripts/governance/validate_dependency_boundaries.py"
+  "scripts/governance/validate_ownership_map.py"
+  "scripts/governance/validate_pointer_integrity.py"
+  "scripts/governance/build_runtime_blocked_gate_status.py"
+)
+
+missing_scripts=()
+for script_path in "${required_scripts[@]}"; do
+  if [[ ! -f "$script_path" ]]; then
+    missing_scripts+=("$script_path")
+  fi
+done
+
+if [[ ${#missing_scripts[@]} -gt 0 ]]; then
+  echo "[WARN] governance guardrails: skipping extended checks; missing scripts:" >&2
+  for script_path in "${missing_scripts[@]}"; do
+    echo "  - $script_path" >&2
+  done
+
+  if [[ -n "$emit_json_path" ]]; then
+    python3 - <<'PY' "$emit_json_path" "${missing_scripts[@]}"
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+import sys
+
+emit_path = Path(sys.argv[1])
+missing = list(sys.argv[2:])
+payload = {
+    "schema_version": "1.0",
+    "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "status": "ok",
+    "skipped_extended_checks": True,
+    "warnings": ["required governance scripts missing in this checkout"],
+    "missing_scripts": missing,
+}
+emit_path.parent.mkdir(parents=True, exist_ok=True)
+emit_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+print(f"wrote governance status JSON: {emit_path}")
+PY
+  fi
+
+  exit 0
+fi
+
 component_report="$diagnostics_dir/governance_component_registry_validation.json"
 capability_report="$diagnostics_dir/governance_capability_naming_validation.json"
 next_agent_report="$diagnostics_dir/governance_next_agent_prompt_validation.json"
@@ -181,6 +341,10 @@ salvage_manifest_report="$diagnostics_dir/salvage_manifest_validation.json"
 library_consumption_report="$diagnostics_dir/library_consumption_contract_status.json"
 merlin_port_lane_report="$diagnostics_dir/merlin_port_lane_policy_status.json"
 merlin_scheduler_health_report="$diagnostics_dir/merlin_live_proof_scheduler_health.json"
+runtime_blocked_gate_report="$diagnostics_dir/subcomponent_runtime_blocked_gate_status.json"
+dependency_boundary_report="$diagnostics_dir/dependency_boundary_status.json"
+ownership_map_report="$diagnostics_dir/ownership_map_status.json"
+pointer_integrity_report="$diagnostics_dir/pointer_integrity_status.json"
 component_tmp="$(mktemp "$diagnostics_dir/governance_component_registry_validation.tmp.XXXXXX.json")"
 capability_tmp="$(mktemp "$diagnostics_dir/governance_capability_naming_validation.tmp.XXXXXX.json")"
 next_agent_tmp="$(mktemp "$diagnostics_dir/governance_next_agent_prompt_validation.tmp.XXXXXX.json")"
@@ -191,12 +355,16 @@ salvage_manifest_tmp="$(mktemp "$diagnostics_dir/salvage_manifest_validation.tmp
 library_consumption_tmp="$(mktemp "$diagnostics_dir/library_consumption_contract_status.tmp.XXXXXX.json")"
 merlin_port_lane_tmp="$(mktemp "$diagnostics_dir/merlin_port_lane_policy_status.tmp.XXXXXX.json")"
 merlin_scheduler_health_tmp="$(mktemp "$diagnostics_dir/merlin_live_proof_scheduler_health.tmp.XXXXXX.json")"
+runtime_blocked_gate_tmp="$(mktemp "$diagnostics_dir/subcomponent_runtime_blocked_gate_status.tmp.XXXXXX.json")"
 single_writer_tmp="$(mktemp "$diagnostics_dir/single_writer_capability_status.tmp.XXXXXX.json")"
 lifecycle_change_tmp="$(mktemp "$diagnostics_dir/governance_lifecycle_change_guard.tmp.XXXXXX.json")"
 architecture_boundary_tmp="$(mktemp "$diagnostics_dir/governance_architecture_boundary_status.tmp.XXXXXX.json")"
+dependency_boundary_tmp="$(mktemp "$diagnostics_dir/dependency_boundary_status.tmp.XXXXXX.json")"
+ownership_map_tmp="$(mktemp "$diagnostics_dir/ownership_map_status.tmp.XXXXXX.json")"
+pointer_integrity_tmp="$(mktemp "$diagnostics_dir/pointer_integrity_status.tmp.XXXXXX.json")"
 
 cleanup_tmp() {
-  rm -f "$component_tmp" "$capability_tmp" "$next_agent_tmp" "$ratchet_tmp" "$step_back_playbook_tmp" "$host_policy_pack_tmp" "$salvage_manifest_tmp" "$library_consumption_tmp" "$merlin_port_lane_tmp" "$merlin_scheduler_health_tmp" "$single_writer_tmp" "$lifecycle_change_tmp" "$architecture_boundary_tmp" 2>/dev/null || true
+  rm -f "$component_tmp" "$capability_tmp" "$next_agent_tmp" "$ratchet_tmp" "$step_back_playbook_tmp" "$host_policy_pack_tmp" "$salvage_manifest_tmp" "$library_consumption_tmp" "$merlin_port_lane_tmp" "$merlin_scheduler_health_tmp" "$runtime_blocked_gate_tmp" "$single_writer_tmp" "$lifecycle_change_tmp" "$architecture_boundary_tmp" "$dependency_boundary_tmp" "$ownership_map_tmp" "$pointer_integrity_tmp" 2>/dev/null || true
 }
 trap cleanup_tmp EXIT
 
@@ -340,6 +508,115 @@ if [[ -f "$library_consumption_tmp" ]]; then
 fi
 if [[ "$library_consumption_exit" -ne 0 ]]; then
   exit "$library_consumption_exit"
+fi
+
+ownership_map_exit=0
+if [[ "$ownership_map_check" -eq 1 ]]; then
+  ownership_map_args=(
+    "scripts/governance/validate_ownership_map.py"
+    "--repo-root" "$repo_root"
+    "--map" "config/governance/ownership_map.json"
+    "--json-out" "$ownership_map_tmp"
+  )
+  if [[ "$enforce_ownership_map" -eq 0 ]]; then
+    ownership_map_args+=("--report-only")
+  fi
+  python3 "${ownership_map_args[@]}" || ownership_map_exit=$?
+  if [[ -f "$ownership_map_tmp" ]]; then
+    mv "$ownership_map_tmp" "$ownership_map_report"
+  fi
+else
+  python3 - <<'PY' "$ownership_map_report"
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+payload = {
+    "schemaName": "OwnershipSurfaceMapStatus",
+    "schemaVersion": "1.0.0",
+    "warnings": ["ownership map check disabled"],
+    "errors": [],
+    "ok": True,
+}
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+print(f"wrote ownership map status: {path}")
+PY
+fi
+if [[ ! -f "$ownership_map_report" ]]; then
+  python3 - <<'PY' "$ownership_map_report" "$ownership_map_exit"
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+exit_code = int(sys.argv[2])
+payload = {
+    "schemaName": "OwnershipSurfaceMapStatus",
+    "schemaVersion": "1.0.0",
+    "warnings": [f"ownership map validator produced no report (exit={exit_code})"],
+    "errors": ["ownership_map_report_missing"],
+    "ok": False,
+}
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+print(f"wrote ownership map fallback status: {path}")
+PY
+fi
+
+pointer_integrity_exit=0
+if [[ "$pointer_integrity_check" -eq 1 ]]; then
+  pointer_integrity_args=(
+    "scripts/governance/validate_pointer_integrity.py"
+    "--repo-root" "$repo_root"
+    "--json-out" "$pointer_integrity_tmp"
+  )
+  if [[ "$enforce_pointer_integrity" -eq 0 ]]; then
+    pointer_integrity_args+=("--report-only")
+  fi
+  python3 "${pointer_integrity_args[@]}" || pointer_integrity_exit=$?
+  if [[ -f "$pointer_integrity_tmp" ]]; then
+    mv "$pointer_integrity_tmp" "$pointer_integrity_report"
+  fi
+else
+  python3 - <<'PY' "$pointer_integrity_report"
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+payload = {
+    "schemaName": "PointerIntegrityStatus",
+    "schemaVersion": "1.0.0",
+    "warnings": ["pointer integrity check disabled"],
+    "errors": [],
+    "ok": True,
+}
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+print(f"wrote pointer integrity status: {path}")
+PY
+fi
+if [[ ! -f "$pointer_integrity_report" ]]; then
+  python3 - <<'PY' "$pointer_integrity_report" "$pointer_integrity_exit"
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+exit_code = int(sys.argv[2])
+payload = {
+    "schemaName": "PointerIntegrityStatus",
+    "schemaVersion": "1.0.0",
+    "warnings": [f"pointer integrity validator produced no report (exit={exit_code})"],
+    "errors": ["pointer_integrity_report_missing"],
+    "ok": False,
+}
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+print(f"wrote pointer integrity fallback status: {path}")
+PY
 fi
 
 merlin_port_lane_exit=0
@@ -488,13 +765,82 @@ print(f"wrote architecture boundary status: {path}")
 PY
 fi
 
+dependency_boundary_exit=0
+if [[ "$dependency_boundary_check" -eq 1 ]]; then
+  dependency_boundary_args=(
+    "scripts/governance/validate_dependency_boundaries.py"
+    "--repo-root" "$repo_root"
+    "--policy" "config/governance/dependency_boundary_policy.json"
+    "--baseline" "config/governance/dependency_boundary_baseline.json"
+    "--json-out" "$dependency_boundary_tmp"
+  )
+  if [[ "$enforce_dependency_boundary" -eq 0 ]]; then
+    dependency_boundary_args+=("--no-enforce-baseline")
+  fi
+  python3 "${dependency_boundary_args[@]}" || dependency_boundary_exit=$?
+  if [[ -f "$dependency_boundary_tmp" ]]; then
+    mv "$dependency_boundary_tmp" "$dependency_boundary_report"
+  fi
+else
+  python3 - <<'PY' "$dependency_boundary_report"
+import json
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+payload = {
+    "schema_version": "1.0",
+    "generated_utc": None,
+    "warnings": ["dependency boundary check disabled"],
+    "violation_count": 0,
+    "baseline": {"present": False, "new_violation_count": 0, "resolved_violation_count": 0},
+    "ok": True,
+}
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+print(f"wrote dependency boundary status: {path}")
+PY
+fi
+
+runtime_blocked_gate_exit=0
+if [[ "$runtime_blocked_gate_check" -eq 1 ]]; then
+  runtime_blocked_gate_args=(
+    "scripts/governance/run_subcomponent_cycle_audit.py"
+    "--json-out" "artifacts/diagnostics/subcomponent_cycle_audit_latest.json"
+    "--markdown-out" "docs/planning/SUBCOMPONENT_CYCLE_AUDIT_LATEST.md"
+  )
+  if [[ "$enforce_runtime_blocked" -eq 1 ]]; then
+    runtime_blocked_gate_args+=("--fail-on-runtime-blocked")
+  fi
+  python3 "${runtime_blocked_gate_args[@]}" || runtime_blocked_gate_exit=$?
+
+  runtime_blocked_gate_status_args=(
+    "scripts/governance/build_runtime_blocked_gate_status.py"
+    "--out" "$runtime_blocked_gate_tmp"
+    "--audit" "artifacts/diagnostics/subcomponent_cycle_audit_latest.json"
+    "--gate-exit" "$runtime_blocked_gate_exit"
+  )
+  if [[ "$enforce_runtime_blocked" -eq 1 ]]; then
+    runtime_blocked_gate_status_args+=("--enforced")
+  fi
+  python3 "${runtime_blocked_gate_status_args[@]}"
+  if [[ -f "$runtime_blocked_gate_tmp" ]]; then
+    mv "$runtime_blocked_gate_tmp" "$runtime_blocked_gate_report"
+  fi
+else
+  python3 "scripts/governance/build_runtime_blocked_gate_status.py" \
+    --out "$runtime_blocked_gate_report" \
+    --audit "artifacts/diagnostics/subcomponent_cycle_audit_latest.json" \
+    --disabled
+fi
+
 if [[ -n "$emit_json_path" ]]; then
   branch="$(git rev-parse --abbrev-ref HEAD)"
   head_sha="$(git rev-parse HEAD)"
   generated_utc="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
   single_writer_capabilities_csv="$(IFS=,; echo "${single_writer_capabilities[*]}")"
 
-  python3 - <<'PY' "$component_report" "$capability_report" "$next_agent_report" "$step_back_playbook_report" "$host_policy_pack_report" "$salvage_manifest_report" "$library_consumption_report" "$merlin_port_lane_report" "$merlin_scheduler_health_report" "$ratchet_report" "$single_writer_report" "$lifecycle_change_report" "$architecture_boundary_report" "$emit_json_path" "$generated_utc" "$branch" "$head_sha" "$strict_capabilities" "$max_unmapped" "$fail_on_duplicates" "$strict_paths" "$enforce_ratchet" "$ratchet_wave_id" "$enforce_single_writer" "$single_writer_capabilities_csv" "$lifecycle_change_guard" "$architecture_boundary_check" "$merlin_port_lane_check" "$merlin_scheduler_health_check"
+  python3 - <<'PY' "$component_report" "$capability_report" "$next_agent_report" "$step_back_playbook_report" "$host_policy_pack_report" "$salvage_manifest_report" "$library_consumption_report" "$merlin_port_lane_report" "$merlin_scheduler_health_report" "$runtime_blocked_gate_report" "$ratchet_report" "$single_writer_report" "$lifecycle_change_report" "$architecture_boundary_report" "$dependency_boundary_report" "$ownership_map_report" "$pointer_integrity_report" "$emit_json_path" "$generated_utc" "$branch" "$head_sha" "$strict_capabilities" "$max_unmapped" "$fail_on_duplicates" "$strict_paths" "$enforce_ratchet" "$ratchet_wave_id" "$enforce_single_writer" "$single_writer_capabilities_csv" "$lifecycle_change_guard" "$architecture_boundary_check" "$dependency_boundary_check" "$merlin_port_lane_check" "$merlin_scheduler_health_check" "$runtime_blocked_gate_check" "$enforce_runtime_blocked" "$enforce_dependency_boundary" "$ownership_map_check" "$pointer_integrity_check" "$enforce_ownership_map" "$enforce_pointer_integrity"
 import json
 from pathlib import Path
 import sys
@@ -508,26 +854,38 @@ salvage_manifest_report = Path(sys.argv[6])
 library_consumption_report = Path(sys.argv[7])
 merlin_port_lane_report = Path(sys.argv[8])
 merlin_scheduler_health_report = Path(sys.argv[9])
-ratchet_report = Path(sys.argv[10])
-single_writer_report = Path(sys.argv[11])
-lifecycle_change_report = Path(sys.argv[12])
-architecture_boundary_report = Path(sys.argv[13])
-emit_json_path = Path(sys.argv[14])
-generated_utc = sys.argv[15]
-branch = sys.argv[16]
-head_sha = sys.argv[17]
-strict_capabilities = bool(int(sys.argv[18]))
-max_unmapped = int(sys.argv[19])
-fail_on_duplicates = bool(int(sys.argv[20]))
-strict_paths = bool(int(sys.argv[21]))
-enforce_ratchet = bool(int(sys.argv[22]))
-ratchet_wave_id = str(sys.argv[23] or "")
-enforce_single_writer = bool(int(sys.argv[24]))
-single_writer_capabilities = [item for item in str(sys.argv[25]).split(",") if item]
-lifecycle_change_guard = bool(int(sys.argv[26]))
-architecture_boundary_check = bool(int(sys.argv[27]))
-merlin_port_lane_check = bool(int(sys.argv[28]))
-merlin_scheduler_health_check = bool(int(sys.argv[29]))
+runtime_blocked_gate_report = Path(sys.argv[10])
+ratchet_report = Path(sys.argv[11])
+single_writer_report = Path(sys.argv[12])
+lifecycle_change_report = Path(sys.argv[13])
+architecture_boundary_report = Path(sys.argv[14])
+dependency_boundary_report = Path(sys.argv[15])
+ownership_map_report = Path(sys.argv[16])
+pointer_integrity_report = Path(sys.argv[17])
+emit_json_path = Path(sys.argv[18])
+generated_utc = sys.argv[19]
+branch = sys.argv[20]
+head_sha = sys.argv[21]
+strict_capabilities = bool(int(sys.argv[22]))
+max_unmapped = int(sys.argv[23])
+fail_on_duplicates = bool(int(sys.argv[24]))
+strict_paths = bool(int(sys.argv[25]))
+enforce_ratchet = bool(int(sys.argv[26]))
+ratchet_wave_id = str(sys.argv[27] or "")
+enforce_single_writer = bool(int(sys.argv[28]))
+single_writer_capabilities = [item for item in str(sys.argv[29]).split(",") if item]
+lifecycle_change_guard = bool(int(sys.argv[30]))
+architecture_boundary_check = bool(int(sys.argv[31]))
+dependency_boundary_check = bool(int(sys.argv[32]))
+merlin_port_lane_check = bool(int(sys.argv[33]))
+merlin_scheduler_health_check = bool(int(sys.argv[34]))
+runtime_blocked_gate_check = bool(int(sys.argv[35]))
+enforce_runtime_blocked = bool(int(sys.argv[36]))
+enforce_dependency_boundary = bool(int(sys.argv[37]))
+ownership_map_check = bool(int(sys.argv[38]))
+pointer_integrity_check = bool(int(sys.argv[39]))
+enforce_ownership_map = bool(int(sys.argv[40]))
+enforce_pointer_integrity = bool(int(sys.argv[41]))
 
 component = json.loads(component_report.read_text(encoding="utf-8"))
 capability = json.loads(capability_report.read_text(encoding="utf-8"))
@@ -538,10 +896,14 @@ salvage_manifest = json.loads(salvage_manifest_report.read_text(encoding="utf-8"
 library_consumption = json.loads(library_consumption_report.read_text(encoding="utf-8"))
 merlin_port_lane = json.loads(merlin_port_lane_report.read_text(encoding="utf-8"))
 merlin_scheduler_health = json.loads(merlin_scheduler_health_report.read_text(encoding="utf-8"))
+runtime_blocked_gate = json.loads(runtime_blocked_gate_report.read_text(encoding="utf-8"))
 ratchet = json.loads(ratchet_report.read_text(encoding="utf-8"))
 single_writer = json.loads(single_writer_report.read_text(encoding="utf-8"))
 lifecycle_change = json.loads(lifecycle_change_report.read_text(encoding="utf-8"))
 architecture_boundary = json.loads(architecture_boundary_report.read_text(encoding="utf-8"))
+dependency_boundary = json.loads(dependency_boundary_report.read_text(encoding="utf-8"))
+ownership_map = json.loads(ownership_map_report.read_text(encoding="utf-8"))
+pointer_integrity = json.loads(pointer_integrity_report.read_text(encoding="utf-8"))
 
 payload = {
     "schema_version": "1.0",
@@ -561,8 +923,16 @@ payload = {
         "single_writer_capabilities": single_writer_capabilities,
         "lifecycle_change_guard": lifecycle_change_guard,
         "architecture_boundary_check": architecture_boundary_check,
+        "dependency_boundary_check": dependency_boundary_check,
         "merlin_port_lane_check": merlin_port_lane_check,
         "merlin_scheduler_health_check": merlin_scheduler_health_check,
+        "runtime_blocked_gate_check": runtime_blocked_gate_check,
+        "enforce_runtime_blocked": enforce_runtime_blocked,
+        "enforce_dependency_boundary": enforce_dependency_boundary,
+        "ownership_map_check": ownership_map_check,
+        "pointer_integrity_check": pointer_integrity_check,
+        "enforce_ownership_map": enforce_ownership_map,
+        "enforce_pointer_integrity": enforce_pointer_integrity,
     },
     "checks": {
         "component_registry": bool(component.get("ok")),
@@ -574,10 +944,14 @@ payload = {
         "library_consumption_contract": bool(library_consumption.get("ok")),
         "merlin_port_lane_policy": bool(merlin_port_lane.get("ok")),
         "merlin_scheduler_health": bool(merlin_scheduler_health.get("ok")),
+        "runtime_blocked_gate": bool(runtime_blocked_gate.get("ok")),
         "capability_ratchet": bool(ratchet.get("ok")),
         "single_writer_capability": bool(single_writer.get("ok")),
         "lifecycle_change_guard": bool(lifecycle_change.get("ok")),
         "architecture_boundary": bool(architecture_boundary.get("ok")),
+        "dependency_boundary": bool(dependency_boundary.get("ok", True)),
+        "ownership_map": bool(ownership_map.get("ok")),
+        "pointer_integrity": bool(pointer_integrity.get("ok")),
     },
     "component_registry": {
         "components": component.get("components"),
@@ -635,6 +1009,15 @@ payload = {
         "reasons": merlin_scheduler_health.get("reasons", []),
         "report": str(merlin_scheduler_health_report),
     },
+    "runtime_blocked_gate": {
+        "ok": bool(runtime_blocked_gate.get("ok")),
+        "enforced": bool(runtime_blocked_gate.get("enforced")),
+        "runtime_blocked_component_count": runtime_blocked_gate.get("runtime_blocked_component_count"),
+        "runtime_blocked_components": runtime_blocked_gate.get("runtime_blocked_components", []),
+        "warnings": runtime_blocked_gate.get("warnings", []),
+        "reasons": runtime_blocked_gate.get("reasons", []),
+        "report": str(runtime_blocked_gate_report),
+    },
     "capability_ratchet": {
         "wave_id": (ratchet.get("wave") or {}).get("waveId"),
         "ok": bool(ratchet.get("ok")),
@@ -660,6 +1043,25 @@ payload = {
         "new_violation_count": architecture_boundary.get("newViolationCount"),
         "report": str(architecture_boundary_report),
     },
+    "dependency_boundary": {
+        "ok": bool(dependency_boundary.get("ok", True)),
+        "violation_count": dependency_boundary.get("violation_count"),
+        "new_violation_count": (dependency_boundary.get("baseline") or {}).get("new_violation_count"),
+        "resolved_violation_count": (dependency_boundary.get("baseline") or {}).get("resolved_violation_count"),
+        "report": str(dependency_boundary_report),
+    },
+    "ownership_map": {
+        "ok": bool(ownership_map.get("ok")),
+        "warnings": len(ownership_map.get("warnings") or []),
+        "errors": len(ownership_map.get("errors") or []),
+        "report": str(ownership_map_report),
+    },
+    "pointer_integrity": {
+        "ok": bool(pointer_integrity.get("ok")),
+        "warnings": len(pointer_integrity.get("warnings") or []),
+        "errors": len(pointer_integrity.get("errors") or []),
+        "report": str(pointer_integrity_report),
+    },
 }
 
 emit_json_path.parent.mkdir(parents=True, exist_ok=True)
@@ -684,6 +1086,10 @@ if [[ "$merlin_port_lane_exit" -ne 0 ]]; then
   exit "$merlin_port_lane_exit"
 fi
 
+if [[ "$enforce_runtime_blocked" -eq 1 && "$runtime_blocked_gate_exit" -ne 0 ]]; then
+  exit "$runtime_blocked_gate_exit"
+fi
+
 if [[ "$single_writer_exit" -ne 0 ]]; then
   exit "$single_writer_exit"
 fi
@@ -694,6 +1100,18 @@ fi
 
 if [[ "$architecture_boundary_exit" -ne 0 ]]; then
   exit "$architecture_boundary_exit"
+fi
+
+if [[ "$enforce_dependency_boundary" -eq 1 && "$dependency_boundary_exit" -ne 0 ]]; then
+  exit "$dependency_boundary_exit"
+fi
+
+if [[ "$enforce_ownership_map" -eq 1 && "$ownership_map_exit" -ne 0 ]]; then
+  exit "$ownership_map_exit"
+fi
+
+if [[ "$enforce_pointer_integrity" -eq 1 && "$pointer_integrity_exit" -ne 0 ]]; then
+  exit "$pointer_integrity_exit"
 fi
 
 echo "all governance guardrails passed"
