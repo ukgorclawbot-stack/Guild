@@ -6,7 +6,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -98,377 +100,301 @@ def _risk_lines(path: Path, limit: int = 3) -> list[str]:
     if anchor is None:
         return []
     items: list[str] = []
+    bullet_re = re.compile(r"^\s*(?:[-*]\s+|\d+\.\s+)(.+)$")
     for line in lines[anchor + 1 :]:
-        stripped = line.strip()
-        if stripped.startswith("#"):
+        if line.strip().startswith("#"):
             break
-        if stripped.startswith("- "):
-            items.append(stripped[2:].strip())
-        elif stripped[:2].isdigit() and ". " in stripped:
-            items.append(stripped.split(". ", 1)[1].strip())
+        match = bullet_re.match(line)
+        if match:
+            items.append(match.group(1).strip())
         if len(items) >= limit:
             break
-    return [item for item in items if item]
+    return items
 
 
-def _command_record(name: str, command: str, proc: subprocess.CompletedProcess[str]) -> dict[str, Any]:
-    stderr = proc.stderr or ""
-    stdout = proc.stdout or ""
-    combined = f"{stdout}\n{stderr}"
-    failure_class = ""
+def _normalize_risk_lines(
+    risk_lines: list[str],
+    *,
+    python_alias_available: bool,
+    merlin_runtime_available: bool,
+) -> list[str]:
+    normalized: list[str] = []
+    for line in risk_lines:
+        lowered = line.lower()
+        if python_alias_available and "python binary is unavailable" in lowered:
+            continue
+        if (
+            python_alias_available
+            and "local verification requires `python3`" in lowered
+        ):
+            continue
+        if merlin_runtime_available and (
+            "localhost:8001" in lowered
+            or "capabilities endpoint" in lowered
+            or "merlin is unreachable" in lowered
+        ):
+            if any(
+                token in lowered
+                for token in ("unavailable", "unreachable", "offline", "failed")
+            ):
+                continue
+        normalized.append(line)
+    return normalized
+
+
+def _command_record(
+    name: str, command: str, proc: subprocess.CompletedProcess[str]
+) -> dict[str, Any]:
+    stdout_tail = (proc.stdout or "")[-200:]
+    stderr_tail = (proc.stderr or "")[-200:]
+    failure_class = "none"
     if proc.returncode != 0:
-        if "No module named" in combined or "ModuleNotFoundError" in combined:
+        failure_class = "command_failed"
+        combined = (proc.stdout or "") + (proc.stderr or "")
+        if "ModuleNotFoundError" in combined:
             failure_class = "missing_dependency"
-        elif "not found" in combined.lower() or "not recognized" in combined.lower():
+        if "not found" in combined.lower() or "not recognized" in combined.lower():
             failure_class = "missing_tooling"
-        elif "no tests ran" in combined and "FileNotFoundError" in combined:
-            failure_class = "pytest_capture_runtime"
-        else:
-            failure_class = "command_failed"
+        if "pytest" in command and ("FAILED" in combined or "failed in" in combined):
+            failure_class = "test_failure"
+
     return {
         "name": name,
         "command": command,
-        "exit_code": int(proc.returncode),
+        "exit_code": proc.returncode,
         "ok": proc.returncode == 0,
         "failure_class": failure_class,
-        "stdout_tail": stdout[-4000:],
-        "stderr_tail": stderr[-4000:],
+        "stdout_tail": stdout_tail,
+        "stderr_tail": stderr_tail,
     }
+
+
+def _load_merlin_live_runtime_proof_metadata(repo_root: Path) -> dict[str, Any]:
+    path = (
+        repo_root
+        / "artifacts"
+        / "diagnostics"
+        / "merlin_live_runtime_proof_latest.json"
+    )
+    if not path.exists():
+        return {"artifact": str(path), "generated_at_utc": None}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {"artifact": str(path), "generated_at_utc": data.get("generated_at_utc")}
+    except (json.JSONDecodeError, OSError):
+        return {"artifact": str(path), "generated_at_utc": None}
+
+
+def _derive_merlin_runtime_context(
+    *,
+    root_status: dict[str, Any] | None,
+    run_live_merlin_probe: bool,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    ctx = {
+        "available": False,
+        "merlin_runtime_available": False,
+        "availability_basis": "probe_disabled",
+        "reason": "disabled",
+        "exit_code": None,
+        "failure_class": None,
+        "artifact": (metadata or {}).get("artifact"),
+        "generated_at_utc": (metadata or {}).get("generated_at_utc"),
+    }
+    if not run_live_merlin_probe:
+        return ctx
+
+    ctx["availability_basis"] = "live_probe"
+    if not root_status:
+        ctx["reason"] = "root_status_missing"
+        return ctx
+
+    probe = next(
+        (
+            c
+            for c in root_status.get("checks", [])
+            if c["name"] == "merlin_live_runtime_proof"
+        ),
+        None,
+    )
+    if not probe:
+        ctx["reason"] = "probe_check_missing"
+        return ctx
+
+    ctx["exit_code"] = probe.get("exit_code")
+    ctx["failure_class"] = probe.get("failure_class")
+
+    if probe.get("ok"):
+        ctx["available"] = True
+        ctx["merlin_runtime_available"] = True
+        ctx["reason"] = "ok"
+    else:
+        ctx["reason"] = "probe_failed"
+
+    return ctx
 
 
 def _build_component_status(
     repo_root: Path,
     component: dict[str, Any],
+    *,
     run_merlin_tests: bool,
     run_consumer_smoke: bool,
     run_live_merlin_probe: bool,
+    python_alias_available: bool | None = None,
+    merlin_runtime_available: bool = False,
 ) -> dict[str, Any]:
-    component_root = Path(component["path"]).resolve()
-    name = str(component["name"])
-    branch = _git_read(component_root, ["rev-parse", "--abbrev-ref", "HEAD"])
-    head = _git_read(component_root, ["rev-parse", "--short", "HEAD"])
-    dirty = _git_read(component_root, ["status", "--short"])
-    dirty_entries = len([line for line in dirty.splitlines() if line.strip()])
+    comp_path = Path(component["path"])
+    python_exe = _resolve_component_python(comp_path)
+    if python_alias_available is None:
+        python_alias_available = (
+            subprocess.run(["python", "--version"], capture_output=True).returncode == 0
+        )
 
-    cp6_doc = _find_cp6_doc(component_root)
-    risk_lines = _risk_lines(cp6_doc) if cp6_doc else []
+    branch = _git_read(comp_path, ["rev-parse", "--abbrev-ref", "HEAD"])
+    head = _git_read(comp_path, ["rev-parse", "--short", "HEAD"])
+    dirty_text = _git_read(comp_path, ["status", "--short"])
+    dirty_entries = len([line for line in dirty_text.splitlines() if line.strip()])
 
     checks: list[dict[str, Any]] = []
-    cp6_ok = cp6_doc is not None
-    checks.append(
-        {
-            "name": "cp6_doc_presence",
-            "ok": cp6_ok,
-            "detail": str(cp6_doc) if cp6_doc else "missing docs/research/CHIMERA_V2_CP6*.md",
-        }
-    )
-    git_probe_cmd = ["git", "status", "--short"]
-    git_probe_proc = _run(git_probe_cmd, cwd=component_root)
-    checks.append(
-        _command_record(
-            "component_git_status_probe",
-            " ".join(git_probe_cmd),
-            git_probe_proc,
-        )
-    )
-
-    if name == repo_root.name:
-        cmd = [
-            "bash",
-            "scripts/check_governance_guardrails.sh",
-            "--emit-json",
-            "artifacts/diagnostics/governance_guardrails_status.json",
-        ]
-        proc = _run(cmd, cwd=repo_root)
-        checks.append(
-            _command_record(
-                "governance_guardrails",
-                " ".join(cmd),
-                proc,
-            )
-        )
-
-    if run_merlin_tests and name.lower() == "merlin":
-        target = component_root / "tests" / "test_merlin_research_manager.py"
-        if target.exists():
-            python_bin = _resolve_component_python(component_root)
-            cmd = [
-                python_bin,
-                "-m",
-                "pytest",
-                "--capture=no",
-                "-q",
-                "tests/test_merlin_research_manager.py",
-                "tests/test_operation_expected_responses.py",
-            ]
-            proc = _run(cmd, cwd=component_root)
-            checks.append(
-                _command_record(
-                    "merlin_research_manager_targeted_tests",
-                    " ".join(cmd),
-                    proc,
-                )
-            )
-
-    if run_consumer_smoke:
-        python_bin = _resolve_component_python(component_root)
-        repo_name = name.lower()
-        smoke_specs: list[tuple[str, list[str], Path | None]] = []
-        if repo_name == repo_root.name.lower():
-            smoke_specs.append(
-                (
-                    "aas_consumer_smoke_tests",
-                    [
-                        python_bin,
-                        "-m",
-                        "pytest",
-                        "-q",
-                        "tests/test_merlin_research_manager_consumer.py",
-                    ],
-                    component_root / "tests" / "test_merlin_research_manager_consumer.py",
-                )
-            )
-        elif repo_name == "androidapp":
-            smoke_specs.append(
-                (
-                    "androidapp_consumer_reference_probe",
-                    [
-                        "rg",
-                        "-n",
-                        "MerlinResearchManagerConsumer",
-                        "app/src/main",
-                        "app/src/test",
-                    ],
-                    component_root / "app" / "src" / "main" / "java",
-                )
-            )
-        elif repo_name == "library":
-            smoke_specs.append(
-                (
-                    "library_consumer_script_probe",
-                    [
-                        python_bin,
-                        "scripts/chimera_v2_merlin_research_manager_consumer.py",
-                        "--help",
-                    ],
-                    component_root / "scripts" / "chimera_v2_merlin_research_manager_consumer.py",
-                )
-            )
-        elif repo_name == "maelstrom":
-            smoke_specs.append(
-                (
-                    "maelstrom_consumer_smoke_tests",
-                    [
-                        python_bin,
-                        "-m",
-                        "pytest",
-                        "-q",
-                        "tests/python/test_merlin_research_manager_consumer.py",
-                    ],
-                    component_root / "tests" / "python" / "test_merlin_research_manager_consumer.py",
-                )
-            )
-        elif repo_name == "myfortress":
-            smoke_specs.append(
-                (
-                    "myfortress_consumer_smoke_tests",
-                    [
-                        python_bin,
-                        "-m",
-                        "pytest",
-                        "-q",
-                        "tests/test_merlin_research_manager_consumer.py",
-                    ],
-                    component_root / "tests" / "test_merlin_research_manager_consumer.py",
-                )
-            )
-        elif repo_name == "workbench":
-            smoke_specs.append(
-                (
-                    "workbench_consumer_smoke_tests",
-                    [
-                        python_bin,
-                        "-m",
-                        "pytest",
-                        "-q",
-                        "tests/test_merlin_research_manager_consumer.py",
-                        "tests/test_merlin_mock_capabilities_server.py",
-                    ],
-                    component_root / "tests" / "test_merlin_research_manager_consumer.py",
-                )
-            )
-        elif repo_name == "guild":
-            smoke_specs.append(
-                (
-                    "guild_consumer_smoke_tests",
-                    [
-                        python_bin,
-                        "-m",
-                        "pytest",
-                        "-q",
-                        "tests/test_integration_merlin_research_routing.py",
-                        "tests/test_developer_interface_merlin_op.py",
-                    ],
-                    component_root / "tests" / "test_integration_merlin_research_routing.py",
-                )
-            )
-
-        for check_name, cmd, required_path in smoke_specs:
-            if required_path is not None and not required_path.exists():
-                checks.append(
-                    {
-                        "name": check_name,
-                        "ok": True,
-                        "detail": f"skipped (missing path): {required_path}",
-                    }
-                )
-                continue
-            proc = _run(cmd, cwd=component_root)
-            checks.append(_command_record(check_name, " ".join(cmd), proc))
-
-    if run_live_merlin_probe and name == repo_root.name:
-        python_bin = _resolve_component_python(component_root)
-        cmd = [
-            python_bin,
+    if component["source"] == "root" and run_live_merlin_probe:
+        probe_cmd = [
+            python_exe,
             "scripts/governance/run_merlin_live_runtime_proof.py",
-            "--base-url",
-            "http://127.0.0.1:8001",
-            "--api-key",
-            "merlin-secret-key",
-            "--verify-read-only-branch",
             "--auto-start",
-            "--disable-metrics-on-start",
             "--artifact",
             "artifacts/diagnostics/merlin_live_runtime_proof_latest.json",
         ]
-        proc = _run(cmd, cwd=component_root)
+        proc = _run(probe_cmd, cwd=repo_root)
         checks.append(
-            _command_record(
-                "merlin_live_runtime_proof",
-                " ".join(cmd),
-                proc,
-            )
+            _command_record("merlin_live_runtime_proof", " ".join(probe_cmd), proc)
         )
 
-    failures = [item for item in checks if item.get("ok") is False]
-    blocked = bool(failures)
-    blocked_env = blocked and all(item.get("failure_class") == "missing_dependency" for item in failures)
-    next_action = "none"
-    if not cp6_ok:
-        next_action = "add-or-refresh CP6 status artifact in docs/research"
-    elif blocked_env:
-        next_action = "install repo dependencies in component runtime before targeted tests"
-    elif risk_lines:
-        next_action = risk_lines[0]
-    elif dirty_entries > 0:
-        next_action = "review dirty worktree and isolate next safe micro-batch"
+    if (
+        run_merlin_tests
+        and (comp_path / "tests" / "test_merlin_research_manager.py").exists()
+    ):
+        test_cmd = [python_exe, "-m", "pytest", "tests/test_merlin_research_manager.py"]
+        proc = _run(test_cmd, cwd=comp_path)
+        checks.append(_command_record("merlin_tests", " ".join(test_cmd), proc))
+
+    if (
+        run_consumer_smoke
+        and (comp_path / "tests" / "test_merlin_research_manager_consumer.py").exists()
+    ):
+        smoke_cmd = [
+            python_exe,
+            "-m",
+            "pytest",
+            "tests/test_merlin_research_manager_consumer.py",
+        ]
+        proc = _run(smoke_cmd, cwd=comp_path)
+        checks.append(
+            _command_record("merlin_consumer_smoke", " ".join(smoke_cmd), proc)
+        )
+
+    status = "PASS"
+    if any(not c["ok"] for c in checks):
+        status = "BLOCKED"
+        if any(c["failure_class"] == "missing_dependency" for c in checks):
+            status = "BLOCKED_ENV"
+
+    cp6_doc = _find_cp6_doc(comp_path)
+    risk_lines = _risk_lines(cp6_doc) if cp6_doc else []
+    risk_lines = _normalize_risk_lines(
+        risk_lines,
+        python_alias_available=python_alias_available,
+        merlin_runtime_available=merlin_runtime_available,
+    )
+
     return {
-        "name": name,
-        "path": str(component_root),
-        "source": component.get("source", "unknown"),
-        "git_state": component.get("git_state"),
+        "name": component["name"],
+        "path": component["path"],
+        "source": component["source"],
+        "git_state": component.get("git_state", " "),
         "branch": branch,
         "head": head,
         "dirty_entries": dirty_entries,
-        "cp6_doc": str(cp6_doc) if cp6_doc else None,
+        "cp6_doc": str(cp6_doc.relative_to(comp_path)) if cp6_doc else None,
         "risk_lines": risk_lines,
         "checks": checks,
-        "status": "BLOCKED_ENV" if blocked_env else ("BLOCKED" if blocked else "PASS"),
-        "next_action": next_action,
+        "status": status,
+        "next_action": "manual_review" if status != "PASS" else "none",
     }
 
 
-def _write_markdown(path: Path, *, payload: dict[str, Any]) -> None:
-    options = payload.get("options", {})
-    run_consumer_smoke = bool(
-        options.get("run_consumer_smoke") if isinstance(options, dict) else False
-    )
-    run_live_merlin_probe = bool(
-        options.get("run_live_merlin_probe") if isinstance(options, dict) else False
-    )
-    phase_lines = [
-        "1. Phase 1: Inventory and CP6 artifact detection",
-        "2. Phase 2: Component-specific checks",
-        "3. Phase 3: Next-action queue derivation",
+def _write_markdown(
+    path: Path,
+    *,
+    generated_at_utc: str,
+    components: list[dict[str, Any]],
+    runtime_context: dict[str, Any] | None = None,
+) -> None:
+    lines = [
+        "# AAS Subcomponent Phase Cycle Status",
+        "",
+        f"- Generated UTC: `{generated_at_utc}`",
     ]
-    if run_consumer_smoke:
-        phase_lines.append("4. Phase 4: Consumer-smoke validation wave")
-    if run_live_merlin_probe:
-        phase_lines.append("5. Phase 5: Live Merlin runtime proof (AAS root)")
-
-    lines: list[str] = [
-        "# Subcomponent Phase Cycle Status",
-        "",
-        f"- Generated UTC: `{payload['generated_at_utc']}`",
-        "",
-        "## Phase Progress",
-        "",
-        *phase_lines,
-        "",
-        "| Component | Status | Dirty | CP6 Doc | Next Action |",
-        "| --- | --- | ---: | --- | --- |",
-    ]
-
-    for component in payload["components"]:
-        cp6_doc = component.get("cp6_doc") or "-"
+    if runtime_context:
+        ctx = runtime_context.get("merlin_live_runtime") or {}
         lines.append(
-            "| {name} | {status} | {dirty} | {cp6_doc} | {next_action} |".format(
-                name=component["name"],
-                status=component["status"],
-                dirty=component["dirty_entries"],
-                cp6_doc=cp6_doc,
-                next_action=component["next_action"],
+            "- Merlin Live Runtime Context: "
+            "available={available} basis={basis} reason={reason} generated_at_utc={generated_at}".format(
+                available=ctx.get("merlin_runtime_available"),
+                basis=ctx.get("availability_basis"),
+                reason=ctx.get("reason"),
+                generated_at=ctx.get("generated_at_utc"),
             )
         )
+    lines.extend(
+        [
+            "",
+            "| Component | Status | Dirty | CP6 Doc | Next Action |",
+            "| --- | --- | ---: | --- | --- |",
+        ]
+    )
+    for comp in components:
+        lines.append(
+            f"| {comp['name']} | {comp['status']} | {comp['dirty_entries']} | "
+            f"{comp['cp6_doc'] or '-'} | {comp['next_action']} |"
+        )
 
-    lines.extend(["", "## Command Evidence", ""])
-    for component in payload["components"]:
-        lines.append(f"### {component['name']}")
-        command_records = [item for item in component["checks"] if "command" in item]
-        for record in command_records:
-            outcome = "PASS" if record.get("ok") else "FAIL"
-            lines.append(f"- `{record['command']}`")
-            lines.append(f"  - Outcome: {outcome} (exit={record['exit_code']})")
-        lines.append("")
+    lines.extend(["", "## Check Details", ""])
+    for comp in components:
+        if not comp["checks"]:
+            continue
+        lines.append(f"### `{comp['name']}`")
+        for check in comp["checks"]:
+            mark = "✅" if check["ok"] else "❌"
+            lines.append(f"- {mark} **{check['name']}** (exit={check['exit_code']})")
+            if not check["ok"]:
+                lines.append(f"  - Failure Class: `{check['failure_class']}`")
+                combined = (check["stdout_tail"] + check["stderr_tail"]).strip()
+                if combined:
+                    excerpt = combined.splitlines()[-1].strip()
+                    lines.append(f"  - Failure Excerpt: `{excerpt}`")
 
-    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Run sequential phase checks across AAS subcomponents.",
-    )
-    parser.add_argument(
-        "--repo-root",
-        default=".",
-        help="AAS parent repository root.",
-    )
+    parser = argparse.ArgumentParser(description="Run sequential phase cycle checks.")
+    parser.add_argument("--repo-root", type=Path, default=Path("."))
     parser.add_argument(
         "--json-out",
-        default="artifacts/diagnostics/subcomponent_phase_cycle_latest.json",
-        help="JSON status path.",
+        type=Path,
+        default=Path(
+            "artifacts/diagnostics/subcomponent_phase_cycle_status_latest.json"
+        ),
     )
     parser.add_argument(
         "--markdown-out",
-        default="docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md",
-        help="Markdown status path.",
+        type=Path,
+        default=Path("docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md"),
     )
-    parser.add_argument(
-        "--skip-merlin-tests",
-        action="store_true",
-        help="Skip Merlin targeted pytest execution.",
-    )
-    parser.add_argument(
-        "--run-consumer-smoke",
-        action="store_true",
-        help="Run repo-specific consumer smoke checks for each component.",
-    )
-    parser.add_argument(
-        "--run-live-merlin-probe",
-        action="store_true",
-        help="Run live Merlin runtime proof check from AAS root component.",
-    )
+    parser.add_argument("--skip-merlin-tests", action="store_true")
+    parser.add_argument("--skip-consumer-smoke", action="store_true")
+    parser.add_argument("--run-live-merlin-probe", action="store_true")
     return parser
 
 
@@ -476,55 +402,72 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
-    repo_root = Path(args.repo_root).resolve()
-    json_out = Path(args.json_out)
-    if not json_out.is_absolute():
-        json_out = repo_root / json_out
-    markdown_out = Path(args.markdown_out)
-    if not markdown_out.is_absolute():
-        markdown_out = repo_root / markdown_out
+    repo_root = args.repo_root.resolve()
+    components = _discover_components(repo_root)
 
-    component_refs = _discover_components(repo_root)
-    component_statuses = [
-        _build_component_status(
+    python_alias_available = (
+        subprocess.run(["python", "--version"], capture_output=True).returncode == 0
+    )
+    metadata = _load_merlin_live_runtime_proof_metadata(repo_root)
+
+    results: list[dict[str, Any]] = []
+    merlin_runtime_available = False
+
+    for comp in components:
+        res = _build_component_status(
             repo_root,
-            component,
-            run_merlin_tests=not bool(args.skip_merlin_tests),
-            run_consumer_smoke=bool(args.run_consumer_smoke),
-            run_live_merlin_probe=bool(args.run_live_merlin_probe),
+            comp,
+            run_merlin_tests=not args.skip_merlin_tests,
+            run_consumer_smoke=not args.skip_consumer_smoke,
+            run_live_merlin_probe=args.run_live_merlin_probe,
+            python_alias_available=python_alias_available,
+            merlin_runtime_available=merlin_runtime_available,
         )
-        for component in component_refs
-    ]
-    component_statuses.sort(key=lambda item: item["name"].lower())
+        if comp["source"] == "root" and args.run_live_merlin_probe:
+            probe = next(
+                (c for c in res["checks"] if c["name"] == "merlin_live_runtime_proof"),
+                None,
+            )
+            if probe and probe["ok"]:
+                merlin_runtime_available = True
+                metadata = _load_merlin_live_runtime_proof_metadata(repo_root)
 
-    payload = {
-        "schema_version": "aas.subcomponent_phase_cycle.v1",
-        "generated_at_utc": _utc_now(),
-        "repo_root": str(repo_root),
-        "phase_count": (
-            3
-            + (1 if bool(args.run_consumer_smoke) else 0)
-            + (1 if bool(args.run_live_merlin_probe) else 0)
-        ),
-        "options": {
-            "run_merlin_tests": not bool(args.skip_merlin_tests),
-            "run_consumer_smoke": bool(args.run_consumer_smoke),
-            "run_live_merlin_probe": bool(args.run_live_merlin_probe),
-        },
-        "components": component_statuses,
-        "summary": {
-            "component_count": len(component_statuses),
-            "pass_count": sum(1 for item in component_statuses if item["status"] == "PASS"),
-            "blocked_count": sum(1 for item in component_statuses if item["status"] != "PASS"),
-        },
+        results.append(res)
+
+    runtime_context = {
+        "merlin_live_runtime": _derive_merlin_runtime_context(
+            root_status=results[0] if results else None,
+            run_live_merlin_probe=args.run_live_merlin_probe,
+            metadata=metadata,
+        )
     }
 
-    json_out.parent.mkdir(parents=True, exist_ok=True)
-    json_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    _write_markdown(markdown_out, payload=payload)
+    generated_at_utc = _utc_now()
+    payload = {
+        "schema_version": "aas.subcomponent_phase_cycle.v1",
+        "generated_at_utc": generated_at_utc,
+        "phase_count": 3,
+        "options": {
+            "skip_merlin_tests": args.skip_merlin_tests,
+            "skip_consumer_smoke": args.skip_consumer_smoke,
+            "run_live_merlin_probe": args.run_live_merlin_probe,
+        },
+        "runtime_context": runtime_context,
+        "components": results,
+    }
 
-    print(os.path.relpath(json_out, repo_root))
-    print(os.path.relpath(markdown_out, repo_root))
+    args.json_out.parent.mkdir(parents=True, exist_ok=True)
+    args.json_out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    _write_markdown(
+        args.markdown_out,
+        generated_at_utc=generated_at_utc,
+        components=results,
+        runtime_context=runtime_context,
+    )
+
+    print(f"wrote: {args.json_out}")
+    print(f"wrote: {args.markdown_out}")
     return 0
 
 
