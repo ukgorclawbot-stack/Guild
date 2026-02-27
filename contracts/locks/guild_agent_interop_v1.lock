@@ -3,5 +3,5 @@
 protocol_key=agent_interop
 path=guild/protocols/AGENT_INTEROP_V1.md
 protocol_version=1.0
-sha256=17382cb859b4fb1f870ee15249554056172e567ae5ca4eff9779c586ebee4dd9
-generated_utc=2026-02-14T03:14:32Z
+sha256=662814ad46c0382875a4f6446e0bbe42b5310a39979462cc67a4cc96ba3b4945
+generated_utc=2026-02-27T00:17:30Z
