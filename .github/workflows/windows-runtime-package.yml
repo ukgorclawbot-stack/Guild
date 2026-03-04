@@ -189,7 +189,7 @@ jobs:
           python scripts/windows/verify_release_bundle.py --runtime-zip "artifacts/releases/${{ env.AAS_RELEASE_ZIP }}" --installer "artifacts/releases/${{ env.AAS_RELEASE_INSTALLER }}" --manifest "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}" --channel-manifest "artifacts/releases/${{ env.AAS_RELEASE_CHANNEL_MANIFEST }}" --key-ring "artifacts/releases/release_public_key_ring.json" --asset-id windows-x64 --key-id "${{ env.AAS_RELEASE_KEY_ID }}"
 
       - name: Upload runtime release artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aas-windows-runtime-${{ env.AAS_RELEASE_VERSION }}
           path: |
