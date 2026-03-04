@@ -206,7 +206,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Download packaged artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: aas-windows-runtime-${{ needs.package-windows-runtime.outputs.release_version }}
           path: artifacts/smoke
@@ -265,7 +265,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Download packaged artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: aas-windows-runtime-${{ needs.package-windows-runtime.outputs.release_version }}
           path: artifacts/publish
