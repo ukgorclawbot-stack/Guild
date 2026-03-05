@@ -3,9 +3,12 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import pytest
+
 from core.managers import ManagerHub
 
 
+@pytest.mark.skip(reason="blackboard_orchestrator is AAS-specific feature, not available in Guild-standalone")
 def test_blackboard_hub_uses_env_overrides_for_db_paths(tmp_path: Path):
     governance_path = tmp_path / "gov" / "memory.db"
     sessions_path = tmp_path / "sess" / "sessions.db"
