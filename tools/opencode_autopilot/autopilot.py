@@ -710,8 +710,38 @@ def main() -> int:
         snap = _backend_snapshot(backend)
         prompt = _build_prompt(objective, snap)
 
-        model = os.getenv("OPENCODE_AUTOPILOT_MODEL", state.model)
-        output = _call_openai(model=model, system=DEFAULT_SYSTEM, user=prompt)
+        # Phase 1: Model selection from policy orchestrator via env var
+        # Precedence: OPENCODE_AUTOPILOT_MODEL_OVERRIDE > OPENCODE_AUTOPILOT_MODEL > state.model
+        model = (
+            os.getenv("OPENCODE_AUTOPILOT_MODEL_OVERRIDE")
+            or os.getenv("OPENCODE_AUTOPILOT_MODEL")
+            or state.model
+        )
+        
+        # Phase 1: Fallback chain from policy orchestrator (if provided)
+        fallback_chain_raw = os.getenv("OPENCODE_AUTOPILOT_FALLBACK_CHAIN", "")
+        fallback_chain = [m.strip() for m in fallback_chain_raw.split(",") if m.strip()]
+        
+        # Try primary model first, then fallback chain
+        output = None
+        last_error = None
+        models_to_try = [model] + fallback_chain if fallback_chain else [model]
+        
+        for attempt_model in models_to_try:
+            try:
+                output = _call_openai(model=attempt_model, system=DEFAULT_SYSTEM, user=prompt)
+                # Success! Use this model's output
+                model = attempt_model  # Update model to the one that succeeded
+                break
+            except Exception as exc:
+                last_error = exc
+                # Try next model in fallback chain
+                continue
+        
+        if output is None:
+            # All models failed
+            raise RuntimeError(f"All models in fallback chain failed. Last error: {last_error}")
+        
         commit_msg, patch = _parse_model_output(output)
 
         # Second-pass drift review (default on).

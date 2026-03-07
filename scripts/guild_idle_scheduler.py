@@ -16,6 +16,21 @@ _DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_DEFAULT_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_DEFAULT_REPO_ROOT))
 
+# Import Policy Orchestrator (Phase 1 integration)
+try:
+    from uaf.policy_orchestrator import (
+        PolicyOrchestrator,
+        TaskMetadata,
+        TaskComplexity,
+        RoutingProfile,
+        Deadline,
+        EscalationError,
+    )
+
+    POLICY_ORCHESTRATOR_AVAILABLE = True
+except ImportError:
+    POLICY_ORCHESTRATOR_AVAILABLE = False
+
 
 def _is_windows() -> bool:
     return os.name == "nt"
@@ -135,6 +150,61 @@ def _clear_stop(repo_root: Path) -> None:
         stop_path.unlink()
     except FileNotFoundError:
         pass
+
+
+def _decide_policy(
+    repo_root: Path, task_id: str, title: str
+) -> tuple[Optional[str], Optional[list[str]]]:
+    """
+    Invoke policy orchestrator to get model selection.
+
+    Phase 1: Basic integration that infers complexity from task title.
+    Returns (model, fallback_chain) or (None, None) if orchestrator unavailable.
+    """
+    if not POLICY_ORCHESTRATOR_AVAILABLE:
+        return None, None
+
+    # Phase 1: Simple heuristics to infer complexity from title
+    title_lower = title.lower()
+    if any(word in title_lower for word in ["refactor", "architecture", "design", "migrate"]):
+        complexity = TaskComplexity.HARD
+    elif any(word in title_lower for word in ["fix", "bug", "issue", "test"]):
+        complexity = TaskComplexity.SIMPLE
+    else:
+        complexity = TaskComplexity.MEDIUM
+
+    # Infer routing profile (default: economy-first)
+    profile = RoutingProfile.ECONOMY_FIRST
+
+    # Infer repo type from repo_root
+    repo_type = "python"  # Default; can be enhanced later
+
+    task_metadata = TaskMetadata(
+        complexity=complexity,
+        profile=profile,
+        repo_type=repo_type,
+        budget_ceiling=1.0,
+        task_id=task_id,
+        tenant_id="default",
+    )
+
+    try:
+        orchestrator = PolicyOrchestrator(merlin_root=repo_root / "Merlin")
+        decision = orchestrator.decide(task_metadata)
+
+        print(f"[Policy] Task {task_id}: {decision.model} (estimated ${decision.estimated_cost:.2f})")
+        print(f"[Policy] Fallback chain: {', '.join(decision.fallback_chain)}")
+        print(f"[Policy] Gate bundle: {', '.join(decision.gate_bundle)}")
+
+        return decision.model, decision.fallback_chain
+    except EscalationError as e:
+        print(f"[Policy] Escalation required for task {task_id}: {e.reason}")
+        print(f"[Policy] Escalation type: {e.escalation_type}")
+        # Phase 1: Don't block on escalation; proceed without override
+        return None, None
+    except Exception as e:
+        print(f"[Policy] Error in policy orchestrator: {e}")
+        return None, None
 
 
 def _acquire_lock(repo_root: Path, lock_name: str) -> Optional[Path]:
@@ -672,7 +742,15 @@ def _run_autopilot_once(
     monitor_idle: bool,
     idle_threshold_sec: int,
     poll_sec: int,
+    model_override: Optional[str] = None,
+    fallback_chain: Optional[list[str]] = None,
 ) -> int:
+    """
+    Run autopilot once with optional model override from policy orchestrator.
+
+    Phase 1: Added model_override and fallback_chain parameters.
+    If provided, these will be passed to autopilot via environment variables.
+    """
     cmd = [
         python_exe,
         str(repo_root / "tools" / "opencode_autopilot" / "autopilot.py"),
@@ -686,6 +764,12 @@ def _run_autopilot_once(
 
     env = os.environ.copy()
     env.update(env_overrides)
+
+    # Phase 1: Pass model selection to autopilot via env vars
+    if model_override:
+        env["OPENCODE_AUTOPILOT_MODEL_OVERRIDE"] = model_override
+    if fallback_chain:
+        env["OPENCODE_AUTOPILOT_FALLBACK_CHAIN"] = ",".join(fallback_chain)
 
     proc = subprocess.Popen(cmd, cwd=str(repo_root), env=env)
     try:
@@ -1287,6 +1371,11 @@ def main(argv: Optional[list[str]] = None) -> int:
                         )
                         return 0
 
+                    # Phase 1: Policy Orchestrator Decision
+                    model_override, fallback_chain = _decide_policy(
+                        repo_root, owned_task_id, owned_title
+                    )
+
                     rc = _run_autopilot_once(
                         repo_root=run_root,
                         python_exe=str(args.python),
@@ -1297,6 +1386,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                         monitor_idle=bool(args.monitor_idle),
                         idle_threshold_sec=int(args.idle_seconds),
                         poll_sec=int(args.poll_seconds),
+                        model_override=model_override,
+                        fallback_chain=fallback_chain,
                     )
 
                     slot_state["last_rc"] = int(rc)
