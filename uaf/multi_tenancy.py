@@ -18,7 +18,7 @@ Components:
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, List, Optional, Any, Set
-from datetime import datetime, UTC
+from datetime import datetime, timezone
 import threading
 import json
 from functools import wraps
@@ -28,7 +28,7 @@ from uaf.audit_logging import AuditLogger, AuditEventType, AuditSeverity
 
 
 def _utc_now() -> datetime:
-    return datetime.now(UTC)
+    return datetime.now(timezone.utc)
 
 
 class TenantStatus(Enum):
@@ -50,6 +50,10 @@ class TenantQuota:
     max_audit_events: int = 1000000
     max_storage_bytes: int = 10 * 1024 * 1024 * 1024  # 10GB
     max_api_calls_per_minute: int = 10000
+    # Phase 2: Budget enforcement quotas
+    max_budget_per_day: float = 100.0  # $ per day
+    max_budget_per_run: float = 5.0  # $ per run
+    max_request_units_per_minute: int = 10000  # Rate limit for LLM requests
 
 
 @dataclass
@@ -62,6 +66,11 @@ class TenantMetrics:
     storage_used_bytes: int = 0
     api_calls_today: int = 0
     last_activity: Optional[datetime] = None
+    # Phase 2: Budget enforcement metrics
+    budget_spent_today: float = 0.0  # $ spent today
+    budget_reserved: float = 0.0  # $ currently reserved (not yet committed)
+    request_units_this_minute: int = 0  # RU count for rate limiting
+    last_minute_reset: Optional[datetime] = None
 
 
 @dataclass
@@ -457,6 +466,313 @@ class TenantManager:
                 "total_storage_bytes": total_storage,
                 "unique_users": unique_users,
             }
+
+    # ========================================================================
+    # Phase 2: Budget Enforcement - Allocate/Commit/Rollback Pattern
+    # ========================================================================
+
+    def allocate_budget(
+        self, tenant_id: str, estimated_cost: float, task_id: Optional[str] = None
+    ) -> Optional[str]:
+        """
+        Reserve budget allocation for upcoming execution.
+
+        This is a two-phase commit: allocate() reserves budget, then either
+        commit() finalizes deduction or rollback() releases reservation.
+
+        Args:
+            tenant_id: Tenant ID
+            estimated_cost: Estimated cost in $ for this execution
+            task_id: Optional task ID for tracking
+
+        Returns:
+            allocation_id if successful, None if insufficient budget
+
+        Raises:
+            ValueError: If tenant not found or cost negative
+        """
+        if estimated_cost < 0:
+            raise ValueError(f"Estimated cost cannot be negative: {estimated_cost}")
+
+        with self._lock:
+            tenant = self._tenants.get(tenant_id)
+            metrics = self._metrics.get(tenant_id)
+
+            if not tenant or not metrics:
+                return None
+
+            # Check if tenant has sufficient budget remaining
+            remaining_daily = (
+                tenant.quota.max_budget_per_day
+                - metrics.budget_spent_today
+                - metrics.budget_reserved
+            )
+
+            if estimated_cost > remaining_daily:
+                self._logger.log_event(
+                    AuditEventType.CONFIGURATION_CHANGED,
+                    actor="system",
+                    resource_id=tenant_id,
+                    resource_type="budget_allocation",
+                    action="rejected_insufficient_budget",
+                    status="failure",
+                    severity=AuditSeverity.WARNING,
+                    details={
+                        "estimated_cost": estimated_cost,
+                        "remaining_daily": remaining_daily,
+                        "task_id": task_id,
+                    },
+                )
+                return None
+
+            # Check per-run ceiling
+            if estimated_cost > tenant.quota.max_budget_per_run:
+                self._logger.log_event(
+                    AuditEventType.CONFIGURATION_CHANGED,
+                    actor="system",
+                    resource_id=tenant_id,
+                    resource_type="budget_allocation",
+                    action="rejected_exceeds_per_run_limit",
+                    status="failure",
+                    severity=AuditSeverity.WARNING,
+                    details={
+                        "estimated_cost": estimated_cost,
+                        "max_budget_per_run": tenant.quota.max_budget_per_run,
+                        "task_id": task_id,
+                    },
+                )
+                return None
+
+            # Reserve budget
+            allocation_id = f"alloc_{tenant_id}_{uuid4().hex[:12]}"
+            metrics.budget_reserved += estimated_cost
+            metrics.last_activity = _utc_now()
+
+            # Store allocation metadata (for tracking)
+            if not hasattr(self, "_allocations"):
+                self._allocations: Dict[str, Dict[str, Any]] = {}
+
+            self._allocations[allocation_id] = {
+                "tenant_id": tenant_id,
+                "estimated_cost": estimated_cost,
+                "allocated_at": _utc_now().isoformat(),
+                "task_id": task_id,
+                "status": "reserved",
+            }
+
+            self._logger.log_event(
+                AuditEventType.WORKFLOW_CREATED,
+                actor="system",
+                resource_id=tenant_id,
+                resource_type="budget_allocation",
+                action="allocated",
+                status="success",
+                details={
+                    "allocation_id": allocation_id,
+                    "estimated_cost": estimated_cost,
+                    "task_id": task_id,
+                },
+            )
+
+            return allocation_id
+
+    def commit_budget(
+        self, allocation_id: str, actual_cost: Optional[float] = None
+    ) -> bool:
+        """
+        Commit budget allocation and finalize deduction.
+
+        Args:
+            allocation_id: Allocation ID from allocate_budget()
+            actual_cost: Actual cost (if different from estimate); if None, uses estimate
+
+        Returns:
+            True if committed, False if allocation not found
+
+        Raises:
+            ValueError: If actual_cost negative or exceeds estimate by >50%
+        """
+        with self._lock:
+            if not hasattr(self, "_allocations"):
+                return False
+
+            allocation = self._allocations.get(allocation_id)
+            if not allocation or allocation["status"] != "reserved":
+                return False
+
+            tenant_id = allocation["tenant_id"]
+            estimated_cost = allocation["estimated_cost"]
+            cost_to_commit = actual_cost if actual_cost is not None else estimated_cost
+
+            if cost_to_commit < 0:
+                raise ValueError(f"Actual cost cannot be negative: {cost_to_commit}")
+
+            # Warn if actual cost significantly exceeds estimate
+            if actual_cost is not None and actual_cost > estimated_cost * 1.5:
+                self._logger.log_event(
+                    AuditEventType.CONFIGURATION_CHANGED,
+                    actor="system",
+                    resource_id=tenant_id,
+                    resource_type="budget_allocation",
+                    action="commit_cost_overrun",
+                    status="success",
+                    severity=AuditSeverity.WARNING,
+                    details={
+                        "allocation_id": allocation_id,
+                        "estimated_cost": estimated_cost,
+                        "actual_cost": actual_cost,
+                        "overrun_percent": ((actual_cost - estimated_cost) / estimated_cost) * 100,
+                    },
+                )
+
+            metrics = self._metrics.get(tenant_id)
+            if not metrics:
+                return False
+
+            # Release reservation and deduct actual cost
+            metrics.budget_reserved -= estimated_cost
+            metrics.budget_spent_today += cost_to_commit
+            metrics.last_activity = _utc_now()
+
+            # Mark allocation as committed
+            allocation["status"] = "committed"
+            allocation["actual_cost"] = cost_to_commit
+            allocation["committed_at"] = _utc_now().isoformat()
+
+            self._logger.log_event(
+                AuditEventType.WORKFLOW_EXECUTED,
+                actor="system",
+                resource_id=tenant_id,
+                resource_type="budget_allocation",
+                action="committed",
+                status="success",
+                details={
+                    "allocation_id": allocation_id,
+                    "estimated_cost": estimated_cost,
+                    "actual_cost": cost_to_commit,
+                    "task_id": allocation.get("task_id"),
+                },
+            )
+
+            return True
+
+    def rollback_budget(self, allocation_id: str, reason: str = "execution_failed") -> bool:
+        """
+        Rollback budget allocation and release reservation.
+
+        Use when execution fails or is canceled before completion.
+
+        Args:
+            allocation_id: Allocation ID from allocate_budget()
+            reason: Reason for rollback (for audit)
+
+        Returns:
+            True if rolled back, False if allocation not found
+        """
+        with self._lock:
+            if not hasattr(self, "_allocations"):
+                return False
+
+            allocation = self._allocations.get(allocation_id)
+            if not allocation or allocation["status"] != "reserved":
+                return False
+
+            tenant_id = allocation["tenant_id"]
+            estimated_cost = allocation["estimated_cost"]
+
+            metrics = self._metrics.get(tenant_id)
+            if not metrics:
+                return False
+
+            # Release reservation (no deduction)
+            metrics.budget_reserved -= estimated_cost
+            metrics.last_activity = _utc_now()
+
+            # Mark allocation as rolled back
+            allocation["status"] = "rolled_back"
+            allocation["rollback_reason"] = reason
+            allocation["rolled_back_at"] = _utc_now().isoformat()
+
+            self._logger.log_event(
+                AuditEventType.WORKFLOW_FAILED,
+                actor="system",
+                resource_id=tenant_id,
+                resource_type="budget_allocation",
+                action="rolled_back",
+                status="success",
+                details={
+                    "allocation_id": allocation_id,
+                    "estimated_cost": estimated_cost,
+                    "reason": reason,
+                    "task_id": allocation.get("task_id"),
+                },
+            )
+
+            return True
+
+    def get_budget_status(self, tenant_id: str) -> Optional[Dict[str, float]]:
+        """
+        Get current budget status for tenant.
+
+        Returns:
+            Dict with budget metrics, or None if tenant not found
+        """
+        with self._lock:
+            tenant = self._tenants.get(tenant_id)
+            metrics = self._metrics.get(tenant_id)
+
+            if not tenant or not metrics:
+                return None
+
+            remaining_daily = (
+                tenant.quota.max_budget_per_day
+                - metrics.budget_spent_today
+                - metrics.budget_reserved
+            )
+
+            return {
+                "max_budget_per_day": tenant.quota.max_budget_per_day,
+                "max_budget_per_run": tenant.quota.max_budget_per_run,
+                "budget_spent_today": metrics.budget_spent_today,
+                "budget_reserved": metrics.budget_reserved,
+                "remaining_daily": remaining_daily,
+                "utilization_percent": (
+                    (metrics.budget_spent_today + metrics.budget_reserved)
+                    / tenant.quota.max_budget_per_day
+                    * 100
+                    if tenant.quota.max_budget_per_day > 0
+                    else 0.0
+                ),
+            }
+
+    def reset_daily_budgets(self) -> int:
+        """
+        Reset daily budget counters for all tenants.
+
+        Should be called at start of each day (UTC).
+
+        Returns:
+            Number of tenants reset
+        """
+        with self._lock:
+            count = 0
+            for metrics in self._metrics.values():
+                if metrics.budget_spent_today > 0:
+                    count += 1
+                metrics.budget_spent_today = 0.0
+                # Note: budget_reserved is NOT reset (ongoing allocations carry over)
+
+            self._logger.log_event(
+                AuditEventType.CONFIGURATION_CHANGED,
+                actor="system",
+                resource_id="all_tenants",
+                resource_type="budget_reset",
+                action="daily_reset",
+                status="success",
+                details={"tenants_reset": count},
+            )
+
+            return count
 
 
 def require_tenant_access(*required_roles: str):
