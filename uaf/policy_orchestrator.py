@@ -72,13 +72,17 @@ class PolicyDecision:
     model: str
     fallback_chain: List[str]
     budget_allocation_id: Optional[str]
-    gate_bundle: List[str]
+    gate_bundle: List[Any]  # List[Gate] in Phase 3, List[str] in Phase 1-2
     estimated_cost: float
     routing_profile: RoutingProfile
     decision_reason: str
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        result = asdict(self)
+        # Convert Gate objects to dicts if present
+        if self.gate_bundle and hasattr(self.gate_bundle[0], 'to_dict'):
+            result['gate_bundle'] = [g.to_dict() for g in self.gate_bundle]
+        return result
 
 
 class EscalationError(Exception):
@@ -286,14 +290,32 @@ class BudgetEnforcer:
 
 
 # ============================================================================
-# Quality Gates: Mandatory Gate Bundle
+# Quality Gates: Mandatory Gate Bundle (Phase 3)
 # ============================================================================
+
+
+@dataclass
+class Gate:
+    """Definition of a quality gate."""
+
+    name: str
+    description: str
+    command: str
+    args: List[str]
+    severity: str = "error"
+    timeout_seconds: int = 300
+    retryable: bool = False
+    required_env_vars: Optional[List[str]] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
 
 
 class QualityGateRegistry:
     """Registry for mandatory quality gates per repo type."""
 
-    # Default gate bundles (to be moved to Library contracts in Phase 3)
+    # Phase 3: Read from Library/contracts/discovery/mandatory_gates.schema.json
+    # Phase 1-2 fallback: Hardcoded gate bundles
     GATE_BUNDLES: Dict[str, List[str]] = {
         "python": ["lint:pylint", "type:pyright", "test:pytest"],
         "typescript": ["lint:eslint", "type:tsc", "test:jest"],
@@ -301,25 +323,100 @@ class QualityGateRegistry:
         "java": ["lint:checkstyle", "build:maven-compile", "test:maven-test"],
     }
 
-    FEDERATION_CONTRACT_GATES = ["validate:discovery_contracts"]
+    FEDERATION_CONTRACT_GATES = ["contract:validate_discovery_contracts"]
+
+    def __init__(self, library_root: Optional[Path] = None):
+        """
+        Initialize gate registry with optional Library repo root.
+
+        Args:
+            library_root: Path to Library repo (for mandatory_gates.schema.json)
+        """
+        self.library_root = library_root
+        self._cached_schema: Optional[Dict[str, Any]] = None
+
+    def _load_gates_schema(self) -> Optional[Dict[str, Any]]:
+        """Load mandatory gates schema from Library if available."""
+        if not self.library_root or not self.library_root.exists():
+            return None
+
+        schema_path = (
+            self.library_root / "contracts" / "discovery" / "mandatory_gates.schema.json"
+        )
+        if not schema_path.exists():
+            return None
+
+        try:
+            with open(schema_path, "r") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Warning: Failed to load gates schema: {e}", file=sys.stderr)
+            return None
 
     def get_mandatory_gates(
-        self, repo_type: str, has_contract_changes: bool = False
-    ) -> List[str]:
+        self,
+        repo_type: str,
+        has_contract_changes: bool = False,
+        changed_patterns: Optional[List[str]] = None,
+    ) -> List[Gate]:
         """
         Get mandatory gate bundle for this task.
 
         Args:
             repo_type: Repository type (python, typescript, etc.)
             has_contract_changes: Whether federation contracts are modified
+            changed_patterns: List of changed file patterns for scope gate matching
 
         Returns:
-            List of gate names (e.g., ["lint:pylint", "type:pyright"])
+            List of Gate objects with full execution details
         """
-        gates = self.GATE_BUNDLES.get(repo_type, self.GATE_BUNDLES["python"])
+        gates = []
 
-        if has_contract_changes:
-            gates = gates + self.FEDERATION_CONTRACT_GATES
+        # Try loading from Library schema (Phase 3)
+        if self._cached_schema is None:
+            self._cached_schema = self._load_gates_schema()
+
+        if self._cached_schema:
+            # Phase 3: Read from schema
+            repo_type_gates = (
+                self._cached_schema.get("repo_type_gates", {})
+                .get(repo_type, [])
+            )
+            gates.extend([Gate(**g) for g in repo_type_gates])
+
+            # Check scope gates (e.g., federation contract changes)
+            scope_gates = self._cached_schema.get("scope_gates", {})
+            for scope_name, scope_config in scope_gates.items():
+                trigger_patterns = scope_config.get("trigger_patterns", [])
+                scope_gate_defs = scope_config.get("gates", [])
+
+                # Check if any changed patterns match trigger patterns
+                if has_contract_changes and scope_name == "federation_contracts":
+                    gates.extend([Gate(**g) for g in scope_gate_defs])
+                elif changed_patterns:
+                    # Simple pattern matching (can be enhanced with glob matching)
+                    for pattern in changed_patterns:
+                        if any(trigger in pattern for trigger in trigger_patterns):
+                            gates.extend([Gate(**g) for g in scope_gate_defs])
+                            break
+        else:
+            # Phase 1-2 fallback: Use hardcoded gate names
+            gate_names = self.GATE_BUNDLES.get(repo_type, self.GATE_BUNDLES["python"])
+            if has_contract_changes:
+                gate_names = gate_names + self.FEDERATION_CONTRACT_GATES
+
+            # Convert gate names to Gate objects with minimal info
+            gates.extend([
+                Gate(
+                    name=name,
+                    description=f"Run {name}",
+                    command=name.split(":")[1],  # Extract tool from "category:tool"
+                    args=[],
+                    severity="error",
+                    timeout_seconds=300,
+                )
+                for name in gate_names
+            ])
 
         return gates
 
@@ -353,7 +450,7 @@ class PolicyOrchestrator:
         """
         self.routing_reader = MerlinRoutingContractReader(merlin_root)
         self.budget_enforcer = BudgetEnforcer(tenant_manager)
-        self.gate_registry = QualityGateRegistry()
+        self.gate_registry = QualityGateRegistry(library_root)
 
     def decide(self, task_metadata: TaskMetadata) -> PolicyDecision:
         """

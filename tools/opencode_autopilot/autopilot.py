@@ -334,6 +334,17 @@ def _responses_url(base_url: str) -> str:
 
 def _load_state_template(path: Path) -> State:
     raw = json.loads(_read_text(path))
+    
+    # Load acceptance gates from state file
+    acceptance_gate = list(raw.get("acceptance_gate") or [])
+    
+    # Phase 3: Prepend mandatory gates from policy orchestrator (env var)
+    mandatory_gates_env = os.getenv("OPENCODE_AUTOPILOT_MANDATORY_GATES")
+    if mandatory_gates_env:
+        mandatory_gates = [g.strip() for g in mandatory_gates_env.split(",") if g.strip()]
+        # Prepend mandatory gates (cannot be overridden by user)
+        acceptance_gate = mandatory_gates + acceptance_gate
+    
     return State(
         objective_file=raw["objective_file"],
         allow_paths=list(raw.get("allow_paths") or []),
@@ -341,7 +352,7 @@ def _load_state_template(path: Path) -> State:
         branch_mode=str(raw.get("branch_mode") or "branch-only"),
         max_files_changed=int(raw.get("max_files_changed") or 10),
         max_net_lines=int(raw.get("max_net_lines") or 400),
-        acceptance_gate=list(raw.get("acceptance_gate") or []),
+        acceptance_gate=acceptance_gate,
         model=str(raw.get("model") or "gpt-5.3-codex"),
         max_iterations=int(raw.get("max_iterations") or 9999),
         time_budget_minutes=int(raw.get("time_budget_minutes") or 60),

@@ -154,15 +154,15 @@ def _clear_stop(repo_root: Path) -> None:
 
 def _decide_policy(
     repo_root: Path, task_id: str, title: str
-) -> tuple[Optional[str], Optional[list[str]]]:
+) -> tuple[Optional[str], Optional[list[str]], Optional[list[str]]]:
     """
-    Invoke policy orchestrator to get model selection.
+    Invoke policy orchestrator to get model selection and mandatory gates.
 
-    Phase 1: Basic integration that infers complexity from task title.
-    Returns (model, fallback_chain) or (None, None) if orchestrator unavailable.
+    Phase 1-2: Basic integration that infers complexity from task title.
+    Phase 3: Returns (model, fallback_chain, mandatory_gates) or (None, None, None) if orchestrator unavailable.
     """
     if not POLICY_ORCHESTRATOR_AVAILABLE:
-        return None, None
+        return None, None, None
 
     # Phase 1: Simple heuristics to infer complexity from title
     title_lower = title.lower()
@@ -189,22 +189,41 @@ def _decide_policy(
     )
 
     try:
-        orchestrator = PolicyOrchestrator(merlin_root=repo_root / "Merlin")
+        # Phase 3: Pass library_root for gate schema reading
+        library_root = repo_root / "Library" if (repo_root / "Library").exists() else None
+        orchestrator = PolicyOrchestrator(
+            merlin_root=repo_root / "Merlin",
+            library_root=library_root,
+        )
         decision = orchestrator.decide(task_metadata)
 
         print(f"[Policy] Task {task_id}: {decision.model} (estimated ${decision.estimated_cost:.2f})")
         print(f"[Policy] Fallback chain: {', '.join(decision.fallback_chain)}")
-        print(f"[Policy] Gate bundle: {', '.join(decision.gate_bundle)}")
+        
+        # Phase 3: Convert Gate objects to command strings for autopilot
+        gate_commands = []
+        if decision.gate_bundle:
+            for gate in decision.gate_bundle:
+                # Handle both Gate objects and string gates (backward compat)
+                if hasattr(gate, 'command'):
+                    # Gate object: format as "command arg1 arg2 ..."
+                    cmd_parts = [gate.command] + (gate.args or [])
+                    gate_commands.append(" ".join(cmd_parts))
+                else:
+                    # String gate (Phase 1-2 fallback)
+                    gate_commands.append(str(gate))
+        
+        print(f"[Policy] Mandatory gates: {', '.join([getattr(g, 'name', str(g)) for g in decision.gate_bundle])}")
 
-        return decision.model, decision.fallback_chain
+        return decision.model, decision.fallback_chain, gate_commands
     except EscalationError as e:
         print(f"[Policy] Escalation required for task {task_id}: {e.reason}")
         print(f"[Policy] Escalation type: {e.escalation_type}")
         # Phase 1: Don't block on escalation; proceed without override
-        return None, None
+        return None, None, None
     except Exception as e:
         print(f"[Policy] Error in policy orchestrator: {e}")
-        return None, None
+        return None, None, None
 
 
 def _acquire_lock(repo_root: Path, lock_name: str) -> Optional[Path]:
@@ -744,11 +763,13 @@ def _run_autopilot_once(
     poll_sec: int,
     model_override: Optional[str] = None,
     fallback_chain: Optional[list[str]] = None,
+    mandatory_gates: Optional[list[str]] = None,
 ) -> int:
     """
-    Run autopilot once with optional model override from policy orchestrator.
+    Run autopilot once with optional model override and mandatory gates from policy orchestrator.
 
     Phase 1: Added model_override and fallback_chain parameters.
+    Phase 3: Added mandatory_gates parameter (prepended to acceptance_gate).
     If provided, these will be passed to autopilot via environment variables.
     """
     cmd = [
@@ -770,6 +791,10 @@ def _run_autopilot_once(
         env["OPENCODE_AUTOPILOT_MODEL_OVERRIDE"] = model_override
     if fallback_chain:
         env["OPENCODE_AUTOPILOT_FALLBACK_CHAIN"] = ",".join(fallback_chain)
+    
+    # Phase 3: Pass mandatory gates to autopilot via env var
+    if mandatory_gates:
+        env["OPENCODE_AUTOPILOT_MANDATORY_GATES"] = ",".join(mandatory_gates)
 
     proc = subprocess.Popen(cmd, cwd=str(repo_root), env=env)
     try:
@@ -1371,8 +1396,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                         )
                         return 0
 
-                    # Phase 1: Policy Orchestrator Decision
-                    model_override, fallback_chain = _decide_policy(
+                    # Phase 1-3: Policy Orchestrator Decision
+                    model_override, fallback_chain, mandatory_gates = _decide_policy(
                         repo_root, owned_task_id, owned_title
                     )
 
@@ -1388,6 +1413,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                         poll_sec=int(args.poll_seconds),
                         model_override=model_override,
                         fallback_chain=fallback_chain,
+                        mandatory_gates=mandatory_gates,
                     )
 
                     slot_state["last_rc"] = int(rc)
