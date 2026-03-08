@@ -69,6 +69,8 @@ This index provides a quick reference for the streamlined AAS architecture.
     - `CONTRACT_TOOLING.md`: Contract-first validation tooling and CI hooks
     - `deployment/AAS_INSTALLABLE_EXECUTABLE_ROADMAP.md`: Windows installer and patch-channel rollout plan
     - `deployment/OMNIDIRECTIONAL_STAGING_RUNBOOK_2026-03-08.md`: Lane B/C/D telemetry staging checklist
+    - `OMNIDIRECTIONAL_STAGING_VERIFICATION_COMPLETE_2026_03_08.md`: Staging verification report (5/5 checks passed)
+    - `PHASE_3_8_QUICK_START_TASKS_8_10.md`: Production deployment tasks #8-#10 (Prometheus/Grafana/Production)
 - **`constraints.txt`**: Locked dependency set for reproducible installs
 - **`scripts/`**: Utility scripts and unified CLI.
     - `pre-commit-security-check.ps1`: **NEW** - Pre-commit security scanner
