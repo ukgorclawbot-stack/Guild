@@ -22,6 +22,7 @@ rule_files:
   - "alert_rules/cluster.yml"
   - "alert_rules/application.yml"
   - "alert_rules/slo_burns.yml"
+  - "alert_rules/omnidirectional.yml"
   - "recording_rules/slo.yml"
   - "recording_rules/multi_window_burns.yml"
   - "recording_rules/long_term_slo.yml"
@@ -106,6 +107,20 @@ scrape_configs:
           component: 'nats-server'
           node: 'nats-server-3'
           role: 'follower'
+
+  # ============================================================================
+  # Omnidirectional Metrics (Phase 3.7+ - Lane B/C/D Runtime Observability)
+  # ============================================================================
+  - job_name: 'omnidirectional-metrics'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['localhost:8000']
+        labels:
+          component: 'omnidirectional-runtime'
+          service: 'lane-orchestration'
+          tier: 'observability'
 
   # ============================================================================
   # Grafana Self-Monitoring

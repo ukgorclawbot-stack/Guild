@@ -1,0 +1,175 @@
+# Omnidirectional Metrics Alert Rules (Phase 3.8)
+# Lane B/C/D runtime observability and SLO monitoring
+
+groups:
+  - name: omnidirectional_metrics
+    interval: 30s
+    rules:
+      # =========================================================================
+      # Work Packet Event Monitoring
+      # =========================================================================
+      - alert: WorkPacketEventRateHigh
+        expr: rate(work_packet_events_total[5m]) > 1000
+        for: 5m
+        labels:
+          severity: warning
+          service: lane-c
+          component: work-packets
+        annotations:
+          summary: "High work packet event rate detected"
+          description: "Work packet event rate is {{ $value | humanize }} events/sec (threshold: 1000 events/sec)"
+
+      - alert: WorkPacketEventRateLow
+        expr: rate(work_packet_events_total[5m]) < 1
+        for: 10m
+        labels:
+          severity: warning
+          service: lane-c
+          component: work-packets
+        annotations:
+          summary: "Low work packet event rate (possible stall)"
+          description: "Work packet event rate is {{ $value | humanize }} events/sec (expected: >= 1 events/sec)"
+
+      # =========================================================================
+      # Pattern Detection Monitoring
+      # =========================================================================
+      - alert: IncidentPatternDetectionHigh
+        expr: rate(incident_patterns_detected_total[5m]) > 50
+        for: 5m
+        labels:
+          severity: critical
+          service: lane-c
+          component: pattern-detector
+        annotations:
+          summary: "Unusually high incident pattern detection rate"
+          description: "Detected {{ $value | humanize }} patterns/sec in last 5 min (threshold: 50 patterns/sec)"
+
+      - alert: CriticalIncidentPatternsDetected
+        expr: rate(incident_patterns_critical_total[1m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          service: lane-c
+          component: pattern-detector
+        annotations:
+          summary: "Critical incident patterns detected"
+          description: "{{ $value | humanize }} critical patterns detected per second"
+
+      - alert: HighIncidentPatternSeverity
+        expr: incident_pattern_severity_score > 0.9
+        for: 5m
+        labels:
+          severity: critical
+          service: lane-c
+          component: pattern-detector
+        annotations:
+          summary: "High severity incident patterns"
+          description: "Current pattern severity score: {{ $value | humanize }} (threshold: 0.9)"
+
+      - alert: ModeratIncidentPatternSeverity
+        expr: incident_pattern_severity_score > 0.7 and incident_pattern_severity_score <= 0.9
+        for: 10m
+        labels:
+          severity: warning
+          service: lane-c
+          component: pattern-detector
+        annotations:
+          summary: "Moderate severity incident patterns"
+          description: "Current pattern severity score: {{ $value | humanize }} (threshold: 0.7)"
+
+      # =========================================================================
+      # Flywheel Cycle Monitoring
+      # =========================================================================
+      - alert: FlywheelCycleNoProgress
+        expr: increase(flywheel_cycles_completed_total[15m]) == 0
+        for: 15m
+        labels:
+          severity: warning
+          service: lane-d
+          component: flywheel-orchestrator
+        annotations:
+          summary: "No flywheel cycles completed (possible stall)"
+          description: "No flywheel cycles completed in the last 15 minutes"
+
+      - alert: LowFlywheelEffectiveness
+        expr: flywheel_effectiveness_score < 0.4
+        for: 10m
+        labels:
+          severity: warning
+          service: lane-d
+          component: flywheel-orchestrator
+        annotations:
+          summary: "Low flywheel cycle effectiveness"
+          description: "Current effectiveness score: {{ $value | humanize }} (threshold: 0.4)"
+
+      - alert: CriticallyLowFlywheelEffectiveness
+        expr: flywheel_effectiveness_score < 0.2
+        for: 5m
+        labels:
+          severity: critical
+          service: lane-d
+          component: flywheel-orchestrator
+        annotations:
+          summary: "Critically low flywheel effectiveness (possible regression)"
+          description: "Current effectiveness score: {{ $value | humanize }} (critical threshold: 0.2)"
+
+      # =========================================================================
+      # Routing Confidence Monitoring
+      # =========================================================================
+      - alert: RoutingConfidenceDegraded
+        expr: quantile(0.5, routing_confidence) < 0.7
+        for: 5m
+        labels:
+          severity: warning
+          service: lane-b
+          component: policy-orchestrator
+        annotations:
+          summary: "Routing confidence degraded"
+          description: "Median routing confidence: {{ $value | humanize }} (threshold: 0.7)"
+
+      - alert: RoutingConfidenceCritical
+        expr: quantile(0.5, routing_confidence) < 0.5
+        for: 2m
+        labels:
+          severity: critical
+          service: lane-b
+          component: policy-orchestrator
+        annotations:
+          summary: "Critical routing confidence (majority decisions below 50%)"
+          description: "Median routing confidence: {{ $value | humanize }} (critical threshold: 0.5)"
+
+      - alert: RoutingConfidenceVeryLow
+        expr: quantile(0.1, routing_confidence) < 0.3
+        for: 5m
+        labels:
+          severity: warning
+          service: lane-b
+          component: policy-orchestrator
+        annotations:
+          summary: "Low percentile routing confidence (10th percentile)"
+          description: "10th percentile routing confidence: {{ $value | humanize }} (threshold: 0.3)"
+
+      # =========================================================================
+      # Cross-Lane SLO Monitoring
+      # =========================================================================
+      - alert: OmnidirectionalMetricsScrapeMissing
+        expr: up{job="omnidirectional-metrics"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: observability
+          component: prometheus
+        annotations:
+          summary: "Omnidirectional metrics scrape target down"
+          description: "Cannot scrape metrics from localhost:8000 - metrics pipeline stalled"
+
+      - alert: OmnidirectionalMetricsScrapeSlow
+        expr: scrape_duration_seconds{job="omnidirectional-metrics"} > 5
+        for: 2m
+        labels:
+          severity: warning
+          service: observability
+          component: prometheus
+        annotations:
+          summary: "Omnidirectional metrics scrape slow"
+          description: "Scrape duration: {{ $value | humanize }}s (threshold: 5s)"
