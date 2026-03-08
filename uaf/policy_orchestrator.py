@@ -24,6 +24,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from uaf.orchestrator_telemetry import get_orchestrator_telemetry
 
+try:
+    from kernel.reliability.metrics import get_collector as _get_metrics_collector
+except Exception:
+    _get_metrics_collector = None
+
 
 # ============================================================================
 # Policy Decision Envelope
@@ -465,6 +470,9 @@ class PolicyOrchestrator:
         self.budget_enforcer = BudgetEnforcer(tenant_manager)
         self.gate_registry = QualityGateRegistry(library_root)
         self.telemetry = telemetry or get_orchestrator_telemetry()
+        self._metrics_collector = (
+            _get_metrics_collector() if _get_metrics_collector else None
+        )
 
     def decide(self, task_metadata: TaskMetadata) -> PolicyDecision:
         """
@@ -553,6 +561,16 @@ class PolicyOrchestrator:
             selected_model=model,
             estimated_cost=estimated_cost,
         )
+        if self._metrics_collector is not None:
+            try:
+                self._metrics_collector.record_routing_confidence(
+                    confidence_score=float(
+                        routing_confidence_profile.get("confidence_score", 0.0)
+                    ),
+                    routing_profile=task_metadata.profile.value,
+                )
+            except Exception:
+                pass
 
         # Step 5: Lane B dry-run explainability envelope (non-enforcing)
         routing_decision_explained = self._build_routing_decision_explained(

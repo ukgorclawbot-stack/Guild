@@ -19,6 +19,11 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
+try:
+    from kernel.reliability.metrics import get_collector as _get_metrics_collector
+except Exception:
+    _get_metrics_collector = None
+
 
 class EventType(str, Enum):
     """Work packet event types."""
@@ -111,6 +116,9 @@ class WorkPacketEventEmitter:
         """Initialize emitter with in-memory event store."""
         self.events: List[WorkPacketEvent] = []
         self.event_callbacks: List[callable] = []
+        self._metrics_collector = (
+            _get_metrics_collector() if _get_metrics_collector else None
+        )
 
     @classmethod
     def get_instance(cls) -> "WorkPacketEventEmitter":
@@ -338,6 +346,14 @@ class WorkPacketEventEmitter:
         published to registered callbacks (which may write to external systems).
         """
         self.events.append(event)
+        if self._metrics_collector is not None:
+            try:
+                self._metrics_collector.record_work_packet_event(
+                    event_type=event.event_type.value,
+                    source_system=event.source_system.value,
+                )
+            except Exception:
+                pass
         for callback in self.event_callbacks:
             try:
                 callback(event)

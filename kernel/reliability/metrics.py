@@ -310,6 +310,60 @@ application_end_to_end_latency_seconds = Histogram(
 
 
 # ============================================================================
+# Omnidirectional Discovery Metrics
+# ============================================================================
+
+work_packet_events_total = Counter(
+    "work_packet_events_total",
+    "Total work packet lifecycle events emitted",
+    ["event_type", "source_system"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+incident_patterns_detected_total = Counter(
+    "incident_patterns_detected_total",
+    "Total incident patterns detected by pattern detector",
+    ["pattern_type"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+incident_patterns_critical_total = Counter(
+    "incident_patterns_critical_total",
+    "Total critical incident patterns detected",
+    ["pattern_type"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+incident_pattern_severity_score = Gauge(
+    "incident_pattern_severity_score",
+    "Latest observed incident pattern severity score",
+    ["pattern_type"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+flywheel_cycles_completed_total = Counter(
+    "flywheel_cycles_completed_total",
+    "Total completed reliability flywheel cycles",
+    ["recommendation_type"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+flywheel_effectiveness_score = Gauge(
+    "flywheel_effectiveness_score",
+    "Latest reliability flywheel effectiveness score",
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+routing_confidence = Histogram(
+    "routing_confidence",
+    "Observed routing confidence scores from policy orchestrator",
+    labelnames=["routing_profile"],
+    buckets=[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+
+# ============================================================================
 # Metrics Collector Class
 # ============================================================================
 
@@ -532,6 +586,46 @@ class MetricsCollector:
             return
         application_end_to_end_latency_seconds.labels(topic=topic).observe(
             latency_seconds
+        )
+
+    def record_work_packet_event(self, event_type: str, source_system: str) -> None:
+        """Record work packet lifecycle event."""
+        if not self.enabled:
+            return
+        work_packet_events_total.labels(
+            event_type=str(event_type), source_system=str(source_system)
+        ).inc()
+
+    def record_incident_pattern(self, pattern_type: str, severity_score: float) -> None:
+        """Record detected incident pattern and latest severity."""
+        if not self.enabled:
+            return
+        ptype = str(pattern_type)
+        sev = max(0.0, min(1.0, float(severity_score)))
+        incident_patterns_detected_total.labels(pattern_type=ptype).inc()
+        incident_pattern_severity_score.labels(pattern_type=ptype).set(sev)
+        if sev >= 0.8:
+            incident_patterns_critical_total.labels(pattern_type=ptype).inc()
+
+    def record_flywheel_cycle(
+        self, effectiveness_score: float, recommendation_type: str
+    ) -> None:
+        """Record completed flywheel cycle and effectiveness."""
+        if not self.enabled:
+            return
+        flywheel_cycles_completed_total.labels(
+            recommendation_type=str(recommendation_type)
+        ).inc()
+        flywheel_effectiveness_score.set(max(0.0, min(1.0, float(effectiveness_score))))
+
+    def record_routing_confidence(
+        self, confidence_score: float, routing_profile: str
+    ) -> None:
+        """Record routing confidence observation."""
+        if not self.enabled:
+            return
+        routing_confidence.labels(routing_profile=str(routing_profile)).observe(
+            max(0.0, min(1.0, float(confidence_score)))
         )
 
     def get_metrics_bytes(self) -> bytes:

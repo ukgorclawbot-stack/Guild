@@ -51,5 +51,5 @@ Custom output path:
 ## Notes
 
 - Dashboard uses Prometheus metric names aligned to Lane B/C/D intent.
-- If some metrics are not yet exported in runtime, panels will show no data until emitters are wired.
+- Runtime metric emitters are now wired in policy orchestration, work packet events, pattern detection, and flywheel closure paths.
 - This bootstrap gives immediate observability scaffolding without blocking runtime rollout.

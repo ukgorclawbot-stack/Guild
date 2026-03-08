@@ -20,6 +20,11 @@ from enum import Enum
 from typing import List, Dict, Optional, Tuple, Any
 from collections import defaultdict, Counter
 
+try:
+    from kernel.reliability.metrics import get_collector as _get_metrics_collector
+except Exception:
+    _get_metrics_collector = None
+
 
 class PatternType(Enum):
     """Incident pattern categories."""
@@ -118,6 +123,9 @@ class PatternDetector:
         self.work_packet_failures: Counter = Counter()
         self.work_packet_timeouts: Counter = Counter()
         self.work_packet_latencies: Dict[str, List[float]] = defaultdict(list)
+        self._metrics_collector = (
+            _get_metrics_collector() if _get_metrics_collector else None
+        )
 
     @staticmethod
     def _generate_pattern_id(
@@ -423,6 +431,16 @@ class PatternDetector:
         # Sort by severity descending
         patterns.sort(key=lambda p: p.severity_score, reverse=True)
         self.detected_patterns.extend(patterns)
+
+        if self._metrics_collector is not None:
+            for pattern in patterns:
+                try:
+                    self._metrics_collector.record_incident_pattern(
+                        pattern_type=pattern.pattern_type,
+                        severity_score=pattern.severity_score,
+                    )
+                except Exception:
+                    pass
 
         return patterns
 

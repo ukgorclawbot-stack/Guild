@@ -21,6 +21,11 @@ from enum import Enum
 from typing import List, Dict, Optional, Tuple, Any
 from statistics import mean
 
+try:
+    from kernel.reliability.metrics import get_collector as _get_metrics_collector
+except Exception:
+    _get_metrics_collector = None
+
 
 class RecommendationType(Enum):
     """Types of next cycle recommendations."""
@@ -175,6 +180,9 @@ class FlywheelOrchestrator:
         self.cycles: List[ReliabilityFlywheelClosure] = []
         self.cycle_counter: int = 0
         self.policy_store: Dict[str, Any] = {}
+        self._metrics_collector = (
+            _get_metrics_collector() if _get_metrics_collector else None
+        )
 
     @staticmethod
     def _generate_flywheel_id(
@@ -348,6 +356,14 @@ class FlywheelOrchestrator:
         )
 
         self.cycles.append(cycle)
+        if self._metrics_collector is not None:
+            try:
+                self._metrics_collector.record_flywheel_cycle(
+                    effectiveness_score=cycle.cycle_effectiveness,
+                    recommendation_type=cycle.next_cycle_recommendation.recommendation_type,
+                )
+            except Exception:
+                pass
         return cycle
 
     def get_cycle_by_number(self, cycle_number: int) -> Optional[ReliabilityFlywheelClosure]:

@@ -68,6 +68,7 @@ This index provides a quick reference for the streamlined AAS architecture.
     - `CAPABILITY_RUNNER_SPEC.md`: Standardized capability invocation behavior
     - `CONTRACT_TOOLING.md`: Contract-first validation tooling and CI hooks
     - `deployment/AAS_INSTALLABLE_EXECUTABLE_ROADMAP.md`: Windows installer and patch-channel rollout plan
+    - `deployment/OMNIDIRECTIONAL_STAGING_RUNBOOK_2026-03-08.md`: Lane B/C/D telemetry staging checklist
 - **`constraints.txt`**: Locked dependency set for reproducible installs
 - **`scripts/`**: Utility scripts and unified CLI.
     - `pre-commit-security-check.ps1`: **NEW** - Pre-commit security scanner
