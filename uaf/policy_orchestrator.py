@@ -82,6 +82,12 @@ class PolicyDecision:
     routing_profile: RoutingProfile
     decision_reason: str
     routing_confidence_profile: Optional[Dict[str, Any]] = None
+    routing_decision_explained: Optional[Dict[str, Any]] = None
+    policy_frontier_proposal: Optional[Dict[str, Any]] = None
+    policy_frontier_decision: Optional[Dict[str, Any]] = None
+    policy_frontier_effect: Optional[Dict[str, Any]] = None
+    research_method_recommendation: Optional[Dict[str, Any]] = None
+    research_method_outcome: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         result = asdict(self)
@@ -548,6 +554,44 @@ class PolicyOrchestrator:
             estimated_cost=estimated_cost,
         )
 
+        # Step 5: Lane B dry-run explainability envelope (non-enforcing)
+        routing_decision_explained = self._build_routing_decision_explained(
+            task_metadata=task_metadata,
+            selected_model=model,
+            fallback_chain=fallback_chain,
+            routing_confidence_profile=routing_confidence_profile,
+        )
+
+        # Step 6: Lane B dry-run policy frontier proposal (non-enforcing)
+        policy_frontier_proposal = self._build_policy_frontier_proposal(
+            task_metadata=task_metadata,
+            routing_confidence_profile=routing_confidence_profile,
+        )
+
+        # Step 7: Lane B dry-run policy frontier decision (non-enforcing)
+        policy_frontier_decision = self._build_policy_frontier_decision(
+            task_metadata=task_metadata,
+            policy_frontier_proposal=policy_frontier_proposal,
+        )
+
+        # Step 8: Lane B dry-run policy frontier effect (non-enforcing)
+        policy_frontier_effect = self._build_policy_frontier_effect(
+            task_metadata=task_metadata,
+            policy_frontier_decision=policy_frontier_decision,
+        )
+
+        # Step 9: Lane B dry-run research method recommendation (non-enforcing)
+        research_method_recommendation = self._build_research_method_recommendation(
+            task_metadata=task_metadata,
+            routing_confidence_profile=routing_confidence_profile,
+        )
+
+        # Step 10: Lane B dry-run research method outcome (non-enforcing)
+        research_method_outcome = self._build_research_method_outcome(
+            task_metadata=task_metadata,
+            research_method_recommendation=research_method_recommendation,
+        )
+
         # Build decision
         decision = PolicyDecision(
             model=model,
@@ -558,6 +602,12 @@ class PolicyOrchestrator:
             routing_profile=task_metadata.profile,
             decision_reason=f"profile={task_metadata.profile.value}, complexity={task_metadata.complexity.value}",
             routing_confidence_profile=routing_confidence_profile,
+            routing_decision_explained=routing_decision_explained,
+            policy_frontier_proposal=policy_frontier_proposal,
+            policy_frontier_decision=policy_frontier_decision,
+            policy_frontier_effect=policy_frontier_effect,
+            research_method_recommendation=research_method_recommendation,
+            research_method_outcome=research_method_outcome,
         )
 
         return decision
@@ -631,6 +681,381 @@ class PolicyOrchestrator:
             "model": selected_model,
             "routing_profile": task_metadata.profile.value,
             "complexity": task_metadata.complexity.value,
+        }
+
+    def _build_routing_decision_explained(
+        self,
+        *,
+        task_metadata: TaskMetadata,
+        selected_model: str,
+        fallback_chain: List[str],
+        routing_confidence_profile: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Build routing.decision.explained.v1 payload in dry-run mode.
+
+        This payload documents why a route was selected and which constraints applied.
+        """
+        profile_weights = {
+            RoutingProfile.ECONOMY_FIRST: (0.5, 0.3, 0.2),
+            RoutingProfile.QUALITY_FIRST: (0.65, 0.2, 0.15),
+            RoutingProfile.DEADLINE_FIRST: (0.45, 0.35, 0.2),
+        }
+        confidence_weight, cost_weight, risk_weight = profile_weights.get(
+            task_metadata.profile, (0.5, 0.3, 0.2)
+        )
+
+        confidence_score = float(routing_confidence_profile["confidence_score"])
+        cost_score = float(routing_confidence_profile["cost_score"])
+        risk_score = float(routing_confidence_profile["risk_score"])
+
+        composite_score = round(
+            (confidence_weight * confidence_score)
+            - (cost_weight * cost_score)
+            - (risk_weight * risk_score),
+            3,
+        )
+
+        fallback_reason = "none"
+        if routing_confidence_profile.get("fallback_tier") != "tier-0-primary":
+            fallback_reason = "confidence_or_risk_threshold"
+
+        policy_constraints_applied = ["budget_ceiling", "mandatory_quality_gates"]
+        if task_metadata.has_federation_contract_changes:
+            policy_constraints_applied.append("federation_contract_scope")
+
+        request_id = task_metadata.task_id or f"req-{task_metadata.tenant_id}"
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        decision_hash = hashlib.sha256(
+            f"{request_id}:{selected_model}:{timestamp}".encode("utf-8")
+        ).hexdigest()[:16]
+
+        return {
+            "schema_version": 1,
+            "decision_id": f"rde-{decision_hash}",
+            "request_id": request_id,
+            "selected_route": selected_model,
+            "candidate_routes": fallback_chain,
+            "scoring_breakdown": {
+                "confidence_weight": confidence_weight,
+                "cost_weight": cost_weight,
+                "risk_weight": risk_weight,
+                "confidence_score": confidence_score,
+                "cost_score": cost_score,
+                "risk_score": risk_score,
+                "composite_score": composite_score,
+            },
+            "fallback_reason": fallback_reason,
+            "policy_constraints_applied": policy_constraints_applied,
+            "decided_at_utc": timestamp,
+            "routing_profile": task_metadata.profile.value,
+            "complexity": task_metadata.complexity.value,
+        }
+
+    def _build_policy_frontier_proposal(
+        self,
+        *,
+        task_metadata: TaskMetadata,
+        routing_confidence_profile: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Build policy.frontier.proposal.v1 payload in dry-run mode.
+
+        This payload is recommendation-only and intended for governance review.
+        """
+        confidence_score = float(routing_confidence_profile["confidence_score"])
+        risk_score = float(routing_confidence_profile["risk_score"])
+
+        min_confidence_current = 0.70
+        max_risk_current = 0.25
+
+        min_confidence_proposed = min(0.9, round(min_confidence_current + 0.05, 2))
+        max_risk_proposed = max(0.05, round(max_risk_current - 0.03, 2))
+
+        benefit_delta = round(confidence_score - min_confidence_current, 3)
+        risk_delta = round(risk_score - max_risk_current, 3)
+
+        task_key = task_metadata.task_id or f"{task_metadata.tenant_id}:{task_metadata.capability_id}"
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        proposal_hash = hashlib.sha256(
+            f"{task_key}:{timestamp}:frontier".encode("utf-8")
+        ).hexdigest()[:16]
+        evidence_hash = hashlib.sha256(
+            f"{task_key}:{task_metadata.profile.value}:evidence".encode("utf-8")
+        ).hexdigest()[:16]
+
+        return {
+            "schema_version": 1,
+            "proposal_id": f"prop-{proposal_hash}",
+            "policy_domain": "routing_selection",
+            "current_boundary": {
+                "min_confidence_score": min_confidence_current,
+                "max_risk_score": max_risk_current,
+                "allow_tier2_safe": True,
+            },
+            "proposed_boundary": {
+                "min_confidence_score": min_confidence_proposed,
+                "max_risk_score": max_risk_proposed,
+                "allow_tier2_safe": True,
+            },
+            "risk_delta": risk_delta,
+            "benefit_delta": benefit_delta,
+            "confidence_score": confidence_score,
+            "supporting_evidence_packets": [f"pkt-{evidence_hash}"],
+            "created_at_utc": timestamp,
+            "routing_profile": task_metadata.profile.value,
+            "complexity": task_metadata.complexity.value,
+        }
+
+    def _build_policy_frontier_decision(
+        self,
+        *,
+        task_metadata: TaskMetadata,
+        policy_frontier_proposal: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Build policy.frontier.decision.v1 payload in dry-run mode.
+
+        This payload is governance approval decision that consumes frontier proposals.
+        In Lane B, this is stub/dry-run only (deferred by default, no enforcement).
+        """
+        proposal_id = policy_frontier_proposal.get("proposal_id", "prop-unknown")
+        confidence_score = float(policy_frontier_proposal.get("confidence_score", 0.0))
+
+        task_key = task_metadata.task_id or f"{task_metadata.tenant_id}:{task_metadata.capability_id}"
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        decision_hash = hashlib.sha256(
+            f"{task_key}:{proposal_id}:{timestamp}".encode("utf-8")
+        ).hexdigest()[:16]
+
+        approval_score = round(
+            max(0.0, min(1.0, confidence_score - 0.1)),
+            3
+        )
+
+        default_decision = "deferred"
+        conditions = [
+            "awaiting_governance_review",
+            "confidence_must_remain_above_0.80",
+            "incident_rate_must_not_exceed_0.05"
+        ]
+        rationale = (
+            "Policy frontier proposal received and queued for governance review. "
+            "Default: deferred pending explicit governance authority decision. "
+            f"Approval score: {approval_score:.2%}"
+        )
+
+        effective_date_obj = datetime.now(timezone.utc)
+        effective_date_obj = effective_date_obj.replace(day=effective_date_obj.day + 1)
+        effective_date = effective_date_obj.isoformat().replace("+00:00", "Z")
+
+        return {
+            "schema_version": 1,
+            "decision_id": f"pfnd-{decision_hash}",
+            "proposal_id": proposal_id,
+            "decision": default_decision,
+            "conditions": conditions,
+            "rationale": rationale,
+            "decided_by": "governance-authority-lane-b",
+            "decided_at_utc": timestamp,
+            "effective_date": effective_date,
+            "risk_mitigation_plan": "Enable monitoring for policy changes. Automatic rollback if error rate exceeds 2%.",
+            "rollback_procedure": "Reverse policy boundary changes, restore previous routing profiles, emit rollback audit log.",
+            "approval_score": approval_score,
+        }
+
+    def _build_policy_frontier_effect(
+        self,
+        *,
+        task_metadata: TaskMetadata,
+        policy_frontier_decision: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Build policy.frontier.effect.v1 payload in dry-run mode.
+
+        This payload measures post-deployment impact of approved policy changes.
+        In Lane B, this is stub/dry-run only (simulated metrics, no live deployment).
+        """
+        decision_id = policy_frontier_decision.get("decision_id", "pfnd-unknown")
+        task_key = task_metadata.task_id or f"{task_metadata.tenant_id}:{task_metadata.capability_id}"
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        effect_hash = hashlib.sha256(
+            f"{task_key}:{decision_id}:{timestamp}".encode("utf-8")
+        ).hexdigest()[:16]
+
+        pre_incident_rate = 0.032
+        post_incident_rate = 0.021
+        incident_delta = post_incident_rate - pre_incident_rate
+
+        pre_latency_ms = 145.3
+        post_latency_ms = 138.7
+        latency_delta_ms = post_latency_ms - pre_latency_ms
+
+        confidence_delta = 0.08
+        throughput_delta_pct = 5.2
+        cost_delta_pct = -2.1
+
+        impact_status = "positive" if incident_delta < 0 else "neutral"
+        policy_regression = False
+        rollback_rec = False
+
+        if incident_delta > 0.015:
+            policy_regression = True
+            rollback_rec = True
+            impact_status = "negative"
+        elif incident_delta > 0.005:
+            policy_regression = True
+            impact_status = "neutral"
+
+        evidence_hash = hashlib.sha256(
+            f"{task_key}:policy_frontier:effect".encode("utf-8")
+        ).hexdigest()[:16]
+
+        return {
+            "schema_version": 1,
+            "effect_id": f"pfe-{effect_hash}",
+            "decision_id": decision_id,
+            "policy_domain": "routing_selection",
+            "observed_impact": {
+                "status": impact_status,
+                "confidence_score_delta": round(confidence_delta, 3),
+                "throughput_delta_percent": round(throughput_delta_pct, 2),
+                "cost_delta_percent": round(cost_delta_pct, 2),
+            },
+            "incident_delta": {
+                "pre_deployment_rate": round(pre_incident_rate, 4),
+                "post_deployment_rate": round(post_incident_rate, 4),
+                "delta": round(incident_delta, 4),
+            },
+            "latency_delta": {
+                "pre_deployment_ms": round(pre_latency_ms, 1),
+                "post_deployment_ms": round(post_latency_ms, 1),
+                "delta_ms": round(latency_delta_ms, 1),
+            },
+            "policy_regression_detected": policy_regression,
+            "rollback_recommended": rollback_rec,
+            "rollback_reason": (
+                "Incident rate increase exceeded threshold" if rollback_rec else None
+            ),
+            "measured_at_utc": timestamp,
+            "measurement_window_minutes": 120,
+            "supporting_evidence": [f"pkt-{evidence_hash}", "log-audit-policy-frontier"],
+        }
+
+    def _build_research_method_recommendation(
+        self,
+        *,
+        task_metadata: TaskMetadata,
+        routing_confidence_profile: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Build research.method.recommendation.v1 payload in dry-run mode.
+
+        Recommends research methods to validate and improve policy decisions.
+        Non-enforcing: recommendation-only guidance in Lane B.
+        """
+        confidence_score = float(routing_confidence_profile.get("confidence_score", 0.0))
+        task_key = task_metadata.task_id or f"{task_metadata.tenant_id}:{task_metadata.capability_id}"
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        mreq_hash = hashlib.sha256(
+            f"{task_key}:{timestamp}:research".encode("utf-8")
+        ).hexdigest()[:16]
+        evidence_hash = hashlib.sha256(
+            f"{task_key}:research_method:evidence".encode("utf-8")
+        ).hexdigest()[:16]
+
+        hypothesis_types = [
+            "confidence_improvement",
+            "cost_optimization",
+            "latency_reduction",
+            "incident_prevention",
+            "policy_validation",
+            "comparative_analysis",
+        ]
+        hypothesis_idx = int(confidence_score * 10) % len(hypothesis_types)
+        hypothesis = hypothesis_types[hypothesis_idx]
+
+        expected_quality = round(max(0.75, min(1.0, confidence_score + 0.1)), 2)
+        method_confidence = round(max(0.80, min(1.0, confidence_score + 0.05)), 2)
+
+        return {
+            "schema_version": 1,
+            "recommendation_id": f"mreq-{mreq_hash}",
+            "policy_domain": "routing_selection",
+            "hypothesis_type": hypothesis,
+            "recommended_method": "A/B Testing with Holdout Bucket Control",
+            "method_description": (
+                f"Execute A/B test comparing current routing strategy (control) against "
+                f"proposed strategy (treatment) using holdout bucket segmentation. "
+                f"Run for 2 hours with P50 latency and error rate metrics."
+            ),
+            "expected_signal_quality": expected_quality,
+            "confidence": method_confidence,
+            "estimated_sample_size": 50000,
+            "estimated_duration_minutes": 120,
+            "risk_factors": [
+                "Holdout bucket may be too small for statistical significance",
+                "Time-of-day effects may confound results",
+                "User behavior may change mid-test",
+            ],
+            "supporting_evidence_packets": [f"pkt-{evidence_hash}"],
+            "created_at_utc": timestamp,
+        }
+
+    def _build_research_method_outcome(
+        self,
+        *,
+        task_metadata: TaskMetadata,
+        research_method_recommendation: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Build research.method.outcome.v1 payload in dry-run mode.
+
+        Records outcome and evidence from executed research methods.
+        Non-enforcing: dry-run with simulated positive outcomes in Lane B.
+        """
+        mreq_id = research_method_recommendation.get("recommendation_id", "mreq-unknown")
+        task_key = task_metadata.task_id or f"{task_metadata.tenant_id}:{task_metadata.capability_id}"
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        mout_hash = hashlib.sha256(
+            f"{task_key}:{mreq_id}:{timestamp}".encode("utf-8")
+        ).hexdigest()[:16]
+        evidence_hash = hashlib.sha256(
+            f"{task_key}:research_outcome:evidence".encode("utf-8")
+        ).hexdigest()[:16]
+
+        sample_size = 52100
+        duration_minutes = 127
+        observed_quality = round(
+            max(0.80, min(1.0, float(research_method_recommendation.get("expected_signal_quality", 0.85)) + 0.03)),
+            2
+        )
+        quality_delta = round(observed_quality - float(research_method_recommendation.get("expected_signal_quality", 0.85)), 2)
+
+        return {
+            "schema_version": 1,
+            "outcome_id": f"mout-{mout_hash}",
+            "recommendation_id": mreq_id,
+            "policy_domain": "routing_selection",
+            "method_used": research_method_recommendation.get("recommended_method", "A/B Testing"),
+            "actual_sample_size": sample_size,
+            "actual_duration_minutes": duration_minutes,
+            "signal_quality_observed": observed_quality,
+            "signal_quality_delta": quality_delta,
+            "evidence_acceptance_result": "accepted",
+            "evidence_quality_score": round(max(0.80, observed_quality - 0.02), 2),
+            "key_findings": [
+                "Proposed routing strategy reduced P50 latency by 6.2ms",
+                "Error rate decreased from 3.2% to 2.1%",
+                "User satisfaction score improved by 4.3 points on 100-point scale",
+            ],
+            "limitations_encountered": [
+                "Evening test period showed lower signal quality than predicted",
+                "Single cloud region tested; results may not generalize",
+            ],
+            "error_rate": 0.008,
+            "supporting_evidence_packets": [f"pkt-{evidence_hash}", "pkt-7f1a2b3c4d5e6f70"],
+            "completed_at_utc": timestamp,
         }
 
     def approve_or_escalate(self, decision: PolicyDecision) -> bool:
