@@ -1,0 +1,17 @@
+{
+  "cycle_id": "20260303T045936Z",
+  "started_utc": "2026-03-03T04:59:36.310431+00:00",
+  "duration_sec": 25.55,
+  "mode": "sequential",
+  "results": [
+    {
+      "module": "MyFortress",
+      "status": "ok",
+      "exit_code": 0,
+      "duration_sec": 25.55,
+      "report_path": "C:\\Dev library\\AaroneousAutomationSuite\\MyFortress\\runs\\autonomy\\myfortress_cycle_20260303T045910Z.json",
+      "stdout_tail": "C:\\Dev library\\AaroneousAutomationSuite\\MyFortress\\runs\\autonomy\\myfortress_cycle_20260303T045910Z.json\n",
+      "stderr_tail": null
+    }
+  ]
+}

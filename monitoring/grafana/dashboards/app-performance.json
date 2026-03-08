@@ -1,0 +1,324 @@
+{
+  "dashboard": {
+    "title": "Application Performance Dashboard",
+    "uid": "app-performance",
+    "version": 1,
+    "timezone": "browser",
+    "editable": true,
+    "graphTooltip": 1,
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "refresh": "10s",
+    "tags": ["hive", "reliability", "application", "performance", "e2e"],
+    "panels": [
+      {
+        "id": 1,
+        "title": "Messages Published (Rate)",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 0, "w": 8, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(rate(application_messages_published_total{status=\"success\"}[5m]))",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "gray"},
+                {"value": 100, "color": "green"},
+                {"value": 1000, "color": "yellow"}
+              ]
+            },
+            "unit": "ops"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Messages Consumed (Rate)",
+        "type": "stat",
+        "gridPos": {"x": 8, "y": 0, "w": 8, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(rate(application_messages_consumed_total{status=\"success\"}[5m]))",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "gray"},
+                {"value": 100, "color": "green"},
+                {"value": 1000, "color": "yellow"}
+              ]
+            },
+            "unit": "ops"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Deduplication Effectiveness",
+        "type": "stat",
+        "gridPos": {"x": 16, "y": 0, "w": 8, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(rate(application_deduplication_skipped_total[5m]))",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 10, "color": "yellow"},
+                {"value": 100, "color": "red"}
+              ]
+            },
+            "unit": "ops"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Publish Rate by Topic",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(application_messages_published_total{status=\"success\"}[5m])",
+            "legendFormat": "{{topic}} (success)",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(application_messages_published_total{status=\"error\"}[5m])",
+            "legendFormat": "{{topic}} (error)",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Messages/sec"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "stack": false,
+        "legend": {"show": true, "values": true, "current": true}
+      },
+      {
+        "id": 5,
+        "title": "Consume Rate by Topic",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(application_messages_consumed_total{status=\"success\"}[5m])",
+            "legendFormat": "{{topic}} (success)",
+            "refId": "A"
+          },
+          {
+            "expr": "rate(application_messages_consumed_total{status=\"deduped\"}[5m])",
+            "legendFormat": "{{topic}} (deduped)",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Messages/sec"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "stack": true,
+        "legend": {"show": true, "values": true, "current": true}
+      },
+      {
+        "id": 6,
+        "title": "End-to-End Latency (p50, p95, p99)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, rate(application_end_to_end_latency_seconds_bucket[5m]))",
+            "legendFormat": "p50",
+            "refId": "A"
+          },
+          {
+            "expr": "histogram_quantile(0.95, rate(application_end_to_end_latency_seconds_bucket[5m]))",
+            "legendFormat": "p95",
+            "refId": "B"
+          },
+          {
+            "expr": "histogram_quantile(0.99, rate(application_end_to_end_latency_seconds_bucket[5m]))",
+            "legendFormat": "p99",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Latency"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 0,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true, "avg": true, "max": true}
+      },
+      {
+        "id": 7,
+        "title": "E2E Latency by Topic",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(application_end_to_end_latency_seconds_bucket[5m])) by (topic)",
+            "legendFormat": "{{topic}} (p95)",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Latency (p95)"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 0,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true, "max": true}
+      },
+      {
+        "id": 8,
+        "title": "Failover Events by Consumer Group",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 20, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(application_failover_count[5m])",
+            "legendFormat": "{{consumer_group}} - {{reason}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Failovers/sec"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "stack": true,
+        "legend": {"show": true, "values": true, "current": true}
+      },
+      {
+        "id": 9,
+        "title": "Recovery Time Distribution",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 20, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "increase(application_recovery_time_seconds_sum[1h]) / increase(application_recovery_time_seconds_count[1h])",
+            "legendFormat": "{{recovery_type}} (avg)",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Recovery Time"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true}
+      },
+      {
+        "id": 10,
+        "title": "Total Messages Processed (1h)",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 28, "w": 8, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(increase(application_messages_published_total[1h]))",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 11,
+        "title": "Publish Success Rate (1h)",
+        "type": "gauge",
+        "gridPos": {"x": 8, "y": 28, "w": 8, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(increase(application_messages_published_total{status=\"success\"}[1h])) / sum(increase(application_messages_published_total[1h])) * 100",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 95, "color": "yellow"},
+                {"value": 99, "color": "green"}
+              ]
+            }
+          }
+        },
+        "options": {
+          "orientation": "auto",
+          "showThresholdLabels": true,
+          "showThresholdMarkers": true
+        }
+      },
+      {
+        "id": 12,
+        "title": "Consume Success Rate (1h)",
+        "type": "gauge",
+        "gridPos": {"x": 16, "y": 28, "w": 8, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(increase(application_messages_consumed_total{status=\"success\"}[1h])) / sum(increase(application_messages_consumed_total[1h])) * 100",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 95, "color": "yellow"},
+                {"value": 99, "color": "green"}
+              ]
+            }
+          }
+        },
+        "options": {
+          "orientation": "auto",
+          "showThresholdLabels": true,
+          "showThresholdMarkers": true
+        }
+      }
+    ]
+  },
+  "overwrite": true
+}

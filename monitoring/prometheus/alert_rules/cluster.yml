@@ -1,0 +1,163 @@
+groups:
+  - name: cluster_alerts
+    interval: 30s
+    rules:
+      # CRITICAL: JetStream cluster size below minimum
+      - alert: JetStreamClusterDegraded
+        expr: jetstream_cluster_size < 3
+        for: 2m
+        labels:
+          severity: critical
+          component: jetstream
+          domain: cluster
+        annotations:
+          summary: "JetStream cluster size below minimum"
+          description: "Cluster size is {{ $value }} (minimum: 3). Cluster is operating in degraded mode with reduced availability."
+          runbook: "Investigate node failures, check network connectivity, verify NATS server health, restore failed nodes"
+
+      # HIGH: Cluster has one node down
+      - alert: JetStreamClusterNodeDown
+        expr: sum(jetstream_node_online) == 2
+        for: 5m
+        labels:
+          severity: high
+          component: jetstream
+          domain: cluster
+        annotations:
+          summary: "JetStream cluster has node down"
+          description: "Only {{ $value }} nodes are online (expected: 3). One node has failed or disconnected."
+          runbook: "Identify offline node, check logs for failure reason, restart node or investigate network issues"
+
+      # CRITICAL: Replication lag exceeds threshold
+      - alert: JetStreamReplicationLagHigh
+        expr: jetstream_replication_lag_seconds > 10
+        for: 2m
+        labels:
+          severity: critical
+          component: jetstream
+          domain: replication
+        annotations:
+          summary: "JetStream replication lag exceeds 10 seconds"
+          description: "Replication lag is {{ $value | humanizeDuration }} (threshold: 10s) for {{ $labels.stream }}. Replicas are falling behind."
+          runbook: "Check network latency between nodes, investigate leader load, verify follower health, check message publish rate"
+
+      # HIGH: Replication lag approaching threshold
+      - alert: JetStreamReplicationLagWarning
+        expr: jetstream_replication_lag_seconds > 5
+        for: 5m
+        labels:
+          severity: high
+          component: jetstream
+          domain: replication
+        annotations:
+          summary: "JetStream replication lag elevated"
+          description: "Replication lag is {{ $value | humanizeDuration }} (threshold: 5s) for {{ $labels.stream }}. Replicas are slightly behind."
+          runbook: "Monitor replication lag trend, investigate network performance, check node resource utilization"
+
+      # CRITICAL: Any replicated stream missing replicas
+      - alert: JetStreamReplicationFactor
+        expr: jetstream_replication_factor < 3
+        for: 2m
+        labels:
+          severity: critical
+          component: jetstream
+          domain: replication
+        annotations:
+          summary: "JetStream stream replication factor below 3"
+          description: "Stream {{ $labels.stream }} has replication factor {{ $value }} (expected: 3). Data loss risk increased."
+          runbook: "Investigate replica assignment failures, check cluster membership, verify stream configuration, restore missing replicas"
+
+      # HIGH: Stream has only 2 replicas (minimum acceptable)
+      - alert: JetStreamReplicationLow
+        expr: jetstream_replication_factor == 2
+        for: 5m
+        labels:
+          severity: high
+          component: jetstream
+          domain: replication
+        annotations:
+          summary: "JetStream stream has low replication factor"
+          description: "Stream {{ $labels.stream }} has replication factor 2 (expected: 3). Reduced redundancy until third replica restores."
+          runbook: "Monitor cluster health, wait for third replica to restore, or manually trigger replica rebalancing"
+
+      # MEDIUM: Cluster members unstable (joining/leaving frequently)
+      - alert: JetStreamClusterMembershipChurn
+        expr: |
+          rate(jetstream_cluster_size[1m]) != 0
+        for: 10m
+        labels:
+          severity: medium
+          component: jetstream
+          domain: cluster
+        annotations:
+          summary: "JetStream cluster experiencing membership churn"
+          description: "Cluster membership is changing frequently. Nodes may be joining/leaving or experiencing connectivity issues."
+          runbook: "Check node stability, investigate network issues, verify NATS server health, review deployment events"
+
+      # HIGH: Consumer lag accumulating
+      - alert: JetStreamConsumerLagHigh
+        expr: jetstream_consumer_lag > 10000
+        for: 10m
+        labels:
+          severity: high
+          component: jetstream
+          domain: consumer
+        annotations:
+          summary: "JetStream consumer lag exceeds 10000 messages"
+          description: "Consumer {{ $labels.consumer }} in stream {{ $labels.stream }} has lag of {{ $value | humanize }} messages (threshold: 10000)."
+          runbook: "Verify consumer is running, check processor capacity, investigate message processing bottlenecks, consider scaling consumers"
+
+      # MEDIUM: Consumer lag growing
+      - alert: JetStreamConsumerLagGrowing
+        expr: |
+          deriv(jetstream_consumer_lag[5m]) > 100
+        for: 15m
+        labels:
+          severity: medium
+          component: jetstream
+          domain: consumer
+        annotations:
+          summary: "JetStream consumer lag is growing"
+          description: "Consumer {{ $labels.consumer }} lag growing at {{ $value | humanize }} messages/min. Consumer may be stalled."
+          runbook: "Check consumer health, verify processor is running, investigate processing delays, restart consumer if needed"
+
+      # WARNING: Stream size approaching limits
+      - alert: JetStreamStreamSizeLarge
+        expr: jetstream_stream_size_bytes > 10737418240
+        for: 15m
+        labels:
+          severity: warning
+          component: jetstream
+          domain: storage
+        annotations:
+          summary: "JetStream stream size exceeds 10GB"
+          description: "Stream {{ $labels.stream }} size is {{ $value | humanize1024 }}B (threshold: 10GB). Consider cleanup or archival."
+          runbook: "Review retention policies, archive old messages, consider message expiration, verify cleanup workers"
+
+      # HIGH: JetStream publish latency high
+      - alert: JetStreamPublishLatencyHigh
+        expr: |
+          histogram_quantile(0.95, rate(jetstream_published_latency_seconds_bucket[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: high
+          component: jetstream
+          domain: performance
+        annotations:
+          summary: "JetStream publish latency elevated"
+          description: "Publish p95 latency is {{ $value | humanizeDuration }} (threshold: 500ms). Publishing is slower than normal."
+          runbook: "Check cluster load, investigate network latency, verify leader performance, check message size"
+
+      # CRITICAL: JetStream publish latency critical
+      - alert: JetStreamPublishLatencyCritical
+        expr: |
+          histogram_quantile(0.99, rate(jetstream_published_latency_seconds_bucket[1m])) > 2.0
+        for: 2m
+        labels:
+          severity: critical
+          component: jetstream
+          domain: performance
+        annotations:
+          summary: "JetStream publish latency CRITICAL"
+          description: "Publish p99 latency is {{ $value | humanizeDuration }} (threshold: 2s). Publishing is severely degraded."
+          runbook: "Immediately investigate cluster health, check leader node performance, verify network connectivity, consider failover"

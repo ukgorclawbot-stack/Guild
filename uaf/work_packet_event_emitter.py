@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
@@ -103,14 +104,98 @@ class WorkPacketEvent:
 class WorkPacketEventEmitter:
     """Emits and records work packet events for dual-write convergence."""
 
+    _instance = None
+    _lock = threading.Lock()
+
     def __init__(self):
         """Initialize emitter with in-memory event store."""
         self.events: List[WorkPacketEvent] = []
         self.event_callbacks: List[callable] = []
 
+    @classmethod
+    def get_instance(cls) -> "WorkPacketEventEmitter":
+        """Get singleton instance of event emitter."""
+        if cls._instance is None:
+            with cls._lock:
+                if cls._instance is None:
+                    cls._instance = cls()
+        return cls._instance
+
     def register_callback(self, callback: callable) -> None:
         """Register a callback to be called on every event emission."""
         self.event_callbacks.append(callback)
+
+    def emit(
+        self,
+        *,
+        event_type: str,
+        work_packet_id: str,
+        source: str,
+        metadata: Optional[Dict[str, Any]] = None,
+        task_id: str = "",
+        complexity: str = "",
+        routing_profile: str = "",
+        tenant_id: str = "default",
+        correlation_id: Optional[str] = None,
+    ) -> WorkPacketEvent:
+        """
+        Generic event emission method for simple event creation.
+        
+        Args:
+            event_type: Event type (string or EventType enum member name)
+            work_packet_id: Work packet identifier
+            source: Source system name
+            metadata: Optional metadata dictionary
+            task_id: Optional task identifier
+            complexity: Optional complexity indicator
+            routing_profile: Optional routing profile
+            tenant_id: Tenant identifier (default: "default")
+            correlation_id: Optional correlation identifier
+            
+        Returns:
+            Emitted WorkPacketEvent
+        """
+        timestamp = datetime.now(timezone.utc).isoformat()
+        event_key = f"{work_packet_id}:{event_type}:{timestamp}"
+        event_hash = hashlib.sha256(event_key.encode("utf-8")).hexdigest()[:16]
+        
+        # Convert string event_type to EventType enum
+        if isinstance(event_type, str):
+            try:
+                event_type_enum = EventType[event_type]
+            except KeyError:
+                # Default to WORK_PACKET_EXECUTING if not found
+                event_type_enum = EventType.WORK_PACKET_EXECUTING
+        else:
+            event_type_enum = event_type
+        
+        # Convert source string to SourceSystem enum
+        source_map = {
+            "local_agent_host": SourceSystem.EXECUTION_ENGINE,
+            "policy_orchestrator": SourceSystem.POLICY_ORCHESTRATOR,
+            "quality_gate_engine": SourceSystem.QUALITY_GATE_ENGINE,
+            "routing_engine": SourceSystem.ROUTING_ENGINE,
+            "telemetry_collector": SourceSystem.TELEMETRY_COLLECTOR,
+        }
+        source_system = source_map.get(source, SourceSystem.EXECUTION_ENGINE)
+        
+        event = WorkPacketEvent(
+            schema_version=2,
+            event_id=f"evt-{event_hash}",
+            work_packet_id=work_packet_id,
+            event_type=event_type_enum,
+            timestamp_utc=timestamp,
+            source_system=source_system,
+            task_id=task_id,
+            complexity=complexity,
+            routing_profile=routing_profile,
+            metadata=metadata,
+            tenant_id=tenant_id,
+            correlation_id=correlation_id,
+        )
+        
+        self._record_event(event)
+        return event
 
     def emit_decision_made_event(
         self,

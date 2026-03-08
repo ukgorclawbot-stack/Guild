@@ -2168,6 +2168,100 @@ async def main():
                 print(f"\n[ERROR] Unknown plugins command: {subcmd}\n")
             return
 
+        # Capability miner shorthand (wraps capability_miner plugin commands)
+        if cmd in {"capminer", "capability-miner", "capability_miner"}:
+            if len(sys.argv) < 3:
+                print("\nUsage: python hub.py capminer <command> [args]")
+                print("\nCommands:")
+                print("  health")
+                print("  scan [--repos Library,Guild] [--include-private] [--max-results 200]")
+                print("  suggest [--repos Library,Guild] [--limit 50] [--include-private]")
+                print(
+                    "  publish [--repos Library,Guild] [--limit 100] [--output artifacts/capability_miner/catalog.json] [--no-register-tools]"
+                )
+                print("\n")
+                return
+
+            subcmd = sys.argv[2].lower()
+
+            def _opt_value(flag: str, default: Optional[str] = None) -> Optional[str]:
+                if flag in sys.argv[3:]:
+                    idx = sys.argv.index(flag)
+                    if idx + 1 < len(sys.argv):
+                        return sys.argv[idx + 1]
+                return default
+
+            repos_raw = _opt_value("--repos")
+            repos = (
+                [item.strip() for item in repos_raw.split(",") if item.strip()]
+                if repos_raw
+                else None
+            )
+
+            if subcmd == "health":
+                result = await hub.plugin_runtime.invoke_command(
+                    "capability_miner", "capability.miner.health", args={}
+                )
+                print(json.dumps(result, indent=2))
+                return
+
+            if subcmd == "scan":
+                max_results_raw = _opt_value("--max-results", "500")
+                try:
+                    max_results = int(max_results_raw or "500")
+                except Exception:
+                    max_results = 500
+                args = {
+                    "repos": repos,
+                    "include_private": "--include-private" in sys.argv[3:],
+                    "max_results": max(1, max_results),
+                }
+                result = await hub.plugin_runtime.invoke_command(
+                    "capability_miner", "capability.miner.scan", args=args
+                )
+                print(json.dumps(result, indent=2))
+                return
+
+            if subcmd == "suggest":
+                limit_raw = _opt_value("--limit", "50")
+                try:
+                    limit = int(limit_raw or "50")
+                except Exception:
+                    limit = 50
+                args = {
+                    "repos": repos,
+                    "limit": max(1, limit),
+                    "include_private": "--include-private" in sys.argv[3:],
+                }
+                result = await hub.plugin_runtime.invoke_command(
+                    "capability_miner", "capability.miner.suggest", args=args
+                )
+                print(json.dumps(result, indent=2))
+                return
+
+            if subcmd == "publish":
+                limit_raw = _opt_value("--limit", "100")
+                try:
+                    limit = int(limit_raw or "100")
+                except Exception:
+                    limit = 100
+                args = {
+                    "repos": repos,
+                    "limit": max(1, limit),
+                    "output_path": _opt_value("--output"),
+                    "register_tools": "--no-register-tools" not in sys.argv[3:],
+                }
+                result = await hub.plugin_runtime.invoke_command(
+                    "capability_miner",
+                    "capability.miner.publish_catalog",
+                    args=args,
+                )
+                print(json.dumps(result, indent=2))
+                return
+
+            print(f"\n[ERROR] Unknown capminer command: {subcmd}\n")
+            return
+
         # Merlin lifecycle management
         if cmd == "merlin":
             if len(sys.argv) < 3:

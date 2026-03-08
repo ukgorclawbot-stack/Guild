@@ -1,0 +1,10 @@
+Circuit Simulator Portable (Web-First)
+=====================================
+
+Double-click: START-HERE-Web-First.exe
+
+Behavior:
+- launches offline web mode by default (Falstad-style UI)
+- falls back to native desktop mode if web launch is unavailable
+
+Optional tools are in the tools folder.

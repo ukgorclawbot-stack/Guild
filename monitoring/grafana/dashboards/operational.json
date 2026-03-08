@@ -1,0 +1,331 @@
+{
+  "dashboard": {
+    "title": "Operational Dashboard",
+    "uid": "operational",
+    "version": 1,
+    "timezone": "browser",
+    "editable": true,
+    "graphTooltip": 1,
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "refresh": "30s",
+    "tags": ["hive", "reliability", "operations", "system", "health"],
+    "panels": [
+      {
+        "id": 1,
+        "title": "System Health Status",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "jetstream_cluster_size",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 1, "color": "yellow"},
+                {"value": 3, "color": "green"}
+              ]
+            },
+            "unit": "short",
+            "displayName": "Cluster Healthy"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Nodes Online",
+        "type": "stat",
+        "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(jetstream_node_online)",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 1, "color": "yellow"},
+                {"value": 3, "color": "green"}
+              ]
+            },
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Active Streams",
+        "type": "stat",
+        "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "jetstream_stream_count",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "gray"},
+                {"value": 1, "color": "green"}
+              ]
+            },
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Total Consumers",
+        "type": "stat",
+        "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(jetstream_consumer_count)",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "gray"},
+                {"value": 1, "color": "green"}
+              ]
+            },
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "System Overview - Last 6 Hours",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 4, "w": 24, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(application_messages_published_total{status=\"success\"}[5m])",
+            "legendFormat": "Publish Rate",
+            "refId": "A",
+            "yaxis": "left"
+          },
+          {
+            "expr": "rate(application_messages_consumed_total{status=\"success\"}[5m])",
+            "legendFormat": "Consume Rate",
+            "refId": "B",
+            "yaxis": "left"
+          },
+          {
+            "expr": "rate(durability_outbox_messages_written_total{status=\"error\"}[5m])",
+            "legendFormat": "Outbox Errors",
+            "refId": "C",
+            "yaxis": "right"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Messages/sec", "side": "left"},
+          {"format": "ops", "label": "Errors/sec", "side": "right"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true}
+      },
+      {
+        "id": 6,
+        "title": "Cluster Node Status Table",
+        "type": "table",
+        "gridPos": {"x": 0, "y": 12, "w": 12, "h": 10},
+        "targets": [
+          {
+            "expr": "jetstream_node_online",
+            "format": "table",
+            "instant": true,
+            "refId": "A"
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {"Time": false},
+              "indexByName": {"node": 0, "Time": 1, "Value": 2},
+              "renameByName": {"node": "Node", "Value": "Status"}
+            }
+          }
+        ],
+        "options": {
+          "showHeader": true,
+          "sortBy": [{"displayName": "Node", "desc": false}]
+        },
+        "fieldConfig": {
+          "overrides": [
+            {
+              "matcher": {"id": "byName", "options": "Status"},
+              "properties": [
+                {
+                  "id": "custom.cellOptions",
+                  "value": {
+                    "type": "color-text"
+                  }
+                },
+                {
+                  "id": "thresholds",
+                  "value": {
+                    "mode": "absolute",
+                    "steps": [
+                      {"value": 0, "color": "red"},
+                      {"value": 1, "color": "green"}
+                    ]
+                  }
+                },
+                {
+                  "id": "mappings",
+                  "value": [
+                    {"type": "value", "options": {"0": {"text": "Offline"}, "1": {"text": "Online"}}}
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": 7,
+        "title": "Error Summary - Last 24h",
+        "type": "table",
+        "gridPos": {"x": 12, "y": 12, "w": 12, "h": 10},
+        "targets": [
+          {
+            "expr": "sum(increase(durability_outbox_disk_errors_total[24h])) by (error_type)",
+            "format": "table",
+            "instant": true,
+            "refId": "A"
+          },
+          {
+            "expr": "sum(increase(jetstream_replication_errors_total[24h])) by (error_type)",
+            "format": "table",
+            "instant": true,
+            "refId": "B"
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "excludeByName": {"Time": false},
+              "indexByName": {"error_type": 0, "Value": 1}
+            }
+          }
+        ],
+        "options": {
+          "showHeader": true,
+          "sortBy": [{"displayName": "Value", "desc": true}]
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          },
+          "overrides": [
+            {
+              "matcher": {"id": "byName", "options": "Value"},
+              "properties": [
+                {
+                  "id": "thresholds",
+                  "value": {
+                    "mode": "absolute",
+                    "steps": [
+                      {"value": 0, "color": "green"},
+                      {"value": 1, "color": "yellow"},
+                      {"value": 10, "color": "red"}
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": 8,
+        "title": "Alerts Status",
+        "type": "alertlist",
+        "gridPos": {"x": 0, "y": 22, "w": 24, "h": 6},
+        "options": {
+          "dashboardAlerts": true,
+          "maxItems": 10,
+          "sortOrder": 3,
+          "dashboardTitle": "",
+          "tags": [],
+          "recent": true,
+          "search": false,
+          "headingFontSize": "100%",
+          "alertName": ""
+        }
+      },
+      {
+        "id": 9,
+        "title": "Uptime Status",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 28, "w": 12, "h": 6},
+        "targets": [
+          {
+            "expr": "jetstream_node_online{node=~\"nats-server-.*\"}",
+            "legendFormat": "{{node}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Online"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true}
+      },
+      {
+        "id": 10,
+        "title": "Storage Trend - 6h",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 28, "w": 12, "h": 6},
+        "targets": [
+          {
+            "expr": "deriv(durability_outbox_size_bytes[1h])",
+            "legendFormat": "Outbox Growth Rate",
+            "refId": "A"
+          },
+          {
+            "expr": "deriv(sum(jetstream_stream_size_bytes)[1h])",
+            "legendFormat": "JetStream Growth Rate",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "Bps", "label": "Growth Rate"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true}
+      }
+    ]
+  },
+  "overwrite": true
+}

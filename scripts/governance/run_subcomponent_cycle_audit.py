@@ -18,6 +18,9 @@ from typing import Any
 from urllib.parse import urlparse
 
 
+RUN_TIMEOUT_SECONDS: float | None = None
+
+
 @dataclass(frozen=True)
 class ComponentRef:
     name: str
@@ -35,13 +38,29 @@ def _run(
     *,
     cwd: Path,
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        args,
-        cwd=str(cwd),
-        text=True,
-        capture_output=True,
-        check=False,
-    )
+    kwargs: dict[str, Any] = {
+        "cwd": str(cwd),
+        "text": True,
+        "capture_output": True,
+        "check": False,
+    }
+    if RUN_TIMEOUT_SECONDS is not None and RUN_TIMEOUT_SECONDS > 0:
+        kwargs["timeout"] = RUN_TIMEOUT_SECONDS
+    try:
+        return subprocess.run(args, **kwargs)
+    except subprocess.TimeoutExpired as exc:
+        stdout = exc.stdout if isinstance(exc.stdout, str) else ""
+        stderr = exc.stderr if isinstance(exc.stderr, str) else ""
+        timeout_detail = (
+            f"command timed out after {exc.timeout} seconds: {' '.join(args)}"
+        )
+        merged_stderr = f"{stderr}\n{timeout_detail}".strip()
+        return subprocess.CompletedProcess(
+            args=args,
+            returncode=124,
+            stdout=stdout,
+            stderr=merged_stderr,
+        )
 
 
 def _git_read(cwd: Path, args: list[str]) -> str:
@@ -527,11 +546,23 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Return non-zero when any component reports merlin_runtime_blocked_now=true.",
     )
+    parser.add_argument(
+        "--command-timeout-seconds",
+        type=float,
+        default=300.0,
+        help="Per-command timeout for subprocess calls (0 disables internal timeout).",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
+    global RUN_TIMEOUT_SECONDS
+    RUN_TIMEOUT_SECONDS = (
+        float(args.command_timeout_seconds)
+        if float(args.command_timeout_seconds) > 0
+        else None
+    )
     repo_root = args.repo_root.resolve()
     json_out = args.json_out
     if not json_out.is_absolute():
@@ -578,6 +609,11 @@ def main(argv: list[str] | None = None) -> int:
         "runtime_blocked_components": runtime_blocked_components,
         "options": {
             "fail_on_runtime_blocked": bool(args.fail_on_runtime_blocked),
+            "command_timeout_seconds": (
+                float(args.command_timeout_seconds)
+                if float(args.command_timeout_seconds) > 0
+                else 0.0
+            ),
         },
         "runtime_context": {
             "python_alias_available": python_alias_available,

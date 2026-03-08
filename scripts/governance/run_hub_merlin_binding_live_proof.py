@@ -7,6 +7,7 @@ import argparse
 import json
 import subprocess
 import sys
+import uuid
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,14 +16,122 @@ from typing import Any
 import requests
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from core.integrations.merlin_client import MerlinClient  # noqa: E402
+REQUIRED_RESEARCH_MANAGER_OPERATIONS = (
+    "merlin.research.manager.session.create",
+    "merlin.research.manager.sessions.list",
+    "merlin.research.manager.session.get",
+    "merlin.research.manager.session.signal.add",
+    "merlin.research.manager.brief.get",
+)
 
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _headers(api_key: str) -> dict[str, str]:
+    return {
+        "X-Merlin-Key": api_key,
+        "Content-Type": "application/json",
+    }
+
+
+def _build_operation_envelope(
+    *, operation_name: str, payload: dict[str, Any], idempotency_prefix: str
+) -> dict[str, Any]:
+    return {
+        "schema_name": "AAS.OperationEnvelope",
+        "schema_version": "1.0.0",
+        "message_id": str(uuid.uuid4()),
+        "correlation_id": str(uuid.uuid4()),
+        "trace_id": str(uuid.uuid4()),
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "source": {
+            "repo": "AaroneousAutomationSuite/Hub",
+            "component": "hub_orchestrator",
+        },
+        "target": {
+            "repo": "AaroneousAutomationSuite/Merlin",
+            "component": "merlin_api_server",
+        },
+        "operation": {
+            "name": operation_name,
+            "version": "1.0.0",
+            "timeout_ms": 30000,
+            "idempotency_key": f"{idempotency_prefix}-{uuid.uuid4().hex}",
+            "expects_ack": True,
+            "retry": {"max_attempts": 2},
+        },
+        "payload": payload,
+    }
+
+
+def _fetch_capabilities(*, base_url: str, api_key: str) -> dict[str, Any]:
+    try:
+        response = requests.get(
+            f"{base_url}/merlin/operations/capabilities",
+            headers={"X-Merlin-Key": api_key},
+            timeout=20,
+        )
+        parsed = response.json()
+    except Exception as exc:
+        return {
+            "success": False,
+            "http_status": None,
+            "data": None,
+            "error": str(exc),
+            "enabled": False,
+            "required_research_operations_present": False,
+            "capability_count": 0,
+        }
+
+    capabilities = parsed.get("capabilities") if isinstance(parsed, dict) else None
+    names: set[str] = set()
+    if isinstance(capabilities, list):
+        for row in capabilities:
+            if isinstance(row, dict):
+                name = row.get("name")
+                if isinstance(name, str):
+                    names.add(name)
+            elif isinstance(row, str):
+                names.add(row)
+    required_present = all(op in names for op in REQUIRED_RESEARCH_MANAGER_OPERATIONS)
+    return {
+        "success": response.status_code == 200,
+        "http_status": int(response.status_code),
+        "data": parsed if isinstance(parsed, dict) else {"value": parsed},
+        "error": "",
+        "enabled": bool(response.status_code == 200 and required_present),
+        "required_research_operations_present": required_present,
+        "capability_count": len(capabilities) if isinstance(capabilities, list) else 0,
+    }
+
+
+def _post_operation(
+    *, base_url: str, api_key: str, envelope: dict[str, Any]
+) -> dict[str, Any]:
+    try:
+        response = requests.post(
+            f"{base_url}/merlin/operations",
+            headers=_headers(api_key),
+            json=envelope,
+            timeout=20,
+        )
+        parsed = response.json()
+    except Exception as exc:
+        return {
+            "success": False,
+            "http_status": None,
+            "data": None,
+            "error": str(exc),
+        }
+    error_code = _operation_error_code({"data": parsed})
+    return {
+        "success": bool(response.status_code == 200 and not error_code),
+        "http_status": int(response.status_code),
+        "data": parsed if isinstance(parsed, dict) else {"value": parsed},
+        "error": "",
+    }
 
 
 def _select_hub_python_command(
@@ -39,9 +148,23 @@ def _select_hub_python_command(
         repo_root / ".venv_wsl" / "Scripts" / "python.exe",
         repo_root / ".venv" / "Scripts" / "python.exe",
     ]
+
+    def _is_runnable(path: Path) -> bool:
+        try:
+            completed = subprocess.run(
+                [str(path), "--version"],
+                cwd=str(repo_root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError:
+            return False
+        return completed.returncode == 0
+
     for candidate in candidates:
         try:
-            if candidate.exists():
+            if candidate.exists() and _is_runnable(candidate):
                 return str(candidate)
         except OSError:
             continue
@@ -229,30 +352,61 @@ def main(argv: list[str] | None = None) -> int:
         )
         commands.append(status_cmd)
 
-        client = MerlinClient(base_url=args.base_url, api_key=args.api_key)
-        gate = client.research_manager_capability_gate(refresh=True)
-        create = client.create_research_session(objective=args.objective)
+        gate = _fetch_capabilities(base_url=args.base_url, api_key=args.api_key)
+        create = _post_operation(
+            base_url=args.base_url,
+            api_key=args.api_key,
+            envelope=_build_operation_envelope(
+                operation_name="merlin.research.manager.session.create",
+                payload={
+                    "objective": args.objective,
+                    "constraints": ["hub-layer-live-proof"],
+                    "horizon_days": 7,
+                },
+                idempotency_prefix="hub-create",
+            ),
+        )
         session_id = _extract_session_id(create)
         if session_id:
-            signal = client.add_research_signal(
-                session_id=session_id,
-                source=args.signal_source,
-                claim=args.signal_claim,
-                confidence=float(args.signal_confidence),
+            signal = _post_operation(
+                base_url=args.base_url,
+                api_key=args.api_key,
+                envelope=_build_operation_envelope(
+                    operation_name="merlin.research.manager.session.signal.add",
+                    payload={
+                        "session_id": session_id,
+                        "source": args.signal_source,
+                        "claim": args.signal_claim,
+                        "confidence": float(args.signal_confidence),
+                        "supports": ["h_hub_live_binding"],
+                    },
+                    idempotency_prefix="hub-signal",
+                ),
             )
-            brief = client.get_research_brief(session_id=session_id)
+            brief = _post_operation(
+                base_url=args.base_url,
+                api_key=args.api_key,
+                envelope=_build_operation_envelope(
+                    operation_name="merlin.research.manager.brief.get",
+                    payload={"session_id": session_id},
+                    idempotency_prefix="hub-brief",
+                ),
+            )
         else:
-            signal = {"success": False, "flow": {"path": "session_create_failed"}}
-            brief = {"success": False, "flow": {"path": "session_create_failed"}}
+            signal = {"success": False, "http_status": None, "data": None}
+            brief = {"success": False, "http_status": None, "data": None}
 
-        bad = client.get_research_session(session_id=args.invalid_session_id)
-        bad_fallback = client.map_research_manager_fallback(
-            {
-                "success": bool(bad.get("success")),
-                "data": bad.get("data"),
-                "error": bad.get("error"),
-            }
+        bad = _post_operation(
+            base_url=args.base_url,
+            api_key=args.api_key,
+            envelope=_build_operation_envelope(
+                operation_name="merlin.research.manager.session.get",
+                payload={"session_id": args.invalid_session_id},
+                idempotency_prefix="hub-invalid",
+            ),
         )
+        bad_code = _operation_error_code(bad)
+        bad_fallback = {"code": bad_code} if bad_code else None
     finally:
         stop_cmd = _run_command(
             repo_root=repo_root,
@@ -269,16 +423,16 @@ def main(argv: list[str] | None = None) -> int:
         "success_flow": {
             "sequence": "create->signal->brief",
             "create_success": bool(create.get("success")),
-            "create_flow_path": (create.get("flow") or {}).get("path"),
+            "create_http_status": create.get("http_status"),
             "signal_success": bool(signal.get("success")),
-            "signal_flow_path": (signal.get("flow") or {}).get("path"),
+            "signal_http_status": signal.get("http_status"),
             "brief_success": bool(brief.get("success")),
-            "brief_flow_path": (brief.get("flow") or {}).get("path"),
+            "brief_http_status": brief.get("http_status"),
             "session_id": _extract_session_id(create),
         },
         "expected_failure_invalid_session": {
             "operation_success": bool(bad.get("success")),
-            "flow_path": (bad.get("flow") or {}).get("path"),
+            "http_status": bad.get("http_status"),
             "error_code": _operation_error_code(bad),
             "fallback_code": (bad_fallback or {}).get("code"),
         },
@@ -300,10 +454,11 @@ def main(argv: list[str] | None = None) -> int:
         bool((checks["success_flow"] or {}).get("create_success")),
         bool((checks["success_flow"] or {}).get("signal_success")),
         bool((checks["success_flow"] or {}).get("brief_success")),
-        str((checks["success_flow"] or {}).get("create_flow_path", ""))
-        == "research_manager_operations",
-        str((checks["expected_failure_invalid_session"] or {}).get("flow_path", ""))
-        == "research_manager_operations_error",
+        int((checks["success_flow"] or {}).get("create_http_status", 0)) == 200,
+        int((checks["success_flow"] or {}).get("signal_http_status", 0)) == 200,
+        int((checks["success_flow"] or {}).get("brief_http_status", 0)) == 200,
+        int((checks["expected_failure_invalid_session"] or {}).get("http_status", 0))
+        == 422,
         str((checks["expected_failure_invalid_session"] or {}).get("error_code", ""))
         == "VALIDATION_ERROR",
         str((checks["expected_failure_invalid_session"] or {}).get("fallback_code", ""))

@@ -32,7 +32,21 @@ This index provides a quick reference for the streamlined AAS architecture.
 - **`artifacts/`**: Runtime outputs (ignored by default; only a small allowlist is tracked).
 - **`docs/`**: Comprehensive documentation.
     - `START_HERE.md`: Single-path quick start to run the Hub
+    - **v1.0.0 Release Planning (8-Repo Ecosystem - NEW):**
+        - `8_REPO_RELEASE_STRATEGY_SUMMARY_2026-03-03.md`: **START HERE** - Executive summary of entire 8-repo release strategy
+        - `ECOSYSTEM_UNIFIED_RELEASE_PLAN_2026-03-03.md`: Master orchestration strategy (715h, 8 weeks, all 8 repos coordinated)
+        - `IMPLEMENTATION_GUIDE_8_REPOS_2026-03-03.md`: Step-by-step template for all 8 repo owners (loose ends analysis, planning, sign-off)
+        - `RELEASE_CALENDAR_8_REPOS_2026-03-03.md`: 8-week timeline with milestones, daily standups, weekly syncs
+        - `RELEASE_COORDINATION_CONTRACT_2026-03-03.md`: Binding agreement for all 8 repos (commitments, dependencies, sign-off process)
+        - `MASTER_COORDINATOR_CHECKLIST_2026-03-03.md`: Day-to-day checklist for release orchestration (dailies, weeklies, phase transitions, release day)
+    - **Library v1.0.0 Release Planning (Reference - See Library/docs/):**
+        - Library/docs/CLEAN_RELEASE_USER_SUMMARY_2026-03-03.md - Library recommendation to proceed
+        - Library/docs/LOOSE_ENDS.md - 8 Library incomplete projects
+        - Library/docs/CLEAN_RELEASE_PLAN_2026-03-03.md - Library detailed 4-week plan (100h)
+        - Library/docs/RELEASE_EXECUTION_SUMMARY_2026-03-03.md - Library go/no-go matrix
+        - Library/docs/RELEASE_TACTICAL_CHECKLIST_2026-03-03.md - Library task checklist
     - `planning/README.md`: Macro restructure planning index (decisions, roadmap, runbooks)
+    - `planning/EXPONENTIAL_GROWTH_ROADMAP_2026_2031.md`: **5-year exponential growth strategy (750% acceleration)** - Strategic vision!
     - `guild/ROADMAP.md`: **Master roadmap (guild-wide)** - Start here!
     - `ROADMAP.md`: Repo roadmap (synced from guild master)
     - `GAME_AUTOMATION_ROADMAP.md`: ML/RL learning pipeline (Phase 1-6, detailed)

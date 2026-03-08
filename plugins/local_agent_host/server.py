@@ -44,6 +44,13 @@ from plugins.local_agent_host.step_back import (
     resolve_step_back_command_plan,
 )
 
+# Omnidirectional discovery event emitter
+try:
+    from uaf.work_packet_event_emitter import WorkPacketEventEmitter
+    _event_emitter = WorkPacketEventEmitter.get_instance()
+except ImportError:
+    _event_emitter = None  # Graceful degradation if not available
+
 
 def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1958,6 +1965,22 @@ def create_app() -> FastAPI:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             _persist_work_packet(packet)
+            
+            # Emit work packet created event
+            if _event_emitter:
+                try:
+                    _event_emitter.emit(
+                        event_type="WORK_PACKET_CREATED",
+                        work_packet_id=packet_id,
+                        source="local_agent_host",
+                        metadata={
+                            "title": packet.get("title"),
+                            "state": packet.get("state"),
+                            "constraints": packet.get("constraints", []),
+                        }
+                    )
+                except Exception:
+                    pass  # Non-blocking event emission
         except HTTPException:
             raise
         except Exception as exc:
@@ -2968,6 +2991,22 @@ def create_app() -> FastAPI:
         else:
             _state.units.run(spec, timeout_sec=payload.timeoutSec)
             unit_id = spec.unit_id
+            
+            # Emit work packet started event
+            if _event_emitter:
+                try:
+                    _event_emitter.emit(
+                        event_type="WORK_PACKET_STARTED",
+                        work_packet_id=packet_id,
+                        source="local_agent_host",
+                        metadata={
+                            "unit_id": unit_id,
+                            "command": spec.command,
+                            "timeout_sec": payload.timeoutSec,
+                        }
+                    )
+                except Exception:
+                    pass  # Non-blocking event emission
 
         delegations = packet.get("delegations")
         if not isinstance(delegations, list):
@@ -3228,7 +3267,31 @@ def create_app() -> FastAPI:
         packet = _load_work_packet(packet_id)
         now = datetime.now(timezone.utc).isoformat()
         if new_state:
+            old_state = packet.get("state")
             packet["state"] = new_state
+            
+            # Emit state change event
+            if _event_emitter and old_state != new_state:
+                try:
+                    event_type_map = {
+                        "in_progress": "WORK_PACKET_EXECUTING",
+                        "done": "WORK_PACKET_COMPLETED",
+                        "blocked": "WORK_PACKET_ESCALATED",
+                        "cancelled": "WORK_PACKET_FAILED",
+                    }
+                    event_type = event_type_map.get(new_state, "WORK_PACKET_EXECUTING")
+                    _event_emitter.emit(
+                        event_type=event_type,
+                        work_packet_id=packet_id,
+                        source="local_agent_host",
+                        metadata={
+                            "old_state": old_state,
+                            "new_state": new_state,
+                            "phase": phase,
+                        }
+                    )
+                except Exception:
+                    pass  # Non-blocking event emission
 
         note_text = str(payload.text or "").strip() if payload.text else ""
         text = f"[phase:{phase}]" if not note_text else f"[phase:{phase}] {note_text}"

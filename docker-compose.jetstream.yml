@@ -1,0 +1,123 @@
+version: '3.8'
+
+services:
+  # NATS Server 1 - Seed server (port 4222)
+  nats-server-1:
+    image: nats:latest
+    container_name: nats-server-1
+    command: >
+      -c /etc/nats/nats-server.conf
+      -js
+      --cluster nats://0.0.0.0:6222
+      --routes nats://nats-server-2:6222,nats://nats-server-3:6222
+    ports:
+      - "4222:4222"
+      - "6222:6222"
+      - "8222:8222"
+    volumes:
+      - ./nats-server-1.conf:/etc/nats/nats-server.conf:ro
+      - nats-server-1-data:/data/jetstream
+    environment:
+      - NATS_PORT=4222
+      - NATS_CLUSTER_PORT=6222
+      - NATS_HTTP_PORT=8222
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - nats-cluster
+    depends_on: []
+
+  # NATS Server 2 (port 4223)
+  nats-server-2:
+    image: nats:latest
+    container_name: nats-server-2
+    command: >
+      -c /etc/nats/nats-server.conf
+      -js
+      --cluster nats://0.0.0.0:6222
+      --routes nats://nats-server-1:6222,nats://nats-server-3:6222
+    ports:
+      - "4223:4222"
+      - "6223:6222"
+      - "8223:8222"
+    volumes:
+      - ./nats-server-2.conf:/etc/nats/nats-server.conf:ro
+      - nats-server-2-data:/data/jetstream
+    environment:
+      - NATS_PORT=4222
+      - NATS_CLUSTER_PORT=6222
+      - NATS_HTTP_PORT=8222
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - nats-cluster
+    depends_on:
+      nats-server-1:
+        condition: service_healthy
+
+  # NATS Server 3 (port 4224)
+  nats-server-3:
+    image: nats:latest
+    container_name: nats-server-3
+    command: >
+      -c /etc/nats/nats-server.conf
+      -js
+      --cluster nats://0.0.0.0:6222
+      --routes nats://nats-server-1:6222,nats://nats-server-2:6222
+    ports:
+      - "4224:4222"
+      - "6224:6222"
+      - "8224:8222"
+    volumes:
+      - ./nats-server-3.conf:/etc/nats/nats-server.conf:ro
+      - nats-server-3-data:/data/jetstream
+    environment:
+      - NATS_PORT=4222
+      - NATS_CLUSTER_PORT=6222
+      - NATS_HTTP_PORT=8222
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - nats-cluster
+    depends_on:
+      nats-server-1:
+        condition: service_healthy
+
+  # Test helper container (for running tests)
+  test-runner:
+    image: python:3.14-slim
+    container_name: nats-test-runner
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    networks:
+      - nats-cluster
+    depends_on:
+      nats-server-1:
+        condition: service_healthy
+      nats-server-2:
+        condition: service_healthy
+      nats-server-3:
+        condition: service_healthy
+    command: tail -f /dev/null  # Keep running for manual commands
+
+volumes:
+  nats-server-1-data:
+  nats-server-2-data:
+  nats-server-3-data:
+
+networks:
+  nats-cluster:
+    driver: bridge

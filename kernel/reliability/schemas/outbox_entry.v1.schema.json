@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Durable Outbox Entry",
+  "description": "Entry in the hive-local durable outbox for guaranteed message delivery",
+  "type": "object",
+  "properties": {
+    "entry_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier for this outbox entry"
+    },
+    "message_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Original message ID from operation envelope"
+    },
+    "target_topic": {
+      "type": "string",
+      "description": "NATS topic or transport destination for this message",
+      "examples": ["operations.guild.scheduler", "operations.merlin.memory"]
+    },
+    "envelope": {
+      "type": "object",
+      "description": "The complete operation envelope to be delivered",
+      "properties": {
+        "kind": {"type": "string"},
+        "message_id": {"type": "string"},
+        "topic": {"type": "string"},
+        "emitted_utc": {"type": "string", "format": "date-time"},
+        "payload": {"type": "object"}
+      },
+      "required": ["kind", "message_id", "topic", "emitted_utc"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "sent", "acked", "failed", "expired"],
+      "description": "Current delivery status of this message",
+      "default": "pending"
+    },
+    "require_ack": {
+      "type": "boolean",
+      "description": "Whether this message requires explicit acknowledgment",
+      "default": false
+    },
+    "created_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this entry was created (ISO 8601 UTC)"
+    },
+    "sent_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When message was first sent (null if not yet sent)"
+    },
+    "acked_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When ACK was received (null if not acked)"
+    },
+    "delivery_attempts": {
+      "type": "integer",
+      "description": "Number of times delivery was attempted",
+      "minimum": 0,
+      "default": 0
+    },
+    "last_error": {
+      "type": "string",
+      "description": "Last error message if delivery failed"
+    },
+    "transport": {
+      "type": "string",
+      "enum": ["nats", "file", "memory", "http"],
+      "description": "Transport used for delivery",
+      "default": "nats"
+    },
+    "ttl_seconds": {
+      "type": "integer",
+      "description": "Time-to-live in seconds; entry auto-expires after this",
+      "minimum": 60,
+      "default": 2592000
+    }
+  },
+  "required": [
+    "entry_id",
+    "message_id",
+    "target_topic",
+    "envelope",
+    "status",
+    "created_utc"
+  ],
+  "additionalProperties": false
+}

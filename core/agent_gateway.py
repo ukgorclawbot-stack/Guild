@@ -14,6 +14,17 @@ from loguru import logger
 
 from core.comm.normalize import normalize_comm_envelope
 from core.comm.validate import validate_inbound_or_log, validate_outbound_or_log
+from kernel.reliability import (
+    DurableOutbox,
+    OutboxTransport,
+    get_outbox,
+    ReceiverDedupLog,
+    get_dedup_log,
+    AckSender,
+    create_ack_sender,
+    AckListener,
+    create_ack_listener,
+)
 
 
 def _utc_now() -> datetime:
@@ -165,12 +176,165 @@ class AgentGateway:
         self._bus_client = None
         self._bus_available = True
         self._bus_subscription = None
+        
+        # Phase 3.0: Durable outbox for reliability
+        self.outbox: Optional[DurableOutbox] = None
+        self._outbox_root = Path.cwd() / ".aas" / "reliability"
+        self._outbox_initialized = False
+        
+        # Phase 3.1: Receiver deduplication log for duplicate prevention
+        self.dedup_log: Optional[ReceiverDedupLog] = None
+        self._dedup_initialized = False
+        
+        # Phase 3.1: ACK sender for acknowledging processed messages
+        self.ack_sender: Optional[AckSender] = None
+        
+        # Phase 3.1: ACK listener for handling incoming ACKs
+        self.ack_listener: Optional[AckListener] = None
+
+    async def initialize_outbox(self) -> None:
+        """Initialize the durable outbox and replay pending messages.
+        
+        This should be called during application startup before message processing begins.
+        """
+        if self._outbox_initialized:
+            return
+        
+        try:
+            self.outbox = await get_outbox(root_dir=str(self._outbox_root))
+            await self._replay_pending_messages()
+            self._outbox_initialized = True
+            logger.info(f"Durable outbox initialized at {self._outbox_root}")
+        except Exception as exc:
+            logger.error(f"Failed to initialize durable outbox: {exc}")
+            # Continue without outbox (degraded mode)
+            self.outbox = None
+    
+    async def _replay_pending_messages(self) -> None:
+        """Replay messages that were written but not confirmed sent."""
+        if not self.outbox:
+            return
+        
+        try:
+            pending = await self.outbox.list_pending()
+            if not pending:
+                return
+            
+            logger.info(f"Replaying {len(pending)} pending messages from outbox")
+            
+            for entry in pending:
+                try:
+                    # Reconstruct envelope from stored data
+                    envelope = AgentEnvelope.from_dict(
+                        entry.envelope_data,
+                        transport=entry.target_transport,
+                        default_source=entry.envelope_data.get("source")
+                    )
+                    
+                    # Determine which transports need retry
+                    transports_to_retry = []
+                    if entry.target_transport == "fanout":
+                        # Original was fanout - retry all configured transports
+                        transports_to_retry = self._resolve_transports(
+                            envelope.target or "unknown", None
+                        )
+                    else:
+                        # Single transport
+                        transports_to_retry = [entry.target_transport]
+                    
+                    # Attempt redelivery
+                    agent_id = envelope.target or entry.envelope_data.get("target") or "unknown"
+                    await self._deliver_to_transports(agent_id, envelope, transports_to_retry)
+                    
+                    # Mark as sent after successful replay
+                    await self.outbox.mark_sent(entry.entry_id, entry.target_transport)
+                    logger.debug(f"Replayed message {entry.message_id} to {agent_id}")
+                    
+                except Exception as replay_exc:
+                    logger.warning(
+                        f"Failed to replay message {entry.message_id}: {replay_exc}"
+                    )
+                    # Continue with next message
+                    continue
+                    
+        except Exception as exc:
+            logger.error(f"Outbox replay failed: {exc}")
+
+    async def initialize_dedup_log(self) -> None:
+        """Initialize the receiver deduplication log.
+        
+        This should be called during application startup to enable duplicate detection.
+        """
+        if self._dedup_initialized:
+            return
+        
+        try:
+            dedup_root = Path.cwd() / ".aas" / "reliability"
+            self.dedup_log = await get_dedup_log(
+                storage_path=dedup_root,
+                ttl_hours=168  # 7 days default retention
+            )
+            self._dedup_initialized = True
+            logger.info(f"Receiver dedup log initialized at {dedup_root}")
+        except Exception as exc:
+            logger.error(f"Failed to initialize receiver dedup log: {exc}")
+            # Continue without dedup (degraded mode - may process duplicates)
+            self.dedup_log = None
+
+    def _initialize_ack_sender(self) -> None:
+        """Initialize the ACK sender and listener for the hive.
+        
+        The ACK sender is used to acknowledge processed messages back to the sender.
+        The ACK listener monitors incoming ACKs and updates the outbox state.
+        """
+        try:
+            # For now, get hive_id from config or use default
+            # This would be better integrated with actual hive identity
+            hive_id = getattr(self.config, "hive_id", "hive-0")
+            
+            # Create an ACK sender for the hive
+            self.ack_sender = AckSender(
+                agent_id="gateway",  # Gateway acts as sender of ACKs
+                hive_id=hive_id,
+            )
+            
+            logger.debug("ACK sender initialized")
+            
+            # Create ACK listener if we have an outbox to update
+            if self.outbox:
+                import asyncio
+                try:
+                    loop = asyncio.get_event_loop()
+                    self.ack_listener = loop.run_until_complete(
+                        create_ack_listener(self.outbox.mark_acked)
+                    )
+                    logger.debug("ACK listener initialized")
+                except RuntimeError:
+                    # No event loop yet - will initialize in async context
+                    # Schedule initialization for later
+                    self.ack_listener = None
+                    logger.debug("ACK listener deferred (will initialize in async context)")
+            
+        except Exception as exc:
+            logger.warning(f"Failed to initialize ACK sender/listener: {exc}")
+            self.ack_sender = None
+            self.ack_listener = None
 
     async def start(self) -> Dict[str, asyncio.Task]:
         if self._tasks:
             return self._tasks
         if not getattr(self.config, "agent_gateway_enabled", False):
             return {}
+        
+        # Initialize outbox before starting message processing
+        await self.initialize_outbox()
+        
+        # Initialize dedup log for duplicate prevention
+        await self.initialize_dedup_log()
+        
+        # Initialize ACK sender for acknowledging processed messages
+        self._initialize_ack_sender()
+        
         self._shutdown.clear()
         tasks: Dict[str, asyncio.Task] = {}
         if getattr(self.config, "agent_file_enabled", False):
@@ -187,6 +351,11 @@ class AgentGateway:
             )
         if getattr(self.config, "agent_bus_enabled", False):
             tasks["agent-bus"] = asyncio.create_task(self._bus_listener_loop())
+        
+        # Add periodic cleanup task for outbox
+        if self.outbox:
+            tasks["outbox-cleanup"] = asyncio.create_task(self._outbox_cleanup_loop())
+        
         self._tasks = tasks
         return tasks
 
@@ -203,7 +372,7 @@ class AgentGateway:
         await self._close_bus()
 
     def get_status(self) -> Dict[str, Any]:
-        return {
+        status = {
             "enabled": bool(getattr(self.config, "agent_gateway_enabled", False)),
             "transports": {
                 "http": bool(getattr(self.config, "agent_http_enabled", False)),
@@ -226,6 +395,79 @@ class AgentGateway:
             },
             "inbound_depth": len(self._inbound),
         }
+        
+        # Phase 3.0: Add outbox health metrics
+        if self.outbox and self._outbox_initialized:
+            try:
+                # Get async health check synchronously (safe for status query)
+                import asyncio
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    # If called from async context, schedule for next loop
+                    status["outbox"] = {
+                        "enabled": True,
+                        "initialized": True,
+                        "metrics": "async_check_required"
+                    }
+                else:
+                    # Sync context - can run the check
+                    health = loop.run_until_complete(self.outbox.health_check())
+                    status["outbox"] = {
+                        "enabled": True,
+                        "initialized": True,
+                        "total_messages": health["total_messages"],
+                        "pending_messages": health["pending_messages"],
+                        "sent_messages": health["sent_messages"],
+                        "acked_messages": health["acked_messages"],
+                        "oldest_pending_age": health.get("oldest_pending_age"),
+                    }
+            except Exception as exc:
+                logger.debug(f"Failed to get outbox metrics: {exc}")
+                status["outbox"] = {
+                    "enabled": True,
+                    "initialized": True,
+                    "error": str(exc)
+                }
+        else:
+            status["outbox"] = {
+                "enabled": bool(self.outbox),
+                "initialized": self._outbox_initialized
+            }
+        
+        # Phase 3.1: Add dedup log health metrics
+        if self.dedup_log and self._dedup_initialized:
+            try:
+                import asyncio
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    status["dedup"] = {
+                        "enabled": True,
+                        "initialized": True,
+                        "metrics": "async_check_required"
+                    }
+                else:
+                    stats = loop.run_until_complete(self.dedup_log.get_stats())
+                    status["dedup"] = {
+                        "enabled": True,
+                        "initialized": True,
+                        "total_messages": stats["total_messages"],
+                        "processed_messages": stats["processed_messages"],
+                        "pending_messages": stats["pending_messages"],
+                    }
+            except Exception as exc:
+                logger.debug(f"Failed to get dedup log metrics: {exc}")
+                status["dedup"] = {
+                    "enabled": True,
+                    "initialized": True,
+                    "error": str(exc)
+                }
+        else:
+            status["dedup"] = {
+                "enabled": bool(self.dedup_log),
+                "initialized": self._dedup_initialized
+            }
+        
+        return status
 
     def check_in(
         self,
@@ -284,6 +526,28 @@ class AgentGateway:
         envelope = AgentEnvelope.from_dict(
             data, transport=transport, default_source=agent_id
         )
+        
+        # Phase 3.1: Check for duplicate messages using receiver dedup log
+        if self.dedup_log:
+            is_dup = await self.dedup_log.is_duplicate(envelope.message_id)
+            if is_dup:
+                logger.debug(
+                    f"Duplicate message detected: {envelope.message_id} from {envelope.source} "
+                    f"on {transport} - skipping processing"
+                )
+                return envelope  # Return envelope but don't queue it
+            
+            # Record as newly received
+            try:
+                await self.dedup_log.record_received(
+                    envelope.message_id,
+                    source_topic=envelope.topic or transport,
+                    received_utc=envelope.emitted_utc or _iso_now()
+                )
+            except Exception as dedup_exc:
+                logger.warning(f"Failed to record message in dedup log: {dedup_exc}")
+                # Continue processing despite dedup logging failure (degraded mode)
+        
         state = self._get_state(envelope.source)
         state.transports.add(transport)
         state.last_seen = _iso_now()
@@ -427,11 +691,38 @@ class AgentGateway:
             payload=payload,
             metadata=metadata or {},
         )
+        
+        # Phase 3.0: Write to outbox BEFORE sending for durability
+        outbox_entry = None
+        if self.outbox:
+            try:
+                # Determine target transport for outbox tracking
+                resolved = self._resolve_transports(agent_id, transports)
+                target_transport = resolved[0] if len(resolved) == 1 else "fanout"
+                
+                # Write to outbox (persists to disk)
+                outbox_entry = await self.outbox.write_message(
+                    envelope.to_dict(),
+                    target_transport=target_transport
+                )
+            except Exception as exc:
+                logger.warning(f"Failed to write to outbox: {exc}")
+                # Continue with send even if outbox write fails (degraded mode)
+        
         queue_http = transports is None or "http" in transports
         if queue_http and getattr(self.config, "agent_http_enabled", False):
             self._queue_outbound(agent_id, envelope)
         resolved = self._resolve_transports(agent_id, transports)
         await self._deliver_to_transports(agent_id, envelope, resolved)
+        
+        # Phase 3.0: Mark as sent after successful delivery
+        if outbox_entry and self.outbox:
+            try:
+                target_transport = resolved[0] if len(resolved) == 1 else "fanout"
+                await self.outbox.mark_sent(outbox_entry.entry_id, target_transport)
+            except Exception as exc:
+                logger.warning(f"Failed to mark outbox entry as sent: {exc}")
+        
         return envelope
 
     async def poll_outbound(
@@ -448,6 +739,163 @@ class AgentGateway:
         for _ in range(min(limit, len(self._inbound))):
             messages.append(self._inbound.popleft().to_dict())
         return messages
+    
+    async def handle_message_ack(self, message_id: str) -> bool:
+        """Handle acknowledgment of message delivery from receiver.
+        
+        Args:
+            message_id: The message_id being acknowledged
+            
+        Returns:
+            True if ACK was processed, False if outbox not available
+        """
+        if not self.outbox:
+            return False
+        
+        try:
+            await self.outbox.mark_acked(message_id)
+            logger.debug(f"Message {message_id} acknowledged")
+            return True
+        except Exception as exc:
+            logger.warning(f"Failed to process ACK for {message_id}: {exc}")
+            return False
+    
+    async def mark_message_processed(self, message_id: str) -> bool:
+        """Mark a message as successfully processed in the dedup log.
+        
+        Called after a message has been fully processed by the receiving agent.
+        
+        Args:
+            message_id: The message_id that was processed
+            
+        Returns:
+            True if marked successfully, False if dedup log not available
+        """
+        if not self.dedup_log:
+            return False
+        
+        try:
+            await self.dedup_log.mark_processed(message_id)
+            logger.debug(f"Message {message_id} marked as processed in dedup log")
+            return True
+        except Exception as exc:
+            logger.warning(f"Failed to mark message {message_id} as processed: {exc}")
+            return False
+    
+    async def handle_ack_envelope(self, envelope: Dict[str, Any]) -> bool:
+        """Handle an incoming ACK envelope from a receiver.
+        
+        This method:
+        1. Validates the ACK envelope structure
+        2. Updates the outbox to mark message as acked
+        3. Logs ACK receipt for observability
+        
+        Args:
+            envelope: The ACK envelope dict containing payload with
+                     original_message_id, original_topic, ack_status, etc.
+            
+        Returns:
+            True if ACK was processed successfully, False otherwise
+        """
+        if not self.ack_listener:
+            # Create listener on first use if not already initialized
+            if self.outbox:
+                try:
+                    self.ack_listener = await create_ack_listener(self.outbox.mark_acked)
+                    logger.debug("ACK listener created on demand")
+                except Exception as exc:
+                    logger.warning(f"Failed to create ACK listener: {exc}")
+                    return False
+            else:
+                logger.warning("Cannot handle ACK: no outbox initialized")
+                return False
+        
+        try:
+            return await self.ack_listener.handle_ack_envelope(envelope)
+        except Exception as exc:
+            logger.warning(f"Error handling ACK envelope: {exc}")
+            return False
+    
+    async def cleanup_outbox(
+        self, 
+        acked_retention_hours: int = 24,
+        expired_retention_hours: int = 168
+    ) -> Dict[str, int]:
+        """Clean up old messages from the outbox.
+        
+        Args:
+            acked_retention_hours: Remove acked messages older than this (default 24h)
+            expired_retention_hours: Remove expired messages older than this (default 7d)
+            
+        Returns:
+            Dict with counts of cleaned messages
+        """
+        if not self.outbox:
+            return {"acked_cleaned": 0, "expired_cleaned": 0}
+        
+        try:
+            acked_cleaned = await self.outbox.cleanup_acked(
+                older_than_hours=acked_retention_hours
+            )
+            expired_cleaned = await self.outbox.cleanup_expired(
+                older_than_hours=expired_retention_hours
+            )
+            
+            if acked_cleaned > 0 or expired_cleaned > 0:
+                logger.debug(
+                    f"Outbox cleanup: {acked_cleaned} acked, {expired_cleaned} expired"
+                )
+            
+            return {
+                "acked_cleaned": acked_cleaned,
+                "expired_cleaned": expired_cleaned
+            }
+        except Exception as exc:
+            logger.warning(f"Outbox cleanup failed: {exc}")
+            return {"acked_cleaned": 0, "expired_cleaned": 0}
+    
+    async def cleanup_dedup_log(self, ttl_hours: int = 168) -> int:
+        """Clean up old entries from the dedup log.
+        
+        Args:
+            ttl_hours: Remove entries older than this (default 7 days = 168 hours)
+            
+        Returns:
+            Count of entries cleaned up
+        """
+        if not self.dedup_log:
+            return 0
+        
+        try:
+            count = await self.dedup_log.cleanup_old(older_than_hours=ttl_hours)
+            if count > 0:
+                logger.debug(f"Dedup log cleanup: {count} entries removed")
+            return count
+        except Exception as exc:
+            logger.warning(f"Dedup log cleanup failed: {exc}")
+            return 0
+    
+    async def _outbox_cleanup_loop(self) -> None:
+        """Periodic cleanup task for the outbox and dedup log."""
+        # Default cleanup every 6 hours
+        interval_seconds = int(
+            getattr(self.config, "outbox_cleanup_interval", 6 * 3600)
+        )
+        
+        while not self._shutdown.is_set():
+            try:
+                await asyncio.wait_for(
+                    self._shutdown.wait(), 
+                    timeout=interval_seconds
+                )
+                break  # Shutdown signaled
+            except asyncio.TimeoutError:
+                # Time to clean up
+                try:
+                    await self.cleanup_outbox()
+                    await self.cleanup_dedup_log()
+                except Exception as exc:
+                    logger.warning(f"Outbox/dedup cleanup loop error: {exc}")
 
     async def register_ws(self, agent_id: str, websocket: Any) -> None:
         state = self._get_state(agent_id)

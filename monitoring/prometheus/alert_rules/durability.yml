@@ -1,0 +1,113 @@
+groups:
+  - name: durability_alerts
+    interval: 30s
+    rules:
+      # CRITICAL: Durability disk errors occurring
+      - alert: DurabilityDiskErrorsDetected
+        expr: rate(durability_outbox_disk_errors_total[1m]) > 0
+        for: 2m
+        labels:
+          severity: critical
+          component: durability
+          domain: disk
+        annotations:
+          summary: "Durability disk errors detected"
+          description: "Disk errors are occurring at {{ $value | humanize }} errors/sec in durability outbox. This indicates potential hardware or filesystem issues."
+          runbook: "Investigate disk health, check filesystem for errors, verify storage capacity"
+
+      # HIGH: Durability error rate elevated
+      - alert: DurabilityHighErrorRate
+        expr: |
+          (rate(durability_outbox_messages_written_total{status="error"}[5m]) / 
+           rate(durability_outbox_messages_written_total[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: high
+          component: durability
+          domain: reliability
+        annotations:
+          summary: "Durability error rate elevated"
+          description: "Error rate in durability outbox is {{ $value | humanizePercentage }} (threshold: 1%) over last 5 minutes. Messages may be failing to persist."
+          runbook: "Check application logs for write failures, verify disk space, inspect recent configuration changes"
+
+      # CRITICAL: Durability storage nearly full
+      - alert: DurabilityStorageNearFull
+        expr: |
+          (durability_outbox_size_bytes / 1099511627776) > 0.9
+        for: 10m
+        labels:
+          severity: critical
+          component: durability
+          domain: storage
+        annotations:
+          summary: "Durability storage capacity exceeds 90%"
+          description: "Durability outbox storage is {{ $value | humanizePercentage }} full ({{ $value | humanize }} GB used). Risk of disk exhaustion."
+          runbook: "Archive old messages, increase storage capacity, or enable message expiration policies"
+
+      # HIGH: Durability storage growing rapidly
+      - alert: DurabilityStorageGrowthRate
+        expr: |
+          deriv(durability_outbox_size_bytes[1h]) > 1099511627776
+        for: 15m
+        labels:
+          severity: high
+          component: durability
+          domain: storage
+        annotations:
+          summary: "Durability storage growing rapidly"
+          description: "Storage growth rate is {{ $value | humanize1024 }}/hour. At current rate, storage will be exhausted quickly."
+          runbook: "Investigate high write volume, check for message accumulation, verify consumer progress"
+
+      # WARNING: Durability high file rotation rate
+      - alert: DurabilityHighRotationRate
+        expr: rate(durability_outbox_files_rotated_total[1h]) > 0.5
+        for: 30m
+        labels:
+          severity: warning
+          component: durability
+          domain: operations
+        annotations:
+          summary: "Durability file rotation rate elevated"
+          description: "File rotation rate is {{ $value | humanize }} rotations/hour (threshold: 0.5/hour). This indicates frequent log file rollovers."
+          runbook: "Check message volume trends, verify rotation policy, consider adjusting file size thresholds"
+
+      # WARNING: Durability write latency high
+      - alert: DurabilityWriteLatencyHigh
+        expr: |
+          histogram_quantile(0.95, rate(durability_outbox_write_latency_seconds_bucket[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          component: durability
+          domain: performance
+        annotations:
+          summary: "Durability write latency elevated"
+          description: "p95 write latency is {{ $value | humanizeDuration }} (threshold: 500ms). Disk I/O performance may be degraded."
+          runbook: "Check disk I/O metrics, verify storage performance, investigate system load"
+
+      # CRITICAL: Durability write latency very high
+      - alert: DurabilityWriteLatencyCritical
+        expr: |
+          histogram_quantile(0.99, rate(durability_outbox_write_latency_seconds_bucket[1m])) > 2.0
+        for: 2m
+        labels:
+          severity: critical
+          component: durability
+          domain: performance
+        annotations:
+          summary: "Durability write latency CRITICAL"
+          description: "p99 write latency is {{ $value | humanizeDuration }} (threshold: 2s). Messages are severely delayed in persisting."
+          runbook: "Immediately investigate disk health, check for hardware issues, consider failover to backup storage"
+
+      # MEDIUM: Durability message queue backing up
+      - alert: DurabilityQueueBacklog
+        expr: durability_outbox_message_count > 10000
+        for: 10m
+        labels:
+          severity: medium
+          component: durability
+          domain: reliability
+        annotations:
+          summary: "Durability message queue has backlog"
+          description: "Durability outbox queue has {{ $value | humanize }} messages pending (threshold: 10000). Consumer may be falling behind."
+          runbook: "Check consumer health, verify processor capacity, investigate message flow bottlenecks"

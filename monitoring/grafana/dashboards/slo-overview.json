@@ -1,0 +1,284 @@
+{
+  "dashboard": {
+    "title": "SLO Overview Dashboard",
+    "uid": "slo-overview",
+    "version": 1,
+    "timezone": "browser",
+    "editable": true,
+    "graphTooltip": 1,
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "refresh": "30s",
+    "tags": ["hive", "reliability", "slo", "error-budget", "phase-3.3.5"],
+    "panels": [
+      {
+        "id": 1,
+        "title": "Availability SLO (5m)",
+        "type": "gauge",
+        "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5},
+        "targets": [
+          {
+            "expr": "slo:app:availability:ratio_5m * 100",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 99.0, "color": "yellow"},
+                {"value": 99.9, "color": "green"}
+              ]
+            }
+          }
+        },
+        "options": {
+          "showThresholdLabels": true,
+          "showThresholdMarkers": true
+        }
+      },
+      {
+        "id": 2,
+        "title": "Latency SLO Compliance (5m)",
+        "type": "gauge",
+        "gridPos": {"x": 6, "y": 0, "w": 6, "h": 5},
+        "targets": [
+          {
+            "expr": "slo:app:latency_compliance:ratio_5m * 100",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 90, "color": "yellow"},
+                {"value": 95, "color": "green"}
+              ]
+            }
+          }
+        },
+        "options": {
+          "showThresholdLabels": true,
+          "showThresholdMarkers": true
+        }
+      },
+      {
+        "id": 3,
+        "title": "Availability Error Budget Burn (5m)",
+        "type": "stat",
+        "gridPos": {"x": 12, "y": 0, "w": 6, "h": 5},
+        "targets": [
+          {
+            "expr": "slo:app:availability:error_budget_burn_5m",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "decimals": 2,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 1, "color": "yellow"},
+                {"value": 2, "color": "red"}
+              ]
+            },
+            "displayName": "Burn Rate"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Latency Error Budget Burn (5m)",
+        "type": "stat",
+        "gridPos": {"x": 18, "y": 0, "w": 6, "h": 5},
+        "targets": [
+          {
+            "expr": "slo:app:latency_error_budget_burn_5m",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "decimals": 2,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 1, "color": "yellow"},
+                {"value": 2, "color": "red"}
+              ]
+            },
+            "displayName": "Burn Rate"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "Availability SLO (1h Trend)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 5, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "slo:app:availability:ratio_1h * 100",
+            "legendFormat": "Availability %",
+            "refId": "A"
+          },
+          {
+            "expr": "99.9",
+            "legendFormat": "Target 99.9%",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "percent", "label": "Availability %", "min": 99},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true, "avg": true, "min": true}
+      },
+      {
+        "id": 6,
+        "title": "Latency Compliance (1h Trend)",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 5, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "slo:app:latency_compliance:ratio_1h * 100",
+            "legendFormat": "Latency Compliance %",
+            "refId": "A"
+          },
+          {
+            "expr": "95",
+            "legendFormat": "Target 95%",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "percent", "label": "Compliance %", "min": 80},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true, "avg": true, "min": true}
+      },
+      {
+        "id": 7,
+        "title": "App Throughput (Recorded Rules)",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 13, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "app:publish_success:rate5m",
+            "legendFormat": "Publish Success",
+            "refId": "A"
+          },
+          {
+            "expr": "app:consume_success:rate5m",
+            "legendFormat": "Consume Success",
+            "refId": "B"
+          },
+          {
+            "expr": "app:publish_error:rate5m",
+            "legendFormat": "Publish Errors",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Events/sec"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 1,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true}
+      },
+      {
+        "id": 8,
+        "title": "Latency Percentiles (Recorded Rules)",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 13, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "app:e2e_latency:p50_5m",
+            "legendFormat": "p50",
+            "refId": "A"
+          },
+          {
+            "expr": "app:e2e_latency:p95_5m",
+            "legendFormat": "p95",
+            "refId": "B"
+          },
+          {
+            "expr": "app:e2e_latency:p99_5m",
+            "legendFormat": "p99",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Latency Seconds"},
+          {"format": "short"}
+        ],
+        "lines": true,
+        "fill": 0,
+        "linewidth": 2,
+        "legend": {"show": true, "values": true, "current": true, "avg": true, "max": true}
+      },
+      {
+        "id": 9,
+        "title": "SLO Signals Table (Instant)",
+        "type": "table",
+        "gridPos": {"x": 0, "y": 21, "w": 24, "h": 8},
+        "targets": [
+          {
+            "expr": "slo:app:availability:ratio_5m",
+            "format": "table",
+            "instant": true,
+            "refId": "A"
+          },
+          {
+            "expr": "slo:app:availability:error_budget_burn_5m",
+            "format": "table",
+            "instant": true,
+            "refId": "B"
+          },
+          {
+            "expr": "slo:app:latency_compliance:ratio_5m",
+            "format": "table",
+            "instant": true,
+            "refId": "C"
+          },
+          {
+            "expr": "slo:app:latency_error_budget_burn_5m",
+            "format": "table",
+            "instant": true,
+            "refId": "D"
+          }
+        ],
+        "options": {
+          "showHeader": true
+        }
+      }
+    ]
+  },
+  "overwrite": true
+}

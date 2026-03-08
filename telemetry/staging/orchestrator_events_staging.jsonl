@@ -1,0 +1,300 @@
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:02:48.051736Z", "task_id": "stg-task-000", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:02:48.051736Z", "task_id": "stg-task-000", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-000"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:02:48.051736Z", "task_id": "stg-task-000", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:02:48.051736Z", "task_id": "stg-task-000", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:02:48.051736Z", "task_id": "stg-task-000", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:06:48.051736Z", "task_id": "stg-task-001", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:06:48.051736Z", "task_id": "stg-task-001", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-001"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:06:48.051736Z", "task_id": "stg-task-001", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:06:48.051736Z", "task_id": "stg-task-001", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:06:48.051736Z", "task_id": "stg-task-001", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:10:48.051736Z", "task_id": "stg-task-002", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:10:48.051736Z", "task_id": "stg-task-002", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-002"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:10:48.051736Z", "task_id": "stg-task-002", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:10:48.051736Z", "task_id": "stg-task-002", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:10:48.051736Z", "task_id": "stg-task-002", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:14:48.051736Z", "task_id": "stg-task-003", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:14:48.051736Z", "task_id": "stg-task-003", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-003"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:14:48.051736Z", "task_id": "stg-task-003", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:14:48.051736Z", "task_id": "stg-task-003", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:14:48.051736Z", "task_id": "stg-task-003", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:18:48.051736Z", "task_id": "stg-task-004", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:18:48.051736Z", "task_id": "stg-task-004", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-004"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:18:48.051736Z", "task_id": "stg-task-004", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:18:48.051736Z", "task_id": "stg-task-004", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:18:48.051736Z", "task_id": "stg-task-004", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:22:48.051736Z", "task_id": "stg-task-005", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:22:48.051736Z", "task_id": "stg-task-005", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-005"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:22:48.051736Z", "task_id": "stg-task-005", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:22:48.051736Z", "task_id": "stg-task-005", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:22:48.051736Z", "task_id": "stg-task-005", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:26:48.051736Z", "task_id": "stg-task-006", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:26:48.051736Z", "task_id": "stg-task-006", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-006"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:26:48.051736Z", "task_id": "stg-task-006", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:26:48.051736Z", "task_id": "stg-task-006", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:26:48.051736Z", "task_id": "stg-task-006", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:30:48.051736Z", "task_id": "stg-task-007", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:30:48.051736Z", "task_id": "stg-task-007", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-007"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:30:48.051736Z", "task_id": "stg-task-007", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:30:48.051736Z", "task_id": "stg-task-007", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:30:48.051736Z", "task_id": "stg-task-007", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:34:48.051736Z", "task_id": "stg-task-008", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:34:48.051736Z", "task_id": "stg-task-008", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-008"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:34:48.051736Z", "task_id": "stg-task-008", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:34:48.051736Z", "task_id": "stg-task-008", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:34:48.051736Z", "task_id": "stg-task-008", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:38:48.051736Z", "task_id": "stg-task-009", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:38:48.051736Z", "task_id": "stg-task-009", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-009"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:38:48.051736Z", "task_id": "stg-task-009", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:38:48.051736Z", "task_id": "stg-task-009", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:38:48.051736Z", "task_id": "stg-task-009", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:42:48.051736Z", "task_id": "stg-task-010", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:42:48.051736Z", "task_id": "stg-task-010", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-010"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:42:48.051736Z", "task_id": "stg-task-010", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:42:48.051736Z", "task_id": "stg-task-010", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:42:48.051736Z", "task_id": "stg-task-010", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:46:48.051736Z", "task_id": "stg-task-011", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:46:48.051736Z", "task_id": "stg-task-011", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-011"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:46:48.051736Z", "task_id": "stg-task-011", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:46:48.051736Z", "task_id": "stg-task-011", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:46:48.051736Z", "task_id": "stg-task-011", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:50:48.051736Z", "task_id": "stg-task-012", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:50:48.051736Z", "task_id": "stg-task-012", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-012"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:50:48.051736Z", "task_id": "stg-task-012", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:50:48.051736Z", "task_id": "stg-task-012", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:50:48.051736Z", "task_id": "stg-task-012", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:54:48.051736Z", "task_id": "stg-task-013", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:54:48.051736Z", "task_id": "stg-task-013", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-013"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:54:48.051736Z", "task_id": "stg-task-013", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:54:48.051736Z", "task_id": "stg-task-013", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:54:48.051736Z", "task_id": "stg-task-013", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T01:58:48.051736Z", "task_id": "stg-task-014", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T01:58:48.051736Z", "task_id": "stg-task-014", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-014"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:58:48.051736Z", "task_id": "stg-task-014", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:58:48.051736Z", "task_id": "stg-task-014", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T01:58:48.051736Z", "task_id": "stg-task-014", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:02:48.051736Z", "task_id": "stg-task-015", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:02:48.051736Z", "task_id": "stg-task-015", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-015"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:02:48.051736Z", "task_id": "stg-task-015", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:02:48.051736Z", "task_id": "stg-task-015", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:02:48.051736Z", "task_id": "stg-task-015", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:06:48.051736Z", "task_id": "stg-task-016", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:06:48.051736Z", "task_id": "stg-task-016", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-016"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:06:48.051736Z", "task_id": "stg-task-016", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:06:48.051736Z", "task_id": "stg-task-016", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:06:48.051736Z", "task_id": "stg-task-016", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:10:48.051736Z", "task_id": "stg-task-017", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:10:48.051736Z", "task_id": "stg-task-017", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-017"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:10:48.051736Z", "task_id": "stg-task-017", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:10:48.051736Z", "task_id": "stg-task-017", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:10:48.051736Z", "task_id": "stg-task-017", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:14:48.051736Z", "task_id": "stg-task-018", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:14:48.051736Z", "task_id": "stg-task-018", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-018"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:14:48.051736Z", "task_id": "stg-task-018", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:14:48.051736Z", "task_id": "stg-task-018", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:14:48.051736Z", "task_id": "stg-task-018", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:18:48.051736Z", "task_id": "stg-task-019", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:18:48.051736Z", "task_id": "stg-task-019", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-019"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:18:48.051736Z", "task_id": "stg-task-019", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:18:48.051736Z", "task_id": "stg-task-019", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:18:48.051736Z", "task_id": "stg-task-019", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:22:48.051736Z", "task_id": "stg-task-020", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:22:48.051736Z", "task_id": "stg-task-020", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-020"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:22:48.051736Z", "task_id": "stg-task-020", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:22:48.051736Z", "task_id": "stg-task-020", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:22:48.051736Z", "task_id": "stg-task-020", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:26:48.051736Z", "task_id": "stg-task-021", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:26:48.051736Z", "task_id": "stg-task-021", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-021"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:26:48.051736Z", "task_id": "stg-task-021", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:26:48.051736Z", "task_id": "stg-task-021", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:26:48.051736Z", "task_id": "stg-task-021", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:30:48.051736Z", "task_id": "stg-task-022", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:30:48.051736Z", "task_id": "stg-task-022", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-022"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:30:48.051736Z", "task_id": "stg-task-022", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:30:48.051736Z", "task_id": "stg-task-022", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:30:48.051736Z", "task_id": "stg-task-022", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:34:48.051736Z", "task_id": "stg-task-023", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:34:48.051736Z", "task_id": "stg-task-023", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-023"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:34:48.051736Z", "task_id": "stg-task-023", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:34:48.051736Z", "task_id": "stg-task-023", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:34:48.051736Z", "task_id": "stg-task-023", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:38:48.051736Z", "task_id": "stg-task-024", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:38:48.051736Z", "task_id": "stg-task-024", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-024"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:38:48.051736Z", "task_id": "stg-task-024", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:38:48.051736Z", "task_id": "stg-task-024", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:38:48.051736Z", "task_id": "stg-task-024", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:42:48.051736Z", "task_id": "stg-task-025", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:42:48.051736Z", "task_id": "stg-task-025", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-025"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:42:48.051736Z", "task_id": "stg-task-025", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:42:48.051736Z", "task_id": "stg-task-025", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:42:48.051736Z", "task_id": "stg-task-025", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:46:48.051736Z", "task_id": "stg-task-026", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:46:48.051736Z", "task_id": "stg-task-026", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-026"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:46:48.051736Z", "task_id": "stg-task-026", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:46:48.051736Z", "task_id": "stg-task-026", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:46:48.051736Z", "task_id": "stg-task-026", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:50:48.051736Z", "task_id": "stg-task-027", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:50:48.051736Z", "task_id": "stg-task-027", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-027"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:50:48.051736Z", "task_id": "stg-task-027", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:50:48.051736Z", "task_id": "stg-task-027", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:50:48.051736Z", "task_id": "stg-task-027", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:54:48.051736Z", "task_id": "stg-task-028", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:54:48.051736Z", "task_id": "stg-task-028", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-028"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:54:48.051736Z", "task_id": "stg-task-028", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:54:48.051736Z", "task_id": "stg-task-028", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:54:48.051736Z", "task_id": "stg-task-028", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T02:58:48.051736Z", "task_id": "stg-task-029", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T02:58:48.051736Z", "task_id": "stg-task-029", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-029"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:58:48.051736Z", "task_id": "stg-task-029", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:58:48.051736Z", "task_id": "stg-task-029", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T02:58:48.051736Z", "task_id": "stg-task-029", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:02:48.051736Z", "task_id": "stg-task-030", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:02:48.051736Z", "task_id": "stg-task-030", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-030"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:02:48.051736Z", "task_id": "stg-task-030", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:02:48.051736Z", "task_id": "stg-task-030", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:02:48.051736Z", "task_id": "stg-task-030", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:06:48.051736Z", "task_id": "stg-task-031", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:06:48.051736Z", "task_id": "stg-task-031", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-031"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:06:48.051736Z", "task_id": "stg-task-031", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:06:48.051736Z", "task_id": "stg-task-031", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:06:48.051736Z", "task_id": "stg-task-031", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:10:48.051736Z", "task_id": "stg-task-032", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:10:48.051736Z", "task_id": "stg-task-032", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-032"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:10:48.051736Z", "task_id": "stg-task-032", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:10:48.051736Z", "task_id": "stg-task-032", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:10:48.051736Z", "task_id": "stg-task-032", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:14:48.051736Z", "task_id": "stg-task-033", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:14:48.051736Z", "task_id": "stg-task-033", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-033"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:14:48.051736Z", "task_id": "stg-task-033", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:14:48.051736Z", "task_id": "stg-task-033", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:14:48.051736Z", "task_id": "stg-task-033", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:18:48.051736Z", "task_id": "stg-task-034", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:18:48.051736Z", "task_id": "stg-task-034", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-034"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:18:48.051736Z", "task_id": "stg-task-034", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:18:48.051736Z", "task_id": "stg-task-034", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:18:48.051736Z", "task_id": "stg-task-034", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:22:48.051736Z", "task_id": "stg-task-035", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:22:48.051736Z", "task_id": "stg-task-035", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-035"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:22:48.051736Z", "task_id": "stg-task-035", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:22:48.051736Z", "task_id": "stg-task-035", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:22:48.051736Z", "task_id": "stg-task-035", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:26:48.051736Z", "task_id": "stg-task-036", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:26:48.051736Z", "task_id": "stg-task-036", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-036"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:26:48.051736Z", "task_id": "stg-task-036", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:26:48.051736Z", "task_id": "stg-task-036", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:26:48.051736Z", "task_id": "stg-task-036", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:30:48.051736Z", "task_id": "stg-task-037", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:30:48.051736Z", "task_id": "stg-task-037", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-037"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:30:48.051736Z", "task_id": "stg-task-037", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:30:48.051736Z", "task_id": "stg-task-037", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:30:48.051736Z", "task_id": "stg-task-037", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:34:48.051736Z", "task_id": "stg-task-038", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:34:48.051736Z", "task_id": "stg-task-038", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-038"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:34:48.051736Z", "task_id": "stg-task-038", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:34:48.051736Z", "task_id": "stg-task-038", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:34:48.051736Z", "task_id": "stg-task-038", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:38:48.051736Z", "task_id": "stg-task-039", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:38:48.051736Z", "task_id": "stg-task-039", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-039"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:38:48.051736Z", "task_id": "stg-task-039", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:38:48.051736Z", "task_id": "stg-task-039", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:38:48.051736Z", "task_id": "stg-task-039", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:42:48.051736Z", "task_id": "stg-task-040", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:42:48.051736Z", "task_id": "stg-task-040", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-040"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:42:48.051736Z", "task_id": "stg-task-040", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:42:48.051736Z", "task_id": "stg-task-040", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:42:48.051736Z", "task_id": "stg-task-040", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:46:48.051736Z", "task_id": "stg-task-041", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:46:48.051736Z", "task_id": "stg-task-041", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-041"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:46:48.051736Z", "task_id": "stg-task-041", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:46:48.051736Z", "task_id": "stg-task-041", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:46:48.051736Z", "task_id": "stg-task-041", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:50:48.051736Z", "task_id": "stg-task-042", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:50:48.051736Z", "task_id": "stg-task-042", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-042"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:50:48.051736Z", "task_id": "stg-task-042", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:50:48.051736Z", "task_id": "stg-task-042", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:50:48.051736Z", "task_id": "stg-task-042", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:54:48.051736Z", "task_id": "stg-task-043", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:54:48.051736Z", "task_id": "stg-task-043", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-043"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:54:48.051736Z", "task_id": "stg-task-043", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:54:48.051736Z", "task_id": "stg-task-043", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:54:48.051736Z", "task_id": "stg-task-043", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T03:58:48.051736Z", "task_id": "stg-task-044", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T03:58:48.051736Z", "task_id": "stg-task-044", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-044"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:58:48.051736Z", "task_id": "stg-task-044", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:58:48.051736Z", "task_id": "stg-task-044", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T03:58:48.051736Z", "task_id": "stg-task-044", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:02:48.051736Z", "task_id": "stg-task-045", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:02:48.051736Z", "task_id": "stg-task-045", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-045"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:02:48.051736Z", "task_id": "stg-task-045", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:02:48.051736Z", "task_id": "stg-task-045", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:02:48.051736Z", "task_id": "stg-task-045", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:06:48.051736Z", "task_id": "stg-task-046", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:06:48.051736Z", "task_id": "stg-task-046", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-046"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:06:48.051736Z", "task_id": "stg-task-046", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:06:48.051736Z", "task_id": "stg-task-046", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:06:48.051736Z", "task_id": "stg-task-046", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:10:48.051736Z", "task_id": "stg-task-047", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:10:48.051736Z", "task_id": "stg-task-047", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-047"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:10:48.051736Z", "task_id": "stg-task-047", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:10:48.051736Z", "task_id": "stg-task-047", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:10:48.051736Z", "task_id": "stg-task-047", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:14:48.051736Z", "task_id": "stg-task-048", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:14:48.051736Z", "task_id": "stg-task-048", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-048"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:14:48.051736Z", "task_id": "stg-task-048", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:14:48.051736Z", "task_id": "stg-task-048", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:14:48.051736Z", "task_id": "stg-task-048", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:18:48.051736Z", "task_id": "stg-task-049", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:18:48.051736Z", "task_id": "stg-task-049", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-049"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:18:48.051736Z", "task_id": "stg-task-049", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:18:48.051736Z", "task_id": "stg-task-049", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:18:48.051736Z", "task_id": "stg-task-049", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:22:48.051736Z", "task_id": "stg-task-050", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:22:48.051736Z", "task_id": "stg-task-050", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-050"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:22:48.051736Z", "task_id": "stg-task-050", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:22:48.051736Z", "task_id": "stg-task-050", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:22:48.051736Z", "task_id": "stg-task-050", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:26:48.051736Z", "task_id": "stg-task-051", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:26:48.051736Z", "task_id": "stg-task-051", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-051"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:26:48.051736Z", "task_id": "stg-task-051", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:26:48.051736Z", "task_id": "stg-task-051", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:26:48.051736Z", "task_id": "stg-task-051", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:30:48.051736Z", "task_id": "stg-task-052", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:30:48.051736Z", "task_id": "stg-task-052", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-052"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:30:48.051736Z", "task_id": "stg-task-052", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:30:48.051736Z", "task_id": "stg-task-052", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:30:48.051736Z", "task_id": "stg-task-052", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:34:48.051736Z", "task_id": "stg-task-053", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:34:48.051736Z", "task_id": "stg-task-053", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-053"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:34:48.051736Z", "task_id": "stg-task-053", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:34:48.051736Z", "task_id": "stg-task-053", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:34:48.051736Z", "task_id": "stg-task-053", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:38:48.051736Z", "task_id": "stg-task-054", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:38:48.051736Z", "task_id": "stg-task-054", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-054"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:38:48.051736Z", "task_id": "stg-task-054", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:38:48.051736Z", "task_id": "stg-task-054", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:38:48.051736Z", "task_id": "stg-task-054", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:42:48.051736Z", "task_id": "stg-task-055", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:42:48.051736Z", "task_id": "stg-task-055", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-055"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:42:48.051736Z", "task_id": "stg-task-055", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:42:48.051736Z", "task_id": "stg-task-055", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:42:48.051736Z", "task_id": "stg-task-055", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:46:48.051736Z", "task_id": "stg-task-056", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:46:48.051736Z", "task_id": "stg-task-056", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-056"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:46:48.051736Z", "task_id": "stg-task-056", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:46:48.051736Z", "task_id": "stg-task-056", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:46:48.051736Z", "task_id": "stg-task-056", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:50:48.051736Z", "task_id": "stg-task-057", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:50:48.051736Z", "task_id": "stg-task-057", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-057"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:50:48.051736Z", "task_id": "stg-task-057", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:50:48.051736Z", "task_id": "stg-task-057", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:50:48.051736Z", "task_id": "stg-task-057", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:54:48.051736Z", "task_id": "stg-task-058", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:54:48.051736Z", "task_id": "stg-task-058", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-058"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:54:48.051736Z", "task_id": "stg-task-058", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:54:48.051736Z", "task_id": "stg-task-058", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:54:48.051736Z", "task_id": "stg-task-058", "gate_name": "test:pytest", "passed": true}
+{"event_type": "routing_decision", "ts_utc": "2026-03-08T04:58:48.051736Z", "task_id": "stg-task-059", "policy_profile": "economy-first", "selected_model": "gemini-2.0-flash", "fallback_chain": ["gemini-2.0-flash", "gpt-4o", "claude-3.5-sonnet"], "repo_type": "python", "result": "scheduler_dispatched"}
+{"event_type": "budget_allocation", "ts_utc": "2026-03-08T04:58:48.051736Z", "task_id": "stg-task-059", "tenant_id": "staging", "estimated_cost": 1.25, "result": "reserved", "allocation_id": "alloc-059"}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:58:48.051736Z", "task_id": "stg-task-059", "gate_name": "lint:pylint", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:58:48.051736Z", "task_id": "stg-task-059", "gate_name": "type:pyright", "passed": true}
+{"event_type": "gate_result", "ts_utc": "2026-03-08T04:58:48.051736Z", "task_id": "stg-task-059", "gate_name": "test:pytest", "passed": true}

@@ -1,0 +1,115 @@
+# Prometheus Recording Rules for SLO and Performance Optimization
+# Phase 3.3.5 - Observability Optimization
+
+groups:
+  - name: application_slo_recording_rules
+    interval: 30s
+    rules:
+      # ----------------------------------------------------------------------
+      # Throughput and Error Signals
+      # ----------------------------------------------------------------------
+      - record: app:publish:rate5m
+        expr: sum(rate(application_messages_published_total[5m]))
+
+      - record: app:publish_success:rate5m
+        expr: sum(rate(application_messages_published_total{status="success"}[5m]))
+
+      - record: app:publish_error:rate5m
+        expr: sum(rate(application_messages_published_total{status="error"}[5m]))
+
+      - record: app:publish_success_ratio5m
+        expr: app:publish_success:rate5m / clamp_min(app:publish:rate5m, 1)
+
+      - record: app:publish_error_ratio5m
+        expr: app:publish_error:rate5m / clamp_min(app:publish:rate5m, 1)
+
+      - record: app:consume:rate5m
+        expr: sum(rate(application_messages_consumed_total[5m]))
+
+      - record: app:consume_success:rate5m
+        expr: sum(rate(application_messages_consumed_total{status="success"}[5m]))
+
+      - record: app:consume_success_ratio5m
+        expr: app:consume_success:rate5m / clamp_min(app:consume:rate5m, 1)
+
+      # ----------------------------------------------------------------------
+      # Latency Signals
+      # ----------------------------------------------------------------------
+      - record: app:e2e_latency:p50_5m
+        expr: histogram_quantile(0.50, sum(rate(application_end_to_end_latency_seconds_bucket[5m])) by (le))
+
+      - record: app:e2e_latency:p95_5m
+        expr: histogram_quantile(0.95, sum(rate(application_end_to_end_latency_seconds_bucket[5m])) by (le))
+
+      - record: app:e2e_latency:p99_5m
+        expr: histogram_quantile(0.99, sum(rate(application_end_to_end_latency_seconds_bucket[5m])) by (le))
+
+      - record: app:e2e_latency:avg_5m
+        expr: sum(rate(application_end_to_end_latency_seconds_sum[5m])) / clamp_min(sum(rate(application_end_to_end_latency_seconds_count[5m])), 1)
+
+      # ----------------------------------------------------------------------
+      # SLO Signals (targets: availability 99.9%, latency p95 <= 0.25s)
+      # ----------------------------------------------------------------------
+      - record: slo:app:availability:ratio_5m
+        expr: app:publish_success_ratio5m
+
+      - record: slo:app:availability:error_budget_burn_5m
+        expr: (1 - slo:app:availability:ratio_5m) / 0.001
+
+      - record: slo:app:availability:ratio_1h
+        expr: sum(increase(application_messages_published_total{status="success"}[1h]))
+          / clamp_min(sum(increase(application_messages_published_total[1h])), 1)
+
+      - record: slo:app:availability:error_budget_burn_1h
+        expr: (1 - slo:app:availability:ratio_1h) / 0.001
+
+      - record: slo:app:latency_compliance:ratio_5m
+        expr: sum(rate(application_end_to_end_latency_seconds_bucket{le="0.25"}[5m]))
+          / clamp_min(sum(rate(application_end_to_end_latency_seconds_count[5m])), 1)
+
+      - record: slo:app:latency_error_budget_burn_5m
+        expr: (1 - slo:app:latency_compliance:ratio_5m) / 0.05
+
+      - record: slo:app:latency_compliance:ratio_1h
+        expr: sum(increase(application_end_to_end_latency_seconds_bucket{le="0.25"}[1h]))
+          / clamp_min(sum(increase(application_end_to_end_latency_seconds_count[1h])), 1)
+
+      - record: slo:app:latency_error_budget_burn_1h
+        expr: (1 - slo:app:latency_compliance:ratio_1h) / 0.05
+
+  - name: durability_performance_recording_rules
+    interval: 30s
+    rules:
+      - record: durability:outbox_write_success:rate5m
+        expr: sum(rate(durability_outbox_messages_written_total{status="success"}[5m]))
+
+      - record: durability:outbox_write_error:rate5m
+        expr: sum(rate(durability_outbox_messages_written_total{status="error"}[5m]))
+
+      - record: durability:outbox_write_error_ratio5m
+        expr: durability:outbox_write_error:rate5m
+          / clamp_min(durability:outbox_write_success:rate5m + durability:outbox_write_error:rate5m, 1)
+
+      - record: durability:fsync_latency:p95_5m
+        expr: histogram_quantile(0.95, sum(rate(durability_outbox_fsync_latency_seconds_bucket[5m])) by (le))
+
+      - record: durability:storage_growth_bytes_per_sec
+        expr: deriv(durability_outbox_size_bytes[1h])
+
+  - name: cluster_performance_recording_rules
+    interval: 30s
+    rules:
+      - record: cluster:replication_lag:max_5m
+        expr: max_over_time(jetstream_replication_lag_messages[5m])
+
+      - record: cluster:replication_lag:avg_5m
+        expr: avg_over_time(jetstream_replication_lag_messages[5m])
+
+      - record: cluster:node_online:ratio
+        expr: sum(jetstream_node_online) / clamp_min(count(jetstream_node_online), 1)
+
+      - record: cluster:stream_size_bytes:total
+        expr: sum(jetstream_stream_size_bytes)
+
+      - record: cluster:stream_growth_bytes_per_sec
+        expr: deriv(cluster:stream_size_bytes:total[1h])

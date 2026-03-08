@@ -180,9 +180,11 @@ bash scripts/governance/governance_meta_gate.sh
 Run divide-and-conquer unfinished-work cycle audit across AAS + submodules:
 ```bash
 python scripts/governance/run_subcomponent_cycle_audit.py \
+  --command-timeout-seconds 180 \
   --json-out artifacts/diagnostics/subcomponent_cycle_audit_latest.json \
   --markdown-out docs/planning/SUBCOMPONENT_CYCLE_AUDIT_LATEST.md
 ```
+Note: default per-command timeout is `300` seconds; set `--command-timeout-seconds 0` to disable internal timeouts.
 
 Run sequential phase-cycle status checks (inventory -> checks -> next actions):
 ```bash
@@ -190,6 +192,15 @@ python scripts/governance/run_subcomponent_phase_cycle.py \
   --json-out artifacts/diagnostics/subcomponent_phase_cycle_latest.json \
   --markdown-out docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md
 ```
+Bounded mode (recommended; prevents long-running subprocess hangs):
+```bash
+python scripts/governance/run_subcomponent_phase_cycle.py \
+  --command-timeout-seconds 180 \
+  --json-out artifacts/diagnostics/subcomponent_phase_cycle_latest.json \
+  --markdown-out docs/planning/SUBCOMPONENT_PHASE_CYCLE_STATUS_LATEST.md
+```
+Note: default per-command timeout is `300` seconds; set `--command-timeout-seconds 0` to disable internal timeouts.
+
 Deep component verification mode (adds repo-specific consumer smoke checks):
 ```bash
 python scripts/governance/run_subcomponent_phase_cycle.py \

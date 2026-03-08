@@ -1,0 +1,118 @@
+# Prometheus Configuration for Hive Reliability Runtime
+# Phase 3.3 - Observability Stack
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    cluster: 'hive-reliability'
+    environment: 'development'
+
+# Alertmanager configuration (Phase 3.3.4)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - 'alertmanager:9093'
+
+# Load rules once and periodically evaluate them
+rule_files:
+  - "alert_rules/durability.yml"
+  - "alert_rules/cluster.yml"
+  - "alert_rules/application.yml"
+  - "alert_rules/slo_burns.yml"
+  - "recording_rules/slo.yml"
+  - "recording_rules/multi_window_burns.yml"
+  - "recording_rules/long_term_slo.yml"
+  - "recording_rules/slo_generated.yml"
+
+# Scrape configurations
+scrape_configs:
+  # ============================================================================
+  # Prometheus Self-Monitoring
+  # ============================================================================
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+        labels:
+          component: 'prometheus'
+
+  # ============================================================================
+  # Hive Reliability Runtime Metrics
+  # ============================================================================
+  - job_name: 'hive-reliability'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['host.docker.internal:9091']
+        labels:
+          component: 'hive-runtime'
+          service: 'durable-outbox'
+          tier: 'reliability'
+
+  # ============================================================================
+  # NATS Server Metrics (via NATS Exporter)
+  # ============================================================================
+  - job_name: 'nats-cluster'
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    static_configs:
+      - targets: ['nats-exporter:7777']
+        labels:
+          component: 'nats-cluster'
+          service: 'jetstream'
+          tier: 'messaging'
+
+  # ============================================================================
+  # NATS Server 1 - HTTP Monitoring Endpoint
+  # ============================================================================
+  - job_name: 'nats-server-1'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    metrics_path: '/varz'
+    static_configs:
+      - targets: ['nats-server-1:8222']
+        labels:
+          component: 'nats-server'
+          node: 'nats-server-1'
+          role: 'leader'
+
+  # ============================================================================
+  # NATS Server 2 - HTTP Monitoring Endpoint
+  # ============================================================================
+  - job_name: 'nats-server-2'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    metrics_path: '/varz'
+    static_configs:
+      - targets: ['nats-server-2:8223']
+        labels:
+          component: 'nats-server'
+          node: 'nats-server-2'
+          role: 'follower'
+
+  # ============================================================================
+  # NATS Server 3 - HTTP Monitoring Endpoint
+  # ============================================================================
+  - job_name: 'nats-server-3'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    metrics_path: '/varz'
+    static_configs:
+      - targets: ['nats-server-3:8224']
+        labels:
+          component: 'nats-server'
+          node: 'nats-server-3'
+          role: 'follower'
+
+  # ============================================================================
+  # Grafana Self-Monitoring
+  # ============================================================================
+  - job_name: 'grafana'
+    scrape_interval: 30s
+    static_configs:
+      - targets: ['grafana:3000']
+        labels:
+          component: 'grafana'

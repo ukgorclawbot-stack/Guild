@@ -1,0 +1,233 @@
+groups:
+  - name: long_term_slo_tracking
+    interval: 30s
+    rules:
+      # 30-Day SLO Tracking
+      # These metrics track compliance over 30-day windows
+      # Requires 30 days of data retention in Prometheus
+
+      - record: slo:app:availability:ratio_30d
+        expr: |
+          sum(rate(app_publish_success_total[30d])) / 
+          (sum(rate(app_publish_success_total[30d])) + sum(rate(app_publish_error_total[30d])))
+        labels:
+          slo_component: availability
+          slo_window: "30d"
+          slo_target: "0.999"
+
+      - record: slo:app:latency_compliance:ratio_30d
+        expr: |
+          sum(rate(app_e2e_latency_bucket{le="250"}[30d])) / 
+          sum(rate(app_e2e_latency_count[30d]))
+        labels:
+          slo_component: latency
+          slo_window: "30d"
+          slo_target: "0.95"
+
+      - record: slo:durability:ratio_30d
+        expr: |
+          sum(rate(durability_outbox_write_success_total[30d])) / 
+          (sum(rate(durability_outbox_write_success_total[30d])) + sum(rate(durability_outbox_write_error_total[30d])))
+        labels:
+          slo_component: durability
+          slo_window: "30d"
+          slo_target: "0.9999"
+
+      # 30-Day Error Budget
+      - record: slo:app:availability:error_budget_30d
+        expr: |
+          (1 - slo:app:availability:ratio_30d) / 0.001
+        labels:
+          slo_component: availability
+          slo_window: "30d"
+          slo_budget_type: "error_consumed"
+
+      - record: slo:app:latency:error_budget_30d
+        expr: |
+          (1 - slo:app:latency_compliance:ratio_30d) / 0.05
+        labels:
+          slo_component: latency
+          slo_window: "30d"
+          slo_budget_type: "error_consumed"
+
+      # 30-Day SLO Status (0 = failed, 1 = met)
+      - record: slo:app:availability:met_30d
+        expr: |
+          (slo:app:availability:ratio_30d >= 0.999) * 1
+        labels:
+          slo_component: availability
+          slo_window: "30d"
+
+      - record: slo:app:latency:met_30d
+        expr: |
+          (slo:app:latency_compliance:ratio_30d >= 0.95) * 1
+        labels:
+          slo_component: latency
+          slo_window: "30d"
+
+      - record: slo:durability:met_30d
+        expr: |
+          (slo:durability:ratio_30d >= 0.9999) * 1
+        labels:
+          slo_component: durability
+          slo_window: "30d"
+
+      # 90-Day SLO Tracking
+      # Extended window for quarterly reviews
+
+      - record: slo:app:availability:ratio_90d
+        expr: |
+          sum(rate(app_publish_success_total[90d])) / 
+          (sum(rate(app_publish_success_total[90d])) + sum(rate(app_publish_error_total[90d])))
+        labels:
+          slo_component: availability
+          slo_window: "90d"
+          slo_target: "0.999"
+
+      - record: slo:app:latency_compliance:ratio_90d
+        expr: |
+          sum(rate(app_e2e_latency_bucket{le="250"}[90d])) / 
+          sum(rate(app_e2e_latency_count[90d]))
+        labels:
+          slo_component: latency
+          slo_window: "90d"
+          slo_target: "0.95"
+
+      - record: slo:durability:ratio_90d
+        expr: |
+          sum(rate(durability_outbox_write_success_total[90d])) / 
+          (sum(rate(durability_outbox_write_success_total[90d])) + sum(rate(durability_outbox_write_error_total[90d])))
+        labels:
+          slo_component: durability
+          slo_window: "90d"
+          slo_target: "0.9999"
+
+      # 90-Day Error Budget
+      - record: slo:app:availability:error_budget_90d
+        expr: |
+          (1 - slo:app:availability:ratio_90d) / 0.001
+        labels:
+          slo_component: availability
+          slo_window: "90d"
+          slo_budget_type: "error_consumed"
+
+      - record: slo:app:latency:error_budget_90d
+        expr: |
+          (1 - slo:app:latency_compliance:ratio_90d) / 0.05
+        labels:
+          slo_component: latency
+          slo_window: "90d"
+          slo_budget_type: "error_consumed"
+
+      # 90-Day SLO Status (0 = failed, 1 = met)
+      - record: slo:app:availability:met_90d
+        expr: |
+          (slo:app:availability:ratio_90d >= 0.999) * 1
+        labels:
+          slo_component: availability
+          slo_window: "90d"
+
+      - record: slo:app:latency:met_90d
+        expr: |
+          (slo:app:latency_compliance:ratio_90d >= 0.95) * 1
+        labels:
+          slo_component: latency
+          slo_window: "90d"
+
+      - record: slo:durability:met_90d
+        expr: |
+          (slo:durability:ratio_90d >= 0.9999) * 1
+        labels:
+          slo_component: durability
+          slo_window: "90d"
+
+  - name: slo_compliance_tracking
+    interval: 30s
+    rules:
+      # Monthly SLO Compliance Tracker
+      # Counts how many months each SLO was met
+
+      - record: slo:app:monthly_compliance:count
+        expr: |
+          count_values("month", month(timestamp(slo:app:availability:met_30d)))
+        labels:
+          slo_component: availability
+          tracking: monthly
+
+      # SLO Target Definitions (for alerting and reporting)
+      # These are constants that can be referenced in queries
+
+      - record: slo:availability:target
+        expr: 0.999
+        labels:
+          slo_component: availability
+
+      - record: slo:latency:target
+        expr: 0.95
+        labels:
+          slo_component: latency
+
+      - record: slo:durability:target
+        expr: 0.9999
+        labels:
+          slo_component: durability
+
+      # Monthly Trend: SLO achievement rate (% of months met)
+      - record: slo:app:availability:monthly_achievement_rate
+        expr: |
+          (sum(slo:app:availability:met_30d) / 1) * 100
+        labels:
+          slo_component: availability
+          period: monthly
+
+      - record: slo:app:latency:monthly_achievement_rate
+        expr: |
+          (sum(slo:app:latency:met_30d) / 1) * 100
+        labels:
+          slo_component: latency
+          period: monthly
+
+      # Quarterly Trend: SLO achievement rate (% of months met in 90d)
+      - record: slo:app:availability:quarterly_achievement_rate
+        expr: |
+          (sum(slo:app:availability:met_90d) / 1) * 100
+        labels:
+          slo_component: availability
+          period: quarterly
+
+      - record: slo:app:latency:quarterly_achievement_rate
+        expr: |
+          (sum(slo:app:latency:met_90d) / 1) * 100
+        labels:
+          slo_component: latency
+          period: quarterly
+
+      # SLO Trend Direction (improving or degrading)
+      - record: slo:app:availability:trend_30d_vs_90d
+        expr: |
+          (slo:app:availability:ratio_30d - slo:app:availability:ratio_90d) * 100
+        labels:
+          slo_component: availability
+          metric: trend_direction_bps
+
+      - record: slo:app:latency:trend_30d_vs_90d
+        expr: |
+          (slo:app:latency_compliance:ratio_30d - slo:app:latency_compliance:ratio_90d) * 100
+        labels:
+          slo_component: latency
+          metric: trend_direction_bps
+
+      # Historical SLO Comparison (current vs historical average)
+      - record: slo:app:availability:vs_historical
+        expr: |
+          (slo:app:availability:ratio_5m - slo:app:availability:ratio_30d) * 100
+        labels:
+          slo_component: availability
+          metric: vs_monthly_average_bps
+
+      - record: slo:app:latency:vs_historical
+        expr: |
+          (slo:app:latency_compliance:ratio_5m - slo:app:latency_compliance:ratio_30d) * 100
+        labels:
+          slo_component: latency
+          metric: vs_monthly_average_bps

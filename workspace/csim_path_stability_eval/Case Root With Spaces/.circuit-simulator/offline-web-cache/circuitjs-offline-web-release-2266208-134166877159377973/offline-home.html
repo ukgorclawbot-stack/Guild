@@ -1,0 +1,190 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circuit Simulator Offline</title>
+  <style>
+    :root { --bg: #111419; --panel: #1b2028; --text: #e9eef7; --muted: #9ca8ba; --line: #2a3340; --accent: #5cc4ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Segoe UI, Tahoma, sans-serif; background: var(--bg); color: var(--text); }
+    .layout { display: grid; grid-template-columns: 300px 1fr; height: 100vh; transition: grid-template-columns .18s ease; }
+    body.sidebar-collapsed .layout { grid-template-columns: 44px 1fr; }
+    .sidebar { border-right: 1px solid var(--line); background: linear-gradient(180deg, #1b2028, #151a21); overflow: auto; }
+    .main { height: 100vh; }
+    .head { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+    .title { margin: 0 0 6px; font-size: 18px; }
+    .sub { margin: 0; color: var(--muted); font-size: 12px; }
+    .titleWrap { flex: 1; min-width: 0; }
+    .toggle { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--line); background: #0f141b; color: #d4e9ff; cursor: pointer; }
+    .toggle:hover { background: #1a2430; }
+    .search { width: calc(100% - 24px); margin: 12px; padding: 9px 10px; background: #11161d; color: var(--text); border: 1px solid var(--line); border-radius: 8px; }
+    .group { padding: 0 8px 10px; }
+    .group h3 { margin: 10px 6px 6px; color: #bcd8ef; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+    .item { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); padding: 7px 8px; border-radius: 7px; cursor: pointer; }
+    .item:hover { background: #263242; }
+    .item.active { background: #11324a; color: #dff4ff; }
+    body.sidebar-collapsed .titleWrap,
+    body.sidebar-collapsed .search,
+    body.sidebar-collapsed .group h3,
+    body.sidebar-collapsed .item { display: none; }
+    body.sidebar-collapsed .head { padding: 8px; border-bottom: 0; justify-content: center; }
+    body.sidebar-collapsed .sidebar { overflow: hidden; }
+    iframe { width: 100%; height: 100%; border: 0; background: #000; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .sidebar { height: 42vh; } .main { height: 58vh; } body.sidebar-collapsed .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="head">
+        <button id="sidebarToggle" class="toggle" title="Collapse sidebar"><</button>
+        <div class="titleWrap">
+          <h1 class="title">Circuit Simulator</h1>
+          <p class="sub">Offline library + full app experience</p>
+        </div>
+      </div>
+      <input class="search" id="search" placeholder="Filter circuits..." />
+      <div id="groups"></div>
+    </aside>
+    <main class="main">
+      <iframe id="sim" src="circuitjs.html"></iframe>
+    </main>
+  </div>
+
+  <script>
+    const sim = document.getElementById('sim');
+    const groupsEl = document.getElementById('groups');
+    const searchEl = document.getElementById('search');
+    const sidebarToggle = document.getElementById('sidebarToggle');
+    let allItems = [];
+    let loadNonce = 0;
+
+    function setSidebarCollapsed(collapsed) {
+      document.body.classList.toggle('sidebar-collapsed', collapsed);
+      sidebarToggle.textContent = collapsed ? '>' : '<';
+      sidebarToggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+      try { localStorage.setItem('offlineShellSidebarCollapsedV2', collapsed ? '1' : '0'); } catch (_) {}
+    }
+
+    try {
+      setSidebarCollapsed(localStorage.getItem('offlineShellSidebarCollapsedV2') === '1');
+    } catch (_) {
+      setSidebarCollapsed(false);
+    }
+
+    sidebarToggle.addEventListener('click', () => {
+      setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
+    });
+
+    async function getCircuitText(path) {
+      const tryPaths = [
+        'circuits/' + path,
+        'circuitjs1/circuits/' + path
+      ];
+
+      for (const p of tryPaths) {
+        try {
+          const r = await fetch(p, { cache: 'no-store' });
+          if (r.ok) {
+            return await r.text();
+          }
+        } catch (_) {}
+      }
+
+      return null;
+    }
+
+    async function importIntoSimulator(text) {
+      for (let i = 0; i < 60; i++) {
+        try {
+          const w = sim.contentWindow;
+          if (w && w.CircuitJS1 && typeof w.CircuitJS1.importCircuit === 'function') {
+            w.CircuitJS1.importCircuit(text, false);
+            return true;
+          }
+        } catch (_) {}
+        await new Promise(r => setTimeout(r, 100));
+      }
+      return false;
+    }
+
+    async function loadCircuit(path, button) {
+      const text = await getCircuitText(path);
+
+      if (!text) {
+        alert("Can't load circuit: " + path);
+        return;
+      }
+
+      const imported = await importIntoSimulator(text);
+      if (!imported) {
+        loadNonce += 1;
+        const u = 'circuitjs.html?load=' + loadNonce + '#' + encodeURIComponent(text);
+        sim.src = u;
+      }
+
+      document.querySelectorAll('.item.active').forEach(x => x.classList.remove('active'));
+      if (button) button.classList.add('active');
+    }
+
+    function buildGroups(lines) {
+      let currentGroup = 'Examples';
+      const groups = new Map();
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line || line.startsWith('###')) continue;
+        if (line.startsWith('+')) {
+          currentGroup = line.substring(1).trim() || 'Examples';
+          if (!groups.has(currentGroup)) groups.set(currentGroup, []);
+          continue;
+        }
+        const m = line.match(/^(>?)([^\s]+\.txt)\s+(.*)$/);
+        if (!m) continue;
+        const preferred = m[1] === '>';
+        const file = m[2];
+        const label = m[3];
+        if (!groups.has(currentGroup)) groups.set(currentGroup, []);
+        groups.get(currentGroup).push({ file, label, group: currentGroup, preferred });
+      }
+      return groups;
+    }
+
+    function render(groups, filterText) {
+      groupsEl.innerHTML = '';
+      const needle = (filterText || '').toLowerCase();
+      allItems = [];
+      for (const [groupName, items] of groups.entries()) {
+        const shown = items.filter(i => !needle || i.label.toLowerCase().includes(needle) || i.file.toLowerCase().includes(needle));
+        if (!shown.length) continue;
+        const wrap = document.createElement('section');
+        wrap.className = 'group';
+        const h = document.createElement('h3');
+        h.textContent = groupName;
+        wrap.appendChild(h);
+        for (const item of shown) {
+          const b = document.createElement('button');
+          b.className = 'item';
+          b.textContent = item.label;
+          if (item.preferred) b.dataset.preferred = '1';
+          b.addEventListener('click', () => { loadCircuit(item.file, b); });
+          wrap.appendChild(b);
+          allItems.push(b);
+        }
+        groupsEl.appendChild(wrap);
+      }
+    }
+
+    fetch('circuitjs1/setuplist.txt').then(r => r.text()).then(text => {
+      const groups = buildGroups(text.split(/\r?\n/));
+      render(groups, '');
+      const preferredItem = document.querySelector('.item[data-preferred="1"]');
+      if (preferredItem) preferredItem.click();
+      else if (allItems.length) allItems[0].click();
+      searchEl.addEventListener('input', () => render(groups, searchEl.value));
+    }).catch(() => {
+      groupsEl.innerHTML = '<div style="padding:12px;color:#ff9f9f">Unable to load local circuit list.</div>';
+    });
+  </script>
+</body>
+</html>

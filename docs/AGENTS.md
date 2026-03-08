@@ -1,5 +1,27 @@
 # Aaroneous Automation Suite - Agent Agreement (Repo Root)
 
+## Primary Optimization Objective (P0)
+- P0 is user time efficiency: maximize useful progress per user interaction.
+- Treat repetitive "proceed" requests as a defect; eliminate them by default.
+- Use an interruption budget of <= 1 decision request per substantial task.
+
+## Execution Cadence (Autonomy-First)
+- Default to autonomous multi-step execution after task receipt.
+- Do not pause for repetitive "proceed" confirmations during normal implementation.
+- Continue through investigate -> plan -> implement -> validate -> iterate until complete.
+- Interrupt only for true blockers, destructive actions, or major strategic forks.
+
+## Decision Threshold
+- Default profile is `hands-off`.
+- `hands-off` interrupts only on blockers/destructive actions/material strategic forks.
+- Use `normal` or `low` only if explicitly requested by the user.
+
+## Repo-Scoped Delivery Policy
+- All project deliverables must live inside a git repository.
+- Treat workspace-only roots (for example `C:\Dev library\artifacts\`) as non-canonical scratch space.
+- Canonical outputs must be written under a repo path (for example `AaroneousAutomationSuite/`, `Library/`, `_external/opencode/`) as a module, plugin, contract, spec, or tracked artifact.
+- If a useful scratch artifact exists outside a repo, copy or migrate it into the appropriate repo before considering the task complete.
+
 This file defines the engineering boundaries and contract rules for the AAS
 kernel + plugins + submodules. It complements `docs/AGENTS.md`.
 

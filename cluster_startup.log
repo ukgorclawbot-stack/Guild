@@ -1,0 +1,2 @@
+time="2026-03-06T09:13:39-05:00" level=warning msg="The \"WideTrackTruck667\" variable is not set. Defaulting to a blank string."
+failed to read C:\Dev library\AaroneousAutomationSuite\.env: line 113: unexpected character ";" in variable name ";PFX password: $WideTrackTruck667!"

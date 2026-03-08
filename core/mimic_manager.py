@@ -248,10 +248,14 @@ def register_plugin():
         except Exception:
             return 0.0
 
-    async def discover_features(self, library_path: str = "D:/Dev library"):
+    async def discover_features(self, library_path: Optional[str] = None):
         """
         Autonomous Feature Discovery: Scan the library for other programs and propose Mimic Quests.
         """
+        if library_path is None:
+            # Default to Dev Library root (2 levels up from core/)
+            library_path = str(Path(__file__).resolve().parents[2])
+
         logger.info(f"Mimic: Scanning {library_path} for feature discovery...")
         path = Path(library_path)
         if not path.exists():

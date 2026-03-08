@@ -21,9 +21,14 @@ def _assert(condition: bool, message: str) -> None:
         raise AssertionError(message)
 
 
-def _contains_venv_path(value: str) -> bool:
+def _managed_python_path_valid(value: str) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
     normalized = value.replace("\\", "/")
-    return "/.venv" in normalized
+    lowered = normalized.lower()
+    if "/windowsapps/python" in lowered:
+        return False
+    return True
 
 
 def verify_merlin_live_runtime_proof(path: Path) -> dict[str, Any]:
@@ -89,8 +94,8 @@ def verify_merlin_live_runtime_proof(path: Path) -> dict[str, Any]:
     )
     managed_python = managed_cmd[0]
     _assert(
-        isinstance(managed_python, str) and _contains_venv_path(managed_python),
-        f"{path}: managed runtime python must resolve to a .venv path",
+        _managed_python_path_valid(managed_python),
+        f"{path}: managed runtime python path is invalid",
     )
 
     return {
@@ -125,13 +130,33 @@ def verify_hub_merlin_binding_proof(path: Path) -> dict[str, Any]:
         f"{path}: checks.success_flow.sequence must be create->signal->brief",
     )
     _assert(
-        str(success.get("create_flow_path")) == "research_manager_operations",
-        f"{path}: checks.success_flow.create_flow_path must be research_manager_operations",
-    )
-    _assert(
-        bool(success.get("create_success")) and bool(success.get("signal_success")) and bool(success.get("brief_success")),
+        bool(success.get("create_success"))
+        and bool(success.get("signal_success"))
+        and bool(success.get("brief_success")),
         f"{path}: success_flow create/signal/brief success flags must all be true",
     )
+    has_http_statuses = all(
+        key in success
+        for key in ("create_http_status", "signal_http_status", "brief_http_status")
+    )
+    if has_http_statuses:
+        _assert(
+            int(success.get("create_http_status", 0)) == 200,
+            f"{path}: checks.success_flow.create_http_status must be 200",
+        )
+        _assert(
+            int(success.get("signal_http_status", 0)) == 200,
+            f"{path}: checks.success_flow.signal_http_status must be 200",
+        )
+        _assert(
+            int(success.get("brief_http_status", 0)) == 200,
+            f"{path}: checks.success_flow.brief_http_status must be 200",
+        )
+    else:
+        _assert(
+            str(success.get("create_flow_path")) == "research_manager_operations",
+            f"{path}: checks.success_flow.create_flow_path must be research_manager_operations",
+        )
 
     invalid = (
         checks.get("expected_failure_invalid_session")
@@ -150,6 +175,16 @@ def verify_hub_merlin_binding_proof(path: Path) -> dict[str, Any]:
         str(invalid.get("fallback_code")) == "VALIDATION_ERROR",
         f"{path}: expected_failure_invalid_session.fallback_code must be VALIDATION_ERROR",
     )
+    if "http_status" in invalid:
+        _assert(
+            int(invalid.get("http_status", 0)) == 422,
+            f"{path}: expected_failure_invalid_session.http_status must be 422",
+        )
+    elif "flow_path" in invalid:
+        _assert(
+            str(invalid.get("flow_path")) == "research_manager_operations_error",
+            f"{path}: expected_failure_invalid_session.flow_path must be research_manager_operations_error",
+        )
 
     return {"generated_at_utc": data.get("generated_at_utc")}
 

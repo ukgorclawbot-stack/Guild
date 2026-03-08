@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -151,6 +153,19 @@ def test_command_record_classifies_pytest_test_failure_first() -> None:
     assert record["failure_class"] == "test_failure"
 
 
+def test_command_record_classifies_timeout() -> None:
+    module = _load_module()
+
+    class Proc:
+        returncode = 124
+        stdout = ""
+        stderr = "command timed out after 3.0 seconds"
+
+    record = module._command_record("x", "python -m pytest -q tests/test_x.py", Proc())
+    assert record["ok"] is False
+    assert record["failure_class"] == "timeout"
+
+
 def test_resolve_component_python_prefers_local_venv(tmp_path: Path) -> None:
     module = _load_module()
     if os.name == "nt":
@@ -158,7 +173,9 @@ def test_resolve_component_python_prefers_local_venv(tmp_path: Path) -> None:
     else:
         venv_python = tmp_path / ".venv" / "bin" / "python"
     venv_python.parent.mkdir(parents=True, exist_ok=True)
-    venv_python.write_text("#!/usr/bin/env python3\n", encoding="utf-8")
+    shutil.copyfile(sys.executable, venv_python)
+    if os.name != "nt":
+        venv_python.chmod(0o755)
     resolved = module._resolve_component_python(tmp_path)
     assert Path(resolved).resolve() == venv_python.resolve()
 
@@ -166,8 +183,34 @@ def test_resolve_component_python_prefers_local_venv(tmp_path: Path) -> None:
 def test_build_parser_accepts_live_merlin_probe_flag() -> None:
     module = _load_module()
     parser = module._build_parser()
-    args = parser.parse_args(["--run-live-merlin-probe"])
+    args = parser.parse_args(["--run-live-merlin-probe", "--command-timeout-seconds", "15"])
     assert args.run_live_merlin_probe is True
+    assert args.command_timeout_seconds == 15
+
+
+def test_run_returns_timeout_completed_process() -> None:
+    module = _load_module()
+    original_run = module.subprocess.run
+    original_timeout = module.RUN_TIMEOUT_SECONDS
+
+    def fake_run(*_args, **kwargs):
+        raise subprocess.TimeoutExpired(
+            cmd=kwargs.get("args", ["python"]),
+            timeout=kwargs.get("timeout", 1),
+            output="partial-out",
+            stderr="partial-err",
+        )
+
+    module.subprocess.run = fake_run  # type: ignore[assignment]
+    module.RUN_TIMEOUT_SECONDS = 1.0
+    try:
+        proc = module._run(["python", "-V"], cwd=Path("."))
+    finally:
+        module.subprocess.run = original_run  # type: ignore[assignment]
+        module.RUN_TIMEOUT_SECONDS = original_timeout
+
+    assert proc.returncode == 124
+    assert "command timed out after" in (proc.stderr or "")
 
 
 def test_build_component_status_runs_live_merlin_probe_for_root(tmp_path: Path) -> None:

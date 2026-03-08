@@ -1,0 +1,8 @@
+Circuit Simulator Portable
+==========================
+
+Double-click: Circuit Simulator.exe
+
+If Windows SmartScreen warns, choose More info -> Run anyway (unsigned local build).
+
+Optional tools are in the tools folder.

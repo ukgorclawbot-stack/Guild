@@ -1,0 +1,2 @@
+{"entry_id": "audit_1772841149.18802", "timestamp": "2026-03-06T23:52:29.188020+00:00", "user_id": "system", "action": "create_api_key", "resource": "user:user_123", "status": "success", "details": {}}
+{"entry_id": "audit_1772841149.190022", "timestamp": "2026-03-06T23:52:29.190022+00:00", "user_id": "user_123", "action": "execute_remediation", "resource": "api_gateway", "status": "success", "details": {"strategy": "scale_up"}}

@@ -1,0 +1,251 @@
+groups:
+  - name: multi_window_slo_burn_rates
+    interval: 30s
+    rules:
+      # Availability Burn Rates (Fast Window - 5m)
+      - record: slo:app:availability:burn_rate_5m
+        expr: |
+          (1 - slo:app:availability:ratio_5m) / 0.001
+        labels:
+          slo_component: availability
+          slo_window: "5m"
+          slo_burn_type: fast
+
+      # Availability Burn Rates (Slow Window - 1h)
+      - record: slo:app:availability:burn_rate_1h
+        expr: |
+          (1 - slo:app:availability:ratio_1h) / 0.001
+        labels:
+          slo_component: availability
+          slo_window: "1h"
+          slo_burn_type: slow
+
+      # Latency Compliance Burn Rates (Fast Window - 5m)
+      - record: slo:app:latency:burn_rate_5m
+        expr: |
+          (1 - slo:app:latency_compliance:ratio_5m) / 0.05
+        labels:
+          slo_component: latency
+          slo_window: "5m"
+          slo_burn_type: fast
+
+      # Latency Compliance Burn Rates (Slow Window - 1h)
+      - record: slo:app:latency:burn_rate_1h
+        expr: |
+          (1 - slo:app:latency_compliance:ratio_1h) / 0.05
+        labels:
+          slo_component: latency
+          slo_window: "1h"
+          slo_burn_type: slow
+
+      # Durability Burn Rates (Fast Window - 5m)
+      - record: slo:durability:outbox_write:burn_rate_5m
+        expr: |
+          (1 - (durability:outbox_write_success:rate5m / (durability:outbox_write_success:rate5m + durability:outbox_write_error:rate5m))) / 0.0001
+        labels:
+          slo_component: durability_outbox
+          slo_window: "5m"
+          slo_burn_type: fast
+
+      # Durability Burn Rates (Slow Window - 1h)
+      - record: slo:durability:outbox_write:burn_rate_1h
+        expr: |
+          (1 - (durability:outbox_write_success:rate5m / (durability:outbox_write_success:rate5m + durability:outbox_write_error:rate5m))) / 0.0001
+        labels:
+          slo_component: durability_outbox
+          slo_window: "1h"
+          slo_burn_type: slow
+
+      # Combined SLO Burn Score (indicates severity)
+      # Combines fast and slow burn for overall health assessment
+      - record: slo:app:combined_burn_score_5m
+        expr: |
+          (slo:app:availability:burn_rate_5m + slo:app:latency:burn_rate_5m) / 2
+        labels:
+          slo_component: combined
+          slo_window: "5m"
+
+      - record: slo:app:combined_burn_score_1h
+        expr: |
+          (slo:app:availability:burn_rate_1h + slo:app:latency:burn_rate_1h) / 2
+        labels:
+          slo_component: combined
+          slo_window: "1h"
+
+      # Burn Rate Classification: Fast Burn (> 100% of error budget used per window)
+      - record: slo:app:availability:is_fast_burn_5m
+        expr: |
+          slo:app:availability:burn_rate_5m > 1.0
+        labels:
+          slo_component: availability
+          slo_burn_category: fast
+          slo_window: "5m"
+
+      - record: slo:app:latency:is_fast_burn_5m
+        expr: |
+          slo:app:latency:burn_rate_5m > 1.0
+        labels:
+          slo_component: latency
+          slo_burn_category: fast
+          slo_window: "5m"
+
+      # Burn Rate Classification: Slow Burn (> 100% of error budget used per window)
+      - record: slo:app:availability:is_slow_burn_1h
+        expr: |
+          slo:app:availability:burn_rate_1h > 1.0
+        labels:
+          slo_component: availability
+          slo_burn_category: slow
+          slo_window: "1h"
+
+      - record: slo:app:latency:is_slow_burn_1h
+        expr: |
+          slo:app:latency:burn_rate_1h > 1.0
+        labels:
+          slo_component: latency
+          slo_burn_category: slow
+          slo_window: "1h"
+
+      # Time to Budget Exhaustion (if current burn rate continues)
+      # Availability example: hours until error budget depleted
+      - record: slo:app:availability:budget_depletion_hours_5m
+        expr: |
+          0.001 / (rate(slo:app:availability:error_budget_burn_5m[5m]) / 60)
+        labels:
+          slo_component: availability
+          slo_window: "5m"
+
+      - record: slo:app:latency:budget_depletion_hours_5m
+        expr: |
+          0.05 / (rate(slo:app:latency_error_budget_burn_5m[5m]) / 60)
+        labels:
+          slo_component: latency
+          slo_window: "5m"
+
+      # Burn Rate Trend: Is burn rate increasing or decreasing?
+      - record: slo:app:availability:burn_rate_trend_5m
+        expr: |
+          deriv(slo:app:availability:burn_rate_5m[10m])
+        labels:
+          slo_component: availability
+          slo_metric: burn_rate_trend
+          slo_window: "5m"
+
+      - record: slo:app:latency:burn_rate_trend_5m
+        expr: |
+          deriv(slo:app:latency:burn_rate_5m[10m])
+        labels:
+          slo_component: latency
+          slo_metric: burn_rate_trend
+          slo_window: "5m"
+
+      # SLO Status Summary (1 = OK, 0.5 = Warning, 0 = Critical)
+      # Status = 1 if BOTH targets met, 0.5 if ONE target met, 0 if neither
+      - record: slo:app:status_5m
+        expr: |
+          (slo:app:availability:ratio_5m >= 0.999 and slo:app:latency_compliance:ratio_5m >= 0.95) * 1 +
+          ((slo:app:availability:ratio_5m >= 0.99 or slo:app:latency_compliance:ratio_5m >= 0.90) and
+           (slo:app:availability:ratio_5m < 0.999 or slo:app:latency_compliance:ratio_5m < 0.95)) * 0.5
+        labels:
+          slo_component: app_overall_status
+          slo_window: "5m"
+
+      - record: slo:app:status_1h
+        expr: |
+          (slo:app:availability:ratio_1h >= 0.999 and slo:app:latency_compliance:ratio_1h >= 0.95) * 1 +
+          ((slo:app:availability:ratio_1h >= 0.99 or slo:app:latency_compliance:ratio_1h >= 0.90) and
+           (slo:app:availability:ratio_1h < 0.999 or slo:app:latency_compliance:ratio_1h < 0.95)) * 0.5
+        labels:
+          slo_component: app_overall_status
+          slo_window: "1h"
+
+  - name: multi_window_cluster_performance_burns
+    interval: 30s
+    rules:
+      # Cluster Health Burn Rates
+      - record: slo:cluster:replication_lag:burn_rate_5m
+        expr: |
+          (1 - (cluster:replication_lag:max_5m <= 1000)) / 0.05
+        labels:
+          slo_component: replication_lag
+          slo_window: "5m"
+          slo_burn_type: fast
+
+      - record: slo:cluster:node_availability:burn_rate_5m
+        expr: |
+          (1 - cluster:node_online:ratio) / 0.05
+        labels:
+          slo_component: node_availability
+          slo_window: "5m"
+          slo_burn_type: fast
+
+      # Cluster Burn Rate Classification
+      - record: slo:cluster:is_degraded_5m
+        expr: |
+          (cluster:replication_lag:max_5m > 1000) or (cluster:node_online:ratio < 0.95)
+        labels:
+          slo_component: cluster_health
+          slo_status: degraded
+
+  - name: multi_window_burn_alert_signals
+    interval: 30s
+    rules:
+      # Alert Trigger Signals: Pre-computed for use in alert rules
+      # These are binary signals (1 = trigger, 0 = no trigger)
+
+      # Fast Burn - 5m window (rapid SLO violation)
+      - record: slo:alert:availability_fast_burn_trigger
+        expr: |
+          slo:app:availability:burn_rate_5m > 5
+        labels:
+          alert_severity: critical
+          alert_type: fast_burn
+          alert_component: availability
+
+      - record: slo:alert:latency_fast_burn_trigger
+        expr: |
+          slo:app:latency:burn_rate_5m > 5
+        labels:
+          alert_severity: critical
+          alert_type: fast_burn
+          alert_component: latency
+
+      # Slow Burn - 1h window (sustained SLO violation)
+      - record: slo:alert:availability_slow_burn_trigger
+        expr: |
+          slo:app:availability:burn_rate_1h > 2
+        labels:
+          alert_severity: warning
+          alert_type: slow_burn
+          alert_component: availability
+
+      - record: slo:alert:latency_slow_burn_trigger
+        expr: |
+          slo:app:latency:burn_rate_1h > 2
+        labels:
+          alert_severity: warning
+          alert_type: slow_burn
+          alert_component: latency
+
+      # Combined SLO Violation (both availability AND latency degraded)
+      - record: slo:alert:combined_slo_violation
+        expr: |
+          (slo:app:availability:burn_rate_5m > 2) and (slo:app:latency:burn_rate_5m > 2)
+        labels:
+          alert_severity: critical
+          alert_type: multi_component_violation
+
+      # Budget Exhaustion Imminent (will exhaust within 1 hour at current rate)
+      - record: slo:alert:budget_exhaustion_imminent_availability
+        expr: |
+          slo:app:availability:budget_depletion_hours_5m < 1
+        labels:
+          alert_severity: critical
+          alert_type: budget_exhaustion
+
+      - record: slo:alert:budget_exhaustion_imminent_latency
+        expr: |
+          slo:app:latency:budget_depletion_hours_5m < 1
+        labels:
+          alert_severity: critical
+          alert_type: budget_exhaustion

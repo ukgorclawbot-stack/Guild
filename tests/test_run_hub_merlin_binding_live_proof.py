@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
 import sys
 from pathlib import Path
 
@@ -31,7 +32,8 @@ def test_select_hub_python_command_prefers_repo_venv(tmp_path: Path) -> None:
     module = _load_module()
     venv_python = tmp_path / ".venv_wsl" / "bin" / "python"
     venv_python.parent.mkdir(parents=True, exist_ok=True)
-    venv_python.write_text("", encoding="utf-8")
+    shutil.copyfile(sys.executable, venv_python)
+    venv_python.chmod(0o755)
 
     selected = module._select_hub_python_command(
         repo_root=tmp_path,
@@ -56,7 +58,8 @@ def test_select_hub_python_command_skips_inaccessible_venv_candidate(
     module = _load_module()
     good_venv_python = tmp_path / ".venv" / "bin" / "python"
     good_venv_python.parent.mkdir(parents=True, exist_ok=True)
-    good_venv_python.write_text("", encoding="utf-8")
+    shutil.copyfile(sys.executable, good_venv_python)
+    good_venv_python.chmod(0o755)
 
     path_cls = type(tmp_path)
     original_exists = path_cls.exists

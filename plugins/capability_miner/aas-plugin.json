@@ -1,0 +1,41 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "capability_miner",
+  "version": "0.1.0",
+  "description": "Mines latent cross-repo functions and proposes reusable capabilities.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.miner.scan",
+      "version": "1.0.0",
+      "description": "Scan repositories for latent reusable functions."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.miner.suggest",
+      "version": "1.0.0",
+      "description": "Suggest highest-value reusable capabilities from mined functions."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.miner.publish_catalog",
+      "version": "1.0.0",
+      "description": "Publish mined capabilities to a catalog and optionally register tool proposals."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "capability.miner.health",
+      "version": "1.0.0",
+      "description": "Get health/status for the capability miner plugin."
+    }
+  ],
+  "tags": ["capability", "mining", "cross-repo", "autonomous"]
+}

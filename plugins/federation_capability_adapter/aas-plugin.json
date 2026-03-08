@@ -1,0 +1,45 @@
+{
+  "id": "federation_capability_adapter",
+  "name": "Federation Capability Adapter",
+  "version": "0.1.0",
+  "description": "Exposes top-5 mined capabilities as federation-wide capabilities accessible across all repos",
+  "entry_point": "plugin.py",
+  "capabilities": [
+    {
+      "name": "federation.capability.build_validation",
+      "description": "Validate build configurations against security policies (from Workbench)",
+      "contract": "Library/contracts/capabilities/build_validation.schema.json"
+    },
+    {
+      "name": "federation.capability.log_export",
+      "description": "Export logs with filtering and format options (from Workbench)",
+      "contract": "Library/contracts/capabilities/log_management.schema.json"
+    },
+    {
+      "name": "federation.capability.log_share",
+      "description": "Share exported logs to destinations (from Workbench)",
+      "contract": "Library/contracts/capabilities/log_management.schema.json"
+    },
+    {
+      "name": "federation.capability.operation_state",
+      "description": "Manage operation request state across repos (from Merlin)",
+      "contract": "Library/contracts/capabilities/operation_state.schema.json"
+    }
+  ],
+  "dependencies": {
+    "workbench": {
+      "plugins": ["https_release_enforcer", "log_export_manager"],
+      "optional": true
+    },
+    "merlin": {
+      "modules": ["tests.conftest"],
+      "optional": true
+    }
+  },
+  "metadata": {
+    "source": "capability_miner",
+    "miner_version": "0.1.0",
+    "mined_date": "2026-03-06",
+    "federation_authority": "Library"
+  }
+}

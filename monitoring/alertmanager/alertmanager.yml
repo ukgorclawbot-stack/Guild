@@ -1,0 +1,261 @@
+# AlertManager Configuration for Hive Reliability Platform
+# Phase 3.3.4 - Alert Notifications
+
+global:
+  # Resolve timeout: how long until an alert is considered resolved
+  resolve_timeout: 5m
+  
+  # SMTP Configuration (Email notifications)
+  # Note: Configure these environment variables or use secrets management
+  smtp_smarthost: '${SMTP_HOST:localhost:25}'
+  smtp_auth_username: '${SMTP_USER:}'
+  smtp_auth_password: '${SMTP_PASSWORD:}'
+  smtp_from: '${SMTP_FROM:alerts@hive-reliability.local}'
+  smtp_require_tls: false
+
+  # Slack configuration (optional, can use webhook URLs in receivers)
+  # slack_api_url: '${SLACK_WEBHOOK_URL:}'
+
+  # PagerDuty configuration (optional)
+  # pagerduty_url: 'https://events.pagerduty.com/v2/enqueue'
+
+# Load notification templates
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+  - '/etc/alertmanager/templates/*.html'
+
+# The root route with all parameters
+route:
+  # The labels by which incoming alerts are grouped together
+  group_by: ['alertname', 'cluster', 'component', 'domain']
+  
+  # How long to initially wait to send a notification for a group
+  group_wait: 30s
+  
+  # How long to wait before sending a notification about new alerts added to a group
+  # of alerts for which an initial notification has already been sent
+  group_interval: 5m
+  
+  # How long to wait before sending a notification again if it has already been sent successfully
+  repeat_interval: 12h
+  
+  # Default receiver when no route matches
+  receiver: 'default'
+  
+  # The routes for different alert severities and components
+  routes:
+    # ========================================================================
+    # CRITICAL Alerts: Page on-call engineer immediately
+    # ========================================================================
+    - match:
+        severity: 'critical'
+      receiver: 'pagerduty'
+      group_wait: 10s        # Send immediately
+      group_interval: 5m
+      repeat_interval: 1h    # Repeat hourly until resolved
+      continue: true         # Also route to other receivers
+    
+    # ========================================================================
+    # HIGH Priority Alerts: Email + Slack to team
+    # ========================================================================
+    - match:
+        severity: 'high'
+      receiver: 'slack-team'
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h    # Repeat every 4 hours
+      continue: true
+    
+    # ========================================================================
+    # Component-specific routing (optional, for more granular control)
+    # ========================================================================
+    - match:
+        severity: 'critical'
+        component: 'durability'
+      receiver: 'durability-team'
+      group_wait: 10s
+      repeat_interval: 1h
+    
+    - match:
+        severity: 'critical'
+        component: 'jetstream'
+      receiver: 'platform-team'
+      group_wait: 10s
+      repeat_interval: 1h
+    
+    - match:
+        severity: 'critical'
+        component: 'application'
+      receiver: 'application-team'
+      group_wait: 10s
+      repeat_interval: 1h
+    
+    # ========================================================================
+    # MEDIUM and WARNING Alerts: Slack only, not urgent
+    # ========================================================================
+    - match_re:
+        severity: 'medium|warning'
+      receiver: 'slack-ops'
+      group_wait: 1m
+      group_interval: 5m
+      repeat_interval: 24h   # Repeat daily
+
+# ============================================================================
+# Inhibition Rules: Prevent alert flooding
+# ============================================================================
+inhibit_rules:
+  # Inhibit HIGH alerts if CRITICAL alerts exist for the same component
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'high'
+    equal: ['component', 'domain', 'alertname']
+  
+  # Inhibit MEDIUM alerts if HIGH alerts exist for the same component
+  - source_match:
+      severity: 'high'
+    target_match:
+      severity: 'medium'
+    equal: ['component', 'domain', 'alertname']
+  
+  # Inhibit WARNING alerts if HIGH alerts exist for the same component
+  - source_match:
+      severity: 'high'
+    target_match:
+      severity: 'warning'
+    equal: ['component', 'domain', 'alertname']
+
+# ============================================================================
+# Receivers: Define notification channels
+# ============================================================================
+receivers:
+  # Default receiver (fallback)
+  - name: 'default'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_DEFAULT:}'
+        channel: '#alerts'
+        title: 'Alert: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+
+  # ========================================================================
+  # PagerDuty: Critical alerts page on-call engineer
+  # ========================================================================
+  - name: 'pagerduty'
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_SERVICE_KEY:}'
+        description: '{{ .CommonAnnotations.summary }}'
+        details:
+          component: '{{ .GroupLabels.component }}'
+          domain: '{{ .GroupLabels.domain }}'
+          severity: '{{ .GroupLabels.severity }}'
+          details: '{{ .CommonAnnotations.description }}'
+        client: 'AlertManager'
+        client_url: '{{ .ExternalURL }}'
+
+  # ========================================================================
+  # Slack Team Channel: HIGH priority alerts
+  # ========================================================================
+  - name: 'slack-team'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_TEAM:}'
+        channel: '#team-alerts'
+        title: ':warning: {{ .GroupLabels.alertname }}'
+        text: |-
+          *Severity:* {{ .GroupLabels.severity }}
+          *Component:* {{ .GroupLabels.component }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Details:* {{ .CommonAnnotations.description }}
+          *Runbook:* {{ .CommonAnnotations.runbook }}
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+
+  # ========================================================================
+  # Slack Ops Channel: Medium/Warning level alerts
+  # ========================================================================
+  - name: 'slack-ops'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_OPS:}'
+        channel: '#ops-alerts'
+        title: ':information_source: {{ .GroupLabels.alertname }}'
+        text: |-
+          *Severity:* {{ .GroupLabels.severity }}
+          *Component:* {{ .GroupLabels.component }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Details:* {{ .CommonAnnotations.description }}
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}warning{{ else }}good{{ end }}'
+
+  # ========================================================================
+  # Team-specific Receivers
+  # ========================================================================
+  - name: 'durability-team'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_DURABILITY:}'
+        channel: '#durability-team'
+        title: ':rotating_light: CRITICAL - {{ .GroupLabels.alertname }}'
+        text: |-
+          *Severity:* CRITICAL
+          *Component:* {{ .GroupLabels.component }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Details:* {{ .CommonAnnotations.description }}
+          *Runbook:* {{ .CommonAnnotations.runbook }}
+          <!@durability-oncall>  {{/* Mention on-call */}}
+        send_resolved: true
+        color: 'danger'
+    email_configs:
+      - to: '${EMAIL_DURABILITY_TEAM:durability-team@hive-reliability.local}'
+        from: '${SMTP_FROM:alerts@hive-reliability.local}'
+        smarthost: '${SMTP_HOST:localhost:25}'
+        auth_username: '${SMTP_USER:}'
+        auth_password: '${SMTP_PASSWORD:}'
+        headers:
+          Subject: '[CRITICAL] {{ .GroupLabels.alertname }} - Durability Alert'
+        html: '{{ template "email.html" . }}'
+
+  - name: 'platform-team'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_PLATFORM:}'
+        channel: '#platform-team'
+        title: ':rotating_light: CRITICAL - {{ .GroupLabels.alertname }}'
+        text: |-
+          *Severity:* CRITICAL
+          *Component:* {{ .GroupLabels.component }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Details:* {{ .CommonAnnotations.description }}
+          *Runbook:* {{ .CommonAnnotations.runbook }}
+          <!@platform-oncall>
+        send_resolved: true
+        color: 'danger'
+    email_configs:
+      - to: '${EMAIL_PLATFORM_TEAM:platform-team@hive-reliability.local}'
+        from: '${SMTP_FROM:alerts@hive-reliability.local}'
+        smarthost: '${SMTP_HOST:localhost:25}'
+        auth_username: '${SMTP_USER:}'
+        auth_password: '${SMTP_PASSWORD:}'
+        headers:
+          Subject: '[CRITICAL] {{ .GroupLabels.alertname }} - Cluster Alert'
+        html: '{{ template "email.html" . }}'
+
+  - name: 'application-team'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_APPLICATION:}'
+        channel: '#application-team'
+        title: ':rotating_light: CRITICAL - {{ .GroupLabels.alertname }}'
+        text: |-
+          *Severity:* CRITICAL
+          *Component:* {{ .GroupLabels.component }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Details:* {{ .CommonAnnotations.description }}
+          *Runbook:* {{ .CommonAnnotations.runbook }}
+          <!@application-oncall>
+        send_resolved: true
+        color: 'danger'
+    email_configs:
+      - to: '${EMAIL_APPLICATION_TEAM:application-team@hive-reliability.local}'
+        from: '${SMTP_FROM:alerts@hive-reliability.local}'
+        smarthost: '${SMTP_HOST:localhost:25}'
+        auth_username: '${SMTP_USER:}'
+        auth_password: '${SMTP_PASSWORD:}'
+        headers:
+          Subject: '[CRITICAL] {{ .GroupLabels.alertname }} - Application Alert'
+        html: '{{ template "email.html" . }}'

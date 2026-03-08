@@ -1,0 +1,257 @@
+groups:
+  - name: slo_multi_window_burn_alerts
+    interval: 30s
+    rules:
+      # Fast Burn Alerts (5m window)
+      # These trigger when SLO is violated rapidly
+      # 5m is short enough to catch problems early
+
+      - alert: SLOAvailabilityFastBurn
+        expr: slo:alert:availability_fast_burn_trigger == 1
+        for: 2m
+        annotations:
+          summary: "Application availability SLO fast burn detected"
+          description: |
+            Availability SLO is burning error budget rapidly ({{ $value | humanize }}x normal rate).
+            
+            Availability 5m: {{ $value | humanizePercentage }}%
+            Error budget burn rate: {{ $value | humanize }}x per 5m window
+            
+            Expected impact: Error budget exhausted in {{ $value | humanize }} hours if trend continues.
+            
+            Immediate actions:
+            1. Check application logs for errors
+            2. Review recent deployments
+            3. Check resource utilization (CPU, memory, disk)
+            4. Engage on-call engineer
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/availability-fast-burn"
+          impact: "Users may experience service unavailability"
+          severity_score: "9/10"
+        labels:
+          severity: critical
+          slo_component: availability
+          slo_burn_type: fast
+          team: platform
+
+      - alert: SLOLatencyFastBurn
+        expr: slo:alert:latency_fast_burn_trigger == 1
+        for: 2m
+        annotations:
+          summary: "Application latency SLO fast burn detected"
+          description: |
+            Latency SLO is burning error budget rapidly ({{ $value | humanize }}x normal rate).
+            
+            Latency compliance 5m: {{ $value | humanizePercentage }}%
+            Error budget burn rate: {{ $value | humanize }}x per 5m window
+            
+            Expected impact: Error budget exhausted in {{ $value | humanize }} hours if trend continues.
+            
+            Immediate actions:
+            1. Check query performance and database load
+            2. Review application metrics (CPU, GC, lock contention)
+            3. Check network latency to dependencies
+            4. Engage platform team for capacity assessment
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/latency-fast-burn"
+          impact: "Users experience slow response times"
+          severity_score: "8/10"
+        labels:
+          severity: critical
+          slo_component: latency
+          slo_burn_type: fast
+          team: platform
+
+      - alert: SLODurabilityFastBurn
+        expr: slo:alert:durability_fast_burn_trigger == 1
+        for: 2m
+        annotations:
+          summary: "Durability SLO fast burn detected"
+          description: |
+            Durability SLO is burning error budget rapidly ({{ $value | humanize }}x normal rate).
+            
+            This indicates write failures to durable storage.
+            
+            Immediate actions:
+            1. Check disk space and I/O subsystem
+            2. Review durability service logs
+            3. Check fsync performance
+            4. Verify backup/replication status
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/durability-fast-burn"
+          impact: "Data loss risk - write failures increasing"
+          severity_score: "10/10"
+        labels:
+          severity: critical
+          slo_component: durability
+          slo_burn_type: fast
+          team: platform
+
+      # Slow Burn Alerts (1h window)
+      # These trigger when SLO is violated in a sustained manner
+      # 1h window catches trends that don't show up in 5m
+
+      - alert: SLOAvailabilitySlowBurn
+        expr: slo:alert:availability_slow_burn_trigger == 1
+        for: 5m
+        annotations:
+          summary: "Application availability SLO slow burn detected"
+          description: |
+            Availability SLO is burning error budget at a sustained elevated rate.
+            
+            Availability 1h: {{ $value | humanizePercentage }}%
+            Error budget burn rate: {{ $value | humanize }}x per 1h window
+            
+            This indicates a sustained degradation that's not captured by fast burn alerts.
+            
+            Actions:
+            1. Review system metrics for gradual degradation
+            2. Check for slow resource leaks (memory, connections)
+            3. Review traffic patterns for anomalies
+            4. Plan for corrective action
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/availability-slow-burn"
+          impact: "Sustained availability degradation"
+          severity_score: "6/10"
+        labels:
+          severity: warning
+          slo_component: availability
+          slo_burn_type: slow
+          team: platform
+
+      - alert: SLOLatencySlowBurn
+        expr: slo:alert:latency_slow_burn_trigger == 1
+        for: 5m
+        annotations:
+          summary: "Application latency SLO slow burn detected"
+          description: |
+            Latency SLO is burning error budget at a sustained elevated rate.
+            
+            Latency compliance 1h: {{ $value | humanizePercentage }}%
+            Error budget burn rate: {{ $value | humanize }}x per 1h window
+            
+            This indicates a sustained performance degradation.
+            
+            Actions:
+            1. Profile application performance
+            2. Check database query performance
+            3. Review garbage collection impact
+            4. Plan optimization work
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/latency-slow-burn"
+          impact: "Sustained latency degradation"
+          severity_score: "5/10"
+        labels:
+          severity: warning
+          slo_component: latency
+          slo_burn_type: slow
+          team: platform
+
+      # Combined SLO Violation (multi-component failure)
+      - alert: SLOCombinedViolation
+        expr: slo:alert:combined_slo_violation == 1
+        for: 1m
+        annotations:
+          summary: "CRITICAL: Both availability AND latency SLOs violated"
+          description: |
+            Multiple SLO components are failing simultaneously!
+            
+            Availability burn rate: {{ $value | humanize }}x per 5m
+            Latency burn rate: {{ $value | humanize }}x per 5m
+            
+            This is a severe degradation affecting multiple system aspects.
+            
+            Immediate escalation required:
+            1. Page on-call team
+            2. Initiate incident response
+            3. Consider failover/scale-up
+            4. Notify stakeholders
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/combined-violation"
+          impact: "SEVERE: Multiple SLO failures - potential service outage"
+          severity_score: "10/10"
+        labels:
+          severity: critical
+          slo_component: app_combined
+          slo_burn_type: combined
+          team: platform
+          escalate: "true"
+
+      # Budget Exhaustion Imminent (proactive alert)
+      - alert: SLOBudgetExhaustionImminent
+        expr: slo:alert:budget_exhaustion_imminent_availability == 1 or slo:alert:budget_exhaustion_imminent_latency == 1
+        for: 1m
+        annotations:
+          summary: "SLO error budget will be exhausted within 1 hour"
+          description: |
+            At the current error rate, SLO error budget will be exhausted in approximately 1 hour.
+            
+            This is a proactive warning to trigger prioritized incident response.
+            
+            Affected SLO: {{ $labels.slo_component }}
+            Time to exhaustion: {{ $value | humanize }} hours
+            
+            Recommended actions:
+            1. Immediately prioritize reliability work
+            2. Consider service degradation mode
+            3. Focus on stopping further degradation
+            4. Plan post-incident review
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/budget-exhaustion"
+          impact: "SLO miss is imminent if current trend continues"
+          severity_score: "7/10"
+        labels:
+          severity: critical
+          slo_burn_type: budget_exhaustion
+          team: platform
+          action_required: "true"
+
+      # Error Budget Anomaly (sudden change in burn rate)
+      - alert: SLOBurnRateAnomaly
+        expr: |
+          abs(deriv(slo:app:availability:burn_rate_5m[10m])) > 0.5
+        for: 2m
+        annotations:
+          summary: "SLO burn rate changing rapidly (anomaly detected)"
+          description: |
+            The SLO burn rate has changed significantly in the last 10 minutes.
+            
+            This could indicate:
+            - A sudden issue (deployment, hardware failure)
+            - A fix that's working
+            - Unusual traffic pattern
+            
+            Investigation needed to determine root cause.
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/burn-rate-anomaly"
+          severity_score: "4/10"
+        labels:
+          severity: info
+          slo_component: burn_rate_anomaly
+          team: platform
+
+      # Cluster Degradation Alert
+      - alert: SLOClusterDegradation
+        expr: slo:cluster:is_degraded_5m == 1
+        for: 3m
+        annotations:
+          summary: "NATS cluster is degraded"
+          description: |
+            Cluster health check indicates degradation:
+            - Replication lag: {{ $value | humanize }}ms (target: <1000ms)
+            - Node availability: {{ $value | humanizePercentage }}% (target: ≥95%)
+            
+            This impacts SLO achievement for the entire system.
+            
+            Actions:
+            1. Check cluster node status
+            2. Review replication status
+            3. Monitor for further degradation
+            4. Plan cluster maintenance if needed
+          runbook_url: "https://internal.wiki/observability/slo-runbooks/cluster-degradation"
+          impact: "Cluster-wide degradation affecting all SLOs"
+          severity_score: "7/10"
+        labels:
+          severity: warning
+          slo_component: cluster
+          team: platform
+
+  # Note: Inhibition rules are defined in AlertManager (alertmanager.yml)
+  # Configure inhibition in monitoring/alertmanager/alertmanager.yml:
+  #   - inhibit_rules:
+  #       - target_matchers:
+  #         - severity =~ "warning"
+  #         source_matchers:
+  #         - severity =~ "critical"

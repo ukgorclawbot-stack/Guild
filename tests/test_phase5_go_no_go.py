@@ -133,3 +133,60 @@ def test_phase5_validator_pause_on_gate_concentration() -> None:
     assert result.go is False
     assert result.checks["gate_failure_concentration"] is False
     assert any("Single gate failure concentration too high" in r for r in result.reasons)
+
+
+def test_phase5_validator_ignores_selected_routing_noise() -> None:
+    events: list[dict] = []
+    for i in range(60):
+        task_id = f"N{i:03d}"
+        ts = f"2026-03-07T{10 + (i // 6):02d}:{i % 6:02d}:00Z"
+
+        # Selection event should not count against routing efficacy denominator.
+        events.append(
+            {
+                "event_type": "routing_decision",
+                "ts_utc": ts,
+                "task_id": task_id,
+                "policy_profile": "economy-first",
+                "result": "selected",
+            }
+        )
+        events.append(
+            {
+                "event_type": "routing_decision",
+                "ts_utc": ts,
+                "task_id": task_id,
+                "policy_profile": "economy-first",
+                "result": "scheduler_dispatched",
+            }
+        )
+        events.append(
+            {
+                "event_type": "budget_allocation",
+                "ts_utc": ts,
+                "task_id": task_id,
+                "tenant_id": "default",
+                "estimated_cost": 1.25,
+                "result": "reserved",
+            }
+        )
+        events.append(
+            {
+                "event_type": "gate_result",
+                "ts_utc": ts,
+                "task_id": task_id,
+                "gate_name": "pytest -q",
+                "passed": True,
+                "duration_ms": 120,
+                "failure_reason": None,
+            }
+        )
+
+    result = evaluate_go_no_go(
+        events=events,
+        baseline_claim_rate=3.0,
+        min_tasks=50,
+    )
+
+    assert result.go is True
+    assert result.checks["routing_efficacy"] is True

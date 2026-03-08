@@ -1,0 +1,190 @@
+groups:
+  - name: application_alerts
+    interval: 30s
+    rules:
+      # HIGH: Application publish success rate below SLO
+      - alert: ApplicationPublishSuccessRateLow
+        expr: |
+          (rate(application_messages_published_total{status="success"}[5m]) / 
+           rate(application_messages_published_total[5m])) < 0.95
+        for: 5m
+        labels:
+          severity: high
+          component: application
+          domain: slo
+        annotations:
+          summary: "Application publish success rate below SLO"
+          description: "Publish success rate is {{ $value | humanizePercentage }} (SLO: 95%). Some messages are failing to publish."
+          runbook: "Check application logs for publish errors, verify JetStream cluster health, investigate network issues, review recent configuration changes"
+
+      # CRITICAL: Application publish success rate critically low
+      - alert: ApplicationPublishSuccessRateCritical
+        expr: |
+          (rate(application_messages_published_total{status="success"}[5m]) / 
+           rate(application_messages_published_total[5m])) < 0.90
+        for: 2m
+        labels:
+          severity: critical
+          component: application
+          domain: slo
+        annotations:
+          summary: "Application publish success rate CRITICAL"
+          description: "Publish success rate is {{ $value | humanizePercentage }} (threshold: 90%). Multiple failures or cluster unavailable."
+          runbook: "IMMEDIATE: Check cluster status, verify application connectivity, check for cascading failures, consider failover"
+
+      # HIGH: Application consume success rate below SLO
+      - alert: ApplicationConsumeSuccessRateLow
+        expr: |
+          (rate(application_messages_consumed_total{status="success"}[5m]) / 
+           rate(application_messages_consumed_total[5m])) < 0.95
+        for: 5m
+        labels:
+          severity: high
+          component: application
+          domain: slo
+        annotations:
+          summary: "Application consume success rate below SLO"
+          description: "Consume success rate is {{ $value | humanizePercentage }} (SLO: 95%). Some messages are failing to consume."
+          runbook: "Check consumer health, verify message format, investigate deserialization issues, check processor capacity"
+
+      # CRITICAL: Application consume success rate critically low
+      - alert: ApplicationConsumeSuccessRateCritical
+        expr: |
+          (rate(application_messages_consumed_total{status="success"}[5m]) / 
+           rate(application_messages_consumed_total[5m])) < 0.90
+        for: 2m
+        labels:
+          severity: critical
+          component: application
+          domain: slo
+        annotations:
+          summary: "Application consume success rate CRITICAL"
+          description: "Consume success rate is {{ $value | humanizePercentage }} (threshold: 90%). Widespread consumer failures."
+          runbook: "IMMEDIATE: Check processor state, verify consumer resource limits, investigate systematic errors, consider consumer restart"
+
+      # HIGH: Application end-to-end latency above SLO
+      - alert: ApplicationE2ELatencyHigh
+        expr: |
+          histogram_quantile(0.95, rate(application_end_to_end_latency_seconds_bucket[5m])) > 0.2
+        for: 5m
+        labels:
+          severity: high
+          component: application
+          domain: slo
+        annotations:
+          summary: "Application E2E latency above SLO"
+          description: "E2E latency p95 is {{ $value | humanizeDuration }} (SLO: 200ms). Some messages have high latency."
+          runbook: "Check network latency, investigate cluster load, verify processing time, review message size distribution"
+
+      # CRITICAL: Application end-to-end latency critically high
+      - alert: ApplicationE2ELatencyCritical
+        expr: |
+          histogram_quantile(0.99, rate(application_end_to_end_latency_seconds_bucket[1m])) > 1.0
+        for: 2m
+        labels:
+          severity: critical
+          component: application
+          domain: slo
+        annotations:
+          summary: "Application E2E latency CRITICAL"
+          description: "E2E latency p99 is {{ $value | humanizeDuration }} (threshold: 1s). Messages are severely delayed."
+          runbook: "IMMEDIATE: Check cluster performance, investigate bottlenecks, verify network, consider load reduction"
+
+      # MEDIUM: Deduplication efficiency dropped
+      - alert: ApplicationDeduplicationLow
+        expr: |
+          (rate(application_messages_consumed_total{status="deduped"}[5m]) / 
+           rate(application_messages_consumed_total[5m])) < 0.01
+        for: 10m
+        labels:
+          severity: medium
+          component: application
+          domain: efficiency
+        annotations:
+          summary: "Application deduplication effectiveness dropped"
+          description: "Deduplication rate is {{ $value | humanizePercentage }} (expected: > 1%). Duplicate detection may be misconfigured."
+          runbook: "Verify deduplication policy is enabled, check idempotency key configuration, investigate duplicate detection logic"
+
+      # WARNING: Failover events detected
+      - alert: ApplicationFailoverDetected
+        expr: |
+          increase(application_failover_count[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          component: application
+          domain: reliability
+        annotations:
+          summary: "Application failover events detected"
+          description: "{{ $value | humanize }} failover events detected in last 5 minutes. Consumer groups are switching primary nodes."
+          runbook: "Investigate cluster stability, check for node failures, verify network connectivity, monitor failover pattern"
+
+      # HIGH: Failover events occurring frequently
+      - alert: ApplicationFailoverFrequent
+        expr: |
+          rate(application_failover_count[1h]) > 0.01
+        for: 30m
+        labels:
+          severity: high
+          component: application
+          domain: reliability
+        annotations:
+          summary: "Application experiencing frequent failovers"
+          description: "Failover rate is {{ $value | humanize }} events/hour (threshold: 0.6/hour). Cluster may be unstable."
+          runbook: "Investigate cluster stability issues, check for flapping nodes, review node health metrics, consider infrastructure changes"
+
+      # MEDIUM: Abnormal recovery time observed
+      - alert: ApplicationRecoveryTimeHigh
+        expr: |
+          histogram_quantile(0.95, rate(application_recovery_time_seconds_bucket[5m])) > 5
+        for: 10m
+        labels:
+          severity: medium
+          component: application
+          domain: resilience
+        annotations:
+          summary: "Application recovery time elevated"
+          description: "p95 recovery time is {{ $value | humanizeDuration }} (expected: < 5s). Failover recovery is slower than normal."
+          runbook: "Investigate cluster performance, check network latency, verify node responsiveness, review recovery procedures"
+
+      # HIGH: Very high recovery time for failures
+      - alert: ApplicationRecoveryTimeCritical
+        expr: |
+          histogram_quantile(0.99, rate(application_recovery_time_seconds_bucket[1m])) > 30
+        for: 5m
+        labels:
+          severity: high
+          component: application
+          domain: resilience
+        annotations:
+          summary: "Application recovery time CRITICAL"
+          description: "p99 recovery time is {{ $value | humanizeDuration }} (threshold: 30s). Failover recovery is severely delayed."
+          runbook: "IMMEDIATE: Investigate cluster state, check network connectivity, verify all nodes online, consider manual intervention"
+
+      # WARNING: Publish rate dropping
+      - alert: ApplicationPublishRateDrop
+        expr: |
+          deriv(application_messages_published_total[5m]) < 1
+        for: 5m
+        labels:
+          severity: warning
+          component: application
+          domain: monitoring
+        annotations:
+          summary: "Application publish rate has dropped"
+          description: "Publish rate is {{ $value | humanize }} msgs/sec. Application may have stopped publishing or volume dropped."
+          runbook: "Check if application is running, verify workload, investigate any recent changes, confirm connectivity"
+
+      # WARNING: Consume rate dropping
+      - alert: ApplicationConsumeRateDrop
+        expr: |
+          deriv(application_messages_consumed_total[5m]) < 1
+        for: 5m
+        labels:
+          severity: warning
+          component: application
+          domain: monitoring
+        annotations:
+          summary: "Application consume rate has dropped"
+          description: "Consume rate is {{ $value | humanize }} msgs/sec. Consumers may have stalled or terminated."
+          runbook: "Check consumer health, verify processor status, investigate message backlog, restart if necessary"

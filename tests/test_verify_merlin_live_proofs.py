@@ -65,12 +65,15 @@ def test_verify_merlin_and_hub_proofs_pass(tmp_path: Path) -> None:
                 "capability_gate": {"enabled": True},
                 "success_flow": {
                     "sequence": "create->signal->brief",
-                    "create_flow_path": "research_manager_operations",
                     "create_success": True,
                     "signal_success": True,
                     "brief_success": True,
+                    "create_http_status": 200,
+                    "signal_http_status": 200,
+                    "brief_http_status": 200,
                 },
                 "expected_failure_invalid_session": {
+                    "http_status": 422,
                     "error_code": "VALIDATION_ERROR",
                     "fallback_code": "VALIDATION_ERROR",
                 },
@@ -84,7 +87,7 @@ def test_verify_merlin_and_hub_proofs_pass(tmp_path: Path) -> None:
     assert hub_meta["generated_at_utc"] == "2026-02-20T00:00:01Z"
 
 
-def test_verify_merlin_proof_fails_without_venv_path(tmp_path: Path) -> None:
+def test_verify_merlin_proof_allows_non_venv_python_path(tmp_path: Path) -> None:
     module = _load_module()
     merlin = tmp_path / "merlin.json"
     _write(
@@ -106,7 +109,37 @@ def test_verify_merlin_proof_fails_without_venv_path(tmp_path: Path) -> None:
             "managed_runtime": {"managed_python_command": ["/usr/bin/python3"]},
         },
     )
-    with pytest.raises(AssertionError, match="must resolve to a .venv path"):
+    meta = module.verify_merlin_live_runtime_proof(merlin)
+    assert meta["managed_python"] == "/usr/bin/python3"
+
+
+def test_verify_merlin_proof_rejects_windowsapps_python_stub(tmp_path: Path) -> None:
+    module = _load_module()
+    merlin = tmp_path / "merlin.json"
+    _write(
+        merlin,
+        {
+            "checks": {
+                "health": {"ok": True},
+                "success_flow": {
+                    "sequence": "create->signal->brief",
+                    "create_http_status": 200,
+                    "signal_http_status": 200,
+                    "brief_http_status": 200,
+                },
+                "expected_failure_invalid_session": {"error_code": "VALIDATION_ERROR"},
+                "expected_failure_read_only": {
+                    "error_code": "RESEARCH_MANAGER_READ_ONLY"
+                },
+            },
+            "managed_runtime": {
+                "managed_python_command": [
+                    "C:\\Users\\x\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe"
+                ]
+            },
+        },
+    )
+    with pytest.raises(AssertionError, match="managed runtime python path is invalid"):
         module.verify_merlin_live_runtime_proof(merlin)
 
 

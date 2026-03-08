@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # NATS Server 1 - Seed server
+  nats-server-1:
+    image: nats:latest
+    container_name: nats-server-1
+    command: ["-c", "/etc/nats/nats-server.conf", "-js"]
+    ports:
+      - "4222:4222"
+      - "6222:6222"
+      - "8222:8222"
+    volumes:
+      - ./nats-server-1.conf:/etc/nats/nats-server.conf:ro
+      - nats-server-1-data:/data/jetstream
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - nats-cluster
+    environment:
+      - NATS_URL=nats://localhost:4222
+
+  # NATS Server 2
+  nats-server-2:
+    image: nats:latest
+    container_name: nats-server-2
+    command: ["-c", "/etc/nats/nats-server.conf", "-js"]
+    ports:
+      - "4223:4223"
+      - "6223:6223"
+      - "8223:8223"
+    volumes:
+      - ./nats-server-2.conf:/etc/nats/nats-server.conf:ro
+      - nats-server-2-data:/data/jetstream
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8223/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - nats-cluster
+    depends_on:
+      nats-server-1:
+        condition: service_healthy
+    environment:
+      - NATS_URL=nats://localhost:4223
+
+  # NATS Server 3
+  nats-server-3:
+    image: nats:latest
+    container_name: nats-server-3
+    command: ["-c", "/etc/nats/nats-server.conf", "-js"]
+    ports:
+      - "4224:4224"
+      - "6224:6224"
+      - "8224:8224"
+    volumes:
+      - ./nats-server-3.conf:/etc/nats/nats-server.conf:ro
+      - nats-server-3-data:/data/jetstream
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8224/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - nats-cluster
+    depends_on:
+      nats-server-2:
+        condition: service_healthy
+    environment:
+      - NATS_URL=nats://localhost:4224
+
+  # Test runner container
+  nats-test-runner:
+    image: python:3.14-slim
+    container_name: nats-test-runner
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - /workspace/.pytest_cache
+    environment:
+      - NATS_SERVERS=nats-server-1:4222,nats-server-2:4223,nats-server-3:4224
+    networks:
+      - nats-cluster
+    depends_on:
+      nats-server-3:
+        condition: service_healthy
+    command: sleep 1000
+
+networks:
+  nats-cluster:
+    driver: bridge
+
+volumes:
+  nats-server-1-data:
+  nats-server-2-data:
+  nats-server-3-data:

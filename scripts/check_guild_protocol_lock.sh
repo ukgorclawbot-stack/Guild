@@ -114,7 +114,7 @@ check_or_update_one() {
 
   if [[ ! -f "$protocol_file" ]]; then
     echo "fail: protocol file not found for $key: $protocol_file" >&2
-    echo "hint: initialize guild submodule first: git submodule update --init --depth 1 guild" >&2
+    echo "hint: initialize Guild submodule first: git submodule update --init --depth 1 Guild" >&2
     eval "$failures_ref=\$(( $failures_ref + 1 ))"
     return 0
   fi
@@ -172,9 +172,9 @@ EOF
   local guild_submodule_dirty=0
   local guild_submodule_rel=""
   local local_dirty_hint_printed=0
-  if [[ "$protocol_file" == guild/* ]]; then
-    guild_submodule_rel="${protocol_file#guild/}"
-    if [[ -n "$(git -C guild status --porcelain -- "$guild_submodule_rel" 2>/dev/null || true)" ]]; then
+  if [[ "$protocol_file" == Guild/* ]]; then
+    guild_submodule_rel="${protocol_file#Guild/}"
+    if [[ -n "$(git -C Guild status --porcelain -- "$guild_submodule_rel" 2>/dev/null || true)" ]]; then
       guild_submodule_dirty=1
     fi
   fi

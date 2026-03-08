@@ -1,0 +1,14 @@
+{{ define "pagerduty.default" }}
+{{ range .Alerts.Firing }}
+  Alert: {{ .Labels.alertname }}
+  Summary: {{ .Annotations.summary }}
+  Details: {{ .Annotations.description }}
+  Component: {{ .Labels.component }}
+  Domain: {{ .Labels.domain }}
+  Severity: {{ .Labels.severity }}
+  {{ if .Annotations.runbook }}
+  Runbook: {{ .Annotations.runbook }}
+  {{ end }}
+  Started: {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+{{ end }}
+{{ end }}

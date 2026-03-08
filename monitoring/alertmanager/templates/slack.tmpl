@@ -1,0 +1,29 @@
+{{ define "slack.default" }}
+{{ range .Alerts.Firing }}
+  {{ if eq .Labels.severity "critical" }}🔴{{ else if eq .Labels.severity "high" }}🟠{{ else if eq .Labels.severity "warning" }}🟡{{ else }}🔵{{ end }}
+  *{{ .Labels.alertname }}*
+  Severity: `{{ .Labels.severity | toUpper }}`
+  Component: `{{ .Labels.component }}`
+  Domain: `{{ .Labels.domain }}`
+  
+  Summary: {{ .Annotations.summary }}
+  Details: {{ .Annotations.description }}
+  {{ if .Annotations.runbook }}Runbook: {{ .Annotations.runbook }}{{ end }}
+  Time: {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+{{ end }}
+{{ end }}
+
+{{ define "slack.title" }}
+  {{ if eq .Status "firing" }}
+    {{ if eq (index .Alerts.Firing 0).Labels.severity "critical" }}
+      🔴 CRITICAL ALERT
+    {{ else if eq (index .Alerts.Firing 0).Labels.severity "high" }}
+      🟠 HIGH ALERT
+    {{ else }}
+      🟡 ALERT
+    {{ end }}
+  {{ else }}
+    🟢 ALERT RESOLVED
+  {{ end }}
+  - {{ .GroupLabels.alertname }}
+{{ end }}

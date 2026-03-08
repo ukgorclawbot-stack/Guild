@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://aas.local/contracts/operation-ack/v1",
+  "title": "Operation Ack Envelope v1",
+  "description": "Acknowledgment envelope for operation delivery confirmation. Sent by receiver back to sender to confirm receipt, processing, or failure of an operation.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "kind",
+    "topic",
+    "message_id",
+    "emitted_utc",
+    "trace_id",
+    "payload",
+    "source"
+  ],
+  "properties": {
+    "schemaName": {
+      "const": "OperationAck",
+      "description": "Schema identifier"
+    },
+    "schemaVersion": {
+      "const": "1.0.0",
+      "description": "Schema version"
+    },
+    "kind": {
+      "const": "operation-ack",
+      "description": "Message kind - always 'operation-ack' for this schema"
+    },
+    "topic": {
+      "type": "string",
+      "description": "Topic where ACK is published (typically {original_topic}.ack)"
+    },
+    "message_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique identifier for this ACK message"
+    },
+    "emitted_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the ACK was emitted (ISO 8601 format)"
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Trace ID for correlation"
+    },
+    "correlation_id": {
+      "type": ["string", "null"],
+      "description": "Optional correlation ID"
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "original_message_id",
+        "original_topic",
+        "ack_status"
+      ],
+      "properties": {
+        "original_message_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID of the operation being acknowledged"
+        },
+        "original_topic": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Topic where original operation was sent"
+        },
+        "ack_status": {
+          "type": "string",
+          "enum": ["received", "processed", "failed"],
+          "description": "Status of the acknowledgment: 'received' (message got to receiver), 'processed' (message was processed successfully), 'failed' (processing failed)"
+        },
+        "error_message": {
+          "type": ["string", "null"],
+          "description": "Error details if ack_status is 'failed'"
+        },
+        "error_code": {
+          "type": ["string", "null"],
+          "description": "Error code if ack_status is 'failed'"
+        },
+        "processing_duration_ms": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Milliseconds taken to process (populated if status is 'processed')"
+        },
+        "metadata": {
+          "type": ["object", "null"],
+          "description": "Optional metadata from processing"
+        }
+      },
+      "additionalProperties": true
+    },
+    "source": {
+      "type": "object",
+      "required": ["agent_id", "hive_id"],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "ID of the agent sending the ACK"
+        },
+        "hive_id": {
+          "type": "string",
+          "description": "ID of the hive containing the agent"
+        },
+        "transport": {
+          "type": ["string", "null"],
+          "description": "Transport mechanism used"
+        }
+      },
+      "additionalProperties": true
+    },
+    "emittedUtc": {
+      "type": "string",
+      "description": "Alternate camelCase field for emitted_utc (for compatibility)"
+    },
+    "traceId": {
+      "type": "string",
+      "description": "Alternate camelCase field for trace_id (for compatibility)"
+    },
+    "correlationId": {
+      "type": ["string", "null"],
+      "description": "Alternate camelCase field for correlation_id (for compatibility)"
+    }
+  }
+}

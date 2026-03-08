@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -42,6 +43,31 @@ def test_parse_submodule_status_extracts_paths(tmp_path: Path) -> None:
     assert refs[0].git_state == "+"
     assert refs[1].name == "guild"
     assert refs[1].git_state == " "
+
+
+def test_run_returns_timeout_completed_process() -> None:
+    module = _load_module()
+    original_run = module.subprocess.run
+    original_timeout = module.RUN_TIMEOUT_SECONDS
+
+    def fake_run(*_args, **kwargs):
+        raise subprocess.TimeoutExpired(
+            cmd=kwargs.get("args", ["git"]),
+            timeout=kwargs.get("timeout", 1),
+            output="partial-out",
+            stderr="partial-err",
+        )
+
+    module.subprocess.run = fake_run  # type: ignore[assignment]
+    module.RUN_TIMEOUT_SECONDS = 1.0
+    try:
+        proc = module._run(["git", "status"], cwd=Path("."))
+    finally:
+        module.subprocess.run = original_run  # type: ignore[assignment]
+        module.RUN_TIMEOUT_SECONDS = original_timeout
+
+    assert proc.returncode == 124
+    assert "command timed out after" in (proc.stderr or "")
 
 
 def test_risk_lines_from_doc_extracts_bullets(tmp_path: Path) -> None:

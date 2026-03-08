@@ -1,0 +1,23 @@
+{
+  "cycle_id": "20260303T045903Z",
+  "started_utc": "2026-03-03T04:59:03.724180+00:00",
+  "duration_sec": 0.0,
+  "mode": "sequential",
+  "results": [
+    {
+      "module": "Merlin",
+      "status": "not_found",
+      "error": "Script not found: C:\\Dev library\\AaroneousAutomationSuite\\scripts\\Merlin\\scripts\\merlin_autonomous.py"
+    },
+    {
+      "module": "Workbench",
+      "status": "not_found",
+      "error": "Script not found: C:\\Dev library\\AaroneousAutomationSuite\\scripts\\Workbench\\scripts\\workbench_autonomous.py"
+    },
+    {
+      "module": "MyFortress",
+      "status": "not_found",
+      "error": "Script not found: C:\\Dev library\\AaroneousAutomationSuite\\scripts\\MyFortress\\scripts\\myfortress_autonomous.py"
+    }
+  ]
+}

@@ -50,11 +50,11 @@ git push origin main --tags
 **Why**: Start collecting incident patterns automatically
 
 **Quick Start**:
-1. Copy script from [OMNIDIRECTIONAL_NEXT_STEPS_2026_03_07.md](OMNIDIRECTIONAL_NEXT_STEPS_2026_03_07.md) (Task #5)
-2. Create `scripts/pattern_detection_job.py`
-3. Setup Windows Task Scheduler (or cron on Linux)
-4. Test manually: `python scripts/pattern_detection_job.py`
-5. Verify output: `ls pattern_detection_output/`
+1. Run `python scripts/pattern_detection_job.py`
+2. Verify output: `ls pattern_detection_output/`
+3. Register hourly Windows schedule: `scripts/windows/register_pattern_detection_task.ps1`
+4. (Optional) Use `--events-file` to ingest JSON/JSONL event snapshots
+5. Confirm critical alerts in `pattern_detection_output/critical_alert_*.json`
 
 **Frequency**: Every hour (configurable)
 

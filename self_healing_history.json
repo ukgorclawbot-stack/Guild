@@ -1,0 +1,30 @@
+{
+  "total_cycles": 3,
+  "breaches_prevented": 0,
+  "breaches_resolved": 0,
+  "false_positives": 0,
+  "failures": 0,
+  "cycles": [
+    {
+      "cycle_id": "cycle-1772833043.27861",
+      "started_at": "2026-03-06T21:37:23.279128+00:00",
+      "outcome": "no_action_needed",
+      "breach_predicted": false,
+      "execution_success": null
+    },
+    {
+      "cycle_id": "cycle-1772833045.280948",
+      "started_at": "2026-03-06T21:37:25.281542+00:00",
+      "outcome": "no_action_needed",
+      "breach_predicted": false,
+      "execution_success": null
+    },
+    {
+      "cycle_id": "cycle-1772833047.293693",
+      "started_at": "2026-03-06T21:37:27.293693+00:00",
+      "outcome": "no_action_needed",
+      "breach_predicted": false,
+      "execution_success": null
+    }
+  ]
+}

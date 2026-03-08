@@ -169,13 +169,16 @@ def _probe_merlin_runtime_python(
             "print('ok')"
         ),
     ]
-    completed = subprocess.run(
-        probe,
-        cwd=str(merlin_dir),
-        check=False,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        completed = subprocess.run(
+            probe,
+            cwd=str(merlin_dir),
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return False
     return completed.returncode == 0
 
 

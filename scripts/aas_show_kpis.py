@@ -59,8 +59,26 @@ def _compute_kpis(events: Iterable[Dict[str, Any]]) -> KPIReport:
 
     # KPI 1: routing efficacy for economy-first lanes.
     economy = [e for e in routing if e.get("policy_profile") == "economy-first"]
-    economy_success = [e for e in economy if str(e.get("result") or "").startswith("scheduler_dispatched")]
-    routing_efficacy = (len(economy_success) / len(economy) * 100.0) if economy else 0.0
+    # Ignore pre-dispatch selection events (result="selected") when computing
+    # efficacy, otherwise mixed streams can undercount success by double-counting
+    # denominator-only events.
+    economy_attempts = [
+        e for e in economy if str(e.get("result") or "") != "selected"
+    ]
+    if not economy_attempts:
+        # Backward compatibility for older streams that only contain dispatches.
+        economy_attempts = economy
+
+    economy_success = [
+        e
+        for e in economy_attempts
+        if str(e.get("result") or "").startswith("scheduler_dispatched")
+    ]
+    routing_efficacy = (
+        (len(economy_success) / len(economy_attempts) * 100.0)
+        if economy_attempts
+        else 0.0
+    )
 
     # KPI 2: claim rate (proxy via unique dispatched tasks over observed hours).
     dispatched_task_ids = {

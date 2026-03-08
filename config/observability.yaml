@@ -1,0 +1,360 @@
+# ============================================================================
+# AAS Observability Configuration - Phase 3.5
+# Centralized configuration for all observability components
+# ============================================================================
+# Version: 1.0.0
+# Last Updated: 2026-03-06
+# Owner: Observability Team
+
+# ============================================================================
+# Prometheus Configuration
+# ============================================================================
+prometheus:
+  # Server configuration
+  server:
+    port: 9090
+    external_url: "http://localhost:9090"
+    enable_lifecycle: true
+    enable_admin_api: true
+    
+  # Storage configuration
+  storage:
+    retention_time: "100d"  # Phase 3.4 requirement
+    retention_size: "50GB"
+    wal_compression: true
+    
+  # Scrape configuration
+  scrape:
+    global_interval: "15s"
+    global_timeout: "10s"
+    evaluation_interval: "15s"
+    
+  # Remote write (for long-term storage/backups)
+  remote_write:
+    enabled: false
+    # url: "http://cortex:9009/api/prom/push"
+    # queue_config:
+    #   capacity: 10000
+    #   max_shards: 5
+    
+  # Alert manager
+  alertmanager:
+    enabled: true
+    url: "http://alertmanager:9093"
+    timeout: "10s"
+
+# ============================================================================
+# Alertmanager Configuration
+# ============================================================================
+alertmanager:
+  server:
+    port: 9093
+    external_url: "http://localhost:9093"
+    
+  # Notification routing
+  routing:
+    group_by: ["alertname", "cluster", "service"]
+    group_wait: "30s"
+    group_interval: "5m"
+    repeat_interval: "4h"
+    
+  # Inhibition rules (prevent alert spam)
+  inhibit_rules:
+    - source_match:
+        severity: "critical"
+      target_match:
+        severity: "warning"
+      equal: ["alertname", "cluster", "service"]
+      
+  # Notification receivers
+  receivers:
+    default:
+      type: "console"
+      # For future: webhook_url, email, slack, pagerduty
+      
+# ============================================================================
+# Grafana Configuration
+# ============================================================================
+grafana:
+  server:
+    port: 3000
+    root_url: "http://localhost:3000"
+    
+  # Security
+  security:
+    admin_user: "admin"
+    admin_password_env: "GRAFANA_ADMIN_PASSWORD"
+    allow_embedding: false
+    
+  # Provisioning
+  provisioning:
+    dashboards:
+      path: "/etc/grafana/provisioning/dashboards"
+      update_interval: "10s"
+    datasources:
+      path: "/etc/grafana/provisioning/datasources"
+      
+  # Plugins
+  plugins:
+    - "grafana-clock-panel"
+    - "grafana-simple-json-datasource"
+    - "grafana-piechart-panel"
+    
+# ============================================================================
+# SLO Configuration (from .env.slo)
+# ============================================================================
+slos:
+  # Availability SLO
+  availability:
+    target: 0.999  # 99.9%
+    daily_budget_seconds: 86.4
+    measurement_window: "30d"
+    
+  # Latency SLO
+  latency:
+    target: 0.95  # 95% of requests
+    p95_threshold_ms: 250
+    measurement_window: "30d"
+    
+  # Durability SLO
+  durability:
+    target: 0.9999  # 99.99%
+    measurement_window: "90d"
+    
+  # Cluster Health
+  cluster:
+    node_availability: 0.95
+    replication_lag_ms: 1000
+    
+  # Alert thresholds
+  burn_rates:
+    fast_window: "5m"
+    fast_threshold: 5.0
+    slow_window: "1h"
+    slow_threshold: 2.0
+
+# ============================================================================
+# Recording Rules Configuration
+# ============================================================================
+recording_rules:
+  evaluation_interval: "30s"
+  
+  # Rule groups
+  groups:
+    - name: "slo_rules"
+      file: "prometheus/recording_rules/slo.yml"
+      interval: "30s"
+      
+    - name: "multi_window_burns"
+      file: "prometheus/recording_rules/multi_window_burns.yml"
+      interval: "30s"
+      
+    - name: "long_term_slo"
+      file: "prometheus/recording_rules/long_term_slo.yml"
+      interval: "1m"
+      
+    - name: "slo_generated"
+      file: "prometheus/recording_rules/slo_generated.yml"
+      interval: "30s"
+
+# ============================================================================
+# Alert Rules Configuration
+# ============================================================================
+alert_rules:
+  evaluation_interval: "30s"
+  
+  # Alert groups
+  groups:
+    - name: "slo_burns"
+      file: "prometheus/alert_rules/slo_burns.yml"
+      severity: "critical"
+      
+    - name: "durability"
+      file: "prometheus/alert_rules/durability.yml"
+      severity: "critical"
+      
+    - name: "cluster"
+      file: "prometheus/alert_rules/cluster.yml"
+      severity: "warning"
+      
+    - name: "application"
+      file: "prometheus/alert_rules/application.yml"
+      severity: "warning"
+
+# ============================================================================
+# Dashboard Configuration
+# ============================================================================
+dashboards:
+  # Dashboard registry
+  registry:
+    - name: "SLO Overview"
+      file: "grafana/dashboards/slo-overview.json"
+      folder: "SLO Monitoring"
+      
+    - name: "Error Budget Tracking"
+      file: "grafana/dashboards/error-budget.json"
+      folder: "SLO Monitoring"
+      
+    - name: "Availability Dashboard"
+      file: "grafana/dashboards/availability.json"
+      folder: "Core Metrics"
+      
+    - name: "Latency Dashboard"
+      file: "grafana/dashboards/latency.json"
+      folder: "Core Metrics"
+      
+    - name: "Durability Dashboard"
+      file: "grafana/dashboards/durability.json"
+      folder: "Core Metrics"
+      
+    - name: "Cluster Health"
+      file: "grafana/dashboards/cluster-health.json"
+      folder: "Infrastructure"
+      
+    - name: "Application Metrics"
+      file: "grafana/dashboards/application-metrics.json"
+      folder: "Applications"
+      
+  # Refresh configuration
+  refresh:
+    default_interval: "5s"
+    intervals: ["5s", "10s", "30s", "1m", "5m"]
+    
+  # Time range
+  time_range:
+    default: "Last 1 hour"
+    options:
+      - "Last 5 minutes"
+      - "Last 15 minutes"
+      - "Last 1 hour"
+      - "Last 6 hours"
+      - "Last 24 hours"
+      - "Last 7 days"
+      - "Last 30 days"
+
+# ============================================================================
+# High Availability Configuration (Phase 3.5.2)
+# ============================================================================
+high_availability:
+  prometheus:
+    replicas: 2
+    quorum: 1  # Minimum healthy replicas
+    data_replication: true
+    
+  alertmanager:
+    cluster:
+      enabled: false  # Enable in production
+      peers: []
+      # - "alertmanager-1:9094"
+      # - "alertmanager-2:9094"
+      
+  grafana:
+    database:
+      type: "sqlite3"  # Upgrade to postgres for HA
+      # host: "postgres:5432"
+      # name: "grafana"
+
+# ============================================================================
+# Performance Configuration (Phase 3.5.4)
+# ============================================================================
+performance:
+  # Query optimization
+  query:
+    max_samples: 50000000
+    timeout: "2m"
+    max_concurrency: 20
+    
+  # Cache configuration
+  cache:
+    enabled: true
+    size_mb: 256
+    ttl_seconds: 300
+    
+  # Cardinality limits
+  cardinality:
+    max_series: 1000000
+    max_labels_per_series: 30
+
+# ============================================================================
+# Security Configuration (Phase 3.5.5)
+# ============================================================================
+security:
+  # TLS/SSL
+  tls:
+    enabled: false  # Enable in production
+    cert_file: "/etc/tls/cert.pem"
+    key_file: "/etc/tls/key.pem"
+    
+  # Authentication
+  auth:
+    enabled: false  # Enable in production
+    type: "basic"  # basic, oauth, ldap
+    
+  # Network policies
+  network:
+    allow_external_access: false
+    trusted_ips: ["127.0.0.1", "10.0.0.0/8"]
+
+# ============================================================================
+# Disaster Recovery Configuration (Phase 3.5.3)
+# ============================================================================
+disaster_recovery:
+  # Backup configuration
+  backups:
+    enabled: true
+    schedule: "0 2 * * *"  # Daily at 2 AM
+    retention_days: 30
+    destination: "./backups/observability"
+    
+  # Components to backup
+  components:
+    - prometheus_data
+    - grafana_database
+    - alert_rules
+    - recording_rules
+    - dashboards
+    - configuration
+    
+  # Recovery procedures
+  recovery:
+    priority_order:
+      - "configuration"
+      - "alert_rules"
+      - "recording_rules"
+      - "dashboards"
+      - "prometheus_data"
+      - "grafana_database"
+
+# ============================================================================
+# Integration Configuration (Phase 3.6)
+# ============================================================================
+integrations:
+  # Merlin integration
+  merlin:
+    enabled: false  # Enable in Phase 3.6.1
+    endpoint: "http://merlin:8000"
+    api_key_env: "MERLIN_API_KEY"
+    intelligence_sync: true
+    
+  # Guild integration
+  guild:
+    enabled: false  # Enable in Phase 3.6.2
+    endpoint: "http://guild:8001"
+    api_key_env: "GUILD_API_KEY"
+    task_tracking: true
+    
+  # Self-healing
+  self_healing:
+    enabled: false  # Enable in Phase 3.6.5
+    auto_remediation: false
+    confidence_threshold: 0.8
+
+# ============================================================================
+# Metadata
+# ============================================================================
+metadata:
+  config_version: "1.0.0"
+  phase: "3.5.1"
+  last_updated: "2026-03-06"
+  owner: "AAS Observability Team"
+  documentation: "docs/observability/configuration.md"

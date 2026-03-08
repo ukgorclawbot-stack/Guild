@@ -75,7 +75,7 @@ if [[ -n "$emit_json_path" ]]; then
   head_sha="$(git rev-parse HEAD)"
   generated_utc="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
-  guild_line="$(git submodule status --cached -- guild 2>/dev/null | head -n1 || true)"
+  guild_line="$(git submodule status --cached -- Guild 2>/dev/null | head -n1 || true)"
   guild_sha="$(awk '{gsub(/^[-+U ]/,"",$1); print $1}' <<<"$guild_line")"
   guild_ref="$(awk '{print $3}' <<<"$guild_line" | tr -d '()')"
 

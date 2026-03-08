@@ -1,0 +1,28 @@
+{
+  "go": true,
+  "checks": {
+    "min_tasks": true,
+    "routing_efficacy": true,
+    "claim_rate": true,
+    "autopilot_success": true,
+    "budget_utilization": true,
+    "gate_failure_concentration": true
+  },
+  "reasons": [],
+  "stats": {
+    "observed_tasks": 60,
+    "kpis": {
+      "routing_efficacy_percent": 100.0,
+      "guild_claim_rate_per_hour": 15.25,
+      "autopilot_success_rate_percent": 100.0,
+      "budget_utilization_percent": 75.0,
+      "gate_failure_distribution": {}
+    },
+    "target_claim_rate": 15.0,
+    "gate_failure_stats": [],
+    "observation_window": {
+      "start": "2026-03-08T01:02:48.051736+00:00",
+      "end": "2026-03-08T04:58:48.051736+00:00"
+    }
+  }
+}

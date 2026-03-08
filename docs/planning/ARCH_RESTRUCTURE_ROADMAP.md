@@ -73,8 +73,14 @@ Deliverables:
 - Delivery-aware replay for `require_ack` (acked cursor).
 - Acked outbox pruning + receiver dedupe persistence.
 
+**Implementation Note**:
+- Core infrastructure components completed as part of this phase
+- **Autonomous Reliability System** (AR-3.5 through AR-3.7) implements detection, remediation, and orchestration capabilities on top of this foundation
+- See [ROADMAP_RELIABILITY_TRACK_2026-03-06.md](../../ROADMAP_RELIABILITY_TRACK_2026-03-06.md) and [PHASE_CROSSWALK_2026-03-06.md](../../PHASE_CROSSWALK_2026-03-06.md) for detailed AR implementation
+
 Acceptance:
 - Restart scenarios are safe and test-covered.
+- **AR Success Criteria Met**: MTTD -60%, MTTR -70%, 98%+ automation success
 
 ### Phase 3.5 - Memory Substrate (Contextual + Shared)
 

@@ -14,18 +14,37 @@ from pathlib import Path
 from typing import Any
 
 
+RUN_TIMEOUT_SECONDS: float | None = None
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _run(args: list[str], *, cwd: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        args,
-        cwd=str(cwd),
-        text=True,
-        capture_output=True,
-        check=False,
-    )
+    kwargs: dict[str, Any] = {
+        "cwd": str(cwd),
+        "text": True,
+        "capture_output": True,
+        "check": False,
+    }
+    if RUN_TIMEOUT_SECONDS is not None and RUN_TIMEOUT_SECONDS > 0:
+        kwargs["timeout"] = RUN_TIMEOUT_SECONDS
+    try:
+        return subprocess.run(args, **kwargs)
+    except subprocess.TimeoutExpired as exc:
+        stdout = exc.stdout if isinstance(exc.stdout, str) else ""
+        stderr = exc.stderr if isinstance(exc.stderr, str) else ""
+        timeout_detail = (
+            f"command timed out after {exc.timeout} seconds: {' '.join(args)}"
+        )
+        merged_stderr = f"{stderr}\n{timeout_detail}".strip()
+        return subprocess.CompletedProcess(
+            args=args,
+            returncode=124,
+            stdout=stdout,
+            stderr=merged_stderr,
+        )
 
 
 def _git_read(cwd: Path, args: list[str]) -> str:
@@ -75,6 +94,18 @@ def _find_cp6_doc(component_root: Path) -> Path | None:
 
 
 def _resolve_component_python(component_root: Path) -> str:
+    def _is_runnable(path: Path) -> bool:
+        try:
+            proc = subprocess.run(
+                [str(path), "--version"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        except OSError:
+            return False
+        return proc.returncode == 0
+
     candidates = [
         component_root / ".venv" / "bin" / "python",
         component_root / ".venv" / "Scripts" / "python.exe",
@@ -82,7 +113,7 @@ def _resolve_component_python(component_root: Path) -> str:
         component_root / ".venv_win" / "Scripts" / "python.exe",
     ]
     for candidate in candidates:
-        if candidate.exists():
+        if candidate.exists() and _is_runnable(candidate):
             return str(candidate)
     return "python3"
 
@@ -151,6 +182,8 @@ def _command_record(
     if proc.returncode != 0:
         failure_class = "command_failed"
         combined = (proc.stdout or "") + (proc.stderr or "")
+        if proc.returncode == 124 and "timed out" in combined.lower():
+            failure_class = "timeout"
         if "ModuleNotFoundError" in combined:
             failure_class = "missing_dependency"
         if "not found" in combined.lower() or "not recognized" in combined.lower():
@@ -395,12 +428,24 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--skip-merlin-tests", action="store_true")
     parser.add_argument("--skip-consumer-smoke", action="store_true")
     parser.add_argument("--run-live-merlin-probe", action="store_true")
+    parser.add_argument(
+        "--command-timeout-seconds",
+        type=float,
+        default=300.0,
+        help="Per-command timeout for subprocess calls (0 disables internal timeout).",
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+    global RUN_TIMEOUT_SECONDS
+    RUN_TIMEOUT_SECONDS = (
+        float(args.command_timeout_seconds)
+        if float(args.command_timeout_seconds) > 0
+        else None
+    )
 
     repo_root = args.repo_root.resolve()
     components = _discover_components(repo_root)

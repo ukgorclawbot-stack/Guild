@@ -1,17 +1,17 @@
 {
   "web_host": "0.0.0.0",
-  "web_port": 8001,
-  "ws_url": "ws://0.0.0.0:8001/ws/events",
+  "web_port": 8000,
+  "ws_url": "ws://0.0.0.0:8000/ws/events",
   "ipc_ports": [
     50051,
     50052,
     50053
   ],
   "ipc_port": 50051,
-  "venv": "/mnt/c/Dev library/AaroneousAutomationSuite/.venv_wsl/bin/python",
+  "venv": "C:\\Users\\aarog\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
   "env": {
     "AAS_WEB_HOST": "0.0.0.0",
-    "AAS_WEB_PORT": "8001",
+    "AAS_WEB_PORT": "8000",
     "AAS_GRPC_PORT": null
   },
   "llm_routing": {
@@ -22,5 +22,5 @@
     "gpu": null,
     "gpu_memory": null
   },
-  "pid_file": "/mnt/c/Dev library/AaroneousAutomationSuite/artifacts/hub.pid"
+  "pid_file": "C:\\Dev library\\AaroneousAutomationSuite\\artifacts\\hub.pid"
 }
