@@ -31,6 +31,13 @@ try:
 except ImportError:
     POLICY_ORCHESTRATOR_AVAILABLE = False
 
+try:
+    from uaf.orchestrator_telemetry import get_orchestrator_telemetry
+
+    TELEMETRY_AVAILABLE = True
+except ImportError:
+    TELEMETRY_AVAILABLE = False
+
 
 def _is_windows() -> bool:
     return os.name == "nt"
@@ -215,10 +222,32 @@ def _decide_policy(
         
         print(f"[Policy] Mandatory gates: {', '.join([getattr(g, 'name', str(g)) for g in decision.gate_bundle])}")
 
+        if TELEMETRY_AVAILABLE:
+            telemetry = get_orchestrator_telemetry()
+            telemetry.emit_routing_decision(
+                task_id=task_id,
+                policy_profile=decision.routing_profile.value,
+                selected_model=decision.model,
+                fallback_chain=decision.fallback_chain,
+                estimated_cost=decision.estimated_cost,
+                repo_type=task_metadata.repo_type,
+                result="scheduler_dispatched",
+            )
+
         return decision.model, decision.fallback_chain, gate_commands
     except EscalationError as e:
         print(f"[Policy] Escalation required for task {task_id}: {e.reason}")
         print(f"[Policy] Escalation type: {e.escalation_type}")
+        if TELEMETRY_AVAILABLE:
+            telemetry = get_orchestrator_telemetry()
+            telemetry.emit_routing_decision(
+                task_id=task_id,
+                policy_profile=profile.value,
+                selected_model="",
+                fallback_chain=[],
+                repo_type=task_metadata.repo_type,
+                result=f"escalated:{e.escalation_type}",
+            )
         # Phase 1: Don't block on escalation; proceed without override
         return None, None, None
     except Exception as e:

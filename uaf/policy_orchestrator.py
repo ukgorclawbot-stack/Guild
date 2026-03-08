@@ -15,10 +15,14 @@ from __future__ import annotations
 
 import json
 import sys
+import hashlib
 from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+from uaf.orchestrator_telemetry import get_orchestrator_telemetry
 
 
 # ============================================================================
@@ -63,6 +67,7 @@ class TaskMetadata:
     task_id: Optional[str] = None
     tenant_id: str = "default"
     has_federation_contract_changes: bool = False
+    capability_id: str = "uaf.policy_orchestration"
 
 
 @dataclass
@@ -76,6 +81,7 @@ class PolicyDecision:
     estimated_cost: float
     routing_profile: RoutingProfile
     decision_reason: str
+    routing_confidence_profile: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         result = asdict(self)
@@ -439,6 +445,7 @@ class PolicyOrchestrator:
         merlin_root: Optional[Path] = None,
         library_root: Optional[Path] = None,
         tenant_manager=None,
+        telemetry=None,
     ):
         """
         Initialize orchestrator with optional repo roots for live config reads.
@@ -451,6 +458,7 @@ class PolicyOrchestrator:
         self.routing_reader = MerlinRoutingContractReader(merlin_root)
         self.budget_enforcer = BudgetEnforcer(tenant_manager)
         self.gate_registry = QualityGateRegistry(library_root)
+        self.telemetry = telemetry or get_orchestrator_telemetry()
 
     def decide(self, task_metadata: TaskMetadata) -> PolicyDecision:
         """
@@ -472,12 +480,30 @@ class PolicyOrchestrator:
             task_metadata.profile, task_metadata.complexity
         )
 
+        task_id = task_metadata.task_id or "unknown"
+        self.telemetry.emit_routing_decision(
+            task_id=task_id,
+            policy_profile=task_metadata.profile.value,
+            selected_model=model,
+            fallback_chain=fallback_chain,
+            repo_type=task_metadata.repo_type,
+            result="selected",
+        )
+
         # Step 2: Budget Enforcement
         estimated_cost = self.budget_enforcer.estimate_cost(
             model, task_metadata.complexity
         )
 
         if estimated_cost > task_metadata.budget_ceiling:
+            self.telemetry.emit_budget_allocation(
+                task_id=task_id,
+                tenant_id=task_metadata.tenant_id,
+                estimated_cost=estimated_cost,
+                actual_spend=None,
+                result="budget_ceiling_exceeded",
+                allocation_id=None,
+            )
             raise EscalationError(
                 f"Estimated cost ${estimated_cost:.2f} exceeds ceiling ${task_metadata.budget_ceiling:.2f}",
                 escalation_type="budget_exceeded",
@@ -488,14 +514,38 @@ class PolicyOrchestrator:
         )
 
         if not allocation_id:
+            self.telemetry.emit_budget_allocation(
+                task_id=task_id,
+                tenant_id=task_metadata.tenant_id,
+                estimated_cost=estimated_cost,
+                actual_spend=None,
+                result="budget_exhausted",
+                allocation_id=None,
+            )
             raise EscalationError(
                 f"Budget insufficient for tenant {task_metadata.tenant_id}",
                 escalation_type="budget_exhausted",
             )
 
+        self.telemetry.emit_budget_allocation(
+            task_id=task_id,
+            tenant_id=task_metadata.tenant_id,
+            estimated_cost=estimated_cost,
+            actual_spend=None,
+            result="reserved",
+            allocation_id=allocation_id,
+        )
+
         # Step 3: Quality Gates
         gate_bundle = self.gate_registry.get_mandatory_gates(
             task_metadata.repo_type, task_metadata.has_federation_contract_changes
+        )
+
+        # Step 4: Lane B dry-run confidence profile (non-enforcing)
+        routing_confidence_profile = self._build_routing_confidence_profile(
+            task_metadata=task_metadata,
+            selected_model=model,
+            estimated_cost=estimated_cost,
         )
 
         # Build decision
@@ -507,9 +557,81 @@ class PolicyOrchestrator:
             estimated_cost=estimated_cost,
             routing_profile=task_metadata.profile,
             decision_reason=f"profile={task_metadata.profile.value}, complexity={task_metadata.complexity.value}",
+            routing_confidence_profile=routing_confidence_profile,
         )
 
         return decision
+
+    def _build_routing_confidence_profile(
+        self,
+        *,
+        task_metadata: TaskMetadata,
+        selected_model: str,
+        estimated_cost: float,
+    ) -> Dict[str, Any]:
+        """
+        Build routing.confidence.profile.v1 payload in dry-run mode.
+
+        This payload is informational only and does not alter routing behavior.
+        """
+        base_confidence = {
+            TaskComplexity.SIMPLE: 0.88,
+            TaskComplexity.MEDIUM: 0.78,
+            TaskComplexity.HARD: 0.62,
+            TaskComplexity.ASYNC: 0.70,
+        }
+        profile_adjustment = {
+            RoutingProfile.ECONOMY_FIRST: -0.03,
+            RoutingProfile.QUALITY_FIRST: 0.05,
+            RoutingProfile.DEADLINE_FIRST: -0.01,
+        }
+        model_risk = {
+            "gemini-2.0-flash": 0.22,
+            "gpt-4o-mini": 0.20,
+            "claude-3-haiku": 0.19,
+            "gpt-4o": 0.15,
+            "claude-3.5-sonnet": 0.12,
+            "o1-mini": 0.10,
+        }
+
+        raw_confidence = base_confidence.get(task_metadata.complexity, 0.75) + profile_adjustment.get(
+            task_metadata.profile, 0.0
+        )
+        confidence_score = round(max(0.0, min(1.0, raw_confidence)), 3)
+
+        ceiling = max(task_metadata.budget_ceiling, 0.01)
+        cost_score = round(max(0.0, min(1.0, estimated_cost / ceiling)), 3)
+        risk_score = round(max(0.0, min(1.0, model_risk.get(selected_model, 0.25))), 3)
+
+        task_key = task_metadata.task_id or f"{task_metadata.tenant_id}:{task_metadata.capability_id}"
+        digest = hashlib.sha256(task_key.encode("utf-8")).hexdigest()
+        holdout_bucket = "holdout" if int(digest[:2], 16) < 51 else "primary"
+
+        fallback_tier = "tier-0-primary"
+        if confidence_score < 0.65:
+            fallback_tier = "tier-1-fallback"
+        if confidence_score < 0.5 or risk_score > 0.35:
+            fallback_tier = "tier-2-safe"
+
+        measured_at_utc = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        profile_hash = hashlib.sha256(
+            f"{task_key}:{selected_model}:{measured_at_utc}".encode("utf-8")
+        ).hexdigest()[:16]
+
+        return {
+            "schema_version": 1,
+            "profile_id": f"rcp-{profile_hash}",
+            "capability_id": task_metadata.capability_id,
+            "confidence_score": confidence_score,
+            "cost_score": cost_score,
+            "risk_score": risk_score,
+            "fallback_tier": fallback_tier,
+            "holdout_bucket": holdout_bucket,
+            "measured_at_utc": measured_at_utc,
+            "model": selected_model,
+            "routing_profile": task_metadata.profile.value,
+            "complexity": task_metadata.complexity.value,
+        }
 
     def approve_or_escalate(self, decision: PolicyDecision) -> bool:
         """

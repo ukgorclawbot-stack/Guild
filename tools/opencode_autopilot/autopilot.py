@@ -17,6 +17,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
+from uaf.orchestrator_telemetry import get_orchestrator_telemetry
+
 
 DEFAULT_SYSTEM = """You are OpenCode Autopilot.
 
@@ -536,6 +538,15 @@ def _parse_model_output(text: str) -> Tuple[str, str]:
     return commit_msg, patch
 
 
+def _extract_task_id_from_objective(objective: str) -> str:
+    """Extract task id from objective heading when available."""
+    first_line = (objective.splitlines() or [""])[0].strip()
+    prefix = "# Task Objective:"
+    if first_line.startswith(prefix):
+        return first_line[len(prefix) :].strip() or "unknown"
+    return "unknown"
+
+
 def _review_patch(
     *, model: str, objective: str, commit_msg: str, patch: str
 ) -> Tuple[bool, str]:
@@ -588,11 +599,33 @@ def _run_gate(cmds: List[str]) -> None:
             )
 
 
-def _run_gate_backend(backend: ExecBackend, cmds: List[str]) -> None:
+def _run_gate_backend(
+    backend: ExecBackend,
+    cmds: List[str],
+    *,
+    task_id: str = "unknown",
+) -> None:
+    telemetry = get_orchestrator_telemetry()
     for cmd in cmds:
+        started = time.perf_counter()
         code, out, err = backend.run(cmd, timeout_sec=180)
+        duration_ms = int((time.perf_counter() - started) * 1000)
         if code != 0:
+            telemetry.emit_gate_result(
+                task_id=task_id,
+                gate_name=cmd,
+                passed=False,
+                duration_ms=duration_ms,
+                failure_reason=(err or out or "gate_failed")[:500],
+            )
             raise RuntimeError(f"Gate failed: {cmd}\nstdout:\n{out}\nstderr:\n{err}")
+        telemetry.emit_gate_result(
+            task_id=task_id,
+            gate_name=cmd,
+            passed=True,
+            duration_ms=duration_ms,
+            failure_reason=None,
+        )
 
 
 def _stage_and_commit(commit_msg: str, deny_globs: List[str]) -> str:
@@ -689,6 +722,7 @@ def main() -> int:
     )
     if not objective.strip():
         raise SystemExit(f"Objective file missing/empty: {state.objective_file}")
+    task_id = _extract_task_id_from_objective(objective)
 
     run_state_path = Path(".opencode") / "autopilot_state.json"
     pause_path = Path(".opencode") / "PAUSED.md"
@@ -852,7 +886,7 @@ def main() -> int:
 
         # Gates.
         try:
-            _run_gate_backend(backend, state.acceptance_gate)
+            _run_gate_backend(backend, state.acceptance_gate, task_id=task_id)
         except Exception as exc:
             _write_text(
                 pause_path,
