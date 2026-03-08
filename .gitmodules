@@ -16,6 +16,6 @@
 [submodule "Workbench"]
 	path = Workbench
 	url = https://github.com/Aarogaming/Workbench.git
-[submodule "guild"]
-	path = guild
+[submodule "Guild"]
+	path = Guild
 	url = https://github.com/Aarogaming/Guild.git
