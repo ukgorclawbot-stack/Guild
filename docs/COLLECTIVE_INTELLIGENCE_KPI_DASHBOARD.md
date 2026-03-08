@@ -73,6 +73,10 @@ With a custom telemetry file:
 
 `python scripts/aas_show_kpis.py --telemetry-path C:\\path\\to\\orchestrator_events.jsonl`
 
+For rollout verdict checks, run the Phase 5 validator:
+
+`python scripts/aas_phase5_go_no_go.py --baseline-claim-rate <tasks_per_hour>`
+
 ## Validation Workflow
 
 1. Run scheduler + autopilot on a representative task batch.
