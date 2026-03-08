@@ -41,10 +41,14 @@ class PrometheusMetricsEndpoint:
             async def metrics_handler(request):
                 """Handle /metrics requests"""
                 metrics_bytes = collector.get_metrics_bytes()
-                return web.Response(
+                # aiohttp doesn't allow charset in headers, so we just use the base type
+                response = web.Response(
                     body=metrics_bytes,
-                    content_type="text/plain; version=0.0.4; charset=utf-8",
+                    content_type="text/plain",
                 )
+                # Manually set the full content-type header with version
+                response.headers["Content-Type"] = "text/plain; version=0.0.4; charset=utf-8"
+                return response
 
             async def health_handler(request):
                 """Handle /health requests"""
