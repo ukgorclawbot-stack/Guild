@@ -29,8 +29,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 0 | 11 | 2 | 13 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 0 | 14 | 9 | 23 |
-| **Total** | **0** | **0** | **26** | **11** | **37** |
+| Maelstrom | 0 | 0 | 3 | 8 | 11 |
+| **Total** | **0** | **0** | **15** | **10** | **25** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -117,6 +117,12 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - GrubNinja: expanded overrides with `follow-redirects` `1.15.6`, `http-proxy-middleware` `3.0.5`, `webpack-dev-server` `5.2.1`, `got` `12.1.0`, `postcss` `8.4.31`, `qs` `6.14.1`, `tough-cookie` `4.1.3`, `yargs-parser` `13.1.2` (resolves 11 medium alerts; request alert remains unpatched)
   - Lockfile regenerated with `npm install --ignore-scripts --legacy-peer-deps --package-lock-only`
 - ✅ Dependabot recheck after push: Maelstrom now at `23` total (`0` high, `14` medium, `9` low).
+- ✅ **Medium-severity normalization wave 5 executed**:
+  - Arcane rust: `cargo update` for `bytes` `1.6.0 → 1.11.1`, `openssl` `0.10.64 → 0.10.75` (resolves 4 medium alerts: 1 integer overflow, 3 use-after-free)
+  - Aurorium rust: `cargo update` for `bytes` `1.10.1 → 1.11.1`, `slab` `0.4.10 → 0.4.12` (resolves 2 medium alerts: integer overflow, out-of-bounds access)
+  - Ambrose npm: added `postcss` `8.4.31` and `webpack-dev-server` `5.2.1` overrides (resolves 3 medium alerts)
+  - WizWikiAPI npm: added `undici` `7.18.2` override (resolves 2 medium alerts)
+- ✅ Dependabot recheck after push: Maelstrom now at `11` total (`0` high, `3` medium, `8` low).
 ## Highest-concentration dependencies
 
 ### Maelstrom (top 20 by alert count)
@@ -212,10 +218,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Continue **medium-severity normalization** in Maelstrom (`14` medium remaining after wave 4). Priority order:
-   - Rust ecosystem alerts in Arcane/Aurorium (openssl, bytes, idna, slab, undici)
-   - Ambrose npm residuals
-   - Unpatched alerts (GrubNinja `request`, wizproxy `scapy`)
-2. Continue **Workbench medium burn-down** (`11` medium).
+1. **Maelstrom final cleanup** (`3` medium remaining):
+   - Arcane rust `idna` alert (requires Cargo.toml manual update to `1.0.0`)
+   - GrubNinja `request` (no patched version available - deprecated package)
+   - wizproxy `scapy` (no patched version available)
+2. Continue **Workbench medium burn-down** (`11` medium - Python ecosystem).
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
