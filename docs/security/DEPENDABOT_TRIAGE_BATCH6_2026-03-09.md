@@ -29,8 +29,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 0 | 11 | 2 | 13 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 17 | 74 | 13 | 104 |
-| **Total** | **0** | **17** | **86** | **15** | **118** |
+| Maelstrom | 0 | 3 | 58 | 12 | 73 |
+| **Total** | **0** | **3** | **70** | **14** | **87** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -89,6 +89,11 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - aligned `eslint-config-next` to `^15.0.8` with existing `next` runtime upgrade
   - upgraded `minimatch` override to `9.0.7` and refreshed lockfile
 - ✅ Dependabot recheck after push: Maelstrom now at `104` total (`17` high, `74` medium, `13` low).
+- ✅ Poetry toolchain remediation wave executed with lock regeneration:
+  - installed `poetry` via `uv tool install poetry`
+  - regenerated locks for `wizSDK`, `wizwalker`, and `wizproxy`
+  - updated Python compatibility and secure pins where required (`wizwalker`: `pyinstaller`, `pdoc`, `pefile`; `wizproxy`: `pycryptodome`)
+- ✅ Dependabot recheck after push: Maelstrom now at `73` total (`3` high, `58` medium, `12` low).
 
 ## Highest-concentration dependencies
 
@@ -185,8 +190,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Continue **Maelstrom high-severity reduction wave** (remaining hotspots: `wizSDK poetry.lock`, `wizwalker poetry.lock`, `GrubNinja package-lock`, `wizproxy poetry.lock`).
-2. Regenerate **poetry locks** for wizSDK/wizwalker/wizproxy in environment with poetry CLI to activate constraints.
-3. Begin **medium-severity normalization** in Workbench (remaining `11` medium alerts).
-4. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
-5. Re-check alert counts after each merge and update this doc.
+1. Close remaining **Maelstrom high-severity residuals** in `GrubNinja package-lock` (3 alerts with weak/no patched-version metadata).
+2. Begin **medium-severity normalization** in Maelstrom (`58` medium) and Workbench (`11` medium).
+3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
+4. Re-check alert counts after each merge and update this doc.
