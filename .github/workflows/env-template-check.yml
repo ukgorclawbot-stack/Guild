@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -12,9 +15,21 @@ concurrency:
 jobs:
   check-env-template:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install validator dependency
+        run: python -m pip install --disable-pip-version-check jsonschema>=4.0.0
+
+      - name: Validate env contract schema
+        run: python3 scripts/validate_env_contract_schema.py --contract config/env-contract.json --schema config/env-contract.schema.json
 
       - name: Validate .env.example exists and is non-empty
         run: |

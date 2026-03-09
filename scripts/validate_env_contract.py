@@ -9,18 +9,34 @@ from pathlib import Path
 def validate_contract(contract: dict) -> list[str]:
     errors: list[str] = []
     required = contract.get("required")
+    optional = contract.get("optional", [])
     if not isinstance(required, list):
         return ["contract missing required list: required"]
-    for idx, item in enumerate(required):
-        if not isinstance(item, dict):
-            errors.append(f"required[{idx}] must be an object")
-            continue
-        key = item.get("key")
-        pattern = item.get("pattern")
-        if not isinstance(key, str) or not key:
-            errors.append(f"required[{idx}].key must be a non-empty string")
-        if not isinstance(pattern, str) or not pattern:
-            errors.append(f"required[{idx}].pattern must be a non-empty string")
+    if not isinstance(optional, list):
+        errors.append("contract optional must be a list when provided")
+
+    seen_keys: set[str] = set()
+
+    for section_name, section_items in (("required", required), ("optional", optional if isinstance(optional, list) else [])):
+        for idx, item in enumerate(section_items):
+            if not isinstance(item, dict):
+                errors.append(f"{section_name}[{idx}] must be an object")
+                continue
+            key = item.get("key")
+            pattern = item.get("pattern")
+            if not isinstance(key, str) or not key:
+                errors.append(f"{section_name}[{idx}].key must be a non-empty string")
+                continue
+            if key in seen_keys:
+                errors.append(f"duplicate contract key: {key}")
+            seen_keys.add(key)
+            if not isinstance(pattern, str) or not pattern:
+                errors.append(f"{section_name}[{idx}].pattern must be a non-empty string")
+                continue
+            try:
+                re.compile(pattern)
+            except re.error as exc:
+                errors.append(f"{section_name}[{idx}].pattern invalid regex for {key}: {exc}")
     return errors
 
 

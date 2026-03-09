@@ -192,6 +192,13 @@ ZYTE_API_KEY=your_key_here
 LINEAR_API_KEY=your_key_here
 ```
 
+Validate your environment template and contract before push:
+
+```bash
+python scripts/validate_env_contract_schema.py --contract config/env-contract.json --schema config/env-contract.schema.json
+python scripts/validate_env_contract.py --contract config/env-contract.json --env-file .env.example
+```
+
 ## Getting Started
 1. Validate contracts: `eng/validate-contracts.ps1`
 2. Orchestrate contract processing: `eng/opencode_orchestrate.ps1`

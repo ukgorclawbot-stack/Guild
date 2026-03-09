@@ -1,0 +1,6 @@
+# Environment validation artifacts contain placeholders, not secrets.
+# Keep this allowlist minimal and explicit.
+
+.env.example
+config/env-contract.json
+config/env-contract.schema.json

@@ -28,6 +28,8 @@ Treat it as the combined Source of Truth + Source of Direction for documentation
 
 Back-mapping policy: legacy and current docs should be progressively tagged into vectors/frontiers/lanes so overlaps become explicit and navigable.
 
+Current execution baseline includes an automated first-party inventory snapshot in `docs/registry/OMNI_EXISTING_ASSETS_INVENTORY_2026-03-09.csv` with companion summary JSON.
+
 ---
 
 ## Core model: Infinite Frontier Loop
@@ -522,30 +524,30 @@ These pathways define how repos operate together **simultaneously** while respec
 - ✅ Local validators passing (duplicate keys, malformed lines, contract structure detection)
 - ✅ CI workflows integrated (env-template-check.yml)
 - ✅ Library PR #7 created with smoke test baseline
-- ⏳ Guild deployment pending (next batch)
 - ✅ Guild deployment complete (Batch 4)
+- ✅ Contract meta-validation deployed (`env-contract.schema.json` + schema validator)
 
 **Compounding assets created**:
 1. Reusable validation pattern (contract JSON + Python validator + CI workflow)
 2. Developer onboarding templates (`.env.example` with safe defaults)
 3. Contract meta-validation capability (schemas for schemas)
 4. Cross-repo CI hygiene knowledge (pre-commit bypass policies, workflow concurrency)
-5. 📋 **CI_STATUS_DASHBOARD.md** — unified visibility with live badges, common failure patterns
-6. 📖 **ENV_VALIDATION_PATTERN.md** — comprehensive replication blueprint (400+ lines, production-ready)
+5. 📋 `docs/operations/CI_STATUS_DASHBOARD.md` — unified visibility with live badges, common failure patterns
+6. 📖 `docs/patterns/ENV_VALIDATION_PATTERN.md` — replication blueprint for cross-repo rollout
 7. 🔧 **generate_env_from_contract.py** — auto-fix tooling (300+ lines, dual contract format support)
 
 **Next branches identified** (7 batches prepared):
-- ✅ **Batch 7: Pattern documentation** — ENV_VALIDATION_PATTERN.md created (~30 min)
-- ✅ **Batch 3: CI status dashboard** — CI_STATUS_DASHBOARD.md with live badges (~40 min)
+- ✅ **Batch 7: Pattern documentation** — repo-local pattern guide published (~30 min)
+- ✅ **Batch 3: CI status dashboard** — repo-local dashboard published with live badges (~40 min)
 - ✅ **Batch 1: Auto-fix tooling** — generate_env_from_contract.py with interactive mode (~30 min)
 - ✅ **Batch 4: Guild extension** — env validation infrastructure deployed (~30 min)
-- ⏳ **Batch 2: Contract meta-validation** — JSON Schema for contract files (~45 min, NEXT)
-- ⏳ **Batch 5: CI hygiene improvements** — reduce pre-commit friction (~90 min)
+- ✅ **Batch 2: Contract meta-validation** — JSON Schema + CI schema gate (~45 min)
+- ⏳ **Batch 5: CI hygiene improvements** — workflow hardening in progress (permissions, timeout, setup-python)
 - ⏳ **Batch 6: Dependabot triage** — security vulnerability remediation (2-4 hours, separate track)
 
 **Decision**: Scale to Guild, add auto-fix convenience layer, document pattern for future repos  
 **Rails satisfied**: A (contract-first), D (operability), E (discoverability), F (human utility)
-**Batches completed**: 4/7 (Batch 7, 3, 1, 4) — Quick wins achieved 🎯
+**Batches completed**: 5/7 (Batch 7, 3, 1, 4, 2) — Quick wins achieved 🎯
 
 ### Pathway health signals (what "smart and alive" should look like)
 
