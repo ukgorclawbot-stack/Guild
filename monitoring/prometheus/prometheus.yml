@@ -116,7 +116,7 @@ scrape_configs:
     scrape_timeout: 10s
     metrics_path: '/metrics'
     static_configs:
-      - targets: ['localhost:8000']
+      - targets: ['host.docker.internal:8000']
         labels:
           component: 'omnidirectional-runtime'
           service: 'lane-orchestration'
