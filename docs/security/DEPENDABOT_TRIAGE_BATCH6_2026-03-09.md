@@ -63,6 +63,12 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - `npm:rollup` (1)
 - `rust:glib` (1)
 
+### Execution update (same session)
+- ✅ Applied `npm audit fix` in `dashboard/` and refreshed `package-lock.json`.
+- ✅ Local npm audit now reports `0` vulnerabilities in dashboard dependencies.
+- ⚠️ Remaining Guild alert is `rust:glib` (`>=0.15.0, <0.20.0`), patched at `0.20.0`.
+  Current tauri Rust dependency line locks transitive glib to `0.18.x`; requires coordinated tauri/crate upgrade path.
+
 ## Prioritized remediation waves
 
 ### Wave 1 — Critical closure (target: same day)
@@ -98,6 +104,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - [x] Cross-repo alert inventory complete
 - [x] Severity totals and hotspots identified
 - [x] Remediation sequence defined (Wave 1/2/3)
+- [x] Guild npm high-alert remediation committed (`dashboard/package-lock.json`)
 - [ ] Critical remediation PRs opened
 - [ ] High-severity reduction PRs opened
 
@@ -105,5 +112,5 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 1. Open **Maelstrom critical fixes PR** (npm + pip split if needed).
 2. Open **Workbench critical fixes PR**.
-3. Open **Guild high fixes PR** (minimatch/rollup/glib path).
+3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts post-merge and update this doc.
