@@ -77,6 +77,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - WizGallery client: upgraded `next` to `^15.0.8` and added `glob`/`minimatch` overrides
   - Lockfiles refreshed with `--ignore-scripts`
 - ✅ Dependabot recheck after push: Maelstrom now at `113` total (`26` high, `74` medium, `13` low).
+- ✅ Additional Python poetry constraint wave pushed for wizSDK and wizwalker:
+  - wizSDK: upgraded `opencv-python` to `^4.8.1.78`, added dev group constraints for `certifi>=2023.7.22` and `urllib3>=2.6.3`
+  - wizwalker: added dev group constraints for `certifi>=2023.7.22`, `future>=0.18.3`, `urllib3>=2.6.3`
+  - Note: poetry lock refresh deferred (poetry CLI not available in current environment; manifests updated for future lock regeneration)
 
 ## Highest-concentration dependencies
 
@@ -173,7 +177,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Continue **Maelstrom high-severity reduction wave** (remaining top hotspots: `wizSDK poetry.lock`, `wizwalker poetry.lock`, `GrubNinja package-lock`).
-2. Begin **medium-severity normalization** in Workbench (remaining `11` medium alerts).
-3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
-4. Re-check alert counts after each merge and update this doc.
+1. Continue **Maelstrom high-severity reduction wave** (remaining npm hotspots: `GrubNinja package-lock`, `Ambrose package-lock`, `WizGallery package-lock`).
+2. Regenerate **poetry locks** for wizSDK/wizwalker in environment with poetry CLI to activate constraints.
+3. Begin **medium-severity normalization** in Workbench (remaining `11` medium alerts).
+4. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
+5. Re-check alert counts after each merge and update this doc.
