@@ -29,8 +29,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 0 | 11 | 2 | 13 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 0 | 37 | 11 | 48 |
-| **Total** | **0** | **0** | **49** | **13** | **62** |
+| Maelstrom | 0 | 0 | 30 | 11 | 41 |
+| **Total** | **0** | **0** | **42** | **13** | **55** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -97,11 +97,17 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - ✅ Final high-alert closure wave pushed:
   - GrubNinja modernization: upgraded `react-scripts` to `5.0.1` and refreshed lockfile
   - patched final residual advisory via `underscore` override (`1.13.8`)
-- ✅ Dependabot recheck after push: Maelstrom now at `61` total (`0` high, `50` medium, `11` low).- ✅ **Medium-severity normalization wave 1 executed**:
+- ✅ Dependabot recheck after push: Maelstrom now at `61` total (`0` high, `50` medium, `11` low).
+- ✅ **Medium-severity normalization wave 1 executed**:
   - GrubNinja electron ecosystem upgrade: `electron` `22.3.25 → 40.8.0`, `electron-rebuild` `1.8.6 → 3.2.9`, `wait-on` `3.3.0 → 9.0.4`, `concurrently` `4.1.2 → 9.2.1`, `fast-xml-parser` `3.12.20 → 5.4.2`
   - wizSDK Python dependency upgrade: `numpy` `1.19.1 → 1.26.0`, added dev constraints for `jinja2 >=3.1.5`, `Pygments >=2.18.0`, `idna >=3.10`
   - Lockfiles regenerated with `npm install --ignore-scripts --legacy-peer-deps` (GrubNinja) and `poetry lock` (wizSDK)
-- ✅ Dependabot recheck after push: Maelstrom now at `48` total (`0` high, `37` medium, `11` low`).
+- ✅ Dependabot recheck after push: Maelstrom now at `48` total (`0` high, `37` medium, `11` low).
+- ✅ **Medium-severity normalization wave 2 executed**:
+  - wizwalker: added `jinja2>=3.1.6` constraint to dev group (resolves 5 medium jinja2 sandbox breakout alerts)
+  - wizproxy: upgraded `black` `^23.3.0 → ^24.3.0` and added `idna>=3.7` constraint (resolves 2 of 3 medium alerts; scapy alert remains unpatched)
+  - Lockfiles regenerated with `poetry lock`
+- ✅ Dependabot recheck after push: Maelstrom now at `41` total (`0` high, `30` medium, `11` low).
 ## Highest-concentration dependencies
 
 ### Maelstrom (top 20 by alert count)
@@ -197,11 +203,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Continue **medium-severity normalization** in Maelstrom (`37` medium remaining after GrubNinja/wizSDK wave). Priority order:
-   - wizwalker (`5` alerts)
-   - wizproxy (`3` alerts)
-   - WizWikiAPI (`remaining` alerts)
+1. Continue **medium-severity normalization** in Maelstrom (`30` medium remaining after wizwalker/wizproxy wave). Priority order:
+   - WizWikiAPI and WizGallery (`remaining npm` alerts)
    - GrubNinja residuals (unpatched: `axios`, `electron-builder`, `electron-packager`, `request*` with no upstream fixes)
+   - Ambrose residuals
 2. Continue **Workbench medium burn-down** (`11` medium).
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
