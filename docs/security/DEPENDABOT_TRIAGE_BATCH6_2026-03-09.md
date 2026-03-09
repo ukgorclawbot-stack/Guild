@@ -60,6 +60,12 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - `src/ProjectMaelstrom/Scripts/Library/WizWikiAPI-main/WizWikiAPI-main/package-lock.json`
 - ✅ Local npm audit now reports **0 critical** in Ambrose, GrubNinja, and WizWikiAPI subprojects.
 - ✅ Dependabot recheck after refresh shows Maelstrom reduced from **24 → 0 critical** and **380 → 203 total** alerts.
+- ✅ Additional high-reduction wave pushed for WizWikiAPI:
+  - upgraded `puppeteer` / `puppeteer-core` to `24.38.0`
+  - upgraded `nodemon` to `3.1.14`
+  - removed legacy `node-sass` dev dependency chain
+  - refreshed `package-lock.json` with `--ignore-scripts`
+- ℹ️ Local npm audit in WizWikiAPI improved from `25` high to `7` high; GitHub alert totals may lag until dependency graph refresh.
 
 ## Highest-concentration dependencies
 
@@ -156,7 +162,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Open **Maelstrom high-severity reduction wave** (top hotspots: `minimatch`, `tar`, `electron`, `node-forge`).
+1. Continue **Maelstrom high-severity reduction wave** (remaining top hotspots: `GrubNinja package-lock`, `WizGallery package-lock`, `wizSDK/wizwalker poetry locks`).
 2. Continue **Workbench high-severity reduction PR(s)**.
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
