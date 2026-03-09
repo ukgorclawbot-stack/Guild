@@ -69,9 +69,9 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - ✅ Resolved versions confirmed locally:
   - `rollup@4.59.0`
   - `minimatch@3.1.5` and `minimatch@9.0.9`
+- ✅ Post-push verification: Guild alerts reduced from `4` to `1` (only `rust:glib` remains).
 - ⚠️ Remaining Guild alert is `rust:glib` (`>=0.15.0, <0.20.0`), patched at `0.20.0`.
   Current tauri Rust dependency line locks transitive glib to `0.18.x`; requires coordinated tauri/crate upgrade path.
-- ℹ️ GitHub alert UI/API may lag immediately after lockfile updates; re-check after dependency graph refresh.
 
 ## Prioritized remediation waves
 
