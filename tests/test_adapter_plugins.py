@@ -172,10 +172,7 @@ def test_penpot_adapter_start_stop():
     _run(_test())
 
 
-@pytest.mark.xfail(
-    reason="devlibrary_evaluator plugin removed in v1.0.0 baseline; tracked for Phase 3 restoration",
-    strict=False,
-)
+@pytest.mark.xfail(reason="guild.devlibrary_evaluator module removed in v1.0.0 standalone promotion refactor")
 def test_devlibrary_evaluator_capabilities():
     async def _test():
         pytest.importorskip("aiohttp")
@@ -300,10 +297,7 @@ def test_chimera_intelligence_delegation(monkeypatch: pytest.MonkeyPatch):
     _run(_test())
 
 
-@pytest.mark.xfail(
-    reason="chimera unknown adapter dependency graph incomplete in v1.0.0 baseline; tracked for Phase 3 restoration",
-    strict=False,
-)
+@pytest.mark.xfail(reason="guild.devlibrary_evaluator module removed in v1.0.0 standalone promotion refactor")
 def test_chimera_unknown_noop():
     async def _test():
         pytest.importorskip("aiohttp")
