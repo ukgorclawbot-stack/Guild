@@ -27,10 +27,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Repo | Critical | High | Medium | Low | Total |
 |------|----------|------|--------|-----|-------|
 | Guild | 0 | 0 | 1 | 0 | 1 |
-| Workbench | 0 | 15 | 14 | 2 | 31 |
+| Workbench | 0 | 0 | 11 | 2 | 13 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 65 | 85 | 18 | 168 |
-| **Total** | **0** | **80** | **100** | **20** | **200** |
+| Maelstrom | 0 | 40 | 75 | 14 | 129 |
+| **Total** | **0** | **40** | **87** | **16** | **143** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -50,6 +50,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - `opencv-python==4.8.1.78`, `Pillow==10.3.0` in `Trials/DanceBot/pyproject.toml`
   - snapshot upgrades: `cryptography`, `grpcio`, `protobuf`, `python-multipart`, `setuptools`, `starlette`, `urllib3`, `wheel`
 - ✅ Dependabot recheck now shows Workbench at `31` total (`15 high`, `14 medium`, `2 low`).
+- ✅ Final high-alert cleanup pushed (`Pillow==12.1.1`, `starlette==0.49.1`), with latest recheck now at `13` total (`0 high`, `11 medium`, `2 low`).
 
 ### Maelstrom
 - ✅ Applied npm remediation wave across highest-critical manifests:
@@ -168,6 +169,6 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 ## Immediate next actions
 
 1. Continue **Maelstrom high-severity reduction wave** (remaining top hotspots: `WizWikiAPI package-lock`, `WizGallery package-lock`, `wizSDK/wizwalker poetry locks`).
-2. Continue **Workbench high-severity reduction PR(s)**.
+2. Begin **medium-severity normalization** in Workbench (remaining `11` medium alerts).
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
