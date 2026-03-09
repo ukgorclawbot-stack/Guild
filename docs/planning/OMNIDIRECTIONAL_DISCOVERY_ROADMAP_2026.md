@@ -19,6 +19,15 @@ Instead of “Phase 1 → Phase 2 → done,” this roadmap uses:
 3. **Branch Triggers** (when evidence says “go deeper”)
 4. **Harvest Protocols** (convert experiments into durable capabilities)
 
+This roadmap now includes a merged documentation spine:
+
+- `docs/planning/OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md`
+
+Use that index as the canonical cross-repo navigation map for roadmap, runbook, and governance sources.
+Treat it as the combined Source of Truth + Source of Direction for documentation-driven execution.
+
+Back-mapping policy: legacy and current docs should be progressively tagged into vectors/frontiers/lanes so overlaps become explicit and navigable.
+
 ---
 
 ## Core model: Infinite Frontier Loop
@@ -477,6 +486,75 @@ then Merlin producer expansion, then AAS runtime convergence).
 
 ---
 
+## Orchestration Harmony Pathways (March 2026 baseline)
+
+These pathways define how repos operate together **simultaneously** while respecting contract authority and runtime safety.
+
+| Pathway | Producer | Consumer(s) | Contract / Interface | Current status | Documentation anchor |
+|---|---|---|---|---|---|
+| Context snapshot broadcast | AAS `guild_orchestration_director.py` | Guild, Library, Merlin, Maelstrom, Workbench, AndroidApp | `aas-comm-envelope.v1` over `aas.orchestration.context` | Active (NATS publish) | `docs/ORCHESTRATION_DIRECTOR.md` |
+| Council decision broadcast | AAS `AgentCouncil` | Workflow runtime + federation listeners | `aas-comm-envelope.v1` over `aas.orchestration.decisions` | Active (NATS publish) | `docs/ORCHESTRATION_DIRECTOR.md` |
+| Workflow transition execution | AAS director | Guild runtime supervisor | `start_guild_autopilot_workflow.ps1` slot-based invocation | Active (cooldown + safety gates) | `scripts/windows/start_guild_autopilot_workflow.ps1` |
+| Contract health authority | Library contracts (`discovery`, `governance`, `runtime`, `events`, `capabilities`) | AAS orchestration + all federation participants | Library schema authority + local AAS schemas | Active (read + validate presence) | `Library/AGENTS.md` + `orchestration_config.yaml` |
+| Reliability execution loop | Guild scheduler + supervisor | AAS orchestration director | Heartbeats under `.opencode/runs/scheduler/` | Active | `scripts/guild_idle_scheduler.py` + `scripts/guild_idle_supervisor.py` |
+| Policy gate integration | MyFortress / UAF policy orchestrator | AAS orchestration decisions | UAF routing profile and escalation model | Active (import + runtime use when available) | `uaf/policy_orchestrator.py` |
+| External supplemental intelligence | `_external/opencode` | AAS federation context only | Git state + optional capability signals | Active as optional supplemental repo | `orchestration_config.yaml` |
+
+### Required pathway completion checklist (documentation-first)
+
+- [x] Define authoritative contract roots (Library + AAS)
+- [x] Define active runtime edges (director → workflow launcher → supervisor)
+- [x] Define telemetry edges (metrics + heartbeat + snapshot persistence)
+- [x] Define federation edges (NATS topics and envelope contract)
+- [x] **NEW (March 9)**: Cross-repo env validation infrastructure (Frontier 11: Developer Experience)
+- [ ] Add command-consumer loop (`aas.orchestration.commands`) with ack semantics
+- [ ] Add cross-repo work packet dispatch matrix (Lane C contracts)
+- [ ] Add weekly pathway health scorecard in `docs/registry/`
+
+### Recent Discoveries (March 2026)
+
+#### Frontier 11 Discovery: Configuration Contract Validation (March 9, 2026)
+
+**Probe launched**: Non-Phase P0 Remediation — environment template validation across 4 repos  
+**Hypothesis**: Contract-based validation prevents env misconfiguration and reduces onboarding friction  
+**Evidence gathered**:
+- ✅ 4 repos (Workbench, Library, Maelstrom, opencode) deployed with validation infrastructure
+- ✅ Local validators passing (duplicate keys, malformed lines, contract structure detection)
+- ✅ CI workflows integrated (env-template-check.yml)
+- ✅ Library PR #7 created with smoke test baseline
+- ⏳ Guild deployment pending (next batch)
+
+**Compounding assets created**:
+1. Reusable validation pattern (contract JSON + Python validator + CI workflow)
+2. Developer onboarding templates (`.env.example` with safe defaults)
+3. Contract meta-validation capability (schemas for schemas)
+4. Cross-repo CI hygiene knowledge (pre-commit bypass policies, workflow concurrency)
+5. 📋 **CI_STATUS_DASHBOARD.md** — unified visibility with live badges, common failure patterns
+6. 📖 **ENV_VALIDATION_PATTERN.md** — comprehensive replication blueprint (400+ lines, production-ready)
+
+**Next branches identified** (7 batches prepared):
+- ✅ **Batch 7: Pattern documentation** — ENV_VALIDATION_PATTERN.md created (~30 min)
+- ✅ **Batch 3: CI status dashboard** — CI_STATUS_DASHBOARD.md with live badges (~40 min)
+- ⏳ **Batch 1: Auto-fix tooling** — generate `.env` from contract (~30 min)
+- ⏳ **Batch 4: Guild extension** — apply pattern to 5th repo (~30 min)
+- ⏳ **Batch 2: Contract meta-validation** — JSON Schema for contract files (~45 min)
+- ⏳ **Batch 5: CI hygiene improvements** — reduce pre-commit friction (~90 min)
+- ⏳ **Batch 6: Dependabot triage** — security vulnerability remediation (2-4 hours, separate track)
+
+**Decision**: Scale to Guild, add auto-fix convenience layer, document pattern for future repos  
+**Rails satisfied**: A (contract-first), D (operability), E (discoverability), F (human utility)  
+**Batches completed**: 2/7 (Batch 7, Batch 3)
+
+### Pathway health signals (what "smart and alive" should look like)
+
+- Decision-to-action latency <$60$s for non-paused decisions
+- Transition oscillation rate <$5\%$ (cooldown protected)
+- Contract coverage $=100\%$ of required Library + AAS roots
+- Repo participation: all core repos seen each cycle (AAS, Library, Guild, Merlin, Maelstrom, Workbench, MyFortress, AndroidApp)
+- Self-care activation when resource or contract safety thresholds are violated
+
+---
+
 ## Operating commitment
 
 This roadmap does not expire.
@@ -486,3 +564,15 @@ The objective is not to “finish the plan.”
 The objective is to build an ecosystem that keeps discovering, keeps compounding, and keeps opening higher-leverage paths in every direction you care about.
 
 **In short:** perpetual exploration, disciplined conversion, compounding capability.
+
+---
+
+## Documentation merge policy (vectored + branching)
+
+To keep all roadmaps and docs merged without becoming chaotic:
+
+1. Every new roadmap or major planning document must be registered in the unified index.
+2. Every lane-level implementation plan must reference its omnidirectional vector.
+3. Contract-affecting docs must reference Library authority roots.
+4. Imported/archive docs are reference-only unless explicitly promoted into an active lane.
+5. Runtime orchestration docs must include pathway mapping (producer, consumer, contract, status).

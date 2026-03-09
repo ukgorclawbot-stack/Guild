@@ -145,6 +145,43 @@ def _clear_slot_state(repo_root: Path, slot: int) -> None:
         pass
 
 
+def _heartbeat_path(repo_root: Path, slot: int) -> Path:
+    return (
+        repo_root
+        / ".opencode"
+        / "runs"
+        / "scheduler"
+        / "heartbeats"
+        / f"slot-{int(slot)}.json"
+    )
+
+
+def _write_heartbeat(
+    repo_root: Path,
+    slot: int,
+    status: str,
+    *,
+    detail: Optional[str] = None,
+    task_id: Optional[str] = None,
+    branch: Optional[str] = None,
+) -> None:
+    path = _heartbeat_path(repo_root, slot)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload: dict[str, Any] = {
+        "slot": int(slot),
+        "status": str(status),
+        "ts": time.time(),
+        "pid": os.getpid(),
+    }
+    if detail:
+        payload["detail"] = str(detail)
+    if task_id:
+        payload["task_id"] = str(task_id)
+    if branch:
+        payload["branch"] = str(branch)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
 def _touch_stop(repo_root: Path) -> None:
     stop_path = repo_root / ".opencode" / "STOP"
     stop_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1043,6 +1080,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         help="Run a single idle-triggered cycle, then exit.",
     )
     parser.add_argument(
+        "--batch-cycles",
+        type=int,
+        default=1,
+        help="When --once is set, run up to N autopilot cycles before exiting (default: 1).",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         default=False,
@@ -1156,6 +1199,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 0
 
     try:
+        batch_remaining = max(1, int(args.batch_cycles))
+
         if bool(args.reset_slot):
             _clear_slot_state(repo_root, int(args.slot))
             print(f"Cleared slot state: {_slot_state_path(repo_root, int(args.slot))}")
@@ -1168,6 +1213,13 @@ def main(argv: Optional[list[str]] = None) -> int:
             else:
                 print(json.dumps(state, indent=2))
             return 0
+
+        _write_heartbeat(
+            repo_root,
+            int(args.slot),
+            "scheduler_started",
+            detail="idle loop active",
+        )
 
         allowed_priorities = {
             p.strip().lower()
@@ -1257,6 +1309,16 @@ def main(argv: Optional[list[str]] = None) -> int:
             can_run_idle = idle is not None and idle >= float(args.idle_seconds)
             can_run_cpu = cpu is None or cpu <= float(args.max_cpu)
             can_run_mem = mem is None or mem <= float(args.max_mem)
+
+            _write_heartbeat(
+                repo_root,
+                int(args.slot),
+                "waiting",
+                detail=(
+                    f"idle={idle}, cpu={cpu}, mem={mem}, "
+                    f"can_run_idle={can_run_idle}, can_run_cpu={can_run_cpu}, can_run_mem={can_run_mem}"
+                ),
+            )
 
             if bool(args.force):
                 can_run_idle = True
@@ -1430,32 +1492,68 @@ def main(argv: Optional[list[str]] = None) -> int:
                         repo_root, owned_task_id, owned_title
                     )
 
-                    rc = _run_autopilot_once(
-                        repo_root=run_root,
-                        python_exe=str(args.python),
-                        state=owned_state_file,
-                        time_budget_min=int(args.time_budget_min),
-                        iterations=int(args.iterations),
-                        env_overrides=env_overrides,
-                        monitor_idle=bool(args.monitor_idle),
-                        idle_threshold_sec=int(args.idle_seconds),
-                        poll_sec=int(args.poll_seconds),
-                        model_override=model_override,
-                        fallback_chain=fallback_chain,
-                        mandatory_gates=mandatory_gates,
+                    _write_heartbeat(
+                        repo_root,
+                        int(args.slot),
+                        "autopilot_running",
+                        task_id=owned_task_id,
+                        branch=owned_branch,
+                        detail=f"state={owned_state_file}",
                     )
+
+                    try:
+                        rc = _run_autopilot_once(
+                            repo_root=run_root,
+                            python_exe=str(args.python),
+                            state=owned_state_file,
+                            time_budget_min=int(args.time_budget_min),
+                            iterations=int(args.iterations),
+                            env_overrides=env_overrides,
+                            monitor_idle=bool(args.monitor_idle),
+                            idle_threshold_sec=int(args.idle_seconds),
+                            poll_sec=int(args.poll_seconds),
+                            model_override=model_override,
+                            fallback_chain=fallback_chain,
+                            mandatory_gates=mandatory_gates,
+                        )
+                    except Exception as exc:
+                        _write_heartbeat(
+                            repo_root,
+                            int(args.slot),
+                            "autopilot_exception",
+                            task_id=owned_task_id,
+                            branch=owned_branch,
+                            detail=str(exc),
+                        )
+                        rc = 2
 
                     slot_state["last_rc"] = int(rc)
                     slot_state["last_run_ts"] = time.time()
                     _save_slot_state(repo_root, int(args.slot), slot_state)
 
                     if int(rc) != 0:
+                        _write_heartbeat(
+                            repo_root,
+                            int(args.slot),
+                            "autopilot_paused",
+                            task_id=owned_task_id,
+                            branch=owned_branch,
+                            detail=f"exit_code={int(rc)}",
+                        )
                         _copy_pause_report(
                             run_root=run_root,
                             artifact_root=repo_root,
                             task_id=owned_task_id,
                         )
                     else:
+                        _write_heartbeat(
+                            repo_root,
+                            int(args.slot),
+                            "autopilot_completed_cycle",
+                            task_id=owned_task_id,
+                            branch=owned_branch,
+                            detail="cycle completed",
+                        )
                         if _is_task_done(repo_root, owned_task_id):
                             done_lock = _acquire_lock(repo_root, "guild_claim")
                             try:
@@ -1472,7 +1570,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                                 _clear_slot_state(repo_root, int(args.slot))
 
                     if args.once:
-                        return int(rc)
+                        batch_remaining -= 1
+                        if batch_remaining <= 0:
+                            return int(rc)
 
                     time.sleep(max(5, int(args.poll_seconds)))
                     continue
@@ -1634,25 +1734,61 @@ def main(argv: Optional[list[str]] = None) -> int:
                     )
                     return 0
 
-                rc = _run_autopilot_once(
-                    repo_root=run_root,
-                    python_exe=str(args.python),
-                    state=state_file,
-                    time_budget_min=int(args.time_budget_min),
-                    iterations=int(args.iterations),
-                    env_overrides=env_overrides,
-                    monitor_idle=bool(args.monitor_idle),
-                    idle_threshold_sec=int(args.idle_seconds),
-                    poll_sec=int(args.poll_seconds),
+                _write_heartbeat(
+                    repo_root,
+                    int(args.slot),
+                    "autopilot_running",
+                    task_id=task_id,
+                    branch=branch,
+                    detail=f"state={state_file}",
                 )
 
+                try:
+                    rc = _run_autopilot_once(
+                        repo_root=run_root,
+                        python_exe=str(args.python),
+                        state=state_file,
+                        time_budget_min=int(args.time_budget_min),
+                        iterations=int(args.iterations),
+                        env_overrides=env_overrides,
+                        monitor_idle=bool(args.monitor_idle),
+                        idle_threshold_sec=int(args.idle_seconds),
+                        poll_sec=int(args.poll_seconds),
+                    )
+                except Exception as exc:
+                    _write_heartbeat(
+                        repo_root,
+                        int(args.slot),
+                        "autopilot_exception",
+                        task_id=task_id,
+                        branch=branch,
+                        detail=str(exc),
+                    )
+                    rc = 2
+
                 if int(rc) != 0:
+                    _write_heartbeat(
+                        repo_root,
+                        int(args.slot),
+                        "autopilot_paused",
+                        task_id=task_id,
+                        branch=branch,
+                        detail=f"exit_code={int(rc)}",
+                    )
                     _copy_pause_report(
                         run_root=run_root,
                         artifact_root=repo_root,
                         task_id=task_id,
                     )
                 else:
+                    _write_heartbeat(
+                        repo_root,
+                        int(args.slot),
+                        "autopilot_completed_cycle",
+                        task_id=task_id,
+                        branch=branch,
+                        detail="cycle completed",
+                    )
                     if _is_task_done(repo_root, task_id):
                         done_lock = _acquire_lock(repo_root, "guild_claim")
                         try:
@@ -1671,7 +1807,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                             _clear_slot_state(repo_root, int(args.slot))
 
                 if args.once:
-                    return int(rc)
+                    batch_remaining -= 1
+                    if batch_remaining <= 0:
+                        return int(rc)
 
                 # Backoff between cycles.
                 time.sleep(max(5, int(args.poll_seconds)))

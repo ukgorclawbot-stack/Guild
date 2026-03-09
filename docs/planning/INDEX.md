@@ -22,6 +22,16 @@
   - Lane A-D sequencing with readiness rubric
   - Status: Planning complete (Phase 1)
 
+### Omnidirectional Unified Navigation
+
+- **[OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md](OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md)**
+   - Unified merge index across AAS + Library + submodules
+   - Designated Source of Truth + Source of Direction for roadmap navigation
+   - Canonical source hierarchy (authority → roadmap → runbook → archive)
+   - Branch registration template for future roadmap/doc additions
+- **[../registry/OMNI_BACKMAP_MANIFEST_2026-03-09.csv](../registry/OMNI_BACKMAP_MANIFEST_2026-03-09.csv)**
+   - Machine-readable back-map baseline (path → vector/frontier/lane/authority/state)
+
 ---
 
 ## Lane A: Contract + Governance Expansion
@@ -148,6 +158,7 @@
 - **[ECOSYSTEM_LONG_TERM_ROADMAPS_2026.md](ECOSYSTEM_LONG_TERM_ROADMAPS_2026.md)** — Multi-year vision (2026-2031)
 - **[EXPONENTIAL_GROWTH_ROADMAP_2026_2031.md](EXPONENTIAL_GROWTH_ROADMAP_2026_2031.md)** — Growth strategy & scaling
 - **[OMNIDIRECTIONAL_DISCOVERY_ROADMAP_2026.md](OMNIDIRECTIONAL_DISCOVERY_ROADMAP_2026.md)** — Discovery system evolution
+   - Includes "Orchestration Harmony Pathways" matrix (cross-repo runtime + contract flows)
 
 ---
 

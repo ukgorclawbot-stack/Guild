@@ -1,0 +1,25 @@
+path,type,vectors,frontiers,lanes,authority,state
+"docs/planning/OMNIDIRECTIONAL_DISCOVERY_ROADMAP_2026.md",roadmap,"lifecycle|automation|engineering|education|wellness|mobility|multi-agent|collaboration|economics|governance","all","A|B|C|D",AAS,active
+"docs/planning/OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md",index,"governance|collaboration","all","A|B|C|D",AAS,active
+"docs/ROADMAP.md",roadmap,"automation|engineering|multi-agent","lifecycle intelligence|program engineering|multi-agent intelligence","B|C|D",AAS,active
+"docs/planning/ECOSYSTEM_LONG_TERM_ROADMAPS_2026.md",roadmap,"economics|governance|automation","lifecycle intelligence|economic optimization|governance influence","A|D",AAS,active
+"docs/planning/EXPONENTIAL_GROWTH_ROADMAP_2026_2031.md",roadmap,"economics|governance|collaboration","economic optimization|governance influence","A|D",AAS,active
+"docs/planning/ARCH_RESTRUCTURE_ROADMAP.md",roadmap,"engineering|automation","program engineering at scale|full-spectrum automation","C",AAS,active
+"docs/deployment/AAS_INSTALLABLE_EXECUTABLE_ROADMAP.md",roadmap,"engineering|automation","full-spectrum automation","C",AAS,active
+"docs/planning/LANE_A_CONTRACT_DESIGN_2026-03-07.md",planning,"governance|lifecycle","governance influence|lifecycle intelligence","A",Library,active
+"docs/planning/LANE_A_GOVERNANCE_DECISION_MODEL_2026-03-07.md",planning,"governance|collaboration","governance influence|human-ai collaboration","A",Library,active
+"docs/planning/LANE_B_PRODUCER_INTELLIGENCE_PLAN_2026-03-07.md",planning,"multi-agent|engineering|education","multi-agent intelligence|program engineering|education acceleration","B",AAS,active
+"docs/planning/LANE_C_RUNTIME_CONVERGENCE_PLAN_2026-03-07.md",planning,"automation|mobility|engineering","full-spectrum automation|mobility systems|program engineering","C",AAS,active
+"docs/planning/LANE_D_RELIABILITY_FLYWHEEL_PLAN_2026-03-07.md",planning,"lifecycle|wellness|economics","lifecycle intelligence|human sustainability|economic optimization","D",Guild,active
+"docs/ORCHESTRATION_DIRECTOR.md",runbook,"automation|multi-agent|governance","full-spectrum automation|multi-agent intelligence|governance influence","C|D",AAS,active
+"Library/docs/source-of-truth/LONG_TERM_DEVELOPMENT_ROADMAP.md",roadmap,"governance|engineering","governance influence|program engineering","A|B",Library,active
+"Library/docs/source-of-truth/FIVE_YEAR_HYPERGROWTH_ROADMAP_2026-2031.md",roadmap,"economics|governance|collaboration","economic optimization|governance influence|human-ai collaboration","A|D",Library,active
+"Merlin/docs/MERLIN_LONG_TERM_ROADMAP.md",roadmap,"multi-agent|engineering|education","multi-agent intelligence|program engineering|education acceleration","B",Merlin,active
+"MyFortress/docs/MYFORTRESS_LONG_TERM_ROADMAP_2026-02-19.md",roadmap,"governance|wellness|mobility","governance influence|human sustainability|mobility systems","A|D",MyFortress,active
+"Workbench/docs/WORKBENCH_LONG_TERM_ROADMAP.md",roadmap,"engineering|automation","program engineering at scale|full-spectrum automation","B|C",Workbench,active
+"AndroidApp/docs/ANDROIDAPP_LONG_TERM_ROADMAP_2026-02-16.md",roadmap,"mobility|education|collaboration","mobility systems|education acceleration|human-ai collaboration","C",AndroidApp,active
+"Library/docs/imports/aas-floating/docs/MASTER_ROADMAP.md",roadmap,"governance|automation","all","reference",Library,reference-only
+"Library/docs/imports/aas-floating/docs/AUTOMATION_ROADMAP.md",roadmap,"automation|engineering","full-spectrum automation|program engineering","reference",Library,reference-only
+"Library/docs/imports/aas-floating/docs/GAME_AUTOMATION_ROADMAP.md",roadmap,"automation|multi-agent","full-spectrum automation|multi-agent intelligence","reference",Library,reference-only
+"Library/docs/imports/aas-floating/docs/MOBILE_ANDROID_ROADMAP.md",roadmap,"mobility|collaboration","mobility systems|human-ai collaboration","reference",Library,reference-only
+"Library/docs/imports/aas-floating/docs/ROADMAP_INTEGRATION.md",roadmap,"governance|collaboration","governance influence|human-ai collaboration","reference",Library,reference-only

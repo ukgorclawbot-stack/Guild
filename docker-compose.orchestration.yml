@@ -1,0 +1,92 @@
+services:
+  # NATS message broker
+  nats:
+    image: nats:2.10
+    container_name: aas-nats
+    restart: unless-stopped
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    environment:
+      - NATS_AUTH_TOKEN=${NATS_AUTH_TOKEN:-}
+    volumes:
+      - nats_data:/data
+    command: ["-js", "-m", "8222"]
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Prometheus metrics server
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: aas-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Grafana dashboards
+  grafana:
+    image: grafana/grafana:latest
+    container_name: aas-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Guild Orchestration Director (commented out - run on host for development)
+  # Uncomment for containerized deployment
+  # orchestration-director:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.orchestration
+  #   container_name: aas-orchestration-director
+  #   restart: unless-stopped
+  #   environment:
+  #     - NATS_URL=nats://nats:4222
+  #     - METRICS_URL=http://host.docker.internal:8000/metrics
+  #     - MONITOR_INTERVAL=60
+  #   volumes:
+  #     - .:/workspace:ro
+  #     - orchestration_data:/data
+  #   depends_on:
+  #     - nats
+  #     - prometheus
+  #   command: ["python", "scripts/guild_orchestration_director.py", "--interval", "60"]
+
+volumes:
+  nats_data:
+  prometheus_data:
+  grafana_data:
+  # orchestration_data:
+
+networks:
+  default:
+    name: aas-network
+    driver: bridge

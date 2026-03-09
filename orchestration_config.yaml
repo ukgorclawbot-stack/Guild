@@ -1,0 +1,160 @@
+# Guild Orchestration Director Configuration
+
+# Monitoring settings
+monitor_interval_sec: 60  # How often to gather context and make decisions
+
+# NATS federation settings
+nats:
+  url: "nats://localhost:4222"
+  auth_token: null  # Set via NATS_AUTH_TOKEN env var if needed
+  topics:
+    context: "aas.orchestration.context"
+    decisions: "aas.orchestration.decisions"
+    commands: "aas.orchestration.commands"
+    events: "aas.orchestration.events"
+
+# Prometheus metrics settings
+metrics:
+  enabled: true
+  url: "http://localhost:8000/metrics"
+  scrape_interval_sec: 10
+
+# Resource thresholds for workload classification
+resource_thresholds:
+  idle:
+    cpu_max: 10
+    memory_max: 50
+  light:
+    cpu_max: 40
+    memory_max: 60
+  moderate:
+    cpu_max: 70
+    memory_max: 75
+  heavy:
+    cpu_max: 90
+    memory_max: 85
+  # Above heavy = critical
+
+# Task priority weights for pressure calculation
+task_priority_weights:
+  urgent: 1.0
+  high: 0.7
+  medium: 0.4
+  low: 0.1
+
+# Agent council voting settings
+agent_council:
+  agents:
+    - ResourceAgent
+    - TaskAgent
+    - RoadmapAgent
+    - QualityAgent
+    - FederationAgent
+  
+  voting_strategy: "majority"  # majority, weighted, unanimous
+  confidence_threshold: 0.6    # Minimum confidence to take action
+
+# Workflow adaptation rules
+workflow_adaptation:
+  enabled: true
+  
+  # Conditions for automatic workflow transitions
+  transitions:
+    - from: "balanced"
+      to: "aggressive"
+      conditions:
+        - resource_workload: ["idle", "light"]
+        - task_priority_pressure: ">0.7"
+        - git_dirty_repos: "<2"
+      
+    - from: "balanced"
+      to: "conservative"
+      conditions:
+        - resource_workload: ["heavy", "critical"]
+      
+    - from: "aggressive"
+      to: "balanced"
+      conditions:
+        - task_priority_pressure: "<0.4"
+      
+    - from: "*"
+      to: "pause"
+      conditions:
+        - contract_violations: ">0"
+        - resource_workload: "critical"
+
+# Context gathering settings
+context_gathering:
+  # Which dimensions to gather (all enabled by default)
+  dimensions:
+    resource: true
+    task: true
+    git: true
+    metrics: true
+    roadmap: true
+    contract: true
+    workflow: true
+  
+  # Repositories to monitor
+  repos:
+    - "."                    # AaroneousAutomationSuite
+    - "Guild"
+    - "Library"
+    - "Maelstrom"
+    - "Workbench"
+    - "Merlin"
+    - "MyFortress"
+    - "AndroidApp"
+    - "../_external/opencode"  # Optional external supplemental repo
+  
+  # Task board paths
+  task_board_paths:
+    - "guild/tasks"
+    - "Guild/tasks"
+  
+  # Contract schema paths
+  contract_schema_paths:
+    - "contracts/schema"
+    - "Library/contracts/discovery"
+    - "Library/contracts/governance"
+    - "Library/contracts/runtime"
+    - "Library/contracts/events"
+    - "Library/contracts/capabilities"
+  
+  # Roadmap paths
+  roadmap_paths:
+    - "docs/ROADMAP.md"
+
+# Snapshot persistence settings
+snapshots:
+  enabled: true
+  directory: ".opencode/runs/orchestration/snapshots"
+  retention_days: 7
+  format: "json"  # json or yaml
+
+# Logging settings
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: ".opencode/runs/orchestration/orchestration.log"
+  max_size_mb: 10
+  backup_count: 5
+
+# Integration settings
+integrations:
+  # Policy Orchestrator (UAF)
+  policy_orchestrator:
+    enabled: true
+    fallback_on_error: true
+  
+  # Linear issue tracking
+  linear:
+    enabled: false
+    api_key_env: "LINEAR_API_KEY"
+    team_id: null
+  
+  # Grafana dashboards
+  grafana:
+    enabled: false
+    url: "http://localhost:3000"
+    dashboard_uid: "aas-orchestration"
