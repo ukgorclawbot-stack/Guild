@@ -29,8 +29,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 0 | 11 | 2 | 13 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 3 | 58 | 12 | 73 |
-| **Total** | **0** | **3** | **70** | **14** | **87** |
+| Maelstrom | 0 | 0 | 50 | 11 | 61 |
+| **Total** | **0** | **0** | **62** | **13** | **75** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -94,6 +94,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - regenerated locks for `wizSDK`, `wizwalker`, and `wizproxy`
   - updated Python compatibility and secure pins where required (`wizwalker`: `pyinstaller`, `pdoc`, `pefile`; `wizproxy`: `pycryptodome`)
 - ✅ Dependabot recheck after push: Maelstrom now at `73` total (`3` high, `58` medium, `12` low).
+- ✅ Final high-alert closure wave pushed:
+  - GrubNinja modernization: upgraded `react-scripts` to `5.0.1` and refreshed lockfile
+  - patched final residual advisory via `underscore` override (`1.13.8`)
+- ✅ Dependabot recheck after push: Maelstrom now at `61` total (`0` high, `50` medium, `11` low).
 
 ## Highest-concentration dependencies
 
@@ -186,11 +190,11 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - [x] Maelstrom critical remediation wave 1 committed (`main`, npm subprojects)
 - [x] Critical remediation complete across all tracked repos
 - [x] Workbench high-severity reduction wave committed (`main`)
-- [ ] Additional high-severity reduction PRs opened
+- [x] Additional high-severity reduction PRs opened
 
 ## Immediate next actions
 
-1. Close remaining **Maelstrom high-severity residuals** in `GrubNinja package-lock` (3 alerts with weak/no patched-version metadata).
-2. Begin **medium-severity normalization** in Maelstrom (`58` medium) and Workbench (`11` medium).
+1. Begin **medium-severity normalization** in Maelstrom (`50` medium) with hotspot order: GrubNinja (`17`), wizSDK (`9`), WizWikiAPI (`5`), wizwalker (`5`).
+2. Continue **Workbench medium burn-down** (`11` medium).
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
