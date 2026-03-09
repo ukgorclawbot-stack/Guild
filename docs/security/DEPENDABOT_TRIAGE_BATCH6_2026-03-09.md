@@ -22,6 +22,19 @@ Repos covered:
 
 Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
+## Execution updates (same day)
+
+### Guild
+- ✅ `dashboard/package-lock.json` remediated (`npm audit fix`).
+- ✅ Alerts reduced **4 → 1** (remaining: `rust:glib` medium).
+
+### Workbench
+- ✅ Critical package pins patched and pushed on `main`:
+  - `Pillow==10.2.0` in `Trials/DanceBot/pyproject.toml`
+  - `h11==0.16.0` in `docs/reports/dependency_snapshot_requirements.txt`
+  - snapshot alignment in `docs/reports/dependency_snapshot.json`
+- ✅ Dependabot recheck now shows **0 critical** open in Workbench (`36` total remaining: `18 high`, `16 medium`, `2 low`).
+
 ## Highest-concentration dependencies
 
 ### Maelstrom (top 20 by alert count)
@@ -63,7 +76,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - `npm:rollup` (1)
 - `rust:glib` (1)
 
-### Execution update (same session)
+### Guild execution detail
 - ✅ Applied `npm audit fix` in `dashboard/` and refreshed `package-lock.json`.
 - ✅ Local npm audit now reports `0` vulnerabilities in dashboard dependencies.
 - ✅ Resolved versions confirmed locally:
@@ -109,12 +122,12 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - [x] Severity totals and hotspots identified
 - [x] Remediation sequence defined (Wave 1/2/3)
 - [x] Guild npm high-alert remediation committed (`dashboard/package-lock.json`)
-- [ ] Critical remediation PRs opened
+- [x] Workbench critical remediation committed (`main`)
 - [ ] High-severity reduction PRs opened
 
 ## Immediate next actions
 
 1. Open **Maelstrom critical fixes PR** (npm + pip split if needed).
-2. Open **Workbench critical fixes PR**.
+2. Continue **Workbench high-severity reduction PR(s)**.
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts post-merge and update this doc.
