@@ -22,6 +22,18 @@ Repos covered:
 
 Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
+### Latest recheck (post-remediation)
+
+| Repo | Critical | High | Medium | Low | Total |
+|------|----------|------|--------|-----|-------|
+| Guild | 0 | 0 | 1 | 0 | 1 |
+| Workbench | 0 | 18 | 16 | 2 | 36 |
+| Library | 0 | 0 | 0 | 0 | 0 |
+| Maelstrom | 0 | 91 | 91 | 21 | 203 |
+| **Total** | **0** | **109** | **108** | **23** | **240** |
+
+✅ **Critical closure achieved across all tracked repos** (0 critical open).
+
 ## Execution updates (same day)
 
 ### Guild
@@ -43,7 +55,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - `src/ProjectMaelstrom/Scripts/Library/WizWikiAPI-main/WizWikiAPI-main/package.json` (`protobufjs` override)
   - `src/ProjectMaelstrom/Scripts/Library/WizWikiAPI-main/WizWikiAPI-main/package-lock.json`
 - ✅ Local npm audit now reports **0 critical** in Ambrose, GrubNinja, and WizWikiAPI subprojects.
-- ✅ Dependabot recheck after push shows Maelstrom reduced from **24 → 21 critical** and **380 → 362 total** alerts.
+- ✅ Dependabot recheck after refresh shows Maelstrom reduced from **24 → 0 critical** and **380 → 203 total** alerts.
 
 ## Highest-concentration dependencies
 
@@ -134,11 +146,12 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - [x] Guild npm high-alert remediation committed (`dashboard/package-lock.json`)
 - [x] Workbench critical remediation committed (`main`)
 - [x] Maelstrom critical remediation wave 1 committed (`main`, npm subprojects)
+- [x] Critical remediation complete across all tracked repos
 - [ ] High-severity reduction PRs opened
 
 ## Immediate next actions
 
-1. Continue **Maelstrom critical closure** (remaining `21`) using next hotspot manifests.
+1. Open **Maelstrom high-severity reduction wave** (top hotspots: `minimatch`, `tar`, `electron`, `node-forge`).
 2. Continue **Workbench high-severity reduction PR(s)**.
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
