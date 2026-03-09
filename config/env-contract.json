@@ -1,0 +1,61 @@
+{
+  "required": [
+    {
+      "key": "OPENAI_API_KEY",
+      "pattern": "^sk-proj-.+$",
+      "description": "OpenAI API key for AI assistant functionality"
+    },
+    {
+      "key": "OPENAI_MODEL",
+      "pattern": "^(gpt-4|gpt-4-turbo|gpt-3.5-turbo|gpt-4o).*$",
+      "description": "Which OpenAI model to use for AI operations"
+    },
+    {
+      "key": "AAS_ENCRYPTION_KEY",
+      "pattern": "^[A-Za-z0-9+/=_-]{32,}$",
+      "description": "Fernet encryption key for encrypted config values"
+    }
+  ],
+  "optional": [
+    {
+      "key": "OPENAI_BASE_URL",
+      "pattern": "^https?://.+$",
+      "description": "Optional OpenAI-compatible server URL"
+    },
+    {
+      "key": "LINEAR_API_KEY",
+      "pattern": "^lin_api_.+$",
+      "description": "Linear API key for task sync"
+    },
+    {
+      "key": "LINEAR_TEAM_ID",
+      "pattern": "^[a-f0-9-]+$",
+      "description": "Linear team ID for integration"
+    },
+    {
+      "key": "DD_API_KEY",
+      "pattern": "^.+$",
+      "description": "Datadog API key for log forwarding"
+    },
+    {
+      "key": "AAS_DECOMPOSER",
+      "pattern": "^(langgraph|argo)$",
+      "description": "Decomposer engine selection"
+    },
+    {
+      "key": "BATCH_AUTO_MONITOR",
+      "pattern": "^(true|false)$",
+      "description": "Enable automatic background batch monitoring"
+    },
+    {
+      "key": "AAS_BATCH_POLL_ENABLED",
+      "pattern": "^(true|false)$",
+      "description": "Enable batch polling in background"
+    },
+    {
+      "key": "AAS_HEALTH_SKIP_LATENCY",
+      "pattern": "^(true|false)$",
+      "description": "Skip external latency check in /health endpoint"
+    }
+  ]
+}

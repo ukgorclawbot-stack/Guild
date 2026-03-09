@@ -531,19 +531,20 @@ These pathways define how repos operate together **simultaneously** while respec
 4. Cross-repo CI hygiene knowledge (pre-commit bypass policies, workflow concurrency)
 5. 📋 **CI_STATUS_DASHBOARD.md** — unified visibility with live badges, common failure patterns
 6. 📖 **ENV_VALIDATION_PATTERN.md** — comprehensive replication blueprint (400+ lines, production-ready)
+7. 🔧 **generate_env_from_contract.py** — auto-fix tooling (300+ lines, dual contract format support)
 
 **Next branches identified** (7 batches prepared):
 - ✅ **Batch 7: Pattern documentation** — ENV_VALIDATION_PATTERN.md created (~30 min)
 - ✅ **Batch 3: CI status dashboard** — CI_STATUS_DASHBOARD.md with live badges (~40 min)
-- ⏳ **Batch 1: Auto-fix tooling** — generate `.env` from contract (~30 min)
-- ⏳ **Batch 4: Guild extension** — apply pattern to 5th repo (~30 min)
+- ✅ **Batch 1: Auto-fix tooling** — generate_env_from_contract.py with interactive mode (~30 min)
+- ⏳ **Batch 4: Guild extension** — apply pattern to 5th repo (~30 min, IN PROGRESS)
 - ⏳ **Batch 2: Contract meta-validation** — JSON Schema for contract files (~45 min)
 - ⏳ **Batch 5: CI hygiene improvements** — reduce pre-commit friction (~90 min)
 - ⏳ **Batch 6: Dependabot triage** — security vulnerability remediation (2-4 hours, separate track)
 
 **Decision**: Scale to Guild, add auto-fix convenience layer, document pattern for future repos  
-**Rails satisfied**: A (contract-first), D (operability), E (discoverability), F (human utility)  
-**Batches completed**: 2/7 (Batch 7, Batch 3)
+**Rails satisfied**: A (contract-first), D (operability), E (discoverability), F (human utility)
+**Batches completed**: 3/7 (Batch 7, Batch 3, Batch 1)
 
 ### Pathway health signals (what "smart and alive" should look like)
 
