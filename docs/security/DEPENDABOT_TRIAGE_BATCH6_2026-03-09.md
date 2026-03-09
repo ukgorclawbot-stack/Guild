@@ -29,8 +29,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 0 | 11 | 2 | 13 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 26 | 74 | 13 | 113 |
-| **Total** | **0** | **40** | **87** | **16** | **143** |
+| Maelstrom | 0 | 17 | 74 | 13 | 104 |
+| **Total** | **0** | **17** | **86** | **15** | **118** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -81,6 +81,14 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - wizSDK: upgraded `opencv-python` to `^4.8.1.78`, added dev group constraints for `certifi>=2023.7.22` and `urllib3>=2.6.3`
   - wizwalker: added dev group constraints for `certifi>=2023.7.22`, `future>=0.18.3`, `urllib3>=2.6.3`
   - Note: poetry lock refresh deferred (poetry CLI not available in current environment; manifests updated for future lock regeneration)
+- ✅ Additional npm override expansion wave pushed for GrubNinja and Ambrose:
+  - GrubNinja: expanded overrides with `app-builder-lib`, `html-minifier`, `ip`, `lodash.template`, `minimatch` (v3.1.4), `webpack-dev-middleware`
+  - Ambrose: added overrides for `nth-check`, `serialize-javascript`, `ws`
+  - Lockfiles refreshed with `--ignore-scripts` / `--legacy-peer-deps`
+- ✅ Additional WizGallery cleanup wave pushed:
+  - aligned `eslint-config-next` to `^15.0.8` with existing `next` runtime upgrade
+  - upgraded `minimatch` override to `9.0.7` and refreshed lockfile
+- ✅ Dependabot recheck after push: Maelstrom now at `104` total (`17` high, `74` medium, `13` low).
 
 ## Highest-concentration dependencies
 
@@ -177,8 +185,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Continue **Maelstrom high-severity reduction wave** (remaining npm hotspots: `GrubNinja package-lock`, `Ambrose package-lock`, `WizGallery package-lock`).
-2. Regenerate **poetry locks** for wizSDK/wizwalker in environment with poetry CLI to activate constraints.
+1. Continue **Maelstrom high-severity reduction wave** (remaining hotspots: `wizSDK poetry.lock`, `wizwalker poetry.lock`, `GrubNinja package-lock`, `wizproxy poetry.lock`).
+2. Regenerate **poetry locks** for wizSDK/wizwalker/wizproxy in environment with poetry CLI to activate constraints.
 3. Begin **medium-severity normalization** in Workbench (remaining `11` medium alerts).
 4. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 5. Re-check alert counts after each merge and update this doc.
