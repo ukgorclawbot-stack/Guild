@@ -29,8 +29,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 0 | 11 | 2 | 13 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 0 | 30 | 11 | 41 |
-| **Total** | **0** | **0** | **42** | **13** | **55** |
+| Maelstrom | 0 | 0 | 14 | 9 | 23 |
+| **Total** | **0** | **0** | **26** | **11** | **37** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -108,6 +108,15 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - wizproxy: upgraded `black` `^23.3.0 → ^24.3.0` and added `idna>=3.7` constraint (resolves 2 of 3 medium alerts; scapy alert remains unpatched)
   - Lockfiles regenerated with `poetry lock`
 - ✅ Dependabot recheck after push: Maelstrom now at `41` total (`0` high, `30` medium, `11` low).
+- ✅ **Medium-severity normalization wave 3 executed**:
+  - WizWikiAPI: upgraded `express` `^4.17.2 → ^4.19.2`, `firebase` `^9.21.0 → ^10.9.0`, added `lodash` `^4.17.23`, expanded overrides (`@grpc/grpc-js` `1.10.9`, `qs` `6.14.1`)
+  - WizGallery client: added `ajv` override `8.18.0`
+  - Lockfiles regenerated with `npm install --ignore-scripts --package-lock-only`
+- ✅ Dependabot recheck after push: Maelstrom now at `34` total (`0` high, `26` medium, `8` low).
+- ✅ **Medium-severity normalization wave 4 executed**:
+  - GrubNinja: expanded overrides with `follow-redirects` `1.15.6`, `http-proxy-middleware` `3.0.5`, `webpack-dev-server` `5.2.1`, `got` `12.1.0`, `postcss` `8.4.31`, `qs` `6.14.1`, `tough-cookie` `4.1.3`, `yargs-parser` `13.1.2` (resolves 11 medium alerts; request alert remains unpatched)
+  - Lockfile regenerated with `npm install --ignore-scripts --legacy-peer-deps --package-lock-only`
+- ✅ Dependabot recheck after push: Maelstrom now at `23` total (`0` high, `14` medium, `9` low).
 ## Highest-concentration dependencies
 
 ### Maelstrom (top 20 by alert count)
@@ -203,10 +212,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Continue **medium-severity normalization** in Maelstrom (`30` medium remaining after wizwalker/wizproxy wave). Priority order:
-   - WizWikiAPI and WizGallery (`remaining npm` alerts)
-   - GrubNinja residuals (unpatched: `axios`, `electron-builder`, `electron-packager`, `request*` with no upstream fixes)
-   - Ambrose residuals
+1. Continue **medium-severity normalization** in Maelstrom (`14` medium remaining after wave 4). Priority order:
+   - Rust ecosystem alerts in Arcane/Aurorium (openssl, bytes, idna, slab, undici)
+   - Ambrose npm residuals
+   - Unpatched alerts (GrubNinja `request`, wizproxy `scapy`)
 2. Continue **Workbench medium burn-down** (`11` medium).
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
