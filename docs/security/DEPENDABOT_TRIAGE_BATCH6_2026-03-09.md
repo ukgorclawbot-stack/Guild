@@ -66,8 +66,12 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 ### Execution update (same session)
 - ✅ Applied `npm audit fix` in `dashboard/` and refreshed `package-lock.json`.
 - ✅ Local npm audit now reports `0` vulnerabilities in dashboard dependencies.
+- ✅ Resolved versions confirmed locally:
+  - `rollup@4.59.0`
+  - `minimatch@3.1.5` and `minimatch@9.0.9`
 - ⚠️ Remaining Guild alert is `rust:glib` (`>=0.15.0, <0.20.0`), patched at `0.20.0`.
   Current tauri Rust dependency line locks transitive glib to `0.18.x`; requires coordinated tauri/crate upgrade path.
+- ℹ️ GitHub alert UI/API may lag immediately after lockfile updates; re-check after dependency graph refresh.
 
 ## Prioritized remediation waves
 
