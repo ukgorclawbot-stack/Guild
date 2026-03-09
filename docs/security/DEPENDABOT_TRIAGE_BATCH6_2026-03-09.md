@@ -29,8 +29,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 15 | 14 | 2 | 31 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 91 | 91 | 21 | 203 |
-| **Total** | **0** | **106** | **106** | **23** | **235** |
+| Maelstrom | 0 | 65 | 85 | 18 | 168 |
+| **Total** | **0** | **80** | **100** | **20** | **200** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -66,6 +66,11 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - removed legacy `node-sass` dev dependency chain
   - refreshed `package-lock.json` with `--ignore-scripts`
 - ℹ️ Local npm audit in WizWikiAPI improved from `25` high to `7` high; GitHub alert totals may lag until dependency graph refresh.
+- ✅ Additional high-reduction wave pushed for GrubNinja:
+  - upgraded direct deps: `axios` to `^1.12.2`, `electron` to `^22.3.25`
+  - expanded `overrides` set for vulnerable transitives (`tar`, `node-forge`, `minimatch`, `serialize-javascript`, `semver`, `ssh2`, and others)
+  - refreshed `package-lock.json` with `--legacy-peer-deps --ignore-scripts`
+- ✅ Dependabot recheck after push: Maelstrom reduced from `203` to `168` total and from `91` to `65` high alerts.
 
 ## Highest-concentration dependencies
 
@@ -162,7 +167,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Continue **Maelstrom high-severity reduction wave** (remaining top hotspots: `GrubNinja package-lock`, `WizGallery package-lock`, `wizSDK/wizwalker poetry locks`).
+1. Continue **Maelstrom high-severity reduction wave** (remaining top hotspots: `WizWikiAPI package-lock`, `WizGallery package-lock`, `wizSDK/wizwalker poetry locks`).
 2. Continue **Workbench high-severity reduction PR(s)**.
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
