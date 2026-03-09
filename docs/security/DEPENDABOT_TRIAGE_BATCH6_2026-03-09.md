@@ -35,6 +35,16 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - snapshot alignment in `docs/reports/dependency_snapshot.json`
 - ✅ Dependabot recheck now shows **0 critical** open in Workbench (`36` total remaining: `18 high`, `16 medium`, `2 low`).
 
+### Maelstrom
+- ✅ Applied npm remediation wave across highest-critical manifests:
+  - `src/ProjectMaelstrom/Scripts/Library/Ambrose/package-lock.json` (`npm audit fix`)
+  - `src/ProjectMaelstrom/Scripts/Library/GrubNinja-master/GrubNinja-master/package.json` (`overrides` for critical transitives)
+  - `src/ProjectMaelstrom/Scripts/Library/GrubNinja-master/GrubNinja-master/package-lock.json`
+  - `src/ProjectMaelstrom/Scripts/Library/WizWikiAPI-main/WizWikiAPI-main/package.json` (`protobufjs` override)
+  - `src/ProjectMaelstrom/Scripts/Library/WizWikiAPI-main/WizWikiAPI-main/package-lock.json`
+- ✅ Local npm audit now reports **0 critical** in Ambrose, GrubNinja, and WizWikiAPI subprojects.
+- ✅ Dependabot recheck after push shows Maelstrom reduced from **24 → 21 critical** and **380 → 362 total** alerts.
+
 ## Highest-concentration dependencies
 
 ### Maelstrom (top 20 by alert count)
@@ -123,11 +133,12 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - [x] Remediation sequence defined (Wave 1/2/3)
 - [x] Guild npm high-alert remediation committed (`dashboard/package-lock.json`)
 - [x] Workbench critical remediation committed (`main`)
+- [x] Maelstrom critical remediation wave 1 committed (`main`, npm subprojects)
 - [ ] High-severity reduction PRs opened
 
 ## Immediate next actions
 
-1. Open **Maelstrom critical fixes PR** (npm + pip split if needed).
+1. Continue **Maelstrom critical closure** (remaining `21`) using next hotspot manifests.
 2. Continue **Workbench high-severity reduction PR(s)**.
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
-4. Re-check alert counts post-merge and update this doc.
+4. Re-check alert counts after each merge and update this doc.
