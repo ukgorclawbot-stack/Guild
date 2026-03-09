@@ -535,6 +535,7 @@ These pathways define how repos operate together **simultaneously** while respec
 5. 📋 `docs/operations/CI_STATUS_DASHBOARD.md` — unified visibility with live badges, common failure patterns
 6. 📖 `docs/patterns/ENV_VALIDATION_PATTERN.md` — replication blueprint for cross-repo rollout
 7. 🔧 **generate_env_from_contract.py** — auto-fix tooling (300+ lines, dual contract format support)
+8. 🛡️ `docs/security/DEPENDABOT_TRIAGE_BATCH6_2026-03-09.md` — severity baseline + wave plan across core repos
 
 **Next branches identified** (7 batches prepared):
 - ✅ **Batch 7: Pattern documentation** — repo-local pattern guide published (~30 min)
@@ -543,11 +544,11 @@ These pathways define how repos operate together **simultaneously** while respec
 - ✅ **Batch 4: Guild extension** — env validation infrastructure deployed (~30 min)
 - ✅ **Batch 2: Contract meta-validation** — JSON Schema + CI schema gate (~45 min)
 - ⏳ **Batch 5: CI hygiene improvements** — workflow hardening in progress (permissions, timeout, setup-python)
-- ⏳ **Batch 6: Dependabot triage** — security vulnerability remediation (2-4 hours, separate track)
+- 🔄 **Batch 6: Dependabot triage** — baseline complete, remediation waves queued (critical/high first)
 
 **Decision**: Scale to Guild, add auto-fix convenience layer, document pattern for future repos  
 **Rails satisfied**: A (contract-first), D (operability), E (discoverability), F (human utility)
-**Batches completed**: 5/7 (Batch 7, 3, 1, 4, 2) — Quick wins achieved 🎯
+**Batches completed**: 6/7 at triage stage (Batch 7, 3, 1, 4, 2 complete; Batch 6 planned/executing)
 
 ### Pathway health signals (what "smart and alive" should look like)
 

@@ -1,0 +1,109 @@
+# Batch 6 — Dependabot Triage Baseline (March 9, 2026)
+
+## Scope
+
+Open Dependabot alerts were enumerated across core repos to establish a remediation order and execution track.
+
+Repos covered:
+- `Aarogaming/Guild`
+- `Aarogaming/Workbench`
+- `Aarogaming/Library`
+- `Aarogaming/Maelstrom`
+
+## Alert inventory (open)
+
+| Repo | Critical | High | Medium | Low | Total |
+|------|----------|------|--------|-----|-------|
+| Guild | 0 | 3 | 1 | 0 | 4 |
+| Workbench | 2 | 18 | 16 | 2 | 38 |
+| Library | 0 | 0 | 0 | 0 | 0 |
+| Maelstrom | 24 | 167 | 141 | 48 | 380 |
+| **Total** | **26** | **188** | **158** | **50** | **422** |
+
+Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
+
+## Highest-concentration dependencies
+
+### Maelstrom (top 20 by alert count)
+1. `npm:minimatch` (26)
+2. `npm:tar` (17)
+3. `npm:electron` (16)
+4. `pip:urllib3` (15)
+5. `npm:node-forge` (14)
+6. `pip:Jinja2` (10)
+7. `npm:elliptic` (9)
+8. `npm:qs` (9)
+9. `npm:loader-utils` (8)
+10. `npm:ws` (7)
+11. `npm:semver` (7)
+12. `pip:requests` (6)
+13. `npm:express` (6)
+14. `npm:url-parse` (6)
+15. `npm:path-to-regexp` (6)
+16. `npm:follow-redirects` (6)
+17. `npm:lodash` (6)
+18. `npm:ajv` (5)
+19. `npm:axios` (5)
+20. `pip:certifi` (5)
+
+### Workbench (top 10 by alert count)
+1. `pip:cryptography` (5)
+2. `pip:Jinja2` (5)
+3. `pip:urllib3` (5)
+4. `pip:twisted` (2)
+5. `pip:grpcio` (2)
+6. `pip:starlette` (2)
+7. `pip:setuptools` (2)
+8. `pip:requests` (2)
+9. `pip:pillow` (2)
+10. `pip:protobuf` (2)
+
+### Guild (all dependencies with alerts)
+- `npm:minimatch` (2)
+- `npm:rollup` (1)
+- `rust:glib` (1)
+
+## Prioritized remediation waves
+
+### Wave 1 — Critical closure (target: same day)
+- **Maelstrom**: close 24 critical alerts.
+- **Workbench**: close 2 critical alerts.
+- Strategy:
+  - Update direct dependencies first (`pip` + `npm`) with lock refresh.
+  - Rebuild and run smoke tests per repo after each chunk.
+  - If transitive constraints block fixes, pin temporary safe versions and schedule framework upgrades.
+
+### Wave 2 — High severity reduction (target: 1–2 days)
+- **Maelstrom**: reduce high alerts for top concentration packages listed above.
+- **Workbench** and **Guild**: clear all high alerts.
+- Strategy:
+  - Batch by ecosystem (`npm` then `pip`) to reduce churn.
+  - Prefer smallest compatible upgrades; avoid broad major jumps unless required.
+
+### Wave 3 — Medium/Low normalization (target: rolling)
+- Burn down medium/low via routine dependency maintenance windows.
+- Enable weekly dependency upgrade cadence to prevent re-accumulation.
+
+## Execution policy
+
+- Keep remediations repo-local.
+- One focused PR per repo + ecosystem chunk for reviewability.
+- Validate each PR with:
+  - existing CI
+  - `env-template-check` where applicable
+  - basic runtime smoke
+
+## Acceptance criteria for Batch 6 triage
+
+- [x] Cross-repo alert inventory complete
+- [x] Severity totals and hotspots identified
+- [x] Remediation sequence defined (Wave 1/2/3)
+- [ ] Critical remediation PRs opened
+- [ ] High-severity reduction PRs opened
+
+## Immediate next actions
+
+1. Open **Maelstrom critical fixes PR** (npm + pip split if needed).
+2. Open **Workbench critical fixes PR**.
+3. Open **Guild high fixes PR** (minimatch/rollup/glib path).
+4. Re-check alert counts post-merge and update this doc.
