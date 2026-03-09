@@ -545,7 +545,7 @@ These pathways define how repos operate together **simultaneously** while respec
 - ✅ **Batch 2: Contract meta-validation** — JSON Schema + CI schema gate (~45 min)
 - ⏳ **Batch 5: CI hygiene improvements** — workflow hardening in progress (permissions, timeout, setup-python)
 - 🔄 **Batch 6: Dependabot triage** — baseline complete, remediation waves queued (critical/high first)
-	- Progress: critical alerts now 0 across tracked repos; Workbench highs closed (38 → 13 total, now 0 high); Maelstrom reduced from 203 → 129 total and 91 → 40 high after GrubNinja remediation wave plus dependency-graph refresh; Guild rust glib (medium) tracked as framework-upgrade item
+	- Progress: critical alerts now 0 across tracked repos; Workbench highs closed (38 → 13 total, now 0 high); Maelstrom reduced from 380 → 113 total and 167 → 26 high after multi-wave npm modernization (GrubNinja, WizWikiAPI, WizGallery); Guild rust glib (medium) tracked as framework-upgrade item
 
 **Decision**: Scale to Guild, add auto-fix convenience layer, document pattern for future repos  
 **Rails satisfied**: A (contract-first), D (operability), E (discoverability), F (human utility)

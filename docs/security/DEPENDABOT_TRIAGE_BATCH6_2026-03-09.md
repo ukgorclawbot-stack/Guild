@@ -29,7 +29,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 0 | 11 | 2 | 13 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 40 | 75 | 14 | 129 |
+| Maelstrom | 0 | 26 | 74 | 13 | 113 |
 | **Total** | **0** | **40** | **87** | **16** | **143** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
@@ -72,6 +72,11 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - expanded `overrides` set for vulnerable transitives (`tar`, `node-forge`, `minimatch`, `serialize-javascript`, `semver`, `ssh2`, and others)
   - refreshed `package-lock.json` with `--legacy-peer-deps --ignore-scripts`
 - ✅ Dependabot recheck after push: Maelstrom reduced from `203` to `168` total and from `91` to `65` high alerts.
+- ✅ Additional high-reduction wave pushed for WizWikiAPI and WizGallery:
+  - WizWikiAPI: expanded `overrides` for transitives (`async`, `body-parser`, `braces`, `minimatch`, `path-to-regexp`, `qs`)
+  - WizGallery client: upgraded `next` to `^15.0.8` and added `glob`/`minimatch` overrides
+  - Lockfiles refreshed with `--ignore-scripts`
+- ✅ Dependabot recheck after push: Maelstrom now at `113` total (`26` high, `74` medium, `13` low).
 
 ## Highest-concentration dependencies
 
@@ -168,7 +173,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. Continue **Maelstrom high-severity reduction wave** (remaining top hotspots: `WizWikiAPI package-lock`, `WizGallery package-lock`, `wizSDK/wizwalker poetry locks`).
+1. Continue **Maelstrom high-severity reduction wave** (remaining top hotspots: `wizSDK poetry.lock`, `wizwalker poetry.lock`, `GrubNinja package-lock`).
 2. Begin **medium-severity normalization** in Workbench (remaining `11` medium alerts).
 3. Resolve **Guild rust glib** via tauri/crate upgrade strategy and test matrix.
 4. Re-check alert counts after each merge and update this doc.
