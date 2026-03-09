@@ -518,11 +518,12 @@ These pathways define how repos operate together **simultaneously** while respec
 **Probe launched**: Non-Phase P0 Remediation — environment template validation across 4 repos  
 **Hypothesis**: Contract-based validation prevents env misconfiguration and reduces onboarding friction  
 **Evidence gathered**:
-- ✅ 4 repos (Workbench, Library, Maelstrom, opencode) deployed with validation infrastructure
+- ✅ 5 repos (Workbench, Library, Maelstrom, Guild, opencode) deployed with validation infrastructure
 - ✅ Local validators passing (duplicate keys, malformed lines, contract structure detection)
 - ✅ CI workflows integrated (env-template-check.yml)
 - ✅ Library PR #7 created with smoke test baseline
 - ⏳ Guild deployment pending (next batch)
+- ✅ Guild deployment complete (Batch 4)
 
 **Compounding assets created**:
 1. Reusable validation pattern (contract JSON + Python validator + CI workflow)
@@ -537,14 +538,14 @@ These pathways define how repos operate together **simultaneously** while respec
 - ✅ **Batch 7: Pattern documentation** — ENV_VALIDATION_PATTERN.md created (~30 min)
 - ✅ **Batch 3: CI status dashboard** — CI_STATUS_DASHBOARD.md with live badges (~40 min)
 - ✅ **Batch 1: Auto-fix tooling** — generate_env_from_contract.py with interactive mode (~30 min)
-- ⏳ **Batch 4: Guild extension** — apply pattern to 5th repo (~30 min, IN PROGRESS)
-- ⏳ **Batch 2: Contract meta-validation** — JSON Schema for contract files (~45 min)
+- ✅ **Batch 4: Guild extension** — env validation infrastructure deployed (~30 min)
+- ⏳ **Batch 2: Contract meta-validation** — JSON Schema for contract files (~45 min, NEXT)
 - ⏳ **Batch 5: CI hygiene improvements** — reduce pre-commit friction (~90 min)
 - ⏳ **Batch 6: Dependabot triage** — security vulnerability remediation (2-4 hours, separate track)
 
 **Decision**: Scale to Guild, add auto-fix convenience layer, document pattern for future repos  
 **Rails satisfied**: A (contract-first), D (operability), E (discoverability), F (human utility)
-**Batches completed**: 3/7 (Batch 7, Batch 3, Batch 1)
+**Batches completed**: 4/7 (Batch 7, 3, 1, 4) — Quick wins achieved 🎯
 
 ### Pathway health signals (what "smart and alive" should look like)
 
