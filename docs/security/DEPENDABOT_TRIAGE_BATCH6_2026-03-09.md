@@ -27,10 +27,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Repo | Critical | High | Medium | Low | Total |
 |------|----------|------|--------|-----|-------|
 | Guild | 0 | 0 | 1 | 0 | 1 |
-| Workbench | 0 | 18 | 16 | 2 | 36 |
+| Workbench | 0 | 15 | 14 | 2 | 31 |
 | Library | 0 | 0 | 0 | 0 | 0 |
 | Maelstrom | 0 | 91 | 91 | 21 | 203 |
-| **Total** | **0** | **109** | **108** | **23** | **240** |
+| **Total** | **0** | **106** | **106** | **23** | **235** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -46,6 +46,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - `h11==0.16.0` in `docs/reports/dependency_snapshot_requirements.txt`
   - snapshot alignment in `docs/reports/dependency_snapshot.json`
 - ✅ Dependabot recheck now shows **0 critical** open in Workbench (`36` total remaining: `18 high`, `16 medium`, `2 low`).
+- ✅ High-reduction wave pushed on `main`:
+  - `opencv-python==4.8.1.78`, `Pillow==10.3.0` in `Trials/DanceBot/pyproject.toml`
+  - snapshot upgrades: `cryptography`, `grpcio`, `protobuf`, `python-multipart`, `setuptools`, `starlette`, `urllib3`, `wheel`
+- ✅ Dependabot recheck now shows Workbench at `31` total (`15 high`, `14 medium`, `2 low`).
 
 ### Maelstrom
 - ✅ Applied npm remediation wave across highest-critical manifests:
@@ -147,7 +151,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - [x] Workbench critical remediation committed (`main`)
 - [x] Maelstrom critical remediation wave 1 committed (`main`, npm subprojects)
 - [x] Critical remediation complete across all tracked repos
-- [ ] High-severity reduction PRs opened
+- [x] Workbench high-severity reduction wave committed (`main`)
+- [ ] Additional high-severity reduction PRs opened
 
 ## Immediate next actions
 
