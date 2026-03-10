@@ -7,6 +7,13 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 @dataclass
@@ -16,13 +23,45 @@ class MigrationResult:
     backup_path: Optional[str] = None
 
 
-class OptimizationMigrationManager:
+class OptimizationMigrationManager(LifecycleStateMixin):
     """Handles configuration migrations with rollback support."""
 
     def __init__(
         self, backup_dir: Path | str = "artifacts/optimization/migrations"
     ) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.backup_dir = Path(backup_dir)
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, object]:
+        payload = (
+            StatusPayloadBuilder(service_name="OptimizationMigrationManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("backup_dir", str(self.backup_dir))
+            .build()
+        )
+        payload["type"] = "OptimizationMigrationManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "backup_dir_configured": isinstance(self.backup_dir, Path),
+            "backup_dir_string_non_empty": bool(str(self.backup_dir)),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"OptimizationMigrationManager backup_dir={self.backup_dir}",
+            checks=checks,
+        )
 
     def backup_config(self, config: Dict[str, Any]) -> str:
         self.backup_dir.mkdir(parents=True, exist_ok=True)

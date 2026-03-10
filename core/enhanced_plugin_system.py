@@ -21,6 +21,14 @@ from datetime import datetime, timezone
 import uuid
 import psutil
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 # Import Guild interfaces
 try:
     from Guild.interfaces.operational_interface import (
@@ -556,7 +564,7 @@ class EnhancedPluginBase:
         """Plugin-specific stop logic - override in subclasses"""
 
 
-class PluginEnhancementManager:
+class PluginEnhancementManager(LifecycleStateMixin):
     """
     Manager for enhancing existing plugins with Guild integration.
 
@@ -568,11 +576,44 @@ class PluginEnhancementManager:
     """
 
     def __init__(self, guild_interface: GuildOperationalInterface = None):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.guild_interface = guild_interface
         self.enhanced_plugins: Dict[str, EnhancedPluginBase] = {}
         self.plugin_configs: Dict[str, EnhancedPluginConfig] = {}
-
+        self._transition_state(LifecycleState.RUNNING)
         logger.info("🎯 Plugin Enhancement Manager initialized")
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        payload = (
+            StatusPayloadBuilder(service_name="PluginEnhancementManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("enhanced_plugins", len(self.enhanced_plugins))
+            .with_metric("configs_registered", len(self.plugin_configs))
+            .with_metric("guild_integration_enabled", self.guild_interface is not None)
+            .build()
+        )
+        payload["type"] = "PluginEnhancementManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "plugin_registry_accessible": isinstance(self.enhanced_plugins, dict),
+            "config_registry_accessible": isinstance(self.plugin_configs, dict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="PluginEnhancementManager registry ready",
+            checks=checks,
+        )
 
     def register_plugin_config(self, plugin_name: str, config: EnhancedPluginConfig):
         """Register configuration for a plugin"""

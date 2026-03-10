@@ -30,6 +30,14 @@ from loguru import logger
 from core.intelligent_plugin_base import IntelligentPluginBase, PluginCapability
 from core.plugin_intelligence_mesh import CollaborationType
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 
 class PluginType(Enum):
     """Types of plugins in the unified system."""
@@ -326,7 +334,7 @@ class UnifiedPluginBase(IntelligentPluginBase):
         ) / operations
 
 
-class GitPluginManager:
+class GitPluginManager(LifecycleStateMixin):
     """
     Manages Git integration for plugins through Mimic/Chimera.
 
@@ -338,12 +346,46 @@ class GitPluginManager:
     """
 
     def __init__(self, plugin_name: str, repository_url: str, hub=None):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.plugin_name = plugin_name
         self.repository_url = repository_url
         self.hub = hub
         self.local_path: Optional[Path] = None
         self._mimic_manager = None
         self._chimera_manager = None
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        payload = (
+            StatusPayloadBuilder(service_name="GitPluginManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("plugin_name", self.plugin_name)
+            .with_metric("repository_configured", bool(self.repository_url))
+            .with_metric("local_path_set", self.local_path is not None)
+            .build()
+        )
+        payload["type"] = "GitPluginManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "repository_url_configured": bool(self.repository_url),
+            "plugin_name_valid": bool(self.plugin_name),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"GitPluginManager plugin={self.plugin_name}",
+            checks=checks,
+        )
 
     async def initialize(self):
         """Initialize Git integration."""
@@ -438,7 +480,7 @@ class GitPluginManager:
             logger.error(f"Repository analysis failed: {e}")
 
 
-class UnifiedPluginManager:
+class UnifiedPluginManager(LifecycleStateMixin):
     """
     Central manager for the unified plugin system.
 
@@ -451,12 +493,48 @@ class UnifiedPluginManager:
     """
 
     def __init__(self, hub=None):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hub = hub
         self.plugins: Dict[str, UnifiedPluginBase] = {}
         self.plugin_configs: Dict[str, Dict[str, Any]] = {}
         self.plugin_directory = Path("plugins")
-
+        self._transition_state(LifecycleState.RUNNING)
         logger.info("🎯 Unified Plugin Manager initialized")
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        running = len(
+            [p for p in self.plugins.values() if p.status == PluginStatus.RUNNING]
+        )
+        payload = (
+            StatusPayloadBuilder(service_name="UnifiedPluginManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("total_plugins", len(self.plugins))
+            .with_metric("running_plugins", running)
+            .with_metric("plugin_directory", str(self.plugin_directory))
+            .build()
+        )
+        payload["type"] = "UnifiedPluginManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "plugin_registry_accessible": isinstance(self.plugins, dict),
+            "plugin_directory_configured": self.plugin_directory is not None,
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"UnifiedPluginManager total_plugins={len(self.plugins)}",
+            checks=checks,
+        )
 
     async def discover_plugins(self) -> List[PluginManifest]:
         """Discover all plugins in the plugin directory."""

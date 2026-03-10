@@ -5,6 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 @dataclass
@@ -14,13 +21,48 @@ class AlertRule:
     severity: str = "warning"
 
 
-class AlertManager:
+class AlertManager(LifecycleStateMixin):
     """Generate and deduplicate alerts based on thresholds."""
 
     def __init__(self, dedupe_seconds: int = 60) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.rules: Dict[str, AlertRule] = {}
         self.alert_history: List[Dict[str, str]] = []
         self.dedupe_seconds = dedupe_seconds
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, object]:
+        payload = (
+            StatusPayloadBuilder(service_name="AlertManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("rule_count", len(self.rules))
+            .with_metric("alert_history_size", len(self.alert_history))
+            .with_metric("dedupe_seconds", self.dedupe_seconds)
+            .build()
+        )
+        payload["type"] = "AlertManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "rule_registry_accessible": isinstance(self.rules, dict),
+            "history_accessible": isinstance(self.alert_history, list),
+            "dedupe_window_valid": self.dedupe_seconds >= 0,
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"AlertManager managing {len(self.rules)} rule(s)",
+            checks=checks,
+        )
 
     def add_rule(self, rule: AlertRule) -> None:
         self.rules[rule.metric] = rule
