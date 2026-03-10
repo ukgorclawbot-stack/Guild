@@ -14,6 +14,13 @@ from pathlib import Path
 from typing import Dict, Any, Optional, List, Callable
 from datetime import datetime, timezone
 import yaml
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 try:
     from watchdog.observers import Observer
@@ -241,7 +248,7 @@ class ConfigurationFileHandler(FileSystemEventHandler):
             self.last_reload = now
 
 
-class OptimizationConfigManager:
+class OptimizationConfigManager(LifecycleStateMixin):
     """
     Configuration management system for optimization parameters.
 
@@ -250,6 +257,8 @@ class OptimizationConfigManager:
     """
 
     def __init__(self, config_file: str = "config/optimization.yaml"):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.config_file = Path(config_file)
         self.config_file.parent.mkdir(parents=True, exist_ok=True)
 
@@ -277,6 +286,43 @@ class OptimizationConfigManager:
             self._start_file_watching()
         else:
             print("Config watch disabled (AAS_CONFIG_WATCH_ENABLED=0)")
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        payload = (
+            StatusPayloadBuilder(service_name="OptimizationConfigManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("profile_name", self.config.profile_name)
+            .with_metric("environment", self.config.environment)
+            .with_metric("protocol_configs", len(self.config.communication_protocols))
+            .with_metric("cache_configs", len(self.config.cache_configurations))
+            .with_metric("callbacks_registered", len(self.change_callbacks))
+            .build()
+        )
+        payload["type"] = "OptimizationConfigManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "config_loaded": self.config is not None,
+            "config_lock_ready": self.config_lock is not None,
+            "callbacks_registry_accessible": isinstance(self.change_callbacks, list),
+            "config_file_path_set": bool(str(self.config_file)),
+        }
+        is_healthy = all(checks.values())
+        status = HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"OptimizationConfigManager profile={self.config.profile_name}",
+            checks=checks,
+        )
 
     def register_change_callback(
         self, callback: Callable[[OptimizationConfiguration], None]

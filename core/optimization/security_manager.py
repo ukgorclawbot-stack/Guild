@@ -4,6 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Dict, List
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 @dataclass
@@ -12,8 +19,42 @@ class SecurityReport:
     issues: List[str] = field(default_factory=list)
 
 
-class OptimizationSecurityManager:
+class OptimizationSecurityManager(LifecycleStateMixin):
     """Validate security properties for optimized components."""
+
+    def __init__(self) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, object]:
+        payload = (
+            StatusPayloadBuilder(service_name="OptimizationSecurityManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("validation_methods", 5)
+            .build()
+        )
+        payload["type"] = "OptimizationSecurityManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "manager_initialized": True,
+            "lifecycle_running": self.get_lifecycle_state() == LifecycleState.RUNNING,
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="OptimizationSecurityManager security validators ready",
+            checks=checks,
+        )
 
     def validate_protocol_security(
         self, encryption: bool, authentication: bool

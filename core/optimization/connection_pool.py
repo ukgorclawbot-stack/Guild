@@ -16,6 +16,13 @@ import aiohttp
 import grpc
 
 from core.optimization import diagnostic_logger, performance_monitor, config_manager
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 @dataclass
@@ -359,7 +366,7 @@ class ConnectionPool:
             self.in_use_connections.clear()
 
 
-class ConnectionPoolManager:
+class ConnectionPoolManager(LifecycleStateMixin):
     """
     Manages multiple connection pools for different protocols and endpoints.
 
@@ -367,11 +374,50 @@ class ConnectionPoolManager:
     """
 
     def __init__(self):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.pools: Dict[str, ConnectionPool] = {}
         self.load_balancer_state: Dict[str, int] = {}
 
         # Create default pools
         self._create_default_pools()
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        total_connections = sum(len(pool.connections) for pool in self.pools.values())
+        payload = (
+            StatusPayloadBuilder(service_name="ConnectionPoolManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY if self.pools else HealthStatus.DEGRADED)
+            .with_metric("pool_count", len(self.pools))
+            .with_metric("total_connections", total_connections)
+            .with_metric("load_balancer_entries", len(self.load_balancer_state))
+            .build()
+        )
+        payload["type"] = "ConnectionPoolManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "pool_registry_accessible": isinstance(self.pools, dict),
+            "all_pool_instances_valid": all(
+                isinstance(pool, ConnectionPool) for pool in self.pools.values()
+            ),
+            "load_balancer_state_accessible": isinstance(self.load_balancer_state, dict),
+        }
+        is_healthy = all(checks.values())
+        status = HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"ConnectionPoolManager pools={len(self.pools)}",
+            checks=checks,
+        )
 
     def _create_default_pools(self):
         """Create default connection pools based on configuration."""
