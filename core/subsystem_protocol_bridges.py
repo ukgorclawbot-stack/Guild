@@ -688,6 +688,133 @@ class StrategyEvaluationBridge(StrategyOptimizer):
 
 
 # ============================================================================
+# Phase 3.3: Integration Layer Bridge
+# ============================================================================
+
+
+class ComponentIntegrationBridge(IntegrationLayer):
+    """Bridge wrapping game_automation.integration_layer for IntegrationLayer protocol."""
+    
+    def __init__(self):
+        # Import actual integration layer
+        from core.game_automation.integration_layer import IntegrationLayer as GameIntegration
+        
+        self._integration = GameIntegration()
+        self._component_registry: Dict[str, Any] = {}
+        self._message_handlers: Dict[str, Any] = {}
+        self._event_subscribers: List[Any] = []
+    
+    def register_component(self, name: str, component: Any) -> None:
+        """Register a component for integration."""
+        self._component_registry[name] = component
+        
+        # Also register with underlying integration layer for performance monitoring
+        metadata = {
+            "type": type(component).__name__,
+            "registered_at": datetime.utcnow().isoformat()
+        }
+        self._integration.register_component(name, metadata)
+    
+    def get_component(self, name: str) -> Optional[Any]:
+        """Get a registered component by name."""
+        return self._component_registry.get(name)
+    
+    def route_message(self, message: Dict[str, Any]) -> Dict[str, Any]:
+        """Route message to appropriate component handler."""
+        msg_type = message.get("type", "unknown")
+        target = message.get("target")
+        
+        if not target:
+            return {
+                "success": False,
+                "error": "No target specified in message",
+                "timestamp": datetime.utcnow().isoformat()
+            }
+        
+        # Check if target component exists
+        component = self.get_component(target)
+        if not component:
+            return {
+                "success": False,
+                "error": f"Component '{target}' not found",
+                "timestamp": datetime.utcnow().isoformat()
+            }
+        
+        # Check if component has message handler
+        if hasattr(component, "handle_message"):
+            try:
+                result = component.handle_message(message)
+                return {
+                    "success": True,
+                    "result": result,
+                    "target": target,
+                    "message_type": msg_type,
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+            except Exception as e:
+                return {
+                    "success": False,
+                    "error": f"Handler error: {str(e)}",
+                    "target": target,
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+        
+        # Default: return component metadata
+        return {
+            "success": True,
+            "target": target,
+            "component_type": type(component).__name__,
+            "message": "Component has no handle_message method",
+            "timestamp": datetime.utcnow().isoformat()
+        }
+    
+    def broadcast_event(self, event: Dict[str, Any]) -> None:
+        """Broadcast event to all registered subscribers."""
+        event_type = event.get("type", "unknown")
+        event["broadcast_at"] = datetime.utcnow().isoformat()
+        
+        # Notify all subscribers
+        for subscriber in self._event_subscribers:
+            if hasattr(subscriber, "handle_event"):
+                try:
+                    subscriber.handle_event(event)
+                except Exception:
+                    # Log error but continue broadcasting
+                    pass
+        
+        # Also notify all registered components that have event handlers
+        for name, component in self._component_registry.items():
+            if hasattr(component, "on_event"):
+                try:
+                    component.on_event(event)
+                except Exception:
+                    pass
+    
+    def subscribe_to_events(self, subscriber: Any) -> None:
+        """Add a subscriber to event broadcasts."""
+        if subscriber not in self._event_subscribers:
+            self._event_subscribers.append(subscriber)
+    
+    def unsubscribe_from_events(self, subscriber: Any) -> None:
+        """Remove a subscriber from event broadcasts."""
+        if subscriber in self._event_subscribers:
+            self._event_subscribers.remove(subscriber)
+    
+    def list_components(self) -> List[str]:
+        """List all registered component names."""
+        return list(self._component_registry.keys())
+    
+    def get_integration_stats(self) -> Dict[str, Any]:
+        """Get statistics about integration layer usage."""
+        return {
+            "component_count": len(self._component_registry),
+            "subscriber_count": len(self._event_subscribers),
+            "components": list(self._component_registry.keys()),
+            "timestamp": datetime.utcnow().isoformat()
+        }
+
+
+# ============================================================================
 # Factory Functions
 # ============================================================================
 
@@ -731,6 +858,11 @@ def create_strategy_optimizer_bridge() -> StrategyEvaluationBridge:
     return StrategyEvaluationBridge()
 
 
+def create_integration_layer_bridge() -> ComponentIntegrationBridge:
+    """Create an integration layer bridge."""
+    return ComponentIntegrationBridge()
+
+
 # ============================================================================
 # Bridge Registry
 # ============================================================================
@@ -747,6 +879,7 @@ class SubsystemBridgeRegistry:
         self._safety_guardians: Dict[str, SafetyGuardian] = {}
         self._learning_pipelines: Dict[str, LearningPipeline] = {}
         self._strategy_optimizers: Dict[str, StrategyOptimizer] = {}
+        self._integration_layers: Dict[str, IntegrationLayer] = {}
     
     def register_decision_engine(self, name: str, engine: DecisionEngine) -> None:
         """Register a decision engine bridge."""
@@ -804,6 +937,14 @@ class SubsystemBridgeRegistry:
         """Get registered strategy optimizer."""
         return self._strategy_optimizers.get(name)
     
+    def register_integration_layer(self, name: str, layer: IntegrationLayer) -> None:
+        """Register an integration layer bridge."""
+        self._integration_layers[name] = layer
+    
+    def get_integration_layer(self, name: str) -> Optional[IntegrationLayer]:
+        """Get registered integration layer."""
+        return self._integration_layers.get(name)
+    
     def list_bridges(self) -> Dict[str, List[str]]:
         """List all registered bridges."""
         return {
@@ -814,13 +955,4 @@ class SubsystemBridgeRegistry:
             "safety_guardians": list(self._safety_guardians.keys()),
             "learning_pipelines": list(self._learning_pipelines.keys()),
             "strategy_optimizers": list(self._strategy_optimizers.keys()),
-        }
-
-
-# Global registry instance
-_bridge_registry = SubsystemBridgeRegistry()
-
-
-def get_bridge_registry() -> SubsystemBridgeRegistry:
-    """Get the global bridge registry."""
-    return _bridge_registry
+            "integration_layers": list(self._integration_layers.keys()),        }
