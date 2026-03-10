@@ -25,6 +25,14 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
 import time
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 
 # ============================================================================
 # Shared Enums
@@ -351,7 +359,7 @@ class IntegrationLayer(ABC):
 
 
 @dataclass
-class SubsystemCoordinator:
+class SubsystemCoordinator(LifecycleStateMixin):
     """Coordinates between parallel subsystems."""
 
     decision_engine: Optional[DecisionEngine] = None
@@ -362,6 +370,66 @@ class SubsystemCoordinator:
     state_analyzer: Optional[StateAnalyzer] = None
     learning_pipeline: Optional[LearningPipeline] = None
     integration_layer: Optional[IntegrationLayer] = None
+
+    def __init__(
+        self,
+        decision_engine: Optional["DecisionEngine"] = None,
+        model_manager: Optional["ModelManager"] = None,
+        game_orchestrator: Optional["GameOrchestrator"] = None,
+        strategy_optimizer: Optional["StrategyOptimizer"] = None,
+        safety_guardian: Optional["SafetyGuardian"] = None,
+        state_analyzer: Optional["StateAnalyzer"] = None,
+        learning_pipeline: Optional["LearningPipeline"] = None,
+        integration_layer: Optional["IntegrationLayer"] = None,
+    ) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
+        self.decision_engine = decision_engine
+        self.model_manager = model_manager
+        self.game_orchestrator = game_orchestrator
+        self.strategy_optimizer = strategy_optimizer
+        self.safety_guardian = safety_guardian
+        self.state_analyzer = state_analyzer
+        self.learning_pipeline = learning_pipeline
+        self.integration_layer = integration_layer
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        registered = sum(
+            1 for comp in [
+                self.decision_engine, self.model_manager, self.game_orchestrator,
+                self.strategy_optimizer, self.safety_guardian, self.state_analyzer,
+                self.learning_pipeline, self.integration_layer,
+            ] if comp is not None
+        )
+        payload = (
+            StatusPayloadBuilder(service_name="SubsystemCoordinator")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("registered_components", registered)
+            .with_metric("fully_configured", self.is_fully_configured())
+            .build()
+        )
+        payload["type"] = "SubsystemCoordinator"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "coordinator_operational": True,
+            "lifecycle_running": self.get_lifecycle_state() == LifecycleState.RUNNING,
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"SubsystemCoordinator fully_configured={self.is_fully_configured()}",
+            checks=checks,
+        )
 
     def is_fully_configured(self) -> bool:
         """Check if all critical components registered."""

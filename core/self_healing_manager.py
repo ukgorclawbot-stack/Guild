@@ -8,8 +8,16 @@ from core.config import AASConfig, load_config
 from core.agentic_self_healing_protocol import AgenticSelfHealingProtocol
 from core.db_manager import DatabaseManager
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
-class SelfHealingManager(AgenticSelfHealingProtocol):
+
+class SelfHealingManager(AgenticSelfHealingProtocol, LifecycleStateMixin):
     """
     Orchestrates automated recovery from environment and UI failures.
 
@@ -30,6 +38,8 @@ class SelfHealingManager(AgenticSelfHealingProtocol):
         knowledge: Optional[KnowledgeManager] = None,
         db: Optional[DatabaseManager] = None,
     ):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.config = config or load_config()
         self.workspace = workspace or WorkspaceCoordinator()
         self.knowledge = knowledge or KnowledgeManager(config=self.config)
@@ -40,6 +50,40 @@ class SelfHealingManager(AgenticSelfHealingProtocol):
             workspace=self.workspace,
             knowledge=self.knowledge,
             db=db,
+        )
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        payload = (
+            StatusPayloadBuilder(service_name="SelfHealingManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("error_signatures", len(self.error_signatures))
+            .with_metric("recovery_patterns", len(self.recovery_patterns))
+            .with_metric("workspace_available", self.workspace is not None)
+            .with_metric("knowledge_available", self.knowledge is not None)
+            .build()
+        )
+        payload["type"] = "SelfHealingManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "workspace_accessible": self.workspace is not None,
+            "knowledge_accessible": self.knowledge is not None,
+            "error_registry_accessible": isinstance(self.error_signatures, dict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="SelfHealingManager ready for error recovery",
+            checks=checks,
         )
 
     def handle_failure(

@@ -22,6 +22,14 @@ import uuid
 from core.managers import ManagerHub
 from core.shared_intelligence_service import IntelligenceRequest, IntelligenceResponse
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 
 class SwarmDecisionType(Enum):
     """Types of decisions that can be made by swarm intelligence."""
@@ -628,7 +636,7 @@ class SwarmIntelligenceEngine:
         return 0.75  # Default confidence
 
 
-class MeshCoordinator:
+class MeshCoordinator(LifecycleStateMixin):
     """
     Manages mesh topology and intelligent routing.
 
@@ -639,13 +647,48 @@ class MeshCoordinator:
 
     def __init__(self, hive_core: "HiveCore"):
         """Initialize the mesh coordinator."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hive_core = hive_core
         self.mesh_topology: Dict[str, Any] = {}
         self.routing_table: Dict[str, List[str]] = {}
         self.load_metrics: Dict[str, float] = {}
         self.optimization_history: List[Dict[str, Any]] = []
-
+        self._transition_state(LifecycleState.RUNNING)
         logger.info("🕸️ Mesh Coordinator initialized")
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        payload = (
+            StatusPayloadBuilder(service_name="MeshCoordinator")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("topology_nodes", len(self.mesh_topology))
+            .with_metric("routing_table_entries", len(self.routing_table))
+            .with_metric("load_metrics_count", len(self.load_metrics))
+            .with_metric("optimization_history_count", len(self.optimization_history))
+            .build()
+        )
+        payload["type"] = "MeshCoordinator"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "hive_core_connected": self.hive_core is not None,
+            "mesh_topology_accessible": isinstance(self.mesh_topology, dict),
+            "routing_table_accessible": isinstance(self.routing_table, dict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="MeshCoordinator mesh registry ready",
+            checks=checks,
+        )
 
     async def optimize_mesh_topology(self) -> Dict[str, Any]:
         """Continuously optimize mesh connections for performance."""
