@@ -684,6 +684,54 @@ Similarity is not always text-high (many files diverged), but architecture is hi
 
 ---
 
+## Seventeenth Proceed Cycle (2026-03-10)
+
+**Manager migrated:** PipelineStageManager
+- **Purpose:** Manages pipeline stage registration, dependency ordering, and execution/retry behavior
+- **Location:** `core/pipeline_stages.py`
+- **Protocol adoption changes:**
+  - Inherited from `LifecycleStateMixin`
+  - Added lifecycle transitions: `STARTING → RUNNING` in `__init__`
+  - Added `lifecycle_state` property
+  - Implemented `get_status()` dual-layer payload:
+    - Protocol fields: `service_name="PipelineStageManager"`, `lifecycle_state`, `health_status`, metrics
+    - Legacy fields: `type="PipelineStageManager"`, `version="1.0.0"`
+    - Metrics: `registered_stages`, `execution_order_count`, `stage_results`, `failed_stage_results`
+  - Implemented `health_check()`:
+    - Checks: `stage_registry_accessible`, `results_registry_accessible`, `execution_order_accessible`, `no_failed_stage_results`
+
+**Test suite:** `tests/test_pipeline_stage_manager_health_protocol.py` (3 tests)
+
+**Validation:** Included in **124/124 passing** full Wave 2 run
+
+---
+
+## Eighteenth Proceed Cycle (2026-03-10)
+
+**Manager migrated:** StateManager
+- **Purpose:** Application state versioning, snapshots, persistence, listeners, and transactions
+- **Location:** `core/state_management.py`
+- **Protocol adoption changes:**
+  - Inherited from `LifecycleStateMixin`
+  - Added lifecycle transitions: `STARTING → RUNNING` in `__init__`
+  - Added `lifecycle_state` property
+  - Implemented `get_status()` dual-layer payload:
+    - Protocol fields: `service_name="StateManager"`, `lifecycle_state`, `health_status`, metrics
+    - Legacy fields: `type="StateManager"`, `version="1.0.0"`
+    - Metrics: `state_keys`, `version`, `snapshots`, `listeners`, `transactions`, `persistence_enabled`
+  - Implemented `health_check()`:
+    - Checks: `state_dict_accessible`, `snapshots_accessible`, `version_non_negative`, `persistence_path_valid`
+
+**Test suite:** `tests/test_state_manager_health_protocol.py` (3 tests)
+
+**Validation:** Included in **124/124 passing** full Wave 2 run (3.77s)
+
+**Cumulative adoption:**
+- **23 managers migrated**
+- **18 consecutive migration cycles** with zero regressions
+
+---
+
 ## Phase 2 Summary (2026-03-09 Evening Session)
 
 **Fourth through tenth "proceed" execution:** 7 autonomous manager migrations completed
@@ -712,15 +760,19 @@ Similarity is not always text-high (many files diverged), but architecture is hi
 
 **Sixteenth "proceed" execution:** 1 additional manager migration completed
 - CLITaskManager (233 lines) - CLI task CRUD, status tracking, filtering, and metadata management (also fixed Python 3.10 `datetime.UTC` → `timezone.utc`)
+**Seventeenth "proceed" execution:** 1 additional manager migration completed
+- PipelineStageManager - pipeline stage registration, dependency ordering, and execution health protocol adoption
+
+**Eighteenth "proceed" execution:** 1 additional manager migration completed
+- StateManager - state versioning/persistence lifecycle and health protocol adoption
+
 **Session achievements:**
-- ✅ **112/112 tests passing** (2.61s execution time)
-- ✅ **118/118 tests passing** (2.75s execution time)
-- ✅ **44 new protocol-adoption tests** created across 13 managers (this session)
+- ✅ **124/124 tests passing** (3.77s execution time)
+- ✅ **50 new protocol-adoption tests** created across 15 managers (this session)
 - ✅ **Zero breaking changes** - full backward compatibility maintained
 - ✅ **Complete saturation** of identified non-protocol managers
-- ✅ **19 total managers migrated** to canonical health protocol
-- ✅ **21 total managers migrated** to canonical health protocol
-- ✅ **Autonomous execution** — no interruptions across 16 consecutive cycles
+- ✅ **23 total managers migrated** to canonical health protocol
+- ✅ **Autonomous execution** — no interruptions across 18 consecutive cycles
 
 **Quality metrics:**
 - 100% test pass rate across all migrations

@@ -9,6 +9,13 @@ from datetime import datetime
 from enum import Enum
 from typing import Dict, List, Optional, Callable, Any
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 class StageStatus(Enum):
@@ -49,14 +56,65 @@ class PipelineStage:
     metadata: Dict = field(default_factory=dict)
 
 
-class PipelineStageManager:
+class PipelineStageManager(LifecycleStateMixin):
     """Manages pipeline stages and execution."""
 
     def __init__(self):
         """Initialize stage manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self._stages: Dict[str, PipelineStage] = {}
         self._results: Dict[str, StageResult] = {}
         self._execution_order: List[str] = []
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        """Return manager status payload."""
+        failed_count = sum(
+            1 for result in self._results.values() if result.status == StageStatus.FAILED
+        )
+        health_status = HealthStatus.DEGRADED if failed_count > 0 else HealthStatus.HEALTHY
+        payload = (
+            StatusPayloadBuilder(service_name="PipelineStageManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("registered_stages", len(self._stages))
+            .with_metric("execution_order_count", len(self._execution_order))
+            .with_metric("stage_results", len(self._results))
+            .with_metric("failed_stage_results", failed_count)
+            .build()
+        )
+        payload["type"] = "PipelineStageManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Perform health checks for pipeline stage manager."""
+        failed_count = sum(
+            1 for result in self._results.values() if result.status == StageStatus.FAILED
+        )
+        checks = {
+            "stage_registry_accessible": isinstance(self._stages, dict),
+            "results_registry_accessible": isinstance(self._results, dict),
+            "execution_order_accessible": isinstance(self._execution_order, list),
+            "no_failed_stage_results": failed_count == 0,
+        }
+        is_healthy = (
+            checks["stage_registry_accessible"]
+            and checks["results_registry_accessible"]
+            and checks["execution_order_accessible"]
+        )
+        status = HealthStatus.HEALTHY if failed_count == 0 else HealthStatus.DEGRADED
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"PipelineStageManager managing {len(self._stages)} stage(s)",
+            checks=checks,
+        )
 
     def register_stage(
         self,

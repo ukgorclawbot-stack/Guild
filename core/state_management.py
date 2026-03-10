@@ -8,6 +8,13 @@ from datetime import datetime
 import json
 from pathlib import Path
 from enum import Enum
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 class StateChangeType(Enum):
@@ -62,11 +69,13 @@ class StateTransaction:
         self.status = "rolled_back"
 
 
-class StateManager:
+class StateManager(LifecycleStateMixin):
     """Manage application state with versioning and persistence."""
 
     def __init__(self, persist_path: Optional[Path] = None, max_snapshots: int = 100):
         """Initialize state manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.persist_path = persist_path
         self.max_snapshots = max_snapshots
         self._state: Dict[str, Any] = {}
@@ -76,6 +85,53 @@ class StateManager:
         self._transactions: Dict[str, StateTransaction] = {}
         if persist_path and persist_path.exists():
             self._load()
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        """Return state manager status payload."""
+        persist_enabled = self.persist_path is not None
+        snapshot_usage_ratio = (
+            len(self._snapshots) / self.max_snapshots if self.max_snapshots > 0 else 0.0
+        )
+        health_status = (
+            HealthStatus.DEGRADED if snapshot_usage_ratio > 0.95 else HealthStatus.HEALTHY
+        )
+        payload = (
+            StatusPayloadBuilder(service_name="StateManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("state_keys", len(self._state))
+            .with_metric("version", self._version)
+            .with_metric("snapshots", len(self._snapshots))
+            .with_metric("listeners", len(self._listeners))
+            .with_metric("transactions", len(self._transactions))
+            .with_metric("persistence_enabled", persist_enabled)
+            .build()
+        )
+        payload["type"] = "StateManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Perform health checks for state manager."""
+        checks = {
+            "state_dict_accessible": isinstance(self._state, dict),
+            "snapshots_accessible": isinstance(self._snapshots, list),
+            "version_non_negative": self._version >= 0,
+            "persistence_path_valid": self.persist_path is None
+            or isinstance(self.persist_path, Path),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"StateManager healthy with {len(self._state)} state key(s)",
+            checks=checks,
+        )
 
     def set_state(self, key: str, value: Any) -> None:
         """Set state value."""
