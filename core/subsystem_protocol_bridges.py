@@ -16,11 +16,10 @@ from core.subsystem_interfaces import (
     DecisionEngine,
     ModelManager,
     GameOrchestrator,
-    StrategyOptimizer,
-    SafetyGuardian,
     StateAnalyzer,
-    IntegrationLayer,
+    SafetyGuardian,
     LearningPipeline,
+    IntegrationLayer,
     GameContext,
     Decision,
     ModelUpdateEvent,
@@ -29,11 +28,13 @@ from core.subsystem_interfaces import (
     AnalysisResult,
     DecisionPhase,
     GameState,
+    SafetyLevel,
 )
 
 # Import actual implementations
 from core.game_automation.decision_engine import DecisionEngine as GameAutomationDecisionEngine
 from core.game_automation.model_manager import ModelManager as GameAutomationModelManager
+from core.manager_health_protocol import HealthStatus as ProtocolHealthStatus
 
 
 # ============================================================================
@@ -244,6 +245,237 @@ class GameAutomationModelBridge(ModelManager):
 
 
 # ============================================================================
+# Phase 3.1: Core Protocol Bridges
+# ============================================================================
+
+
+class UnifiedOrchestratorBridge(GameOrchestrator):
+    """Bridges UnifiedOrchestrator to canonical GameOrchestrator protocol."""
+    
+    def __init__(self, hub: Any = None):
+        """Initialize with hub reference for orchestration."""
+        self._hub = hub
+        self._current_context: Optional[GameContext] = None
+        self._execution_history: List[Dict[str, Any]] = []
+    
+    def initialize_game(self, task_id: str, config: Dict[str, Any]) -> GameContext:
+        """Initialize a new game/task orchestration."""
+        self._current_context = GameContext(
+            task_id=task_id,
+            state=GameState.INITIAL,
+            phase=DecisionPhase.EXPLORATION,
+            max_steps=config.get("max_steps"),
+            environment_state=config.get("environment", {}),
+            metadata=config
+        )
+        return self._current_context
+    
+    def step(self, decision: Decision) -> tuple[GameContext, Dict[str, Any]]:
+        """Execute one step with given decision."""
+        if not self._current_context:
+            raise RuntimeError("Game not initialized - call initialize_game first")
+        
+        # Update context
+        self._current_context.current_step += 1
+        self._current_context.phase = decision.phase
+        
+        # Simulate step execution (in real implementation, would delegate to orchestrator)
+        outcome = {
+            "decision_id": decision.decision_id,
+            "action_executed": decision.action,
+            "success": True,
+            "reward": decision.confidence * 100,  # Simplified reward
+            "timestamp": datetime.utcnow()
+        }
+        
+        # Record execution
+        self._execution_history.append({
+            "step": self._current_context.current_step,
+            "decision": decision,
+            "outcome": outcome
+        })
+        
+        # Check for terminal state
+        if self._current_context.max_steps and self._current_context.current_step >= self._current_context.max_steps:
+            self._current_context.state = GameState.COMPLETED
+        else:
+            self._current_context.state = GameState.ACTIVE
+        
+        return self._current_context, outcome
+    
+    def get_current_context(self) -> GameContext:
+        """Get current game context."""
+        if not self._current_context:
+            raise RuntimeError("No active game context")
+        return self._current_context
+
+
+class ManagerHealthStateAnalyzer(StateAnalyzer):
+    """Analyzes state using health protocol from managers."""
+    
+    def __init__(self, hub: Any = None):
+        """Initialize with hub to access managers."""
+        self._hub = hub
+        self._analysis_cache: Dict[str, AnalysisResult] = {}
+    
+    def analyze(self, context: GameContext) -> AnalysisResult:
+        """Analyze current state by aggregating manager health."""
+        findings = {
+            "task_id": context.task_id,
+            "state": context.state.value,
+            "phase": context.phase.value,
+            "progress": context.get_progress_ratio(),
+            "is_terminal": context.is_terminal(),
+            "managers": {}
+        }
+        
+        # Collect health from managers if hub available
+        if self._hub and hasattr(self._hub, "__dict__"):
+            for attr_name in dir(self._hub):
+                attr = getattr(self._hub, attr_name, None)
+                if attr and hasattr(attr, "health_check"):
+                    try:
+                        health = attr.health_check()
+                        findings["managers"][attr_name] = {
+                            "healthy": health.is_healthy,
+                            "status": health.status.value if hasattr(health.status, "value") else str(health.status)
+                        }
+                    except Exception:
+                        pass
+        
+        result = AnalysisResult(
+            analysis_id=f"analysis-{context.task_id}-{context.current_step}",
+            component="game_state",
+            findings=findings,
+            confidence=0.9,
+            timestamp=datetime.utcnow()
+        )
+        
+        self._analysis_cache[result.analysis_id] = result
+        return result
+    
+    def get_insights(self, component: str) -> Dict[str, Any]:
+        """Get insights for specific component."""
+        relevant = [
+            a for a in self._analysis_cache.values()
+            if a.component == component
+        ]
+        
+        return {
+            "component": component,
+            "total_analyses": len(relevant),
+            "latest": relevant[-1].findings if relevant else None,
+            "avg_confidence": sum(a.confidence for a in relevant) / len(relevant) if relevant else 0.0
+        }
+    
+    def predict_next_state(self, context: GameContext, steps_ahead: int = 1) -> List[GameContext]:
+        """Predict likely future states (stub implementation)."""
+        # Simple prediction: continue current trajectory
+        predictions = []
+        for i in range(1, steps_ahead + 1):
+            predicted = GameContext(
+                task_id=context.task_id,
+                state=context.state,
+                phase=context.phase,
+                current_step=context.current_step + i,
+                max_steps=context.max_steps,
+                elapsed_time_s=context.elapsed_time_s + (i * 10.0),  # Assume 10s per step
+                environment_state=context.environment_state.copy(),
+                metadata={**context.metadata, "predicted": True},
+                timestamp=datetime.utcnow()
+            )
+            predictions.append(predicted)
+        
+        return predictions
+
+
+class HealthProtocolSafetyGuardian(SafetyGuardian):
+    """Safety guardian using health protocol violations as safety checks."""
+    
+    def __init__(self, hub: Any = None):
+        """Initialize with hub to access managers."""
+        self._hub = hub
+        self._safety_level = SafetyLevel.MODERATE
+        self._violation_log: List[SafetyViolation] = []
+    
+    def check_safety(self, context: GameContext) -> List[SafetyViolation]:
+        """Check for safety violations in current context."""
+        violations = []
+        
+        # Check terminal error state
+        if context.state == GameState.ERROR:
+            violations.append(SafetyViolation(
+                violation_id=f"violation-error-{context.task_id}",
+                constraint_name="error_state",
+                severity="critical",
+                message="Game context in ERROR state",
+                context={"task_id": context.task_id, "phase": context.phase.value},
+                timestamp=datetime.utcnow()
+            ))
+        
+        # Check manager health if hub available
+        if self._hub and hasattr(self._hub, "__dict__"):
+            for attr_name in dir(self._hub):
+                attr = getattr(self._hub, attr_name, None)
+                if attr and hasattr(attr, "health_check"):
+                    try:
+                        health = attr.health_check()
+                        if not health.is_healthy:
+                            severity = "error" if self._safety_level in [SafetyLevel.STRICT, SafetyLevel.CRITICAL] else "warning"
+                            violations.append(SafetyViolation(
+                                violation_id=f"violation-health-{attr_name}-{context.task_id}",
+                                constraint_name="manager_health",
+                                severity=severity,
+                                message=f"Manager {attr_name} unhealthy: {health.message}",
+                                context={"manager": attr_name, "task_id": context.task_id},
+                                timestamp=datetime.utcnow()
+                            ))
+                    except Exception:
+                        pass
+        
+        # Check step limits
+        if context.max_steps and context.current_step > context.max_steps:
+            violations.append(SafetyViolation(
+                violation_id=f"violation-steps-{context.task_id}",
+                constraint_name="max_steps_exceeded",
+                severity="warning",
+                message=f"Step count {context.current_step} exceeds max {context.max_steps}",
+                context={"task_id": context.task_id},
+                timestamp=datetime.utcnow()
+            ))
+        
+        # Log violations
+        self._violation_log.extend(violations)
+        
+        return violations
+    
+    def apply_safety_level(self, level: SafetyLevel) -> None:
+        """Set safety constraint level."""
+        self._safety_level = level
+    
+    def get_safety_report(self) -> Dict[str, Any]:
+        """Get comprehensive safety report."""
+        return {
+            "current_level": self._safety_level.value,
+            "total_violations": len(self._violation_log),
+            "violations_by_severity": {
+                "critical": sum(1 for v in self._violation_log if v.severity == "critical"),
+                "error": sum(1 for v in self._violation_log if v.severity == "error"),
+                "warning": sum(1 for v in self._violation_log if v.severity == "warning")
+            },
+            "recent_violations": [
+                {
+                    "id": v.violation_id,
+                    "constraint": v.constraint_name,
+                    "severity": v.severity,
+                    "message": v.message
+                }
+                for v in self._violation_log[-10:]  # Last 10
+            ]
+        }
+
+
+# ============================================================================
 # Factory Functions
 # ============================================================================
 
@@ -262,6 +494,21 @@ def create_model_manager_bridge(
     return GameAutomationModelBridge(implementation)
 
 
+def create_game_orchestrator_bridge(hub: Any = None) -> UnifiedOrchestratorBridge:
+    """Create a game orchestrator bridge."""
+    return UnifiedOrchestratorBridge(hub)
+
+
+def create_state_analyzer_bridge(hub: Any = None) -> ManagerHealthStateAnalyzer:
+    """Create a state analyzer bridge using manager health."""
+    return ManagerHealthStateAnalyzer(hub)
+
+
+def create_safety_guardian_bridge(hub: Any = None) -> HealthProtocolSafetyGuardian:
+    """Create a safety guardian bridge using health protocol."""
+    return HealthProtocolSafetyGuardian(hub)
+
+
 # ============================================================================
 # Bridge Registry
 # ============================================================================
@@ -273,6 +520,9 @@ class SubsystemBridgeRegistry:
     def __init__(self):
         self._decision_engines: Dict[str, DecisionEngine] = {}
         self._model_managers: Dict[str, ModelManager] = {}
+        self._game_orchestrators: Dict[str, GameOrchestrator] = {}
+        self._state_analyzers: Dict[str, StateAnalyzer] = {}
+        self._safety_guardians: Dict[str, SafetyGuardian] = {}
     
     def register_decision_engine(self, name: str, engine: DecisionEngine) -> None:
         """Register a decision engine bridge."""
@@ -282,6 +532,18 @@ class SubsystemBridgeRegistry:
         """Register a model manager bridge."""
         self._model_managers[name] = manager
     
+    def register_game_orchestrator(self, name: str, orchestrator: GameOrchestrator) -> None:
+        """Register a game orchestrator bridge."""
+        self._game_orchestrators[name] = orchestrator
+    
+    def register_state_analyzer(self, name: str, analyzer: StateAnalyzer) -> None:
+        """Register a state analyzer bridge."""
+        self._state_analyzers[name] = analyzer
+    
+    def register_safety_guardian(self, name: str, guardian: SafetyGuardian) -> None:
+        """Register a safety guardian bridge."""
+        self._safety_guardians[name] = guardian
+    
     def get_decision_engine(self, name: str) -> Optional[DecisionEngine]:
         """Get registered decision engine."""
         return self._decision_engines.get(name)
@@ -290,11 +552,26 @@ class SubsystemBridgeRegistry:
         """Get registered model manager."""
         return self._model_managers.get(name)
     
+    def get_game_orchestrator(self, name: str) -> Optional[GameOrchestrator]:
+        """Get registered game orchestrator."""
+        return self._game_orchestrators.get(name)
+    
+    def get_state_analyzer(self, name: str) -> Optional[StateAnalyzer]:
+        """Get registered state analyzer."""
+        return self._state_analyzers.get(name)
+    
+    def get_safety_guardian(self, name: str) -> Optional[SafetyGuardian]:
+        """Get registered safety guardian."""
+        return self._safety_guardians.get(name)
+    
     def list_bridges(self) -> Dict[str, List[str]]:
         """List all registered bridges."""
         return {
             "decision_engines": list(self._decision_engines.keys()),
-            "model_managers": list(self._model_managers.keys())
+            "model_managers": list(self._model_managers.keys()),
+            "game_orchestrators": list(self._game_orchestrators.keys()),
+            "state_analyzers": list(self._state_analyzers.keys()),
+            "safety_guardians": list(self._safety_guardians.keys()),
         }
 
 

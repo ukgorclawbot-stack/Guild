@@ -10,14 +10,22 @@ from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from sqlalchemy.pool import StaticPool
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Generator, Optional
+from typing import Generator, Optional, Dict, Any
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
+from core.protocol_manager import ManagerProtocol
 
 # Base class for all database models
 Base = declarative_base()
 
 
-class DatabaseManager:
+class DatabaseManager(ManagerProtocol, LifecycleStateMixin):
     """
     Manages database connections, sessions, and lifecycle.
 
@@ -39,6 +47,9 @@ class DatabaseManager:
             echo: Whether to log SQL statements (debug mode)
             enable_foreign_keys: Enable foreign key constraints
         """
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
+        
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -77,6 +88,85 @@ class DatabaseManager:
         )
 
         logger.info(f"Database initialized at {self.db_path}")
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        """Get manager status with health protocol compliance."""
+        db_exists = self.db_path.exists()
+        engine_alive = self.engine is not None
+        
+        # Try to get table stats
+        table_count = 0
+        try:
+            table_count = len(Base.metadata.tables.keys())
+        except Exception:
+            pass
+        
+        # Calculate health status
+        if not db_exists:
+            health_status = HealthStatus.UNHEALTHY
+        elif not engine_alive:
+            health_status = HealthStatus.UNHEALTHY
+        else:
+            health_status = HealthStatus.HEALTHY
+        
+        # Build protocol payload
+        payload = (
+            StatusPayloadBuilder("DatabaseManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("db_exists", db_exists)
+            .with_metric("engine_alive", engine_alive)
+            .with_metric("table_count", table_count)
+            .build()
+        )
+        
+        # Preserve legacy keys for backward compatibility
+        payload.update({
+            "type": "DatabaseManager",
+            "version": "2.0",
+            "db_path": str(self.db_path),
+            "db_exists": db_exists,
+            "table_count": table_count,
+        })
+        
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check on DatabaseManager."""
+        db_exists = self.db_path.exists()
+        engine_alive = self.engine is not None
+        
+        # Try a simple connection test
+        can_connect = False
+        if engine_alive:
+            try:
+                with self.engine.connect() as conn:
+                    can_connect = True
+            except Exception:
+                pass
+        
+        # Determine health status
+        if not db_exists or not engine_alive:
+            status = HealthStatus.UNHEALTHY
+            is_healthy = False
+        elif not can_connect:
+            status = HealthStatus.DEGRADED
+            is_healthy = False
+        else:
+            status = HealthStatus.HEALTHY
+            is_healthy = True
+        
+        return (
+            HealthCheckResult(
+                status=status,
+                is_healthy=is_healthy,
+                message=f"DB exists: {db_exists}, Engine: {engine_alive}, Can connect: {can_connect}"
+            )
+            .add_check("db_exists", db_exists)
+            .add_check("engine_alive", engine_alive)
+            .add_check("can_connect", can_connect)
+        )
 
     def create_tables(self) -> None:
         """Create all tables defined by SQLAlchemy models."""
