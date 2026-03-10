@@ -187,6 +187,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 - ✅ Post-push verification: Guild alerts reduced from `4` to `1` (only `rust:glib` remains).
 - ⚠️ Remaining Guild alert is `rust:glib` (`>=0.15.0, <0.20.0`), patched at `0.20.0`.
   Current tauri Rust dependency line locks transitive glib to `0.18.x`; requires coordinated tauri/crate upgrade path.
+- 🔎 Constraint evidence (latest pass):
+  - `cargo tree --target all -i glib` resolves through `tauri v2.10.3 -> gtk v0.18.2 -> glib v0.18.5`
+  - direct upgrade test `cargo update -p glib --precise 0.20.0` fails with: `gtk v0.18.2` requires `glib ^0.18`
+  - aggressive compatible refresh (`cargo update -p tauri-runtime-wry -p wry -p tao -p gtk -p glib`) yields `Locking 0 packages`
 
 ## Prioritized remediation waves
 
