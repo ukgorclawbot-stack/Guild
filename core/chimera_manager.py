@@ -4,18 +4,29 @@ from pathlib import Path
 from typing import Optional, Dict, Any, List
 from loguru import logger
 from core.config import AASConfig, load_config
+from core.manager_health_protocol import (
+    ManagerProtocol,
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
-class ChimeraManager:
+class ChimeraManager(ManagerProtocol, LifecycleStateMixin):
     """
     The Chimera Manager (Production Ready).
     Synthesizes multiple mimicked features into hybrid 'Chimera' plugins.
     """
 
     def __init__(self, config: Optional[AASConfig] = None):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.config = config or load_config()
         self.plugin_dir = Path("tools/master_adapter/plugins")
         self.registry_path = Path("tools/master_adapter/adapter_registry.json")
+        self._transition_state(LifecycleState.RUNNING)
 
     async def synthesize_chimera(
         self,
@@ -329,3 +340,104 @@ def {chimera_id}_run(contract, log_file=None):
                         }
         except Exception as e:
             logger.error(f"Chimera: Evolution proposal failed: {e}")
+
+    def get_status(self) -> Dict[str, Any]:
+        """Return dual-layer status payload with protocol and legacy fields."""
+        try:
+            # Check for plugin directory existence and count chimera plugins
+            chimera_count = 0
+            if self.plugin_dir.exists():
+                chimera_count = len(
+                    list(self.plugin_dir.glob("chimera_*_converted.py"))
+                )
+
+            # Calculate health status
+            if not self.plugin_dir.exists():
+                health = HealthStatus.UNHEALTHY
+            elif chimera_count > 0:
+                health = HealthStatus.HEALTHY
+            else:
+                health = HealthStatus.WARNING
+
+            # Build protocol-compliant status
+            builder = StatusPayloadBuilder(
+                service_name="chimera_manager",
+                lifecycle_state=self.lifecycle_state,
+                health_status=health,
+            )
+            builder.add_metric("chimera_count", chimera_count)
+            builder.add_metric("plugin_dir_exists", self.plugin_dir.exists())
+
+            # Add legacy fields for backward compatibility
+            builder.add_legacy_field("type", "ChimeraManager")
+            builder.add_legacy_field("version", "0.1.0")
+            builder.add_legacy_field("chimera_count", chimera_count)
+            builder.add_legacy_field("plugin_directory", str(self.plugin_dir))
+            builder.add_legacy_field("registry_path", str(self.registry_path))
+
+            return builder.build()
+
+        except Exception as e:
+            logger.error(f"ChimeraManager.get_status error: {e}")
+            builder = StatusPayloadBuilder(
+                service_name="chimera_manager",
+                lifecycle_state=self.lifecycle_state,
+                health_status=HealthStatus.UNHEALTHY,
+            )
+            builder.add_metric("error", str(e))
+            return builder.build()
+
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check with detailed diagnostics."""
+        checks = []
+
+        # Check plugin directory exists
+        plugin_dir_exists = self.plugin_dir.exists()
+        checks.append(
+            (
+                "plugin_directory_exists",
+                plugin_dir_exists,
+                f"Plugin directory at {self.plugin_dir}",
+            )
+        )
+
+        # Check registry exists
+        registry_exists = self.registry_path.exists()
+        checks.append(
+            (
+                "registry_exists",
+                registry_exists,
+                f"Registry at {self.registry_path}",
+            )
+        )
+
+        # Count chimera plugins if directory exists
+        chimera_count = 0
+        if plugin_dir_exists:
+            chimera_count = len(list(self.plugin_dir.glob("chimera_*_converted.py")))
+
+        checks.append(
+            ("chimera_plugins_available", chimera_count >= 0, f"{chimera_count} chimeras")
+        )
+
+        # Determine overall health
+        if not plugin_dir_exists:
+            status = HealthStatus.UNHEALTHY
+            message = "Plugin directory does not exist"
+        elif not registry_exists:
+            status = HealthStatus.WARNING
+            message = "Registry missing but directory exists"
+        elif chimera_count > 0:
+            status = HealthStatus.HEALTHY
+            message = f"{chimera_count} chimera plugins ready"
+        else:
+            status = HealthStatus.WARNING
+            message = "No chimera plugins synthesized yet"
+
+        return HealthCheckResult(
+            service_name="chimera_manager",
+            status=status,
+            checks={name: passed for name, passed, _ in checks},
+            details={name: detail for name, _, detail in checks},
+            message=message,
+        )

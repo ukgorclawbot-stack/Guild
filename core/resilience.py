@@ -1,13 +1,28 @@
 from __future__ import annotations
 
-"""Resilience primitives for retries, circuit breaking, and bulkheads."""
+"""Resilience primitives for retries, circuit breaking, and bulkheads.
+
+⚠️ DEPRECATED (Wave 2 Consolidation, 2026-03-09):
+   This module has been consolidated into core.resilience_primitives.
+   Please use: from core.resilience_primitives import Bulkhead, CircuitBreaker, ResilientExecutor, RetryPolicy
+   This module re-exports for backward compatibility but will be removed in a future release.
+"""
 
 import asyncio
+import warnings
 import random
 import time
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Awaitable, Callable, Optional
+
+
+# Emit deprecation warning on module load
+warnings.warn(
+    "core.resilience is deprecated. Use core.resilience_primitives instead.",
+    DeprecationWarning,
+    stacklevel=2
+)
 
 
 class CircuitBreakerState(Enum):

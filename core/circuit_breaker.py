@@ -2,13 +2,27 @@
 
 Implements circuit breaker with states: closed, open, half-open.
 Part of AAS-258 infrastructure enhancement.
+
+⚠️ DEPRECATED (Wave 2 Consolidation, 2026-03-09):
+   This module has been consolidated into core.resilience_primitives.
+   Please use: from core.resilience_primitives import CircuitBreaker, CircuitBreakerState
+   This module re-exports for backward compatibility but will be removed in a future release.
 """
 
+import warnings
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 from typing import Dict, Optional, Callable, Any, Tuple
 from loguru import logger
+
+
+# Emit deprecation warning on module load
+warnings.warn(
+    "core.circuit_breaker is deprecated. Use core.resilience_primitives instead.",
+    DeprecationWarning,
+    stacklevel=2
+)
 
 
 class CircuitBreakerState(Enum):

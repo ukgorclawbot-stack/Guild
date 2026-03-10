@@ -1,8 +1,11 @@
-"""Tests for Circuit Breaker Pattern Module (AAS-258)."""
+"""Tests for Circuit Breaker Pattern Module (AAS-258).
+
+Updated (Wave 2 Consolidation, 2026-03-10): Now tests canonical resilience_primitives.
+"""
 
 import pytest
 import time
-from core.circuit_breaker import (
+from core.resilience_primitives import (
     CircuitBreaker,
     CircuitBreakerGroup,
     CircuitBreakerState,

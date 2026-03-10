@@ -1,9 +1,12 @@
-"""Tests for Batch Result Parser (AAS-238)."""
+"""Tests for Batch Result Parser (AAS-238).
+
+Updated (Wave 2 Consolidation, 2026-03-10): Now tests canonical batch_datamodel + parser.
+"""
 
 import pytest
 import json
-from core.batch_result_parser import (
-    BatchResultParser,
+from core.batch_result_parser import BatchResultParser
+from core.batch_datamodel import (
     ResultStatus,
     IndividualResult,
     BatchResult,
