@@ -10,6 +10,13 @@ from datetime import datetime
 from enum import Enum
 from typing import Optional, Dict, List, Callable, Any
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 class PoolState(Enum):
@@ -323,11 +330,50 @@ class IPCConnectionPool:
         return None
 
 
-class IPCConnectionPoolManager:
+class IPCConnectionPoolManager(LifecycleStateMixin):
     """Manage multiple IPC connection pools with simple load balancing."""
 
     def __init__(self) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self._pools: Dict[str, IPCConnectionPool] = {}
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        total_available = sum(pool.available_count() for pool in self._pools.values())
+        payload = (
+            StatusPayloadBuilder(service_name="IPCConnectionPoolManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(
+                HealthStatus.HEALTHY if len(self._pools) > 0 else HealthStatus.DEGRADED
+            )
+            .with_metric("pool_count", len(self._pools))
+            .with_metric("available_connections", total_available)
+            .build()
+        )
+        payload["type"] = "IPCConnectionPoolManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "pool_registry_accessible": isinstance(self._pools, dict),
+            "all_pools_valid": all(
+                isinstance(pool, IPCConnectionPool) for pool in self._pools.values()
+            ),
+        }
+        is_healthy = all(checks.values())
+        status = HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"IPCConnectionPoolManager managing {len(self._pools)} pool(s)",
+            checks=checks,
+        )
 
     def register_pool(self, name: str, pool: IPCConnectionPool) -> None:
         """Register a pool by name."""

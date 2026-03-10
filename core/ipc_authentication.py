@@ -7,6 +7,13 @@ import hashlib
 import hmac
 import time
 import json
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 class AuthenticationMethod(Enum):
@@ -130,7 +137,7 @@ class APIKeyAuthenticator:
         )
 
 
-class CommandAuthorizationManager:
+class CommandAuthorizationManager(LifecycleStateMixin):
     """Manages command authorization and permissions."""
 
     COMMAND_PERMISSIONS = {
@@ -140,6 +147,40 @@ class CommandAuthorizationManager:
         "delete": ["delete_data", "manage_system"],
         "admin": ["admin_all"],
     }
+
+    def __init__(self) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        payload = (
+            StatusPayloadBuilder(service_name="CommandAuthorizationManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("command_types", len(self.COMMAND_PERMISSIONS))
+            .build()
+        )
+        payload["type"] = "CommandAuthorizationManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "permission_map_accessible": isinstance(self.COMMAND_PERMISSIONS, dict),
+            "permission_map_non_empty": len(self.COMMAND_PERMISSIONS) > 0,
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="CommandAuthorizationManager permission map ready",
+            checks=checks,
+        )
 
     def check_permission(self, context: AuthContext, command_type: str) -> bool:
         """Check if agent has permission for command."""

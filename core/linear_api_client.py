@@ -29,6 +29,13 @@ from enum import Enum
 import requests
 from pydantic import SecretStr
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 class SyncDirection(Enum):
@@ -588,7 +595,7 @@ class LinearAPIClient:
             return False
 
 
-class LinearSyncManager:
+class LinearSyncManager(LifecycleStateMixin):
     """
     Bi-directional synchronization manager between AAS and Linear.
 
@@ -606,6 +613,8 @@ class LinearSyncManager:
         guild_system: Any,  # GuildCheckInSystem
         conflict_strategy: ConflictResolution = ConflictResolution.NEWEST_WINS,
     ):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.linear = linear_client
         self.guild = guild_system
         self.conflict_strategy = conflict_strategy
@@ -620,6 +629,59 @@ class LinearSyncManager:
         self.aas_fingerprints: Dict[str, str] = {}
 
         logger.info("LinearSyncManager initialized")
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        unresolved_conflicts = len([c for c in self.conflicts if not c.resolved_at])
+        health_status = (
+            HealthStatus.DEGRADED if unresolved_conflicts > 0 else HealthStatus.HEALTHY
+        )
+        payload = (
+            StatusPayloadBuilder(service_name="LinearSyncManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("sync_count", self.sync_count)
+            .with_metric("conflicts_total", len(self.conflicts))
+            .with_metric("conflicts_unresolved", unresolved_conflicts)
+            .with_metric("linear_fingerprints", len(self.linear_fingerprints))
+            .with_metric("aas_fingerprints", len(self.aas_fingerprints))
+            .build()
+        )
+        payload["type"] = "LinearSyncManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "linear_client_configured": self.linear is not None,
+            "guild_system_configured": self.guild is not None,
+            "linear_fingerprint_registry_accessible": isinstance(
+                self.linear_fingerprints, dict
+            ),
+            "aas_fingerprint_registry_accessible": isinstance(
+                self.aas_fingerprints, dict
+            ),
+            "sync_counter_valid": self.sync_count >= 0,
+        }
+        is_healthy = all(checks.values())
+        unresolved_conflicts = len([c for c in self.conflicts if not c.resolved_at])
+        status = (
+            HealthStatus.HEALTHY
+            if is_healthy and unresolved_conflicts == 0
+            else HealthStatus.DEGRADED
+            if is_healthy
+            else HealthStatus.UNHEALTHY
+        )
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"LinearSyncManager sync_count={self.sync_count}",
+            checks=checks,
+        )
 
     async def sync_bidirectional(self) -> Dict[str, Any]:
         """
