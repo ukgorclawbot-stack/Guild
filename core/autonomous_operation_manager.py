@@ -22,6 +22,14 @@ from dataclasses import dataclass, field
 from enum import Enum
 from loguru import logger
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 from core.guild_hydra_integration import (
     GuildHydraIntegrator,
 )
@@ -556,7 +564,7 @@ class AutonomousAgentEvolution:
             return None
 
 
-class AutonomousOperationManager:
+class AutonomousOperationManager(LifecycleStateMixin):
     """
     Main autonomous operation manager that coordinates all autonomous
     capabilities and manages the transition to fully autonomous operation.
@@ -569,6 +577,8 @@ class AutonomousOperationManager:
         hydra_solver: HydraProblemSolver,
     ):
         """Initialize the autonomous operation manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.guild_hydra_integrator = guild_hydra_integrator
         self.hive_core = hive_core
         self.hydra_solver = hydra_solver
@@ -591,6 +601,18 @@ class AutonomousOperationManager:
         self.enable_agent_evolution = True
 
         logger.info("🤖 Autonomous Operation Manager initialized")
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        """Get current lifecycle state."""
+        return self.get_lifecycle_state()
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        """Get current lifecycle state."""
+        return self.get_lifecycle_state()
 
     async def initialize_autonomous_operation(
         self, target_level: AutonomousOperationLevel = AutonomousOperationLevel.ADAPTIVE
@@ -816,6 +838,83 @@ class AutonomousOperationManager:
             },
             "timestamp": datetime.now().isoformat(),
         }
+
+    def get_status(self) -> Dict[str, Any]:
+        """Return dual-layer status payload with protocol and legacy fields."""
+        try:
+            op_level = self.operation_level.value
+            sys_health = self.system_health.value
+            actions_taken = len(self.autonomous_actions_taken)
+            predictions = len(self.system_predictions)
+
+            # Map system health to protocol health
+            health_map = {
+                "healthy": HealthStatus.HEALTHY,
+                "degraded": HealthStatus.DEGRADED,
+                "critical": HealthStatus.UNHEALTHY,
+                "unknown": HealthStatus.DEGRADED,
+            }
+            health = health_map.get(sys_health, HealthStatus.DEGRADED)
+
+            builder = StatusPayloadBuilder(service_name="autonomous_operation_manager")
+            builder.with_lifecycle_state(self.lifecycle_state)
+            builder.with_health_status(health)
+            builder.with_metric("operation_level", op_level)
+            builder.with_metric("autonomous_actions_taken", actions_taken)
+            builder.with_metric("system_predictions", predictions)
+            builder.with_metric("autonomous_actions_enabled", self.enable_autonomous_actions)
+
+            payload = builder.build()
+            # Legacy fields
+            payload["type"] = "AutonomousOperationManager"
+            payload["version"] = "0.1.0"
+            payload["operation_level"] = op_level
+            payload["system_health"] = sys_health
+            payload["autonomous_actions_taken"] = actions_taken
+            return payload
+
+        except Exception as e:
+            logger.error(f"AutonomousOperationManager.get_status error: {e}")
+            builder = StatusPayloadBuilder(service_name="autonomous_operation_manager")
+            builder.with_lifecycle_state(self.lifecycle_state)
+            builder.with_health_status(HealthStatus.UNHEALTHY)
+            builder.with_metric("error", str(e))
+            return builder.build()
+
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check with detailed diagnostics."""
+        checks = []
+
+        # Check operation level has been initialized
+        initialized = self.operation_level is not None
+        checks.append(("operation_level_set", initialized))
+
+        # Check component engines exist
+        checks.append(("predictive_analytics_ready", self.predictive_analytics is not None))
+        checks.append(("self_optimization_ready", self.self_optimization is not None))
+        checks.append(("agent_evolution_ready", self.agent_evolution is not None))
+
+        # Determine health from system_health field
+        sys_health = self.system_health.value if self.system_health else "unknown"
+        if sys_health == "healthy":
+            status = HealthStatus.HEALTHY
+            is_healthy = True
+            message = f"Operational at {self.operation_level.value} level"
+        elif sys_health in ("degraded",):
+            status = HealthStatus.DEGRADED
+            is_healthy = False
+            message = f"Degraded at {self.operation_level.value} level"
+        else:
+            status = HealthStatus.UNHEALTHY
+            is_healthy = False
+            message = f"Critical — {sys_health}"
+
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=message,
+            checks={name: passed for name, passed in checks},
+        )
 
 
 # Factory function for easy initialization

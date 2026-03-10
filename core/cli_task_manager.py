@@ -1,19 +1,27 @@
 """CLI Task Management - Command-line interface for task operations."""
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from enum import Enum
-from datetime import datetime, UTC
+from datetime import datetime, timezone
+
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 def _utc_now() -> datetime:
-    return datetime.now(UTC)
+    return datetime.now(timezone.utc)
 
 
 def _ensure_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
-        return value.replace(tzinfo=UTC)
-    return value.astimezone(UTC)
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 class TaskStatus(Enum):
@@ -88,12 +96,59 @@ class TaskFilter:
     search_text: str = ""
 
 
-class CLITaskManager:
+class CLITaskManager(LifecycleStateMixin):
     """Manage tasks from CLI."""
 
     def __init__(self):
         """Initialize task manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.tasks: Dict[str, CLITask] = {}
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        """Return current status payload."""
+        task_count = len(self.tasks)
+        counts = self.get_task_count_by_status()
+        pending = counts.get(TaskStatus.PENDING, 0)
+        running = counts.get(TaskStatus.RUNNING, 0)
+        failed = counts.get(TaskStatus.FAILED, 0)
+        health_status = HealthStatus.DEGRADED if failed > 0 else HealthStatus.HEALTHY
+        payload = (
+            StatusPayloadBuilder(service_name="CLITaskManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("task_count", task_count)
+            .with_metric("pending_tasks", pending)
+            .with_metric("running_tasks", running)
+            .with_metric("failed_tasks", failed)
+            .build()
+        )
+        payload["type"] = "CLITaskManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check."""
+        task_count = len(self.tasks)
+        counts = self.get_task_count_by_status()
+        failed = counts.get(TaskStatus.FAILED, 0)
+        checks = {
+            "task_registry_accessible": True,
+            "no_failed_tasks": failed == 0,
+        }
+        is_healthy = checks["task_registry_accessible"]
+        status = HealthStatus.HEALTHY if failed == 0 else HealthStatus.DEGRADED
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"CLITaskManager has {task_count} task(s), {failed} failed",
+            checks=checks,
+        )
 
     def create_task(
         self,
@@ -136,24 +191,19 @@ class CLITaskManager:
         tasks = list(self.tasks.values())
 
         if filter_criteria is None:
-            # Sort by priority then by created date
             return sorted(tasks, key=lambda t: (t.priority, t.created_at))
 
-        # Filter by status
         if filter_criteria.status:
             tasks = [t for t in tasks if t.status == filter_criteria.status]
 
-        # Filter by priority
         if filter_criteria.priority is not None:
             tasks = [t for t in tasks if t.priority == filter_criteria.priority]
 
-        # Filter by tags
         if filter_criteria.tags:
             tasks = [
                 t for t in tasks if any(tag in t.tags for tag in filter_criteria.tags)
             ]
 
-        # Filter by search text
         if filter_criteria.search_text:
             search = filter_criteria.search_text.lower()
             tasks = [
@@ -162,7 +212,6 @@ class CLITaskManager:
                 if search in t.name.lower() or search in t.description.lower()
             ]
 
-        # Sort by priority then by created date
         return sorted(tasks, key=lambda t: (t.priority, t.created_at))
 
     def delete_task(self, task_id: str) -> bool:
