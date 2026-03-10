@@ -7,9 +7,17 @@ from core.db_manager import DatabaseManager, get_db_manager
 from core.db_repositories import KnowledgeRepository
 from core.db_models import KnowledgeNode
 from core.config import AASConfig, load_config
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
+from core.protocol_manager import ManagerProtocol
 
 
-class KnowledgeManager:
+class KnowledgeManager(ManagerProtocol, LifecycleStateMixin):
     """
     Enhanced Knowledge Manager with RAG Pipeline capabilities.
     Handles indexing, searching, document ingestion, and retrieval-augmented generation.
@@ -18,9 +26,68 @@ class KnowledgeManager:
     def __init__(
         self, config: Optional[AASConfig] = None, db: Optional[DatabaseManager] = None
     ):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
+        
         self.config = config or load_config()
         self.db = db or get_db_manager()
         self._embedding_cache = {}  # Simple in-memory cache for embeddings
+        
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        """Get manager status with health protocol compliance."""
+        db_connected = self.db is not None
+        cache_size = len(self._embedding_cache)
+        
+        # Calculate health status
+        if not db_connected:
+            health_status = HealthStatus.UNHEALTHY
+        else:
+            health_status = HealthStatus.HEALTHY
+        
+        # Build protocol payload
+        payload = (
+            StatusPayloadBuilder("KnowledgeManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("db_connected", db_connected)
+            .with_metric("cache_size", cache_size)
+            .build()
+        )
+        
+        # Preserve legacy keys for backward compatibility
+        payload.update({
+            "type": "KnowledgeManager",
+            "version": "2.0",
+            "db_connected": db_connected,
+            "embedding_cache_size": cache_size,
+        })
+        
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check on KnowledgeManager."""
+        db_connected = self.db is not None
+        cache_size = len(self._embedding_cache)
+        
+        # Determine health status
+        if not db_connected:
+            status = HealthStatus.UNHEALTHY
+            is_healthy = False
+        else:
+            status = HealthStatus.HEALTHY
+            is_healthy = True
+        
+        return (
+            HealthCheckResult(
+                status=status,
+                is_healthy=is_healthy,
+                message=f"DB connected: {db_connected}, Cache size: {cache_size}"
+            )
+            .add_check("db_connected", db_connected)
+            .add_check("cache_initialized", self._embedding_cache is not None)
+        )
 
     def _generate_embedding(self, text: str) -> List[float]:
         """

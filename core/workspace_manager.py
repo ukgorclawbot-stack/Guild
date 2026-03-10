@@ -16,9 +16,16 @@ from typing import Dict, List, Optional, Tuple, Any
 from datetime import datetime, timedelta
 from collections import defaultdict
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 
 
-class WorkspaceCoordinator:
+class WorkspaceCoordinator(LifecycleStateMixin):  # type: ignore[misc]
     """
     Manages workspace file-system hygiene and organization.
 
@@ -37,6 +44,8 @@ class WorkspaceCoordinator:
         Args:
             workspace_root (str): The root directory of the workspace. Defaults to ".".
         """
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.workspace_root = Path(workspace_root).resolve()
         self.ignore_dirs = {
             ".git",
@@ -64,7 +73,8 @@ class WorkspaceCoordinator:
         self.max_files_per_minute = 50
         self.max_duplicates_threshold = 10
         self.max_file_size_mb = 100  # Aligned with AAS File Size Strategy
-
+        
+        self._transition_state(LifecycleState.RUNNING)
         logger.info(f"WorkspaceCoordinator initialized for {self.workspace_root}")
 
     def _should_ignore(self, path: Path) -> bool:
@@ -613,14 +623,52 @@ class WorkspaceCoordinator:
     # ===== Protocol Implementation =====
 
     def get_status(self) -> dict:
-        """Return WorkspaceCoordinator status."""
+        """Return WorkspaceCoordinator status with health protocol."""
         report = self.generate_workspace_report()
-        return {
+        health_score = report["health_score"]
+        
+        # Determine health based on workspace health score (string)
+        if health_score in ("Excellent", "Good"):
+            health_status = HealthStatus.HEALTHY
+        elif health_score == "Fair":
+            health_status = HealthStatus.DEGRADED
+        else:  # "Needs Attention"
+            health_status = HealthStatus.UNHEALTHY
+        
+        payload = (
+            StatusPayloadBuilder("WorkspaceCoordinator")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("health_score", health_score)
+            .with_metric("duplicate_groups", len(report.get("duplicates", {})))
+            .with_metric("large_files", len(report.get("large_files", [])))
+            .with_metric("temp_files", len(report.get("temp_files", [])))
+            .with_config("root", str(self.workspace_root))
+            .build()
+        )
+        
+        # Preserve legacy keys
+        payload.update({
             "type": "WorkspaceCoordinator",
-            "version": "1.0",
-            "health_score": report["health_score"],
+            "version": "1.1",
+            "health_score": health_score,
             "root": str(self.workspace_root),
-        }
+        })
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for WorkspaceCoordinator."""
+        root_exists = self.workspace_root.exists()
+        is_healthy = root_exists
+        
+        return (
+            HealthCheckResult(
+                status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+                is_healthy=is_healthy,
+                message="WorkspaceCoordinator operational" if is_healthy else "Workspace root missing"
+            )
+            .add_check("root_exists", root_exists)
+        )
 
     def validate(self) -> bool:
         """Validate WorkspaceCoordinator state."""

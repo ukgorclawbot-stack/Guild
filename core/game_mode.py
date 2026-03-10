@@ -27,6 +27,13 @@ from enum import Enum
 from typing import Dict, Any, Optional, List, Callable
 from dataclasses import dataclass, field
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 
 
 class GameModeState(Enum):
@@ -142,7 +149,7 @@ class GameModeSession:
         self.last_automation_activity = now
 
 
-class GameModeManager:
+class GameModeManager(LifecycleStateMixin):  # type: ignore[misc]
     """
     Manages the game automation context lifecycle.
 
@@ -151,6 +158,8 @@ class GameModeManager:
     """
 
     def __init__(self, hub: Any):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self._hub = hub
         self._state = GameModeState.INACTIVE
         self._config = GameModeConfig()
@@ -164,6 +173,8 @@ class GameModeManager:
         # Event callbacks
         self._on_enter_callbacks: List[Callable] = []
         self._on_exit_callbacks: List[Callable] = []
+        
+        self._transition_state(LifecycleState.RUNNING)
 
     @property
     def state(self) -> GameModeState:
@@ -465,8 +476,37 @@ class GameModeManager:
         self._on_exit_callbacks.append(callback)
 
     def get_status(self) -> Dict[str, Any]:
-        """Get current game mode status."""
-        result = {
+        """Get current game mode status with health protocol."""
+        # Determine health status based on game mode state
+        if self._state == GameModeState.ERROR:
+            health_status = HealthStatus.UNHEALTHY
+        elif self._state == GameModeState.ACTIVE:
+            health_status = HealthStatus.HEALTHY
+        elif self._state in [GameModeState.ENTERING, GameModeState.EXITING]:
+            health_status = HealthStatus.DEGRADED
+        else:
+            health_status = HealthStatus.HEALTHY  # INACTIVE is normal
+        
+        builder = (
+            StatusPayloadBuilder("GameModeManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("is_active", self.is_active)
+            .with_config("idle_timeout_minutes", self._config.idle_timeout_minutes)
+            .with_config("idle_mode", self._config.idle_mode)
+            .with_config("auto_detect_game", self._config.auto_detect_game)
+            .with_config("start_maelstrom", self._config.start_maelstrom)
+        )
+        
+        if self._session:
+            builder.with_metric("duration_minutes", round(self._session.duration_minutes, 2))
+            builder.with_metric("commands_executed", self._session.commands_executed)
+            builder.with_metric("trainer_cycles", self._session.trainer_cycles)
+        
+        result = builder.build()
+        
+        # Preserve legacy keys
+        result.update({
             "state": self._state.value,
             "is_active": self.is_active,
             "config": {
@@ -475,7 +515,7 @@ class GameModeManager:
                 "auto_detect_game": self._config.auto_detect_game,
                 "start_maelstrom": self._config.start_maelstrom,
             },
-        }
+        })
 
         if self._session:
             result["session"] = {
@@ -493,6 +533,21 @@ class GameModeManager:
             }
 
         return result
+    
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for GameModeManager."""
+        is_healthy = self._state not in [GameModeState.ERROR]
+        active_ok = self.is_active or self._state == GameModeState.INACTIVE
+        
+        return (
+            HealthCheckResult(
+                status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+                is_healthy=is_healthy,
+                message="GameModeManager operational" if is_healthy else "GameModeManager in error state"
+            )
+            .add_check("state_valid", self._state != GameModeState.ERROR)
+            .add_check("session_consistent", active_ok)
+        )
 
     # === Private Methods ===
 

@@ -14,12 +14,23 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 from core.process_utils import build_subprocess_kwargs
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
+from core.protocol_manager import ManagerProtocol
 
 
-class MerlinManager:
+class MerlinManager(ManagerProtocol, LifecycleStateMixin):
     """Manage Merlin lifecycle for local development and hub orchestration."""
 
     def __init__(self, workspace_root: Path | str = "."):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
+        
         self.workspace_root = Path(workspace_root)
         merlin_root = os.getenv("MERLIN_ROOT")
         launcher_path = os.getenv("MERLIN_LAUNCHER")
@@ -38,6 +49,79 @@ class MerlinManager:
         self.pid_file = Path("artifacts/merlin.pid")
         self.runtime_file = Path("artifacts/merlin_runtime.json")
         self.log_file = Path("artifacts/merlin.log")
+        
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        """Get manager status with health protocol compliance."""
+        pid = self._read_pid()
+        process_alive = self._pid_alive(pid) if pid else False
+        health_ok, health_status_code, _ = self._health_check()
+        launcher_exists = self.launcher.exists()
+        
+        # Calculate health status
+        if not launcher_exists:
+            health_status = HealthStatus.UNHEALTHY
+        elif process_alive and health_ok:
+            health_status = HealthStatus.HEALTHY
+        elif process_alive and not health_ok:
+            health_status = HealthStatus.DEGRADED
+        else:
+            health_status = HealthStatus.DEGRADED
+        
+        # Build protocol payload
+        payload = (
+            StatusPayloadBuilder("MerlinManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("process_alive", process_alive)
+            .with_metric("health_endpoint_ok", health_ok)
+            .with_metric("launcher_exists", launcher_exists)
+            .with_metric("pid", pid)
+            .build()
+        )
+        
+        # Preserve legacy keys for backward compatibility
+        payload.update({
+            "type": "MerlinManager",
+            "version": "2.0",
+            "merlin_root": str(self.merlin_root),
+            "launcher": str(self.launcher),
+            "health_url": self.health_url,
+            "process_alive": process_alive,
+            "health_endpoint_ok": health_ok,
+        })
+        
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check on MerlinManager."""
+        pid = self._read_pid()
+        process_alive = self._pid_alive(pid) if pid else False
+        health_ok, health_status_code, _ = self._health_check()
+        launcher_exists = self.launcher.exists()
+        
+        # Determine health status
+        if not launcher_exists:
+            status = HealthStatus.UNHEALTHY
+            is_healthy = False
+        elif process_alive and health_ok:
+            status = HealthStatus.HEALTHY
+            is_healthy = True
+        else:
+            status = HealthStatus.DEGRADED
+            is_healthy = False
+        
+        return (
+            HealthCheckResult(
+                status=status,
+                is_healthy=is_healthy,
+                message=f"Process: {process_alive}, Health: {health_ok}, Launcher: {launcher_exists}"
+            )
+            .add_check("process_alive", process_alive)
+            .add_check("health_endpoint_ok", health_ok)
+            .add_check("launcher_exists", launcher_exists)
+        )
 
     def _pid_alive(self, pid: int) -> bool:
         try:

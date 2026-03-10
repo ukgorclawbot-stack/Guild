@@ -3,8 +3,17 @@ from pathlib import Path
 from typing import List, Dict, Any, Tuple, Optional
 from loguru import logger
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
+from core.protocol_manager import ManagerProtocol
 
-class GuildManager:
+
+class GuildManager(ManagerProtocol, LifecycleStateMixin):
     """
     Manages the handoff process between agents using a Markdown-based task board.
     Automatically uses Batch API (50% cost savings) for bulk operations when enabled.
@@ -16,6 +25,9 @@ class GuildManager:
         task_board_path: str = "artifacts/handoff/ACTIVE_TASKS.md",
         artifact_dir: str = "artifacts/hando",
     ):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
+        
         self.config = config
         if (
             config
@@ -58,6 +70,74 @@ class GuildManager:
 
         if not self.task_board_path.exists():
             logger.warning(f"Task board not found at {task_board_path}")
+        
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        """Get manager status with health protocol compliance."""
+        _, tasks, _ = self.parse_board()
+        total_tasks = len(tasks)
+        board_exists = self.task_board_path.exists()
+        batch_enabled = self.batch_processor is not None
+        
+        # Calculate health status
+        if not board_exists:
+            health_status = HealthStatus.UNHEALTHY
+        elif total_tasks == 0:
+            health_status = HealthStatus.DEGRADED
+        else:
+            health_status = HealthStatus.HEALTHY
+        
+        # Build protocol payload
+        payload = (
+            StatusPayloadBuilder("GuildManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("total_tasks", total_tasks)
+            .with_metric("board_exists", board_exists)
+            .with_metric("batch_enabled", batch_enabled)
+            .build()
+        )
+        
+        # Preserve legacy keys for backward compatibility
+        payload.update({
+            "type": "GuildManager",
+            "version": "2.0",
+            "task_board_path": str(self.task_board_path),
+            "total_tasks": total_tasks,
+            "batch_processor_available": batch_enabled,
+        })
+        
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check on GuildManager."""
+        board_exists = self.task_board_path.exists()
+        batch_enabled = self.batch_processor is not None
+        _, tasks, _ = self.parse_board() if board_exists else ([], [], {})
+        has_tasks = len(tasks) > 0
+        
+        # Determine health status
+        if not board_exists:
+            status = HealthStatus.UNHEALTHY
+            is_healthy = False
+        elif not has_tasks:
+            status = HealthStatus.DEGRADED
+            is_healthy = False
+        else:
+            status = HealthStatus.HEALTHY
+            is_healthy = True
+        
+        return (
+            HealthCheckResult(
+                status=status,
+                is_healthy=is_healthy,
+                message=f"Board exists: {board_exists}, Tasks: {len(tasks)}, Batch: {batch_enabled}"
+            )
+            .add_check("board_exists", board_exists)
+            .add_check("batch_enabled", batch_enabled)
+            .add_check("has_tasks", has_tasks)
+        )
 
     def parse_board(self) -> Tuple[List[str], List[Dict[str, Any]], Dict[str, str]]:
         """

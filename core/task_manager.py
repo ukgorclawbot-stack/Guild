@@ -21,9 +21,16 @@ from core.db_manager import DatabaseManager
 from core.db_models import Task, TaskStatus, TaskPriority, Client, Quest
 from core.protocol_manager import ManagerProtocol
 from core.workers import BackgroundWorker
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 
 
-class TaskManager(ManagerProtocol):
+class TaskManager(ManagerProtocol, LifecycleStateMixin):  # type: ignore[misc]
     """
     Unified Task Manager combining Guild, AutoBatch, and Task Tracking.
 
@@ -47,6 +54,8 @@ class TaskManager(ManagerProtocol):
         ws: Optional[Any] = None,
     ):
         """Initialize the unified task manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         # Use dummy key only when no key is configured anywhere (for CLI/AI context)
         if not os.getenv("OPENAI_API_KEY"):
             env_path = find_workspace_env()
@@ -131,6 +140,7 @@ class TaskManager(ManagerProtocol):
         self.batch_history_path = Path("artifacts/batch/history.json")
         self.batch_history = self._load_batch_history()
 
+        self._transition_state(LifecycleState.RUNNING)
         logger.info(
             "TaskManager initialized with unified interface + workspace coordination"
         )
@@ -1751,18 +1761,64 @@ class TaskManager(ManagerProtocol):
         }
 
     def get_status(self) -> Dict[str, Any]:
-        """Return TaskManager status and metrics."""
+        """Return TaskManager status and metrics (health protocol + legacy keys)."""
         health = self.get_health_summary()
         summary = health.get("summary", {})
-        return {
+
+        db_connected = self.db.engine is not None
+        worker_running = self.worker.is_running
+        total_tasks = summary.get("total_tasks", 0)
+
+        if not db_connected:
+            health_status = HealthStatus.UNHEALTHY
+        elif total_tasks == 0:
+            health_status = HealthStatus.DEGRADED
+        else:
+            health_status = HealthStatus.HEALTHY
+
+        payload = (
+            StatusPayloadBuilder("TaskManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("total_tasks", total_tasks)
+            .with_metric("worker_running", worker_running)
+            .with_metric("db_connected", db_connected)
+            .with_metric("linear_enabled", self.config.linear_api_key is not None)
+            .with_metric("health_score", summary.get("health_score", "Unknown"))
+            .build()
+        )
+
+        payload.update({
             "type": "TaskManager",
             "version": "2.0",
-            "total_tasks": summary.get("total_tasks", 0),
+            "total_tasks": total_tasks,
             "health_score": summary.get("health_score", "Unknown"),
-            "db_connected": self.db.engine is not None,
+            "db_connected": db_connected,
             "linear_enabled": self.config.linear_api_key is not None,
-            "worker_running": self.worker.is_running,
-        }
+            "worker_running": worker_running,
+        })
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for TaskManager."""
+        db_connected = self.db.engine is not None
+        worker_running = self.worker.is_running
+        is_healthy = db_connected and worker_running
+
+        return (
+            HealthCheckResult(
+                status=HealthStatus.HEALTHY if is_healthy else HealthStatus.DEGRADED,
+                is_healthy=is_healthy,
+                message=(
+                    "TaskManager operational"
+                    if is_healthy
+                    else "TaskManager degraded"
+                ),
+            )
+            .add_check("db_connected", db_connected)
+            .add_check("worker_running", worker_running)
+            .add_check("task_board_exists", self.board_path.exists())
+        )
 
     def validate(self) -> bool:
         """Validate TaskManager configuration and state."""

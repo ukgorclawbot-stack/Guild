@@ -8,11 +8,22 @@ from typing import Any, Dict, List, Optional
 from loguru import logger
 
 from core.module_hive_runtime import ModuleKernel, VerificationResult
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 
 
-class GuildAdapter:
+class GuildAdapter(LifecycleStateMixin):  # type: ignore[misc]
     adapter_id: str = "adapter"
     display_name: str = "Guild Adapter"
+    
+    def __init__(self) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.RUNNING)
 
     def get_capabilities(self) -> List[Dict[str, Any]]:
         return [
@@ -29,10 +40,29 @@ class GuildAdapter:
         ]
 
     def get_status(self) -> Dict[str, Any]:
-        return {
+        """Return GuildAdapter status with health protocol."""
+        payload = (
+            StatusPayloadBuilder("GuildAdapter")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_config("adapter_id", self.adapter_id)
+            .with_config("display_name", self.display_name)
+            .build()
+        )
+        # Preserve legacy keys
+        payload.update({
             "adapter_id": self.adapter_id,
             "display_name": self.display_name,
-        }
+        })
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for GuildAdapter."""
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY,
+            is_healthy=True,
+            message="GuildAdapter operational"
+        )
 
     def list_tasks(self) -> Dict[str, Any]:
         raise NotImplementedError
@@ -46,6 +76,7 @@ class MarkdownGuildAdapter(GuildAdapter):
     display_name = "Markdown Guild Board"
 
     def __init__(self, *, task_manager: Any = None, guild_manager: Any = None) -> None:
+        super().__init__()
         self.task_manager = task_manager
         self.guild_manager = guild_manager
 
@@ -55,6 +86,7 @@ class MarkdownGuildAdapter(GuildAdapter):
         return None
 
     def get_status(self) -> Dict[str, Any]:
+        """Return MarkdownGuildAdapter status with health protocol."""
         path = self._board_path()
         exists = bool(path and path.exists())
         updated = None
@@ -65,13 +97,44 @@ class MarkdownGuildAdapter(GuildAdapter):
                 ).isoformat()
             except Exception:
                 updated = None
-        return {
+        
+        # Health based on board existence
+        health_status = HealthStatus.HEALTHY if exists else HealthStatus.UNHEALTHY
+        
+        payload = (
+            StatusPayloadBuilder("MarkdownGuildAdapter")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_config("adapter_id", self.adapter_id)
+            .with_config("display_name", self.display_name)
+            .with_config("board_path", str(path) if path else None)
+            .with_metric("board_exists", exists)
+            .build()
+        )
+        # Preserve legacy keys
+        payload.update({
             "adapter_id": self.adapter_id,
             "display_name": self.display_name,
             "board_path": str(path) if path else None,
             "board_exists": exists,
             "last_updated": updated,
-        }
+        })
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for MarkdownGuildAdapter."""
+        path = self._board_path()
+        board_exists = bool(path and path.exists())
+        is_healthy = board_exists
+        
+        return (
+            HealthCheckResult(
+                status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+                is_healthy=is_healthy,
+                message="MarkdownGuildAdapter operational" if is_healthy else "Board file missing"
+            )
+            .add_check("board_exists", board_exists)
+        )
 
     def list_tasks(self) -> Dict[str, Any]:
         if self.task_manager is not None:
@@ -103,6 +166,7 @@ class LinearGuildAdapter(GuildAdapter):
     display_name = "Linear Board"
 
     def __init__(self, *, config: Any = None) -> None:
+        super().__init__()
         self.config = config
 
     def _configured(self) -> bool:
@@ -113,14 +177,45 @@ class LinearGuildAdapter(GuildAdapter):
         )
 
     def get_status(self) -> Dict[str, Any]:
-        return {
+        """Return LinearGuildAdapter status with health protocol."""
+        configured = self._configured()
+        team_id = getattr(self.config, "linear_team_id", None) if self.config else None
+        
+        # Health based on configuration status
+        health_status = HealthStatus.HEALTHY if configured else HealthStatus.DEGRADED
+        
+        payload = (
+            StatusPayloadBuilder("LinearGuildAdapter")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_config("adapter_id", self.adapter_id)
+            .with_config("display_name", self.display_name)
+            .with_config("team_id", team_id)
+            .with_metric("configured", configured)
+            .build()
+        )
+        # Preserve legacy keys
+        payload.update({
             "adapter_id": self.adapter_id,
             "display_name": self.display_name,
-            "configured": self._configured(),
-            "team_id": getattr(self.config, "linear_team_id", None)
-            if self.config
-            else None,
-        }
+            "configured": configured,
+            "team_id": team_id,
+        })
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for LinearGuildAdapter."""
+        configured = self._configured()
+        is_healthy = configured
+        
+        return (
+            HealthCheckResult(
+                status=HealthStatus.HEALTHY if is_healthy else HealthStatus.DEGRADED,
+                is_healthy=is_healthy,
+                message="LinearGuildAdapter operational" if is_healthy else "Linear not configured"
+            )
+            .add_check("configured", configured)
+        )
 
     def list_tasks(self) -> Dict[str, Any]:
         if not self._configured():
