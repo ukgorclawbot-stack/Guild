@@ -6,18 +6,33 @@ from datetime import datetime
 from loguru import logger
 
 from core.config import AASConfig, load_config
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
-class MimicManager:
+class MimicManager(LifecycleStateMixin):
     """
     The Mimic (Blue Mage) Manager.
     Takes external programs/features and adapts them into AAS plugins.
     """
 
     def __init__(self, config: Optional[AASConfig] = None):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.config = config or load_config()
         self.plugin_dir = Path(self.config.plugin_dir)
         self.plugin_dir.mkdir(parents=True, exist_ok=True)
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        """Get current lifecycle state."""
+        return self.get_lifecycle_state()
 
     async def siphon_feature(
         self,
@@ -642,3 +657,79 @@ def register_plugin():
             logger.error(
                 f"Mimic: Failed to sync pending task {task.id} to Markdown: {e}"
             )
+
+    def get_status(self) -> Dict[str, Any]:
+        """Return dual-layer status payload with protocol and legacy fields."""
+        try:
+            plugin_dir_exists = self.plugin_dir.exists()
+            mimic_count = 0
+            if plugin_dir_exists:
+                mimic_count = len(
+                    list(self.plugin_dir.glob("mimic_*_converted.py"))
+                )
+
+            if not plugin_dir_exists:
+                health = HealthStatus.UNHEALTHY
+            elif mimic_count > 0:
+                health = HealthStatus.HEALTHY
+            else:
+                health = HealthStatus.DEGRADED
+
+            builder = StatusPayloadBuilder(service_name="mimic_manager")
+            builder.with_lifecycle_state(self.lifecycle_state)
+            builder.with_health_status(health)
+            builder.with_metric("mimic_count", mimic_count)
+            builder.with_metric("plugin_dir_exists", plugin_dir_exists)
+
+            payload = builder.build()
+            # Legacy fields for backward compatibility
+            payload["type"] = "MimicManager"
+            payload["version"] = "0.1.0"
+            payload["mimic_count"] = mimic_count
+            payload["plugin_directory"] = str(self.plugin_dir)
+            return payload
+
+        except Exception as e:
+            logger.error(f"MimicManager.get_status error: {e}")
+            builder = StatusPayloadBuilder(service_name="mimic_manager")
+            builder.with_lifecycle_state(self.lifecycle_state)
+            builder.with_health_status(HealthStatus.UNHEALTHY)
+            builder.with_metric("error", str(e))
+            return builder.build()
+
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check with detailed diagnostics."""
+        checks = []
+
+        plugin_dir_exists = self.plugin_dir.exists()
+        checks.append(("plugin_directory_exists", plugin_dir_exists))
+
+        mimic_count = 0
+        if plugin_dir_exists:
+            mimic_count = len(list(self.plugin_dir.glob("mimic_*_converted.py")))
+
+        checks.append(("has_mimicked_plugins", mimic_count > 0))
+
+        registry_path = Path("tools/master_adapter/adapter_registry.json")
+        registry_accessible = registry_path.exists()
+        checks.append(("registry_accessible", registry_accessible))
+
+        if not plugin_dir_exists:
+            status = HealthStatus.UNHEALTHY
+            message = "Plugin directory does not exist"
+            is_healthy = False
+        elif mimic_count > 0:
+            status = HealthStatus.HEALTHY
+            message = f"{mimic_count} mimicked plugins ready"
+            is_healthy = True
+        else:
+            status = HealthStatus.DEGRADED
+            message = "No mimicked plugins created yet"
+            is_healthy = False
+
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=message,
+            checks={name: passed for name, passed in checks},
+        )

@@ -38,10 +38,9 @@ def test_chimera_manager_health_check():
     manager = ChimeraManager()
     result = manager.health_check()
 
-    assert result.service_name == "chimera_manager"
     assert result.status in [h for h in HealthStatus]
+    assert isinstance(result.is_healthy, bool)
     assert isinstance(result.checks, dict)
-    assert isinstance(result.details, dict)
     assert isinstance(result.message, str)
 
     # Expected checks

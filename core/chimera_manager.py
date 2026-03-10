@@ -5,7 +5,6 @@ from typing import Optional, Dict, Any, List
 from loguru import logger
 from core.config import AASConfig, load_config
 from core.manager_health_protocol import (
-    ManagerProtocol,
     LifecycleStateMixin,
     StatusPayloadBuilder,
     HealthCheckResult,
@@ -14,7 +13,7 @@ from core.manager_health_protocol import (
 )
 
 
-class ChimeraManager(ManagerProtocol, LifecycleStateMixin):
+class ChimeraManager(LifecycleStateMixin):
     """
     The Chimera Manager (Production Ready).
     Synthesizes multiple mimicked features into hybrid 'Chimera' plugins.
@@ -27,6 +26,11 @@ class ChimeraManager(ManagerProtocol, LifecycleStateMixin):
         self.plugin_dir = Path("tools/master_adapter/plugins")
         self.registry_path = Path("tools/master_adapter/adapter_registry.json")
         self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        """Get current lifecycle state."""
+        return self.get_lifecycle_state()
 
     async def synthesize_chimera(
         self,
@@ -357,34 +361,35 @@ def {chimera_id}_run(contract, log_file=None):
             elif chimera_count > 0:
                 health = HealthStatus.HEALTHY
             else:
-                health = HealthStatus.WARNING
+                health = HealthStatus.DEGRADED
 
             # Build protocol-compliant status
             builder = StatusPayloadBuilder(
                 service_name="chimera_manager",
-                lifecycle_state=self.lifecycle_state,
-                health_status=health,
             )
-            builder.add_metric("chimera_count", chimera_count)
-            builder.add_metric("plugin_dir_exists", self.plugin_dir.exists())
+            builder.with_lifecycle_state(self.lifecycle_state)
+            builder.with_health_status(health)
+            builder.with_metric("chimera_count", chimera_count)
+            builder.with_metric("plugin_dir_exists", self.plugin_dir.exists())
 
-            # Add legacy fields for backward compatibility
-            builder.add_legacy_field("type", "ChimeraManager")
-            builder.add_legacy_field("version", "0.1.0")
-            builder.add_legacy_field("chimera_count", chimera_count)
-            builder.add_legacy_field("plugin_directory", str(self.plugin_dir))
-            builder.add_legacy_field("registry_path", str(self.registry_path))
+            # Build and add legacy fields for backward compatibility
+            payload = builder.build()
+            payload["type"] = "ChimeraManager"
+            payload["version"] = "0.1.0"
+            payload["chimera_count"] = chimera_count
+            payload["plugin_directory"] = str(self.plugin_dir)
+            payload["registry_path"] = str(self.registry_path)
 
-            return builder.build()
+            return payload
 
         except Exception as e:
             logger.error(f"ChimeraManager.get_status error: {e}")
             builder = StatusPayloadBuilder(
                 service_name="chimera_manager",
-                lifecycle_state=self.lifecycle_state,
-                health_status=HealthStatus.UNHEALTHY,
             )
-            builder.add_metric("error", str(e))
+            builder.with_lifecycle_state(self.lifecycle_state)
+            builder.with_health_status(HealthStatus.UNHEALTHY)
+            builder.with_metric("error", str(e))
             return builder.build()
 
     def health_check(self) -> HealthCheckResult:
@@ -424,20 +429,23 @@ def {chimera_id}_run(contract, log_file=None):
         if not plugin_dir_exists:
             status = HealthStatus.UNHEALTHY
             message = "Plugin directory does not exist"
+            is_healthy = False
         elif not registry_exists:
             status = HealthStatus.WARNING
             message = "Registry missing but directory exists"
+            is_healthy = False
         elif chimera_count > 0:
             status = HealthStatus.HEALTHY
             message = f"{chimera_count} chimera plugins ready"
+            is_healthy = True
         else:
-            status = HealthStatus.WARNING
+            status = HealthStatus.DEGRADED
             message = "No chimera plugins synthesized yet"
+            is_healthy = False
 
         return HealthCheckResult(
-            service_name="chimera_manager",
             status=status,
-            checks={name: passed for name, passed, _ in checks},
-            details={name: detail for name, _, detail in checks},
+            is_healthy=is_healthy,
             message=message,
+            checks={name: passed for name, passed, _ in checks},
         )

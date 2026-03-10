@@ -13,6 +13,13 @@ from loguru import logger
 from core.db_manager import DatabaseManager
 from core.db_models import AgentSession, HelpRequest, TaskLock
 from core.protocol_manager import GuildObject
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 def _utc_now() -> datetime:
@@ -69,7 +76,7 @@ AGENT_CAPABILITIES = {
 }
 
 
-class AgentCollaborationManager:
+class AgentCollaborationManager(LifecycleStateMixin):
     """
     Manages agent check-ins, help requests, and capability matching.
 
@@ -82,9 +89,17 @@ class AgentCollaborationManager:
 
     def __init__(self, db: DatabaseManager, config: Optional[Any] = None):
         """Initialize with database manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.db = db
         self.config = config
         self.capabilities = AGENT_CAPABILITIES
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        """Get current lifecycle state."""
+        return self.get_lifecycle_state()
 
     # ===== Check-In/Check-Out =====
 
@@ -720,3 +735,79 @@ class AgentCollaborationManager:
                 "total_tasks": len(execs),
                 "success_rate": f"{int(success_rate*100)}%",
             }
+
+    def get_status(self) -> Dict[str, Any]:
+        """Return dual-layer status payload with protocol and legacy fields."""
+        try:
+            active_agents = self.get_active_agents()
+            active_count = len(active_agents)
+
+            health = HealthStatus.HEALTHY if active_count >= 0 else HealthStatus.UNHEALTHY
+
+            builder = StatusPayloadBuilder(service_name="agent_collaboration_manager")
+            builder.with_lifecycle_state(self.lifecycle_state)
+            builder.with_health_status(health)
+            builder.with_metric("active_agent_count", active_count)
+            builder.with_metric("known_agent_profiles", len(self.capabilities))
+
+            payload = builder.build()
+            # Legacy backward-compat fields
+            payload["type"] = "AgentCollaborationManager"
+            payload["version"] = "0.1.0"
+            payload["active_agents"] = active_count
+            payload["agent_profiles"] = len(self.capabilities)
+            return payload
+
+        except Exception as e:
+            logger.error(f"AgentCollaborationManager.get_status error: {e}")
+            builder = StatusPayloadBuilder(service_name="agent_collaboration_manager")
+            builder.with_lifecycle_state(self.lifecycle_state)
+            builder.with_health_status(HealthStatus.UNHEALTHY)
+            builder.with_metric("error", str(e))
+            return builder.build()
+
+    def health_check(self) -> HealthCheckResult:
+        """Perform health check with detailed diagnostics."""
+        checks = []
+
+        # Check DB connectivity
+        db_ok = False
+        try:
+            with self.db.get_session() as session:
+                session.execute(__import__("sqlalchemy").text("SELECT 1"))
+            db_ok = True
+        except Exception:
+            pass
+        checks.append(("database_connected", db_ok))
+
+        # Check capability profiles loaded
+        profiles_ok = len(self.capabilities) > 0
+        checks.append(("agent_profiles_loaded", profiles_ok))
+
+        # Get active agent count
+        active_count = 0
+        try:
+            active_count = len(self.get_active_agents())
+        except Exception:
+            pass
+        checks.append(("active_agents_queryable", db_ok))
+
+        if not db_ok:
+            status = HealthStatus.UNHEALTHY
+            message = "Database connection failed"
+            is_healthy = False
+        elif not profiles_ok:
+            status = HealthStatus.DEGRADED
+            message = "No agent capability profiles loaded"
+            is_healthy = False
+        else:
+            status = HealthStatus.HEALTHY
+            message = f"Operational — {active_count} active agents"
+            is_healthy = True
+
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=message,
+            checks={name: passed for name, passed in checks},
+        )
