@@ -35,7 +35,7 @@ jobs:
       release_installer: ${{ steps.meta.outputs.release_installer }}
       publish_release: ${{ steps.meta.outputs.publish_release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Setup Python
         uses: actions/setup-python@v5

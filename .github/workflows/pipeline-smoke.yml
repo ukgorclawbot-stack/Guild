@@ -15,7 +15,7 @@ jobs:
       AAS_SMOKE_TEST_BASE_URL: ${{ inputs.base_url }}
       PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
