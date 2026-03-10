@@ -15,6 +15,13 @@ from typing import Optional, Dict, Any, List, Tuple
 from datetime import datetime, timedelta
 from loguru import logger
 from dataclasses import dataclass
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 @dataclass
@@ -43,7 +50,7 @@ class AgentIntelligence:
     availability_score: float  # 0.0-1.0
 
 
-class IntelligenceCoordinator:
+class IntelligenceCoordinator(LifecycleStateMixin):
     """
     Central Intelligence Coordinator that makes all AAS components work together intelligently.
 
@@ -53,6 +60,8 @@ class IntelligenceCoordinator:
 
     def __init__(self, hub):
         """Initialize with ManagerHub to access all components."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hub = hub
         self.config = hub.config
 
@@ -63,6 +72,41 @@ class IntelligenceCoordinator:
 
         logger.info(
             "🧠 Intelligence Coordinator initialized - Making AAS components smarter"
+        )
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        health_status = HealthStatus.HEALTHY if self.hub is not None else HealthStatus.UNHEALTHY
+        payload = (
+            StatusPayloadBuilder(service_name="IntelligenceCoordinator")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("task_intelligence_cache", len(self._task_intelligence_cache))
+            .with_metric("agent_intelligence_cache", len(self._agent_intelligence_cache))
+            .with_metric("pattern_cache", len(self._pattern_cache))
+            .build()
+        )
+        payload["type"] = "IntelligenceCoordinator"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "hub_present": self.hub is not None,
+            "task_cache_accessible": isinstance(self._task_intelligence_cache, dict),
+            "agent_cache_accessible": isinstance(self._agent_intelligence_cache, dict),
+            "pattern_cache_accessible": isinstance(self._pattern_cache, dict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"IntelligenceCoordinator ready with {len(self._task_intelligence_cache)} cached task analyses",
+            checks=checks,
         )
 
     def analyze_task_for_optimal_routing(

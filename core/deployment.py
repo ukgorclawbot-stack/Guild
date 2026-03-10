@@ -7,6 +7,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 import uuid
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult as ManagerHealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 class DeploymentStatus(Enum):
@@ -67,16 +74,65 @@ class DeploymentVersion:
     rolled_back_from: Optional[str] = None
 
 
-class DeploymentManager:
+class DeploymentManager(LifecycleStateMixin):
     """Manage application deployments with versioning and rollback."""
 
     def __init__(self, app_name: str, max_versions: int = 10):
         """Initialize deployment manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.app_name = app_name
         self.max_versions = max_versions
         self._versions: Dict[str, DeploymentVersion] = {}
         self._active_version: Optional[str] = None
         self._deployment_history: List[str] = []
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        failed_count = sum(
+            1 for v in self._versions.values() if v.status == DeploymentStatus.FAILED
+        )
+        health_status = HealthStatus.DEGRADED if failed_count > 0 else HealthStatus.HEALTHY
+        payload = (
+            StatusPayloadBuilder(service_name="DeploymentManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("deployment_versions", len(self._versions))
+            .with_metric("history_count", len(self._deployment_history))
+            .with_metric("has_active_version", self._active_version is not None)
+            .with_metric("failed_deployments", failed_count)
+            .build()
+        )
+        payload["type"] = "DeploymentManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> ManagerHealthCheckResult:
+        failed_count = sum(
+            1 for v in self._versions.values() if v.status == DeploymentStatus.FAILED
+        )
+        checks = {
+            "version_store_accessible": isinstance(self._versions, dict),
+            "history_accessible": isinstance(self._deployment_history, list),
+            "max_versions_valid": self.max_versions > 0,
+            "no_failed_deployments": failed_count == 0,
+        }
+        is_healthy = (
+            checks["version_store_accessible"]
+            and checks["history_accessible"]
+            and checks["max_versions_valid"]
+        )
+        status = HealthStatus.HEALTHY if failed_count == 0 else HealthStatus.DEGRADED
+        return ManagerHealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"DeploymentManager tracking {len(self._versions)} deployment version(s)",
+            checks=checks,
+        )
 
     def create_deployment(self, config: DeploymentConfig) -> str:
         """Create new deployment."""

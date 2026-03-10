@@ -10,6 +10,13 @@ import shutil
 import subprocess
 
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 DEFAULT_MISSION_CONTROL_WINDOW = "AAS Mission Control"
@@ -62,13 +69,50 @@ class SelfReviewResult:
         }
 
 
-class UiSelfReviewManager:
+class UiSelfReviewManager(LifecycleStateMixin):
     def __init__(self, workspace_root: str | Path, config: Any) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.workspace_root = Path(workspace_root).resolve()
         self.config = config
         self.output_root = self.workspace_root / "artifacts" / "ui_audits"
         self.output_root.mkdir(parents=True, exist_ok=True)
         self.latest_manifest_path = self.output_root / "self_review_latest.json"
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        latest_exists = self.latest_manifest_path.exists()
+        health_status = HealthStatus.HEALTHY if self.output_root.exists() else HealthStatus.UNHEALTHY
+        payload = (
+            StatusPayloadBuilder(service_name="UiSelfReviewManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("output_root_exists", self.output_root.exists())
+            .with_metric("latest_manifest_exists", latest_exists)
+            .with_metric("workspace_root_exists", self.workspace_root.exists())
+            .build()
+        )
+        payload["type"] = "UiSelfReviewManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "workspace_root_exists": self.workspace_root.exists(),
+            "output_root_exists": self.output_root.exists(),
+            "config_present": self.config is not None,
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"UiSelfReviewManager workspace={self.workspace_root}",
+            checks=checks,
+        )
 
     def run(
         self,

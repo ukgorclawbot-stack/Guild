@@ -11,6 +11,13 @@ from typing import Dict, Any, Optional, List, Callable
 from pathlib import Path
 import json
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 class EnvironmentType(Enum):
@@ -133,7 +140,7 @@ class EnvironmentStats:
     validation_passed: bool
 
 
-class EnvironmentManager:
+class EnvironmentManager(LifecycleStateMixin):
     """Manages environment-specific configurations."""
 
     def __init__(self, config_dir: Optional[str] = None):
@@ -142,6 +149,8 @@ class EnvironmentManager:
         Args:
             config_dir: Directory containing environment config files
         """
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.config_dir = Path(config_dir or "./config")
         self._current_env: Optional[EnvironmentConfig] = None
         self._env_type: Optional[EnvironmentType] = None
@@ -150,6 +159,44 @@ class EnvironmentManager:
         self._loaded_at: Optional[datetime] = None
         self._config_sources: List[str] = []
         self._handlers: List[Callable] = []
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        is_loaded = self._current_env is not None
+        health_status = HealthStatus.HEALTHY if is_loaded else HealthStatus.DEGRADED
+        payload = (
+            StatusPayloadBuilder(service_name="EnvironmentManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("config_count", len(self._configs))
+            .with_metric("override_count", len(self._overrides))
+            .with_metric("handler_count", len(self._handlers))
+            .with_metric("environment_loaded", is_loaded)
+            .build()
+        )
+        payload["type"] = "EnvironmentManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "config_dir_accessible": isinstance(self.config_dir, Path),
+            "configs_registry_accessible": isinstance(self._configs, dict),
+            "overrides_registry_accessible": isinstance(self._overrides, dict),
+            "current_env_valid": self._current_env is None
+            or isinstance(self._current_env, EnvironmentConfig),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"EnvironmentManager loaded={self._current_env is not None}",
+            checks=checks,
+        )
 
     def detect_environment(self) -> EnvironmentType:
         """Detect current environment from environment variables."""

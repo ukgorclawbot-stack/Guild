@@ -7,6 +7,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
 import uuid
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 class ErrorSeverity(Enum):
@@ -58,11 +65,13 @@ class RecoveryRule:
     enabled: bool = True
 
 
-class ErrorRecoveryManager:
+class ErrorRecoveryManager(LifecycleStateMixin):
     """Manage error recovery with strategies."""
 
     def __init__(self, max_error_history: int = 100):
         """Initialize error recovery manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.max_error_history = max_error_history
         self._errors: Dict[str, ErrorContext] = {}
         self._error_history: List[str] = []
@@ -71,6 +80,60 @@ class ErrorRecoveryManager:
         self._error_counts: Dict[str, int] = {}  # component -> count
         self._last_error_time: Dict[str, datetime] = {}  # component -> timestamp
         self._recovery_callbacks: Dict[str, List[Callable]] = {}
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        unrecovered = len([e for e in self._errors.values() if not e.recovered])
+        critical = len(
+            [e for e in self._errors.values() if e.severity == ErrorSeverity.CRITICAL]
+        )
+        health_status = (
+            HealthStatus.UNHEALTHY
+            if critical > 0 and unrecovered > 0
+            else HealthStatus.DEGRADED
+            if unrecovered > 0
+            else HealthStatus.HEALTHY
+        )
+        payload = (
+            StatusPayloadBuilder(service_name="ErrorRecoveryManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("tracked_errors", len(self._errors))
+            .with_metric("history_count", len(self._error_history))
+            .with_metric("recovery_rules", len(self._recovery_rules))
+            .with_metric("unrecovered_errors", unrecovered)
+            .build()
+        )
+        payload["type"] = "ErrorRecoveryManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        unrecovered = len([e for e in self._errors.values() if not e.recovered])
+        checks = {
+            "error_store_accessible": isinstance(self._errors, dict),
+            "history_accessible": isinstance(self._error_history, list),
+            "rules_accessible": isinstance(self._recovery_rules, dict),
+            "callback_registry_accessible": isinstance(self._recovery_callbacks, dict),
+            "no_unrecovered_errors": unrecovered == 0,
+        }
+        is_healthy = (
+            checks["error_store_accessible"]
+            and checks["history_accessible"]
+            and checks["rules_accessible"]
+            and checks["callback_registry_accessible"]
+        )
+        status = HealthStatus.HEALTHY if unrecovered == 0 else HealthStatus.DEGRADED
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"ErrorRecoveryManager tracking {len(self._errors)} error(s)",
+            checks=checks,
+        )
 
     def register_recovery_rule(self, rule: RecoveryRule) -> None:
         """Register error recovery rule."""
