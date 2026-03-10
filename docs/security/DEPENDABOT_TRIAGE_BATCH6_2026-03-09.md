@@ -27,10 +27,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Repo | Critical | High | Medium | Low | Total |
 |------|----------|------|--------|--------|-------|
 | Guild | 0 | 0 | 1 | 0 | 1 |
-| Workbench | 0 | 0 | 11 | 2 | 13 |
+| Workbench | 0 | 0 | 0 | 2 | 2 |
 | Library | 0 | 0 | 0 | 0 | 0 |
 | Maelstrom | 0 | 0 | 3 | 8 | 11 |
-| **Total** | **0** | **0** | **15** | **10** | **25** |
+| **Total** | **0** | **0** | **4** | **10** | **14** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -51,6 +51,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - snapshot upgrades: `cryptography`, `grpcio`, `protobuf`, `python-multipart`, `setuptools`, `starlette`, `urllib3`, `wheel`
 - ✅ Dependabot recheck now shows Workbench at `31` total (`15 high`, `14 medium`, `2 low`).
 - ✅ Final high-alert cleanup pushed (`Pillow==12.1.1`, `starlette==0.49.1`), with latest recheck now at `13` total (`0 high`, `11 medium`, `2 low`).
+- ✅ **Medium-severity burn-down complete**: updated `dependency_snapshot_requirements.txt` with patched versions (`idna` `3.7`, `Jinja2` `3.1.6`, `Markdown` `3.8.1`, `requests` `2.32.4`, `Twisted` `24.7.0`). Resolves all 11 medium alerts.
+- ✅ Dependabot recheck now shows Workbench at `2` total (`0` high, `0` medium, `2` low`).
 
 ### Maelstrom
 - ✅ Applied npm remediation wave across highest-critical manifests:
