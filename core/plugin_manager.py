@@ -15,6 +15,13 @@ except ImportError:  # pragma: no cover - dependency is expected in production
     pluggy = None
 
 from core.plugin_hooks import AASHookSpec, hookimpl
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 from core.plugin_registry import PluginMeta, get_plugin_registry, safe_import_plugin
 from core.plugin_manifest import get_hive_metadata
@@ -96,17 +103,78 @@ class PluginRecord:
     error: Optional[str] = None
 
 
-class PluginManager:
+class PluginManager(LifecycleStateMixin):
     """
     Scaffolding for a capability-aware plugin lifecycle manager.
     This does not enforce contracts yet; it provides discovery and basic startup hooks.
     """
 
     def __init__(self, hub: Any):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hub = hub
         self._registry: Dict[str, PluginRecord] = {}
         self._capabilities = CapabilityRegistry()
         self._hooks = self._build_hook_manager()
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        state_counts: Dict[PluginState, int] = {state: 0 for state in PluginState}
+        for record in self._registry.values():
+            state_counts[record.state] += 1
+
+        failed_count = state_counts.get(PluginState.FAILED, 0)
+        degraded_count = state_counts.get(PluginState.DEGRADED, 0)
+        unsupported_count = state_counts.get(PluginState.UNSUPPORTED, 0)
+        health_status = (
+            HealthStatus.UNHEALTHY
+            if failed_count > 0
+            else HealthStatus.DEGRADED
+            if degraded_count > 0 or unsupported_count > 0
+            else HealthStatus.HEALTHY
+        )
+
+        payload = (
+            StatusPayloadBuilder(service_name="PluginManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("discovered_plugins", len(self._registry))
+            .with_metric("capability_names", len(self._capabilities.summary()))
+            .with_metric("running_plugins", state_counts.get(PluginState.RUNNING, 0))
+            .with_metric("failed_plugins", failed_count)
+            .with_metric("degraded_plugins", degraded_count)
+            .build()
+        )
+        payload["type"] = "PluginManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        failed_count = sum(
+            1 for record in self._registry.values() if record.state == PluginState.FAILED
+        )
+        checks = {
+            "registry_accessible": isinstance(self._registry, dict),
+            "capability_registry_accessible": self._capabilities is not None,
+            "hook_manager_ready": self._hooks is None or pluggy is not None,
+            "no_failed_plugins": failed_count == 0,
+        }
+        is_healthy = (
+            checks["registry_accessible"]
+            and checks["capability_registry_accessible"]
+            and checks["hook_manager_ready"]
+        )
+        status = HealthStatus.HEALTHY if failed_count == 0 else HealthStatus.DEGRADED
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"PluginManager healthy with {len(self._registry)} discovered plugin(s)",
+            checks=checks,
+        )
 
     def _build_hook_manager(self):
         if pluggy is None:
