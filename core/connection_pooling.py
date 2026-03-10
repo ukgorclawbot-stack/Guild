@@ -9,6 +9,13 @@ from dataclasses import dataclass
 import asyncio
 from datetime import datetime
 import logging
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -192,11 +199,48 @@ class ConnectionPool:
         return self.statistics
 
 
-class DatabaseConnectionManager:
+class DatabaseConnectionManager(LifecycleStateMixin):
     """Manages multiple database connection pools."""
 
     def __init__(self):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.pools: Dict[str, ConnectionPool] = {}
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        total_active = sum(pool.get_statistics().active_connections for pool in self.pools.values())
+        total_waiting = sum(pool.get_statistics().waiting_requests for pool in self.pools.values())
+        health_status = HealthStatus.DEGRADED if total_waiting > 0 else HealthStatus.HEALTHY
+        payload = (
+            StatusPayloadBuilder(service_name="DatabaseConnectionManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("pool_count", len(self.pools))
+            .with_metric("active_connections", total_active)
+            .with_metric("waiting_requests", total_waiting)
+            .build()
+        )
+        payload["type"] = "DatabaseConnectionManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "pool_registry_accessible": isinstance(self.pools, dict),
+            "all_pools_valid": all(isinstance(pool, ConnectionPool) for pool in self.pools.values()),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"DatabaseConnectionManager managing {len(self.pools)} pool(s)",
+            checks=checks,
+        )
 
     def register_pool(self, name: str, pool: ConnectionPool):
         """Register a connection pool."""

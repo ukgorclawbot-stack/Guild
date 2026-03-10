@@ -30,6 +30,13 @@ from websockets.client import ClientConnection
 
 # Config
 from core.config import load_config
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 # Event bus
 try:
@@ -107,7 +114,7 @@ class HAMessage:
     error: Optional[Dict[str, str]] = None
 
 
-class HomeAssistantWebSocketManager:
+class HomeAssistantWebSocketManager(LifecycleStateMixin):
     """
     Manages WebSocket connection to Home Assistant.
 
@@ -120,12 +127,15 @@ class HomeAssistantWebSocketManager:
     """
 
     def __init__(self):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         try:
             self.config = load_config(use_db=False)
-            self.ha_url = getattr(
-                self.config, "home_assistant_url", "http://localhost:8123"
+            self.ha_url = (
+                getattr(self.config, "home_assistant_url", "http://localhost:8123")
+                or "http://localhost:8123"
             )
-            self.ha_token = getattr(self.config, "home_assistant_token", "")
+            self.ha_token = getattr(self.config, "home_assistant_token", "") or ""
         except Exception:
             self.config = None
             self.ha_url = "http://localhost:8123"
@@ -169,6 +179,55 @@ class HomeAssistantWebSocketManager:
 
         logger.info(
             f"🌐 Home Assistant WebSocket Manager initialized (URL: {self.ws_url})"
+        )
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        health_status = (
+            HealthStatus.HEALTHY
+            if self.connected and self.authenticated
+            else HealthStatus.DEGRADED
+        )
+        payload = (
+            StatusPayloadBuilder(service_name="HomeAssistantWebSocketManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("connected", self.connected)
+            .with_metric("authenticated", self.authenticated)
+            .with_metric("messages_sent", self.messages_sent)
+            .with_metric("messages_received", self.messages_received)
+            .with_metric("entities_tracked", len(self.entity_states))
+            .build()
+        )
+        payload["type"] = "HomeAssistantWebSocketManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "ws_url_configured": bool(self.ws_url),
+            "entity_store_accessible": isinstance(self.entity_states, dict),
+            "subscription_registry_accessible": isinstance(self.subscriptions, dict),
+            "message_tracking_accessible": self.messages_sent >= 0
+            and self.messages_received >= 0,
+        }
+        is_healthy = all(checks.values())
+        status = (
+            HealthStatus.HEALTHY
+            if is_healthy and self.connected and self.authenticated
+            else HealthStatus.DEGRADED
+            if is_healthy
+            else HealthStatus.UNHEALTHY
+        )
+        return HealthCheckResult(
+            status=status,
+            is_healthy=is_healthy,
+            message=f"HomeAssistantWebSocketManager connected={self.connected}, authenticated={self.authenticated}",
+            checks=checks,
         )
 
     def on_state_change(self, callback: Callable[[StateChangeEvent], None]):

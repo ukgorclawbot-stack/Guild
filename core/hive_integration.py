@@ -17,6 +17,13 @@ from datetime import datetime, timedelta
 from dataclasses import dataclass, field, asdict
 from enum import Enum
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 from core.managers import ManagerHub
 from core.hive_evolution import (
@@ -81,7 +88,7 @@ class ComponentIntegrationStatus:
     completed_at: Optional[datetime] = None
 
 
-class HiveIntegrationManager:
+class HiveIntegrationManager(LifecycleStateMixin):
     """
     Manages the integration of existing AAS components into the Hive architecture.
 
@@ -92,6 +99,8 @@ class HiveIntegrationManager:
 
     def __init__(self, hub: ManagerHub, config: Optional[IntegrationConfig] = None):
         """Initialize the Hive integration manager."""
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hub = hub
         self.config = config or IntegrationConfig()
 
@@ -106,6 +115,56 @@ class HiveIntegrationManager:
         self.api_mappings: Dict[str, str] = {}
 
         logger.info("🔗 Hive Integration Manager initialized")
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        success_count = sum(
+            1 for s in self.integration_status.values() if s.integration_success
+        )
+        failed_count = sum(
+            1
+            for s in self.integration_status.values()
+            if s.error_message is not None and not s.integration_success
+        )
+        health_status = (
+            HealthStatus.UNHEALTHY
+            if failed_count > 0
+            else HealthStatus.DEGRADED
+            if self.migration_phase != MigrationPhase.COMPLETION
+            else HealthStatus.HEALTHY
+        )
+        payload = (
+            StatusPayloadBuilder(service_name="HiveIntegrationManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("integration_components", len(self.integration_status))
+            .with_metric("successful_integrations", success_count)
+            .with_metric("failed_integrations", failed_count)
+            .with_metric("legacy_api_mappings", len(self.api_mappings))
+            .build()
+        )
+        payload["type"] = "HiveIntegrationManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "hub_present": self.hub is not None,
+            "integration_status_accessible": isinstance(self.integration_status, dict),
+            "legacy_api_registry_accessible": isinstance(self.legacy_apis, dict),
+            "api_mapping_accessible": isinstance(self.api_mappings, dict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"HiveIntegrationManager phase={self.migration_phase.value}",
+            checks=checks,
+        )
 
     async def initialize_hive_integration(self) -> bool:
         """Initialize the Hive integration process."""
