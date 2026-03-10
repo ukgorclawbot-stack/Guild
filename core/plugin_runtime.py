@@ -27,6 +27,13 @@ from core.plugin_repo_catalog import (
 from core.plugin_rpc import JsonRpcStream
 from core.plugin_manifest import load_manifest
 from core.plugin_registry import resolve_plugin_path
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 
 
 @dataclass
@@ -303,13 +310,15 @@ def _resolve_runtime_manifest(plugin_id: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-class PluginRuntimeManager:
+class PluginRuntimeManager(LifecycleStateMixin):
     def __init__(
         self,
         lock: Optional[PluginLock] = None,
         installer: Optional[PluginInstaller] = None,
         hub: Optional[Any] = None,
     ) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.lock = lock or PluginLock()
         self.installer = installer or PluginInstaller(lock=self.lock)
         self.hub = hub
@@ -319,6 +328,48 @@ class PluginRuntimeManager:
         self._auto_update_enabled = False
         self._auto_update_interval = 3600
         self._repo_catalog: Optional[PluginRepoCatalog] = None
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, Any]:
+        running_count = len(self._processes)
+        health_status = (
+            HealthStatus.HEALTHY
+            if self.lifecycle_state == LifecycleState.RUNNING
+            else HealthStatus.DEGRADED
+        )
+        payload = (
+            StatusPayloadBuilder(service_name="PluginRuntimeManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("running_plugins", running_count)
+            .with_metric("auto_update_enabled", self._auto_update_enabled)
+            .with_metric("auto_update_interval", self._auto_update_interval)
+            .with_metric("scheduler_enabled", self._scheduler_task is not None)
+            .build()
+        )
+        payload["type"] = "PluginRuntimeManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "lock_available": self.lock is not None,
+            "installer_available": self.installer is not None,
+            "process_registry_accessible": isinstance(self._processes, dict),
+            "repo_catalog_cache_valid": self._repo_catalog is None
+            or isinstance(self._repo_catalog, PluginRepoCatalog),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message=f"PluginRuntimeManager healthy with {len(self._processes)} running plugin(s)",
+            checks=checks,
+        )
 
     def list_installed(self) -> Dict[str, PluginRuntimeSpec]:
         specs: Dict[str, PluginRuntimeSpec] = {}
@@ -347,7 +398,12 @@ class PluginRuntimeManager:
 
         source_root = resolve_plugin_path(plugin_id)
         if not source_root:
-            return None
+            repo_plugins_root = Path(__file__).resolve().parent.parent / "plugins"
+            fallback = repo_plugins_root / plugin_id
+            if fallback.exists():
+                source_root = fallback
+            else:
+                return None
 
         plugin_root: Path
         entry: Optional[str] = None
