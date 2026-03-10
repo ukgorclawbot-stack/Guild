@@ -965,7 +965,11 @@ class IntegrationEngine:
         if batch and task_ids:
             try:
                 tasks = self._collect_quest_tasks(quest_id)
-                batch_id = await self.hub.batch_manager.batch_multiple_tasks(tasks)
+                batch_ids = await self._submit_tasks_for_batch(
+                    tasks,
+                    description=f"Goal pipeline batch: {goal}",
+                )
+                batch_id = batch_ids[0] if batch_ids else None
             except Exception as exc:  # noqa: BLE001
                 logger.warning(f"IntegrationEngine batch submission failed: {exc}")
                 errors.append(str(exc))
@@ -996,23 +1000,38 @@ class IntegrationEngine:
                 errors.append(warning)
             else:
                 try:
-                    from scripts.batch_auto_clear import BatchAutoClear
+                    unified_batch = self._get_unified_batch()
+                    if unified_batch is not None:
+                        clear_result = await asyncio.to_thread(
+                            unified_batch.auto_clear,
+                            dry_run=dry_run,
+                        )
+                    else:
+                        from scripts.batch_auto_clear import BatchAutoClear
 
-                    clear_result = await asyncio.to_thread(
-                        BatchAutoClear().auto_clear_backlog, dry_run
-                    )
+                        clear_result = await asyncio.to_thread(
+                            BatchAutoClear().auto_clear_backlog, dry_run
+                        )
                 except Exception as exc:  # noqa: BLE001
                     logger.warning(f"IntegrationEngine batch auto-clear failed: {exc}")
                     errors.append(str(exc))
 
         try:
-            from scripts.batch_recycler import BatchRecycler
+            unified_batch = self._get_unified_batch()
+            if unified_batch is not None:
+                recycle_stats = await asyncio.to_thread(
+                    unified_batch.recycle_results,
+                    dry_run=dry_run,
+                    force=force_recycle,
+                )
+            else:
+                from scripts.batch_recycler import BatchRecycler
 
-            recycle_stats = await asyncio.to_thread(
-                BatchRecycler().recycle_all_pending,
-                dry_run,
-                force=force_recycle,
-            )
+                recycle_stats = await asyncio.to_thread(
+                    BatchRecycler().recycle_all_pending,
+                    dry_run,
+                    force=force_recycle,
+                )
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"IntegrationEngine batch recycle failed: {exc}")
             errors.append(str(exc))
@@ -1060,7 +1079,11 @@ class IntegrationEngine:
             )
         else:
             try:
-                batch_id = await self.hub.batch_manager.batch_multiple_tasks(tasks)
+                batch_ids = await self._submit_tasks_for_batch(
+                    tasks,
+                    description=f"Quest batch: {quest_id}",
+                )
+                batch_id = batch_ids[0] if batch_ids else None
             except Exception as exc:  # noqa: BLE001
                 logger.warning(f"IntegrationEngine quest batch failed: {exc}")
                 errors.append(str(exc))
@@ -1166,15 +1189,27 @@ class IntegrationEngine:
                         result.errors = []
                         run.batch_ids = []
                     else:
-                        batch_id = await batch_manager.batch_multiple_tasks(tasks)
-                        run.batch_ids = [batch_id] if batch_id else []
-                        result.output = {"batch_id": batch_id}
-                        result.status = "success" if batch_id else "partial"
+                        batch_ids = await self._submit_tasks_for_batch(
+                            tasks,
+                            description=f"Pipeline batch run {run.run_id}",
+                        )
+                        run.batch_ids = batch_ids
+                        result.output = {
+                            "batch_ids": batch_ids,
+                            "batch_id": batch_ids[0] if batch_ids else None,
+                        }
+                        result.status = "success" if batch_ids else "partial"
                 else:
-                    batch_id = await batch_manager.batch_multiple_tasks(tasks)
-                    run.batch_ids = [batch_id] if batch_id else []
-                    result.output = {"batch_id": batch_id}
-                    result.status = "success" if batch_id else "partial"
+                    batch_ids = await self._submit_tasks_for_batch(
+                        tasks,
+                        description=f"Pipeline batch run {run.run_id}",
+                    )
+                    run.batch_ids = batch_ids
+                    result.output = {
+                        "batch_ids": batch_ids,
+                        "batch_id": batch_ids[0] if batch_ids else None,
+                    }
+                    result.status = "success" if batch_ids else "partial"
         except Exception as exc:  # noqa: BLE001
             logger.warning(f"IntegrationEngine batch stage failed: {exc}")
             result.status = "failed"
@@ -1556,7 +1591,21 @@ class IntegrationEngine:
 
         while True:
             try:
-                last_status = self.hub.batch_manager.get_batch_status(batch_id)
+                unified_batch = self._get_unified_batch()
+                if unified_batch is not None:
+                    monitor_result = await unified_batch.monitor_batch(batch_id)
+                    raw_status = monitor_result.get("raw")
+                    if isinstance(raw_status, dict):
+                        last_status = raw_status
+                    else:
+                        last_status = {
+                            "id": batch_id,
+                            "status": monitor_result.get("status", "unknown"),
+                            "request_counts": monitor_result.get("request_counts", {}),
+                            "metadata": monitor_result.get("metadata", {}),
+                        }
+                else:
+                    last_status = self.hub.batch_manager.get_batch_status(batch_id)
             except Exception as exc:  # noqa: BLE001
                 return {"batch_id": batch_id, "error": str(exc), "status": last_status}
 
@@ -1724,3 +1773,59 @@ class IntegrationEngine:
         report_path = report_dir / f"{batch_id}_pipeline_{run_id}.md"
         report_path.write_text(report, encoding="utf-8")
         return str(report_path)
+
+    def _get_unified_batch(self) -> Optional[Any]:
+        try:
+            return getattr(self.hub, "unified_batch", None)
+        except Exception:
+            return None
+
+    async def _submit_tasks_for_batch(
+        self,
+        tasks: List[Dict[str, Any]],
+        *,
+        description: str,
+    ) -> List[str]:
+        """Submit tasks via UnifiedBatch when available, with legacy fallback."""
+        if not tasks:
+            return []
+
+        unified_batch = self._get_unified_batch()
+        if unified_batch is not None:
+            submission = await unified_batch.create_batch(
+                tasks=tasks,
+                description=description,
+                intelligent=True,
+            )
+            return self._extract_batch_ids_from_submission(submission)
+
+        batch_id = await self.hub.batch_manager.batch_multiple_tasks(tasks)
+        return [batch_id] if batch_id else []
+
+    def _extract_batch_ids_from_submission(self, submission: Any) -> List[str]:
+        if not isinstance(submission, dict):
+            return []
+
+        batch_ids: List[str] = []
+        direct = submission.get("batch_id")
+        if isinstance(direct, str) and direct:
+            batch_ids.append(direct)
+
+        submitted_batches = submission.get("submitted_batches")
+        if isinstance(submitted_batches, list):
+            for item in submitted_batches:
+                if not isinstance(item, dict):
+                    continue
+                candidate = item.get("batch_id")
+                if isinstance(candidate, str) and candidate:
+                    batch_ids.append(candidate)
+
+        # dedupe while preserving order
+        seen = set()
+        unique: List[str] = []
+        for batch_id in batch_ids:
+            if batch_id in seen:
+                continue
+            seen.add(batch_id)
+            unique.append(batch_id)
+        return unique

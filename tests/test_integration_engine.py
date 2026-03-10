@@ -15,11 +15,122 @@ class DummyHub:
         self.events = None
 
 
+class _Secret:
+    def __init__(self, value: str) -> None:
+        self._value = value
+
+    def get_secret_value(self) -> str:
+        return self._value
+
+
+class DummyConfig:
+    def __init__(self) -> None:
+        self.openai_api_key = _Secret("test-key")
+
+
+class DummyUnifiedBatch:
+    async def create_batch(self, tasks, description, intelligent=True):
+        _ = tasks, description, intelligent
+        return {
+            "submitted_batches": [
+                {"batch_id": "B-U1"},
+                {"batch_id": "B-U2"},
+            ],
+            "optimization_used": True,
+        }
+
+
+class DummyBatchManager:
+    async def batch_multiple_tasks(self, tasks):
+        _ = tasks
+        return "B-LEGACY"
+
+    def supports_batch_api(self):
+        return True
+
+
+class DummyTasks:
+    def __init__(self) -> None:
+        self.batch_manager = None
+
+
 def _make_engine(tmp_dir: Path) -> IntegrationEngine:
     hub = DummyHub()
     engine = IntegrationEngine(hub)
     engine._pipeline_dir = tmp_dir
     return engine
+
+
+def test_submit_tasks_for_batch_prefers_unified_batch():
+    with tempfile.TemporaryDirectory() as tmp:
+        hub = DummyHub()
+        hub.unified_batch = DummyUnifiedBatch()
+        hub.batch_manager = DummyBatchManager()
+
+        engine = IntegrationEngine(hub)
+        engine._pipeline_dir = Path(tmp)
+
+        tasks = [{"id": "T-001", "title": "Task"}]
+        batch_ids = asyncio.run(
+            engine._submit_tasks_for_batch(tasks, description="integration test")
+        )
+
+        assert batch_ids == ["B-U1", "B-U2"]
+
+
+def test_run_batch_stage_end_to_end_with_unified_batch():
+    with tempfile.TemporaryDirectory() as tmp:
+        hub = DummyHub()
+        hub.unified_batch = DummyUnifiedBatch()
+        hub.batch_manager = DummyBatchManager()
+        hub.tasks = DummyTasks()
+        hub.config = DummyConfig()
+
+        engine = IntegrationEngine(hub)
+        engine._pipeline_dir = Path(tmp)
+
+        run = PipelineRun(
+            run_id="run-e2e",
+            goal="Batch goal",
+            status=PipelineStatus.BATCHING,
+            current_stage="batch",
+            quest_id="Q-1",
+            task_ids=["T-1", "T-2"],
+            metadata={"batch": True},
+        )
+
+        engine._collect_quest_tasks = lambda _quest_id: [
+            {"id": "T-1", "title": "Task 1"},
+            {"id": "T-2", "title": "Task 2"},
+        ]
+
+        result = asyncio.run(engine._run_batch_stage(run))
+        assert result.status == "success"
+        assert run.batch_ids == ["B-U1", "B-U2"]
+        assert result.output["batch_ids"] == ["B-U1", "B-U2"]
+
+
+def test_poll_batch_status_uses_unified_batch_monitor():
+    class PollUnifiedBatch:
+        async def monitor_batch(self, _batch_id):
+            return {
+                "batch_id": "B-U1",
+                "status": "completed",
+                "request_counts": {"total": 2, "completed": 2, "failed": 0, "pending": 0},
+                "metadata": {},
+                "raw": {"status": "completed"},
+            }
+
+    hub = DummyHub()
+    hub.unified_batch = PollUnifiedBatch()
+    hub.config = DummyConfig()
+
+    engine = IntegrationEngine(hub)
+    result = asyncio.run(
+        engine._poll_batch_status("B-U1", poll_interval_s=0.01, timeout_s=0.1)
+    )
+    assert result["batch_id"] == "B-U1"
+    assert result["status"]["status"] == "completed"
 
 
 def _base_run(run_id: str, metadata: dict) -> PipelineRun:

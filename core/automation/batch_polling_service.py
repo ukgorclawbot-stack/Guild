@@ -83,8 +83,8 @@ class BatchPollingService:
         engine = getattr(self.hub, "integration_engine", None)
         if not engine:
             return
-        batch_manager = getattr(self.hub, "batch_manager", None)
-        if not batch_manager or getattr(batch_manager, "client", None) is None:
+        unified_batch = getattr(self.hub, "unified_batch", None)
+        if not unified_batch:
             return
 
         runs = engine.list_pipeline_runs()
@@ -237,12 +237,17 @@ class BatchPollingService:
 
     async def _fetch_batch_statuses(self, batch_ids: List[str]) -> List[Dict[str, Any]]:
         statuses: List[Dict[str, Any]] = []
+        unified_batch = getattr(self.hub, "unified_batch", None)
         for batch_id in batch_ids:
             try:
-                status = await asyncio.to_thread(
-                    self.hub.batch_manager.get_batch_status, batch_id
-                )
-                state = str(status.get("status", "unknown")).lower()
+                if unified_batch is not None:
+                    status = await unified_batch.monitor_batch(batch_id)
+                    state = str(status.get("state", status.get("status", "unknown"))).lower()
+                else:
+                    status = await asyncio.to_thread(
+                        self.hub.batch_manager.get_batch_status, batch_id
+                    )
+                    state = str(status.get("status", "unknown")).lower()
                 statuses.append(
                     {"batch_id": batch_id, "status": status, "state": state}
                 )

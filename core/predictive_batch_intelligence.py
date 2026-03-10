@@ -9,79 +9,26 @@ This module adds AI-powered intelligence to batch processing:
 5. Provides smart recommendations for batch optimization
 
 The system transforms basic batch processing into an intelligent, self-optimizing workflow.
+
+⚠️ NOTE: Batch datamodels (TaskComplexityProfile, BatchPerformanceMetrics, BatchPrediction)
+have been consolidated into core.batch_datamodel (Wave 2 consolidation, 2026-03-09).
+This module now re-exports from the canonical source for backward compatibility.
 """
 
 from typing import Dict, List, Optional, Any
-from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from enum import Enum
 import json
 import statistics
 from pathlib import Path
 from loguru import logger
 
-
-class BatchPriority(Enum):
-    """Batch priority levels for intelligent scheduling."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    URGENT = "urgent"
-
-
-class BatchOptimizationStrategy(Enum):
-    """Different optimization strategies for batch processing."""
-
-    COST_OPTIMIZED = "cost_optimized"  # Minimize cost per token
-    SPEED_OPTIMIZED = "speed_optimized"  # Minimize processing time
-    BALANCED = "balanced"  # Balance cost and speed
-    QUALITY_OPTIMIZED = "quality_optimized"  # Maximize output quality
-
-
-@dataclass
-class TaskComplexityProfile:
-    """Profile of task complexity for batch optimization."""
-
-    task_id: str
-    estimated_tokens: int
-    complexity_score: float  # 0.0-1.0
-    priority: BatchPriority
-    dependencies: List[str] = field(default_factory=list)
-    estimated_duration: Optional[timedelta] = None
-    required_model: str = "gpt-4"
-    context_requirements: Dict[str, Any] = field(default_factory=dict)
-
-
-@dataclass
-class BatchPerformanceMetrics:
-    """Historical performance metrics for a batch."""
-
-    batch_id: str
-    submitted_at: datetime
-    completed_at: Optional[datetime]
-    task_count: int
-    total_tokens: int
-    cost_estimate: float
-    success_rate: float
-    avg_quality_score: float
-    processing_time: Optional[timedelta]
-    optimization_strategy: BatchOptimizationStrategy
-    system_load_at_submission: float
-
-
-@dataclass
-class BatchPrediction:
-    """Prediction for optimal batch configuration."""
-
-    recommended_batch_size: int
-    estimated_cost: float
-    estimated_duration: timedelta
-    optimal_submission_time: datetime
-    confidence: float  # 0.0-1.0
-    reasoning: List[str]
-    optimization_strategy: BatchOptimizationStrategy
-    resource_requirements: Dict[str, Any]
+from core.batch_datamodel import (
+    BatchPriority,
+    BatchOptimizationStrategy,
+    TaskComplexityProfile,
+    BatchPerformanceMetrics,
+    BatchPrediction,
+)
 
 
 class PredictiveBatchIntelligence:

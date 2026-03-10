@@ -3,6 +3,10 @@ Batch Processing Engine for AAS Optimization.
 
 This module provides intelligent batch processing with operation similarity detection,
 configurable batch sizes and timeouts, and result distribution with failure isolation.
+
+⚠️ NOTE: Batch datamodels (BatchOperation, BatchResult, BatchConfiguration, etc.) have been
+consolidated into core.batch_datamodel (Wave 2 consolidation, 2026-03-09).
+This module now re-exports from the canonical source for backward compatibility.
 """
 
 import asyncio
@@ -11,7 +15,6 @@ import logging
 import time
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
-from enum import Enum
 from threading import Lock, RLock
 from typing import Any, Dict, List, Optional, Set, Callable, Union, Tuple
 import json
@@ -19,88 +22,14 @@ import weakref
 
 logger = logging.getLogger(__name__)
 
-
-class BatchState(Enum):
-    """Batch processing states."""
-
-    COLLECTING = "collecting"
-    READY = "ready"
-    PROCESSING = "processing"
-    COMPLETED = "completed"
-    FAILED = "failed"
-    CANCELLED = "cancelled"
-
-
-class OperationType(Enum):
-    """Types of operations that can be batched."""
-
-    DATABASE_QUERY = "database_query"
-    API_REQUEST = "api_request"
-    FILE_OPERATION = "file_operation"
-    COMPUTATION = "computation"
-    NETWORK_REQUEST = "network_request"
-    CACHE_OPERATION = "cache_operation"
-    CUSTOM = "custom"
-
-
-@dataclass
-class BatchOperation:
-    """Individual operation within a batch."""
-
-    operation_id: str
-    operation_type: OperationType
-    func: Callable
-    args: Tuple = field(default_factory=tuple)
-    kwargs: Dict[str, Any] = field(default_factory=dict)
-    priority: int = 1
-    timeout_s: float = 30.0
-    metadata: Dict[str, Any] = field(default_factory=dict)
-    submitted_at: float = field(default_factory=time.time)
-    similarity_hash: Optional[str] = None
-
-
-@dataclass
-class BatchResult:
-    """Result of a batch operation."""
-
-    operation_id: str
-    success: bool
-    result: Any = None
-    error: Optional[Exception] = None
-    execution_time_ms: float = 0.0
-    batch_id: Optional[str] = None
-
-
-@dataclass
-class BatchConfiguration:
-    """Configuration for batch processing."""
-
-    operation_type: OperationType
-    max_batch_size: int = 50
-    min_batch_size: int = 1
-    batch_timeout_s: float = 5.0
-    operation_timeout_s: float = 30.0
-    similarity_threshold: float = 0.8
-    enable_similarity_batching: bool = True
-    max_concurrent_batches: int = 5
-    retry_failed_operations: bool = True
-    max_retries: int = 3
-
-
-@dataclass
-class BatchExecution:
-    """Runtime execution context for a batch."""
-
-    batch_id: str
-    operation_type: OperationType
-    operations: List[BatchOperation] = field(default_factory=list)
-    state: BatchState = BatchState.COLLECTING
-    created_at: float = field(default_factory=time.time)
-    started_at: Optional[float] = None
-    completed_at: Optional[float] = None
-    results: Dict[str, BatchResult] = field(default_factory=dict)
-    execution_task: Optional[asyncio.Task] = None
-    config: Optional[BatchConfiguration] = None
+from core.batch_datamodel import (
+    BatchState,
+    OperationType,
+    BatchOperation,
+    BatchResult,
+    BatchConfiguration,
+    BatchExecution,
+)
 
 
 class SimilarityDetector:

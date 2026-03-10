@@ -66,6 +66,10 @@ class ManagerHub:
         self._hive_core = None
         self._hive_nats_bridge = None
         self._events_nats_bridge = None
+        self._unified_intelligence = None
+        self._unified_orchestrator = None
+        self._unified_discovery = None
+        self._unified_batch = None
 
     @classmethod
     def create(cls, config: Optional[AASConfig] = None):
@@ -456,6 +460,100 @@ class ManagerHub:
 
             self._hive_core = DistributedHiveCore(self)
         return self._hive_core
+
+    @property
+    def unified_intelligence(self):
+        """
+        Unified intelligence system consolidating SwarmIntelligenceEngine,
+        CollectiveIntelligenceEngine, and FleetIntelligenceEngine.
+        
+        Provides:
+        - Multi-source insight aggregation
+        - Collective decision-making
+        - Predictive system behavior analysis
+        - Learning from outcomes
+        """
+        if self._unified_intelligence is None:
+            from core.unified_intelligence import UnifiedIntelligence
+
+            self._unified_intelligence = UnifiedIntelligence(self)
+        return self._unified_intelligence
+
+    @property
+    def unified_orchestrator(self):
+        """
+        Unified orchestration system consolidating MasterOrchestrator,
+        WorkflowOrchestrator, AsyncTaskOrchestrator, and domain orchestrators.
+        
+        Provides:
+        - Goal-driven implementation pipeline
+        - Workflow execution with resilience patterns
+        - Async task management
+        - Domain-specific orchestration
+        """
+        if self._unified_orchestrator is None:
+            from core.unified_orchestrator import UnifiedOrchestrator
+
+            self._unified_orchestrator = UnifiedOrchestrator(self)
+        return self._unified_orchestrator
+
+    @property
+    def unified_discovery(self):
+        """
+        Access unified discovery system.
+
+        Capabilities:
+        - Multi-source signal collection (RSS, GitHub, fixtures, plugins)
+        - Intelligent scoring and ranking
+        - Research artifact generation
+        - Plugin/capability discovery
+        - Queue-based deterministic processing
+
+        Consolidates:
+        - Merlin DiscoveryEngine
+        - Library DiscoveryEngine
+        - CapabilityDiscoveryEngine
+        - PluginDiscoveryEngine
+        """
+        if self._unified_discovery is None:
+            from core.unified_discovery import UnifiedDiscovery
+            from pathlib import Path
+
+            workspace_root = getattr(self.config, "workspace_root", None)
+            if workspace_root:
+                workspace_root = Path(workspace_root)
+
+            self._unified_discovery = UnifiedDiscovery(self, workspace_root)
+        return self._unified_discovery
+
+    @property
+    def unified_batch(self):
+        """
+        Access unified batch system.
+
+        Capabilities:
+        - Batch submission (intelligent + standard)
+        - Batch monitoring and status refresh
+        - Result retrieval and parsing
+        - Backlog auto-clear and recycling
+        - Artifact cleanup
+
+        Consolidates:
+        - BatchManager
+        - BatchProcessingEngine
+        - BatchPollingService
+        - batch_auto_clear.py / batch_recycler.py workflows
+        """
+        if self._unified_batch is None:
+            from core.unified_batch import UnifiedBatch
+            from pathlib import Path
+
+            workspace_root = getattr(self.config, "workspace_root", None)
+            if workspace_root:
+                workspace_root = Path(workspace_root)
+
+            self._unified_batch = UnifiedBatch(self, workspace_root)
+        return self._unified_batch
 
     @property
     def swarm_registry(self):

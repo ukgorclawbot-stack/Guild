@@ -32,8 +32,8 @@ from typing import Dict, Set, List, Any, Optional
 from loguru import logger
 from core.config import load_config
 from core.guild_manager import GuildManager
-from core.batch.processor import BatchProcessor
 from core.batch_gen import TaskGenerator
+from core.managers import ManagerHub
 from scripts.auto_batch import AutoBatcher
 
 
@@ -64,7 +64,8 @@ class BatchMonitor:
         self.batcher = AutoBatcher(
             config, dry_run=dry_run, max_tasks=max_tasks_per_batch
         )
-        self.processor = BatchProcessor(config) if not dry_run else None
+        self.hub = ManagerHub.create(config=config)
+        self.unified_batch = self.hub.unified_batch
         self.linear = self.guild.linear
         self.team_id = getattr(config, "linear_team_id", None)
         self.task_generator = TaskGenerator(self.guild, self.linear, config)
@@ -292,7 +293,7 @@ Results will be automatically posted when processing completes."""
         for batch_id, metadata in list(self.active_batches.items()):
             try:
                 # Get batch status
-                batch_status = self.processor.manager.get_status(batch_id)
+                batch_status = await self.unified_batch.monitor_batch(batch_id)
 
                 old_status = metadata["status"]
                 new_status = batch_status["status"]
@@ -349,16 +350,17 @@ Results will be automatically posted when processing completes."""
             metadata: Batch metadata with task_ids and other info
         """
         try:
-            # Get batch results
-            results = await self.processor.manager.get_results(batch_id)
+            retrieval = await self.unified_batch.retrieve_results(batch_id)
+            parsed = self.unified_batch.parse_results(batch_id)
 
-            # Extract task responses
+            # Rehydrate processed response map from saved artifact
+            results_file = Path(retrieval["path"])
+            payload = json.loads(results_file.read_text(encoding="utf-8"))
+            results = payload.get("results", [])
             task_responses = {}
             for result in results:
                 custom_id = result.get("custom_id", "")
                 response_data = result.get("response", {})
-
-                # Extract AI response text
                 if "body" in response_data:
                     choices = response_data["body"].get("choices", [])
                     if choices:
@@ -370,24 +372,22 @@ Results will be automatically posted when processing completes."""
                 f"Extracted {len(task_responses)} task responses from batch {batch_id}"
             )
 
-            # Save results to artifacts
-            results_dir = Path("artifacts/batch/results")
-            results_dir.mkdir(parents=True, exist_ok=True)
-            results_file = results_dir / f"{batch_id}_processed.json"
-
-            with open(results_file, "w", encoding="utf-8") as f:
+            # Save processed response map for downstream implementers
+            processed_file = Path("artifacts/batch/results") / f"{batch_id}_processed.json"
+            with open(processed_file, "w", encoding="utf-8") as f:
                 json.dump(
                     {
                         "batch_id": batch_id,
                         "processed_at": datetime.now().isoformat(),
                         "task_ids": metadata["task_ids"],
                         "responses": task_responses,
+                        "summary": parsed.get("summary", {}),
                     },
                     f,
                     indent=2,
                 )
 
-            logger.success(f"Saved processed results to {results_file}")
+            logger.success(f"Saved processed results to {processed_file}")
 
             if self.auto_implement and not self.dry_run:
                 try:
@@ -414,7 +414,7 @@ Results will be automatically posted when processing completes."""
             # Update Linear tasks
             if self.linear and self.team_id:
                 await self._update_linear_completed(
-                    metadata["task_ids"], batch_id, task_responses, results_file
+                    metadata["task_ids"], batch_id, task_responses, processed_file
                 )
 
             # Update statistics

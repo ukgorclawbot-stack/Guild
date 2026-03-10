@@ -27,6 +27,13 @@ from core.pipeline_state_machine import (
 from core.batch_manager import BatchManager
 from core.merlin_manager import MerlinManager
 from core.protocol_manager import ManagerProtocol
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 from core.integrations.merlin_client import MerlinClient
 from core.ws_manager import WebSocketManager
 
@@ -63,7 +70,7 @@ class PipelineExecution:
     config: Dict[str, Any]
 
 
-class PipelineManager(ManagerProtocol):
+class PipelineManager(ManagerProtocol, LifecycleStateMixin):  # type: ignore[misc]
     """
     High-level pipeline manager that orchestrates all pipeline operations.
 
@@ -76,6 +83,8 @@ class PipelineManager(ManagerProtocol):
     """
 
     def __init__(self, config, ws_manager: Optional[WebSocketManager] = None):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.config = config
         self.ws_manager = ws_manager
 
@@ -100,8 +109,14 @@ class PipelineManager(ManagerProtocol):
         self.last_cleanup = datetime.now(timezone.utc)
 
         # Initialize system
-        asyncio.create_task(self._initialize())
-
+        try:
+            loop = asyncio.get_running_loop()
+            asyncio.create_task(self._initialize())
+        except RuntimeError:
+            # No event loop running, skip async initialization
+            pass
+        
+        self._transition_state(LifecycleState.RUNNING)
         logger.info("PipelineManager initialized")
 
     async def _initialize(self):
@@ -779,16 +794,60 @@ class PipelineManager(ManagerProtocol):
     # ===== Protocol Implementation =====
 
     def get_status(self) -> dict:
-        """Return PipelineManager status."""
-        return {
+        """Return PipelineManager status with health protocol."""
+        active_count = len(self.active_pipelines)
+        template_count = len(self.pipeline_templates)
+        execution_count = len(self.execution_history)
+        merlin_available = self.merlin_client is not None
+        
+        # Determine health based on state
+        if self.pipeline_state_machine is None:
+            health_status = HealthStatus.UNHEALTHY
+        elif active_count == 0 and execution_count == 0:
+            health_status = HealthStatus.DEGRADED
+        else:
+            health_status = HealthStatus.HEALTHY
+        
+        payload = (
+            StatusPayloadBuilder("PipelineManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("active_pipelines", active_count)
+            .with_metric("total_templates", template_count)
+            .with_metric("total_executions", execution_count)
+            .with_config("merlin_available", merlin_available)
+            .with_config("last_cleanup", self.last_cleanup.isoformat())
+            .build()
+        )
+        
+        # Preserve legacy keys
+        payload.update({
             "type": "PipelineManager",
-            "version": "1.0",
-            "active_pipelines": len(self.active_pipelines),
-            "total_templates": len(self.pipeline_templates),
-            "total_executions": len(self.execution_history),
-            "merlin_available": self.merlin_client is not None,
+            "version": "1.1",
+            "active_pipelines": active_count,
+            "total_templates": template_count,
+            "total_executions": execution_count,
+            "merlin_available": merlin_available,
             "last_cleanup": self.last_cleanup.isoformat(),
-        }
+        })
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for PipelineManager."""
+        state_machine_ok = self.pipeline_state_machine is not None
+        batch_manager_ok = self.batch_manager is not None
+        is_healthy = state_machine_ok and batch_manager_ok
+        
+        return (
+            HealthCheckResult(
+                status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+                is_healthy=is_healthy,
+                message="PipelineManager operational" if is_healthy else "PipelineManager unhealthy"
+            )
+            .add_check("state_machine", state_machine_ok)
+            .add_check("batch_manager", batch_manager_ok)
+            .add_check("active_pipelines_valid", isinstance(self.active_pipelines, dict))
+        )
 
     def validate(self) -> bool:
         """Validate PipelineManager state."""

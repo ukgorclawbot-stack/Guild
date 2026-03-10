@@ -9,9 +9,16 @@ from pathlib import Path
 from loguru import logger
 from datetime import datetime
 from core.protocol_manager import ManagerProtocol
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 
 
-class ArtifactManager(ManagerProtocol):  # type: ignore[misc]
+class ArtifactManager(ManagerProtocol, LifecycleStateMixin):  # type: ignore[misc]
     """
     Manages the lifecycle and storage of AAS artifacts.
 
@@ -29,6 +36,8 @@ class ArtifactManager(ManagerProtocol):  # type: ignore[misc]
         Args:
             base_dir (str): The base directory for storing artifacts. Defaults to "artifacts".
         """
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.base_dir = Path(base_dir).resolve()
         self.guild_dir = self.base_dir / "guild"
         self.builds_dir = self.base_dir / "builds"
@@ -36,6 +45,7 @@ class ArtifactManager(ManagerProtocol):  # type: ignore[misc]
         self.ui_audits_dir = self.base_dir / "ui_audits"
 
         self._ensure_dirs()
+        self._transition_state(LifecycleState.RUNNING)
         logger.info(f"ArtifactManager initialized at {self.base_dir}")
 
     def _ensure_dirs(self) -> None:
@@ -194,14 +204,47 @@ class ArtifactManager(ManagerProtocol):  # type: ignore[misc]
 
     # ===== Protocol Implementation =====
 
-    def get_status(self) -> dict[str, str]:
-        """Return ArtifactManager status."""
-        return {
-            "type": "ArtifactManager",
-            "version": "1.0",
-            "base_dir": str(self.base_dir),
-            "guild_dir": str(self.guild_dir),
-        }
+    def get_status(self) -> dict[str, object]:
+        """Return ArtifactManager status (health protocol + backward-compatible fields)."""
+        payload = (
+            StatusPayloadBuilder("ArtifactManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(
+                HealthStatus.HEALTHY if self.base_dir.exists() else HealthStatus.UNHEALTHY
+            )
+            .with_metric("guild_dir_exists", self.guild_dir.exists())
+            .with_metric("builds_dir_exists", self.builds_dir.exists())
+            .with_metric("reports_dir_exists", self.reports_dir.exists())
+            .with_metric("ui_audits_dir_exists", self.ui_audits_dir.exists())
+            .with_config("base_dir", str(self.base_dir))
+            .build()
+        )
+
+        # Preserve legacy top-level keys used by existing callsites.
+        payload.update(
+            {
+                "type": "ArtifactManager",
+                "version": "1.0",
+                "base_dir": str(self.base_dir),
+                "guild_dir": str(self.guild_dir),
+            }
+        )
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for ArtifactManager."""
+        base_exists = self.base_dir.exists()
+        result = HealthCheckResult(
+            status=HealthStatus.HEALTHY if base_exists else HealthStatus.UNHEALTHY,
+            is_healthy=base_exists,
+            message=(
+                "Artifact storage directories available"
+                if base_exists
+                else "Artifact base directory unavailable"
+            ),
+        )
+        result.add_check("base_dir_exists", base_exists)
+        return result
 
     def validate(self) -> bool:
         """Validate ArtifactManager state."""

@@ -1046,10 +1046,29 @@ def batch_all(ctx, max_tasks):
 
         import asyncio
 
-        batch_id = asyncio.run(hub.tasks.batch_multiple_tasks(max_tasks=max_tasks))
+        tasks = hub.tasks.find_unbatched_tasks(max_tasks)
+        if not tasks:
+            click.echo("📋 No eligible tasks to batch")
+            return
+
+        submission = asyncio.run(
+            hub.unified_batch.create_batch(
+                tasks=tasks,
+                description=f"AAS CLI batch all: {len(tasks)} tasks",
+                intelligent=True,
+            )
+        )
+
+        batch_id = None
+        if isinstance(submission, dict):
+            submitted = submission.get("submitted_batches", [])
+            if isinstance(submitted, list) and submitted and isinstance(submitted[0], dict):
+                batch_id = submitted[0].get("batch_id")
+            if not batch_id:
+                batch_id = submission.get("batch_id")
 
         if not batch_id:
-            click.echo("📋 No eligible tasks to batch")
+            click.echo("📋 Batch submission returned no batch id")
             return
 
         click.echo(f"✅ Tasks batched successfully: {batch_id}")
@@ -1069,20 +1088,21 @@ def batch_status(ctx, batch_id):
     hub = ctx.obj["hub"]
 
     try:
-        if not getattr(hub, "batch", None):
-            click.echo("❌ Batch manager not initialized", err=True)
+        if not getattr(hub, "unified_batch", None):
+            click.echo("❌ Unified batch manager not initialized", err=True)
             sys.exit(1)
-        status = hub.batch.get_status(batch_id)
+        import asyncio
+
+        status = asyncio.run(hub.unified_batch.monitor_batch(batch_id))
+        counts = status.get("request_counts", {})
 
         click.echo(f"\n📊 Batch Status: {batch_id}\n")
         click.echo(f"{'=' * 60}")
         click.echo(f"Status:         {status['status']}")
-        click.echo(f"Total Requests: {status['request_counts']['total']}")
-        click.echo(f"Completed:      {status['request_counts']['completed']}")
-        click.echo(f"Failed:         {status['request_counts']['failed']}")
-        click.echo(f"Created:        {status['created_at']}")
-        if status["completed_at"]:
-            click.echo(f"Completed:      {status['completed_at']}")
+        click.echo(f"Total Requests: {counts.get('total', 0)}")
+        click.echo(f"Completed:      {counts.get('completed', 0)}")
+        click.echo(f"Failed:         {counts.get('failed', 0)}")
+        click.echo(f"Pending:        {counts.get('pending', 0)}")
         click.echo(f"{'=' * 60}\n")
 
     except Exception as e:

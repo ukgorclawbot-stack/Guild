@@ -8,8 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from datetime import datetime, timezone
 from loguru import logger
 
-from scripts.batch_auto_clear import BatchAutoClear
-from scripts.batch_recycler import BatchRecycler
+from core.managers import ManagerHub
 
 
 class BatchWorkflowOrchestrator:
@@ -22,9 +21,9 @@ class BatchWorkflowOrchestrator:
     5. Generate reports
     """
 
-    def __init__(self):
-        self.auto_clear = BatchAutoClear()
-        self.recycler = BatchRecycler()
+    def __init__(self, unified_batch=None):
+        hub = ManagerHub.create()
+        self.unified_batch = unified_batch or hub.unified_batch
 
     def run_full_workflow(self, dry_run: bool = False) -> dict:
         """
@@ -41,22 +40,22 @@ class BatchWorkflowOrchestrator:
 
         workflow_start = datetime.now(timezone.utc)
 
-        # Step 1: Auto-clear batch backlog
+        # Step 1/2: Unified workflow (auto-clear + recycle)
         logger.info("=" * 60)
         logger.info("STEP 1: Auto-Clear Batch Backlog")
         logger.info("=" * 60)
 
-        clear_result = self.auto_clear.auto_clear_backlog(dry_run)
-        clear_report = self.auto_clear.generate_report(clear_result)
-        print(clear_report)
+        workflow_result = self.unified_batch.run_workflow(
+            dry_run=dry_run,
+            force_recycle=False,
+        )
+        clear_result = workflow_result["cleared"]
+        recycle_stats = workflow_result["recycled"]
 
-        # Step 2: Recycle batch results into task list
         logger.info("")
         logger.info("=" * 60)
         logger.info("STEP 2: Recycle Results into Task List")
         logger.info("=" * 60)
-
-        recycle_stats = self.recycler.recycle_all_pending(dry_run, force=False)
 
         logger.info("")
         logger.info("📋 Recycling Summary:")

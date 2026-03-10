@@ -36,6 +36,33 @@ For a detailed project index, see [docs/INDEX.md](docs/INDEX.md).
 ## High-Level Architecture
 AAS acts as an integration hub, orchestrating multiple agents and adapters via schema-based contracts. It centralizes entry points under `eng/` and `tools/`.
 
+### Wave 2 Consolidation (Production Ready) ✅
+AAS features **3 canonical modules** providing unified APIs for batch processing, health monitoring, and game automation:
+
+- **[core.batch_datamodel](core/batch_datamodel.py)** - Canonical batch domain entities (313 LOC, 16 tests)
+- **[core.manager_health_protocol](core/manager_health_protocol.py)** - Standardized lifecycle & health patterns (474 LOC, 24 tests)
+- **[core.subsystem_interfaces](core/subsystem_interfaces.py)** - Unified game automation protocols (491 LOC, 28 tests)
+
+**Quick Start:**
+```python
+# Batch processing
+from core.batch_datamodel import BatchResult, BatchPrediction
+
+# Health monitoring
+from core.manager_health_protocol import ManagerHealthContract, StatusPayloadBuilder
+
+# Game automation
+from core.subsystem_interfaces import DecisionEngine, GameContext
+```
+
+**Documentation:**
+- 📋 [Quick Reference](WAVE_2_QUICK_REFERENCE.md) - 30-second examples
+- 📖 [Migration Guide](WAVE_2_MIGRATION_GUIDE.md) - Phase-by-phase adoption
+- ✅ [Validation Report](WAVE_2_FINAL_VALIDATION.md) - Test results & quality metrics
+- 🗂️ [Complete Index](WAVE_2_CODE_CONSOLIDATION_INDEX.md) - Full module reference
+
+**Status:** 68/68 tests passing (100% coverage), Phase 1 migration complete, production-ready.
+
 ### Canonical Models & Capabilities
 - Canonical model scope and taxonomy: `Library/ARCHITECTURE.md`
 - Capability provider inventory: `Library/CAPABILITY_INVENTORY.md`

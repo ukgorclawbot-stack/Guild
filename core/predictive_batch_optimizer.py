@@ -9,79 +9,27 @@ This module adds intelligence to batch processing by:
 5. Dynamic adaptation - adjusting strategies based on real-time conditions
 
 The optimizer transforms basic batch processing into an intelligent, self-improving system.
+
+⚠️ NOTE: Batch datamodels (BatchStrategy, TaskComplexity, BatchPrediction, BatchOutcome, SystemLoad)
+have been consolidated into core.batch_datamodel (Wave 2 consolidation, 2026-03-09).
+This module now re-exports from the canonical source for backward compatibility.
 """
 
 from typing import Dict, List, Optional, Any, Tuple
-from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from enum import Enum
 import json
 import statistics
 import math
 from pathlib import Path
 from loguru import logger
 
-
-class BatchStrategy(Enum):
-    """Different batch processing strategies."""
-
-    COST_OPTIMIZED = "cost_optimized"  # Larger batches, longer wait times
-    SPEED_OPTIMIZED = "speed_optimized"  # Smaller batches, faster processing
-    BALANCED = "balanced"  # Balance between cost and speed
-    ADAPTIVE = "adaptive"  # Dynamically adjust based on conditions
-
-
-class TaskComplexity(Enum):
-    """Task complexity levels for batch optimization."""
-
-    SIMPLE = "simple"  # Basic tasks, fast processing
-    MODERATE = "moderate"  # Standard tasks, normal processing
-    COMPLEX = "complex"  # Complex tasks, slower processing
-    CRITICAL = "critical"  # High-priority tasks, immediate processing
-
-
-@dataclass
-class BatchPrediction:
-    """Prediction for optimal batch configuration."""
-
-    optimal_batch_size: int
-    estimated_processing_time: timedelta
-    estimated_cost: float
-    confidence: float  # 0.0-1.0
-    strategy_used: BatchStrategy
-    reasoning: List[str]
-    recommended_timing: datetime
-    resource_requirements: Dict[str, Any]
-
-
-@dataclass
-class BatchOutcome:
-    """Actual outcome of a batch for learning purposes."""
-
-    batch_id: str
-    predicted_size: int
-    actual_size: int
-    predicted_time: timedelta
-    actual_time: timedelta
-    predicted_cost: float
-    actual_cost: float
-    success_rate: float
-    strategy_used: BatchStrategy
-    task_complexities: List[TaskComplexity]
-    timestamp: datetime = field(default_factory=datetime.now)
-
-
-@dataclass
-class SystemLoad:
-    """Current system load metrics."""
-
-    cpu_usage: float
-    memory_usage: float
-    active_batches: int
-    queue_length: int
-    api_rate_limit_remaining: int
-    estimated_wait_time: timedelta
-    timestamp: datetime = field(default_factory=datetime.now)
+from core.batch_datamodel import (
+    BatchStrategy,
+    TaskComplexity,
+    BatchPrediction,
+    BatchOutcome,
+    SystemLoad,
+)
 
 
 class PredictiveBatchOptimizer:

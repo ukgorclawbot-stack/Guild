@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 from loguru import logger
-from core.batch.processor import BatchProcessor
+from core.managers import ManagerHub
 
 
 class AutoBatcher:
@@ -17,7 +17,8 @@ class AutoBatcher:
         self.config = config
         self.dry_run = dry_run
         self.max_tasks = max_tasks
-        self.processor = BatchProcessor(config) if not dry_run else None
+        self.hub = ManagerHub.create(config=config)
+        self.unified_batch = self.hub.unified_batch
         self.board_path = Path("handoff/ACTIVE_TASKS.md")
 
     def archive_done_tasks(self) -> int:
@@ -172,48 +173,30 @@ class AutoBatcher:
                 "status": "dry_run",
             }
 
-        if not self.processor:
-            logger.error("No processor available (dry_run mode)")
-            return None
-
-        # Build batch requests
-        requests = []
-        for task in tasks:
-            custom_id = task["id"]
-            prompt = f"""Task: {task['title']}
-
-Provide a detailed implementation plan for this task including:
-1. Technical requirements and dependencies
-2. Detailed implementation steps
-3. Code examples and file structure
-4. Testing strategy
-5. Integration considerations"""
-
-            requests.append(
-                {
-                    "custom_id": custom_id,
-                    "method": "POST",
-                    "url": "/v1/chat/completions",
-                    "body": {
-                        "model": self.config.openai_model,
-                        "messages": [
-                            {
-                                "role": "system",
-                                "content": "You are an expert software architect and developer.",
-                            },
-                            {"role": "user", "content": prompt},
-                        ],
-                        "max_tokens": 4000,
-                    },
-                }
-            )
-
         try:
-            batch_id = await self.processor.submit_batch(
-                requests=requests,
+            submission = await self.unified_batch.create_batch(
+                tasks=tasks,
                 description=f"Auto-batch: {len(tasks)} tasks",
                 metadata={"source": "auto_batch", "task_count": str(len(tasks))},
+                intelligent=True,
             )
+
+            batch_id = None
+            if isinstance(submission, dict):
+                submitted = submission.get("submitted_batches")
+                if isinstance(submitted, list) and submitted:
+                    first = submitted[0]
+                    if isinstance(first, dict):
+                        batch_id = first.get("batch_id")
+                if not batch_id:
+                    candidate = submission.get("batch_id")
+                    if isinstance(candidate, str):
+                        batch_id = candidate
+
+            if not batch_id:
+                logger.error("Unified batch submission returned no batch_id")
+                return None
+
             logger.success(f"Submitted batch {batch_id} with {len(tasks)} tasks")
             return {
                 "batch_id": batch_id,

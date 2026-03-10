@@ -34,29 +34,51 @@ def cli():
 def submit(max_tasks: int):
     """Submit eligible tasks to batch (aggressive by default)."""
     hub = get_hub()
-    if not hub.batch_manager:
+    if not hub.unified_batch:
         click.echo("Batch API not configured; set OPENAI_API_KEY and retry.")
         raise SystemExit(1)
-    batch_id = asyncio.run(hub.tasks.batch_multiple_tasks(max_tasks=max_tasks))
+
+    tasks = hub.tasks.find_unbatched_tasks(max_tasks)
+    if not tasks:
+        click.echo("No eligible tasks to batch.")
+        return
+
+    submission = asyncio.run(
+        hub.unified_batch.create_batch(
+            tasks=tasks,
+            description=f"CLI submit: {len(tasks)} tasks",
+            intelligent=True,
+        )
+    )
+    batch_id = None
+    submitted = submission.get("submitted_batches", []) if isinstance(submission, dict) else []
+    if submitted and isinstance(submitted[0], dict):
+        batch_id = submitted[0].get("batch_id")
+    if not batch_id and isinstance(submission, dict):
+        batch_id = submission.get("batch_id")
+
     if batch_id:
         click.echo(f"✓ Batch submitted: {batch_id}")
     else:
-        click.echo("No eligible tasks to batch.")
+        click.echo("Batch submission returned no batch id.")
 
 
 @cli.command()
 def status():
     """List active batches."""
     hub = get_hub()
-    if not hub.batch_manager:
+    if not hub.unified_batch:
         click.echo("Batch API not configured; set OPENAI_API_KEY and retry.")
         raise SystemExit(1)
-    active = hub.batch_manager.list_active_batches()
-    if not active:
+    runs = hub.unified_batch.list_runs()
+    if not runs:
         click.echo("No active batches.")
         return
-    for batch in active:
-        click.echo(f"{batch['id']} | {batch['status']} | meta={batch.get('metadata')}")
+    for run in runs:
+        click.echo(
+            f"{run.get('provider_batch_id')} | {run.get('status')} | "
+            f"tasks={run.get('task_count')} | desc={run.get('description')}"
+        )
 
 
 @cli.command()
@@ -64,11 +86,11 @@ def status():
 def check(batch_id: str):
     """Check a specific batch."""
     hub = get_hub()
-    if not hub.batch_manager:
+    if not hub.unified_batch:
         click.echo("Batch API not configured; set OPENAI_API_KEY and retry.")
         raise SystemExit(1)
     try:
-        status = hub.batch_manager.get_batch_status(batch_id)
+        status = asyncio.run(hub.unified_batch.monitor_batch(batch_id))
         click.echo(f"{batch_id}: {status}")
     except Exception as e:
         click.echo(f"Error: {e}")
@@ -80,10 +102,28 @@ def check(batch_id: str):
 def task(task_id: str):
     """Batch a single task."""
     hub = get_hub()
-    if not hub.batch_manager:
+    if not hub.unified_batch:
         click.echo("Batch API not configured; set OPENAI_API_KEY and retry.")
         raise SystemExit(1)
-    batch_id = asyncio.run(hub.tasks.batch_task(task_id))
+    task = hub.tasks.get_task_status(task_id)
+    if "error" in task:
+        click.echo(f"Failed to load task {task_id}")
+        raise SystemExit(1)
+
+    submission = asyncio.run(
+        hub.unified_batch.create_batch(
+            tasks=[{**task, "id": task_id}],
+            description=f"CLI single task: {task_id}",
+            intelligent=True,
+        )
+    )
+    batch_id = None
+    submitted = submission.get("submitted_batches", []) if isinstance(submission, dict) else []
+    if submitted and isinstance(submitted[0], dict):
+        batch_id = submitted[0].get("batch_id")
+    if not batch_id and isinstance(submission, dict):
+        batch_id = submission.get("batch_id")
+
     if batch_id:
         click.echo(f"✓ Task {task_id} batched ({batch_id})")
     else:

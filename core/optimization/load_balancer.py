@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
-from core.circuit_breaker import CircuitBreaker
+from core.resilience_primitives import CircuitBreaker
 
 
 @dataclass

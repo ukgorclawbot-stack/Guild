@@ -21,7 +21,7 @@ if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
 from core.managers import ManagerHub
-from core.predictive_batch_optimizer import BatchStrategy, TaskComplexity
+from core.batch_datamodel import BatchStrategy, TaskComplexity
 from loguru import logger
 import json
 

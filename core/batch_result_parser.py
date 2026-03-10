@@ -2,68 +2,23 @@
 
 Handles parsing, aggregation, error collection, and result statistics.
 Part of AAS-238 infrastructure enhancement.
+
+⚠️ NOTE: Batch datamodels (ResultStatus, IndividualResult, BatchResult) have been
+consolidated into core.batch_datamodel (Wave 2 consolidation, 2026-03-09).
+This module now re-exports from the canonical source for backward compatibility.
 """
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
 from typing import Dict, List, Optional
 import json
 from loguru import logger
 
-
-class ResultStatus(Enum):
-    """Result status enumeration."""
-
-    SUCCESS = "success"
-    PARTIAL = "partial"
-    FAILED = "failed"
-    PENDING = "pending"
-
-
-@dataclass
-class IndividualResult:
-    """Result of a single batch operation."""
-
-    item_id: str
-    status: ResultStatus
-    data: Optional[Dict] = None
-    error: Optional[str] = None
-    duration_ms: float = 0.0
-    metadata: Dict = field(default_factory=dict)
-
-
-@dataclass
-class BatchResult:
-    """Aggregated result of batch operation."""
-
-    batch_id: str
-    total_items: int
-    successful_items: int
-    failed_items: int
-    results: List[IndividualResult] = field(default_factory=list)
-    errors: List[str] = field(default_factory=list)
-    start_time: Optional[datetime] = None
-    end_time: Optional[datetime] = None
-    total_duration_ms: float = 0.0
-    metadata: Dict = field(default_factory=dict)
-
-    @property
-    def success_rate(self) -> float:
-        """Calculate success rate as percentage."""
-        if self.total_items == 0:
-            return 0.0
-        return (self.successful_items / self.total_items) * 100
-
-    @property
-    def status(self) -> ResultStatus:
-        """Determine overall batch status."""
-        if self.failed_items == 0:
-            return ResultStatus.SUCCESS
-        elif self.successful_items == 0:
-            return ResultStatus.FAILED
-        else:
-            return ResultStatus.PARTIAL
+from core.batch_datamodel import (
+    ResultStatus,
+    IndividualResult,
+    BatchResult,
+)
 
 
 class BatchResultParser:

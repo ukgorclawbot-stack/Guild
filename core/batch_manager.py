@@ -21,12 +21,21 @@ except Exception as exc:  # noqa: BLE001
 else:
     _OPENAI_IMPORT_ERROR = None
 from core.protocol_manager import ManagerProtocol
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 
 
-class BatchManager(ManagerProtocol):
+class BatchManager(ManagerProtocol, LifecycleStateMixin):  # type: ignore[misc]
     """Unified manager for OpenAI Batch API operations."""
 
     def __init__(self, config, ws_manager=None):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.config = config
         self.base_url = None
         batch_api_key = os.getenv("OPENAI_BATCH_API_KEY", "").strip()
@@ -55,6 +64,7 @@ class BatchManager(ManagerProtocol):
         self.batch_dir = Path("artifacts/batch")
         self.batch_dir.mkdir(parents=True, exist_ok=True)
         self.ws_manager = ws_manager
+        self._transition_state(LifecycleState.RUNNING)
         logger.info("BatchManager initialized")
 
     def _ensure_client(self) -> None:
@@ -179,7 +189,7 @@ class BatchManager(ManagerProtocol):
                     logger.warning(f"Invalid deadline format: {deadline}")
 
             # Get optimization prediction
-            from core.predictive_batch_optimizer import BatchStrategy
+            from core.batch_datamodel import BatchStrategy
 
             strategy_enum = (
                 BatchStrategy(strategy.lower())
@@ -347,7 +357,7 @@ class BatchManager(ManagerProtocol):
                 return
 
             # Create prediction object from metadata
-            from core.predictive_batch_optimizer import BatchPrediction, BatchStrategy
+            from core.batch_datamodel import BatchPrediction, BatchStrategy
             from datetime import timedelta, datetime
 
             prediction = BatchPrediction(
@@ -463,10 +473,48 @@ class BatchManager(ManagerProtocol):
             logger.error(f"Failed to get batch status for {batch_id}: {e}")
             raise
 
-    def list_active_batches(self) -> List[Dict[str, Any]]:
-        """List all active/pending batches."""
+    # ===== Legacy compatibility wrappers (deprecated) =====
+
+    def supports_batch_api(self) -> bool:
+        """Deprecated: use hub.unified_batch capabilities instead."""
+        logger.warning("BatchManager.supports_batch_api() is deprecated; use hub.unified_batch")
+        return self.client is not None
+
+    def get_status_by_id(self, batch_id: str) -> Dict[str, Any]:
+        """Deprecated alias for get_batch_status (kept for legacy callers)."""
+        logger.warning("BatchManager.get_status_by_id() is deprecated; use hub.unified_batch.monitor_batch")
+        return self.get_batch_status(batch_id)
+
+    async def get_results(self, batch_id: str) -> List[Dict[str, Any]]:
+        """Deprecated result retrieval helper kept for legacy script paths."""
+        logger.warning("BatchManager.get_results() is deprecated; use hub.unified_batch.retrieve_results/parse_results")
         self._ensure_client()
         try:
+            batch = await asyncio.to_thread(self.client.batches.retrieve, batch_id)
+            output_file_id = getattr(batch, "output_file_id", None)
+            if not output_file_id:
+                return []
+            content = await asyncio.to_thread(self.client.files.content, str(output_file_id))
+            text = getattr(content, "text", "")
+            rows: List[Dict[str, Any]] = []
+            for line in text.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    rows.append({"raw": line, "error": "invalid_jsonl_line"})
+            return rows
+        except Exception as exc:  # noqa: BLE001
+            logger.error(f"Failed to retrieve results for {batch_id}: {exc}")
+            return []
+
+    def list_active_batches(self) -> List[Dict[str, Any]]:
+        """List all active/pending batches."""
+        try:
+            if self.client is None:
+                return []
             batches = self.client.batches.list(limit=100)
             return [
                 {"id": b.id, "status": b.status, "metadata": b.metadata}
@@ -479,15 +527,55 @@ class BatchManager(ManagerProtocol):
 
     # ===== Protocol Implementation =====
 
-    def get_status(self) -> dict:
-        """Return BatchManager status."""
+    def get_status(self, batch_id: Optional[str] = None) -> dict:
+        """Return manager status or batch status (legacy `batch_id` compatibility)."""
+        if batch_id is not None:
+            logger.warning("BatchManager.get_status(batch_id) is deprecated; use get_batch_status(batch_id)")
+            return self.get_batch_status(batch_id)
+
         active = self.list_active_batches()
-        return {
+        client_available = self.client is not None
+        
+        payload = (
+            StatusPayloadBuilder("BatchManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(
+                HealthStatus.HEALTHY if client_available and self.batch_dir.exists()
+                else HealthStatus.DEGRADED if self.batch_dir.exists()
+                else HealthStatus.UNHEALTHY
+            )
+            .with_metric("active_batches", len(active))
+            .with_metric("client_available", client_available)
+            .with_metric("batch_dir_exists", self.batch_dir.exists())
+            .with_config("batch_dir", str(self.batch_dir))
+            .with_config("base_url", str(self.base_url) if self.base_url else "default")
+            .build()
+        )
+        
+        # Preserve legacy top-level keys for backward compatibility
+        payload.update({
             "type": "BatchManager",
-            "version": "2.0",
+            "version": "2.1",
             "active_batches": len(active),
             "batch_dir": str(self.batch_dir),
-        }
+        })
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for BatchManager."""
+        client_ok = self.client is not None
+        dir_ok = self.batch_dir.exists()
+        is_healthy = client_ok and dir_ok
+        
+        return (
+            HealthCheckResult(
+                status=HealthStatus.HEALTHY if is_healthy else HealthStatus.DEGRADED,
+                is_healthy=is_healthy,
+                message="BatchManager operational" if is_healthy else "BatchManager degraded"
+            )
+            .add_check("openai_client", client_ok)
+            .add_check("batch_directory", dir_ok)
+        )
 
     def validate(self) -> bool:
         """Validate BatchManager state."""

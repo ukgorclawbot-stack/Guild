@@ -14,6 +14,13 @@ from loguru import logger
 
 from core.comm.normalize import normalize_comm_envelope
 from core.comm.validate import validate_inbound_or_log, validate_outbound_or_log
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 from kernel.reliability import (
     DurableOutbox,
     OutboxTransport,
@@ -165,8 +172,10 @@ class AgentState:
     ws: Optional[Any] = None
 
 
-class AgentGateway:
+class AgentGateway(LifecycleStateMixin):  # type: ignore[misc]
     def __init__(self, hub: Any, config: Any) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hub = hub
         self.config = config
         self._agents: Dict[str, AgentState] = {}
@@ -191,6 +200,8 @@ class AgentGateway:
         
         # Phase 3.1: ACK listener for handling incoming ACKs
         self.ack_listener: Optional[AckListener] = None
+        
+        self._transition_state(LifecycleState.RUNNING)
 
     async def initialize_outbox(self) -> None:
         """Initialize the durable outbox and replay pending messages.
@@ -372,16 +383,47 @@ class AgentGateway:
         await self._close_bus()
 
     def get_status(self) -> Dict[str, Any]:
-        status = {
-            "enabled": bool(getattr(self.config, "agent_gateway_enabled", False)),
-            "transports": {
-                "http": bool(getattr(self.config, "agent_http_enabled", False)),
-                "ws": bool(getattr(self.config, "agent_ws_enabled", False)),
-                "file": bool(getattr(self.config, "agent_file_enabled", False)),
-                "git": bool(getattr(self.config, "agent_git_enabled", False)),
-                "bus": bool(getattr(self.config, "agent_bus_enabled", False)),
-                "plugin": bool(getattr(self.config, "agent_plugin_enabled", False)),
-            },
+        """Return AgentGateway status with health protocol integration."""
+        enabled = bool(getattr(self.config, "agent_gateway_enabled", False))
+        agent_count = len(self._agents)
+        inbound_depth = len(self._inbound)
+        
+        # Determine health status
+        if not enabled:
+            health_status = HealthStatus.UNHEALTHY
+        elif agent_count == 0:
+            health_status = HealthStatus.DEGRADED
+        else:
+            health_status = HealthStatus.HEALTHY
+        
+        # Build core status payload
+        builder = (
+            StatusPayloadBuilder("AgentGateway")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("agent_count", agent_count)
+            .with_metric("inbound_depth", inbound_depth)
+            .with_config("enabled", enabled)
+        )
+        
+        # Add transport configs
+        transports = {
+            "http": bool(getattr(self.config, "agent_http_enabled", False)),
+            "ws": bool(getattr(self.config, "agent_ws_enabled", False)),
+            "file": bool(getattr(self.config, "agent_file_enabled", False)),
+            "git": bool(getattr(self.config, "agent_git_enabled", False)),
+            "bus": bool(getattr(self.config, "agent_bus_enabled", False)),
+            "plugin": bool(getattr(self.config, "agent_plugin_enabled", False)),
+        }
+        for transport, enabled in transports.items():
+            builder.with_config(f"transport_{transport}", enabled)
+        
+        status = builder.build()
+        
+        # Preserve legacy format for backward compatibility
+        status.update({
+            "enabled": enabled,
+            "transports": transports,
             "agents": {
                 agent_id: {
                     "session_id": state.session_id,
@@ -393,8 +435,8 @@ class AgentGateway:
                 }
                 for agent_id, state in self._agents.items()
             },
-            "inbound_depth": len(self._inbound),
-        }
+            "inbound_depth": inbound_depth,
+        })
         
         # Phase 3.0: Add outbox health metrics
         if self.outbox and self._outbox_initialized:
@@ -468,6 +510,24 @@ class AgentGateway:
             }
         
         return status
+    
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for AgentGateway."""
+        enabled = bool(getattr(self.config, "agent_gateway_enabled", False))
+        has_agents = len(self._agents) > 0
+        is_healthy = enabled and has_agents
+        
+        return (
+            HealthCheckResult(
+                status=HealthStatus.HEALTHY if is_healthy else HealthStatus.DEGRADED,
+                is_healthy=is_healthy,
+                message="AgentGateway operational" if is_healthy else "AgentGateway degraded"
+            )
+            .add_check("gateway_enabled", enabled)
+            .add_check("agents_connected", has_agents)
+            .add_check("outbox_initialized", self._outbox_initialized)
+            .add_check("dedup_initialized", self._dedup_initialized)
+        )
 
     def check_in(
         self,

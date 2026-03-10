@@ -29,8 +29,13 @@
    - Designated Source of Truth + Source of Direction for roadmap navigation
    - Canonical source hierarchy (authority → roadmap → runbook → archive)
    - Branch registration template for future roadmap/doc additions
+   - Includes collective intelligence archetype compass (Marauder's Map / Akoshic / Alexandria / L-space framing)
 - **[../registry/OMNI_BACKMAP_MANIFEST_2026-03-09.csv](../registry/OMNI_BACKMAP_MANIFEST_2026-03-09.csv)**
    - Machine-readable back-map baseline (path → vector/frontier/lane/authority/state)
+- **[../registry/OMNI_EXISTING_ASSETS_INVENTORY_2026-03-09.csv](../registry/OMNI_EXISTING_ASSETS_INVENTORY_2026-03-09.csv)**
+   - Comprehensive plotted inventory of first-party roadmap/runbook/index/agents/contracts assets
+- **[../registry/OMNI_EXISTING_ASSETS_SUMMARY_2026-03-09.json](../registry/OMNI_EXISTING_ASSETS_SUMMARY_2026-03-09.json)**
+   - Inventory totals by type and owner for quick health checks
 
 ---
 

@@ -6,7 +6,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from loguru import logger
 
-from core.resilience import Bulkhead, CircuitBreaker, ResilientExecutor, RetryPolicy
+from core.resilience_primitives import Bulkhead, CircuitBreaker, ResilientExecutor, RetryPolicy
 
 
 @dataclass

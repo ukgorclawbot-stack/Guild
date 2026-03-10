@@ -2547,7 +2547,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
         """Get batch configuration prediction without submitting."""
         try:
             if hasattr(hub, "batch_optimizer"):
-                from core.predictive_batch_optimizer import BatchStrategy
+                from core.batch_datamodel import BatchStrategy
                 from datetime import datetime
 
                 # Parse inputs

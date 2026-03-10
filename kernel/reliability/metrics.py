@@ -200,6 +200,45 @@ jetstream_consumer_delivery_latency_seconds = Histogram(
     registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
 )
 
+
+# ============================================================================
+# Orchestration Record Metrics
+# ============================================================================
+
+orchestration_records_validated_total = Counter(
+    "orchestration_records_validated_total",
+    "Total orchestration records validated (schema + linkage)",
+    ["record_type", "status"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+orchestration_record_schema_errors_total = Counter(
+    "orchestration_record_schema_errors_total",
+    "Total schema validation errors by record type",
+    ["record_type"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+orchestration_record_linkage_errors_total = Counter(
+    "orchestration_record_linkage_errors_total",
+    "Total linkage validation errors (orphan outcomes)",
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+orchestration_record_files_gauge = Gauge(
+    "orchestration_record_files_gauge",
+    "Current number of record files by type",
+    ["record_type"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
+orchestration_record_invalid_json_total = Counter(
+    "orchestration_record_invalid_json_total",
+    "Total invalid JSON files by record type",
+    ["record_type"],
+    registry=REGISTRY if PROMETHEUS_AVAILABLE else None,
+)
+
 jetstream_consumer_redeliveries_total = Counter(
     "jetstream_consumer_redeliveries_total",
     "Total message redeliveries",

@@ -1,7 +1,9 @@
 from typing import Optional, Any, Dict, List
 from pydantic import BaseModel, Field
-from datetime import datetime, UTC
+from datetime import datetime, timezone
 from loguru import logger
+
+UTC = timezone.utc
 
 
 class ManagerProtocol:

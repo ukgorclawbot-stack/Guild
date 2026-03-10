@@ -37,6 +37,31 @@ When overlap exists between vectors/frontiers/branches, resolve in this order:
 
 ---
 
+## Collective intelligence archetype compass (Library-first)
+
+This ecosystem treats `Library` as a sustained, informed collective memory and direction surface.
+The following reference archetypes map to concrete operating behavior:
+
+| Reference | AAS/Library interpretation | Operational implementation |
+|---|---|---|
+| Marauder's Map | Live map of moving parts and current state | Orchestration pathways + runtime telemetry + per-repo status snapshots |
+| Akoshic Records | Durable memory of what happened and why | Evidence packets, decision logs, back-map manifests, lineage-aware contracts |
+| Wan Shi Tong's Library | Knowledge with consequences and guardrails | Library authority model + policy gates + fail-closed contract governance |
+| Library of Alexandria | Curated source-of-truth preservation | Canonical hierarchy, promotion rules, archive/reference separation |
+| Library of Babel | Vast possibility space with discoverability constraints | Omnidirectional vectors with lane scoping, ranking, and branch triggers |
+| L-space | Nonlinear linkage between related knowledge | Cross-repo indexing, overlap matrix, vector↔frontier↔lane navigation |
+
+### Design principle
+
+The "Library" is not static documentation storage. It is a living coordination substrate:
+
+1. Preserve truth (contracts, lineage, authority)
+2. Provide direction (vectors, frontiers, lane sequencing)
+3. Reduce repeated work (back-mapping + registration requirements)
+4. Keep exploration infinite but governed (branching with policy and evidence)
+
+---
+
 ## A. Canonical roadmap set (active)
 
 ### AAS core
@@ -186,6 +211,21 @@ Create a machine-readable registry under `docs/registry/` with one row per roadm
 Current baseline manifest:
 
 - `docs/registry/OMNI_BACKMAP_MANIFEST_2026-03-09.csv`
+
+Comprehensive first-party asset inventory snapshot:
+
+- `docs/registry/OMNI_EXISTING_ASSETS_INVENTORY_2026-03-09.csv`
+- `docs/registry/OMNI_EXISTING_ASSETS_SUMMARY_2026-03-09.json`
+
+Snapshot totals (March 9, 2026):
+
+- Total assets plotted: **206**
+- By type: **40 roadmaps**, **7 runbooks**, **13 indexes**, **10 AGENTS guides**, **114 contract schemas**, **21 contract examples**, **1 contract registry**
+- By owner: **AAS 117**, **Library 64**, **AndroidApp 5**, **Workbench 5**, **Maelstrom 4**, **Merlin 4**, **MyFortress 4**, **Guild 3**
+
+Regenerate inventory (keep source-of-truth current):
+
+- `scripts/generate_omni_assets_inventory.py --date YYYY-MM-DD`
 
 ---
 

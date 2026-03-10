@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import re
 import subprocess
 import sys
 import time
+import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional, Tuple
 from urllib.request import Request, urlopen
@@ -37,6 +40,20 @@ try:
     TELEMETRY_AVAILABLE = True
 except ImportError:
     TELEMETRY_AVAILABLE = False
+
+try:
+    import nats
+
+    NATS_AVAILABLE = True
+except ImportError:
+    NATS_AVAILABLE = False
+
+try:
+    from jsonschema import Draft202012Validator
+
+    JSONSCHEMA_AVAILABLE = True
+except ImportError:
+    JSONSCHEMA_AVAILABLE = False
 
 
 def _is_windows() -> bool:
@@ -194,6 +211,176 @@ def _clear_stop(repo_root: Path) -> None:
         stop_path.unlink()
     except FileNotFoundError:
         pass
+
+
+def _new_id(prefix: str) -> str:
+    return f"{prefix}-{uuid.uuid4().hex[:16]}"
+
+
+def _utc_iso() -> str:
+    return f"{datetime.utcnow().isoformat()}Z"
+
+
+def _validate_outcome_record_schema(repo_root: Path, record: dict[str, Any]) -> bool:
+    if not JSONSCHEMA_AVAILABLE:
+        return True
+    schema_path = (
+        repo_root
+        / "Library"
+        / "contracts"
+        / "runtime"
+        / "outcome_record.v1.schema.json"
+    )
+    if not schema_path.exists():
+        return True
+    try:
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        Draft202012Validator(schema).validate(record)
+        return True
+    except Exception:
+        return False
+
+
+def _emit_outcome_record(
+    *,
+    repo_root: Path,
+    slot_state: dict[str, Any],
+    slot: int,
+    task_id: str,
+    actor: str,
+    rc: int,
+    done: bool,
+) -> dict[str, Any]:
+    records_dir = (
+        repo_root
+        / ".opencode"
+        / "runs"
+        / "orchestration"
+        / "records"
+        / "outcome"
+    )
+    records_dir.mkdir(parents=True, exist_ok=True)
+
+    work_packet_id = str(slot_state.get("work_packet_id") or "").strip()
+    if not work_packet_id:
+        work_packet_id = _new_id("wpk")
+        slot_state["work_packet_id"] = work_packet_id
+
+    task_artifact_dir = _task_artifact_dir(repo_root, task_id)
+    artifact_refs: list[str] = []
+    for candidate in ["DONE.md", "PAUSE_REPORT.md"]:
+        p = task_artifact_dir / candidate
+        if p.exists():
+            try:
+                artifact_refs.append(str(p.relative_to(repo_root)).replace("\\", "/"))
+            except Exception:
+                artifact_refs.append(str(p))
+
+    if int(rc) == 0 and bool(done):
+        result = "success"
+        quality_signal = "good"
+    elif int(rc) == 0 and not bool(done):
+        result = "partial"
+        quality_signal = "acceptable"
+    else:
+        result = "failure"
+        quality_signal = "needs_review"
+
+    outcome_id = _new_id("out")
+    record: dict[str, Any] = {
+        "schema_version": 1,
+        "outcome_id": outcome_id,
+        "work_packet_id": work_packet_id,
+        "reported_by": "guild",
+        "reported_at_utc": _utc_iso(),
+        "result": result,
+        "quality_signal": quality_signal,
+        "summary": f"slot={int(slot)} task={task_id} actor={actor} rc={int(rc)} done={bool(done)}",
+        "artifact_refs": artifact_refs,
+        "follow_up_needed": not bool(done),
+        "follow_up_frontier": "orchestration" if not bool(done) else "delivery",
+        "correlation_id": _new_id("corr"),
+    }
+    if int(rc) != 0:
+        record["failure_reason"] = f"autopilot_exit_code_{int(rc)}"
+
+    is_valid = _validate_outcome_record_schema(repo_root, record)
+    if is_valid:
+        (records_dir / f"{outcome_id}.json").write_text(
+            json.dumps(record, indent=2) + "\n", encoding="utf-8"
+        )
+    else:
+        invalid_dir = records_dir / "invalid"
+        invalid_dir.mkdir(parents=True, exist_ok=True)
+        (invalid_dir / f"{outcome_id}.json").write_text(
+            json.dumps(record, indent=2) + "\n", encoding="utf-8"
+        )
+        print(f"[Outcome] schema validation failed for {outcome_id}; wrote to {invalid_dir}")
+    return record
+
+
+async def _publish_outcome_record_nats_async(
+    *,
+    nats_url: str,
+    record: dict[str, Any],
+) -> bool:
+    if not NATS_AVAILABLE:
+        return False
+
+    client = None
+    try:
+        client = await nats.connect(str(nats_url))
+        envelope = {
+            "schemaName": "aas-comm-envelope",
+            "schemaVersion": "1.0.0",
+            "kind": "orchestration.record.outcome.v1",
+            "topic": "aas.orchestration.records.outcome.v1",
+            "message_id": _new_id("msg"),
+            "emitted_utc": _utc_iso(),
+            "trace_id": f"trace-{time.time()}",
+            "payload": record,
+            "source": {
+                "module_id": "guild-idle-scheduler",
+                "host": os.getenv("COMPUTERNAME", "unknown"),
+            },
+        }
+        await client.publish(
+            "aas.orchestration.records.outcome.v1",
+            json.dumps(envelope).encode("utf-8"),
+        )
+        return True
+    except Exception:
+        return False
+    finally:
+        if client is not None:
+            try:
+                await client.close()
+            except Exception:
+                pass
+
+
+def _publish_outcome_record_nats(
+    *,
+    repo_root: Path,
+    enabled: bool,
+    nats_url: str,
+    record: dict[str, Any],
+) -> bool:
+    if not enabled:
+        return False
+    if not _validate_outcome_record_schema(repo_root, record):
+        return False
+    try:
+        return bool(
+            asyncio.run(
+                _publish_outcome_record_nats_async(
+                    nats_url=nats_url,
+                    record=record,
+                )
+            )
+        )
+    except Exception:
+        return False
 
 
 def _decide_policy(
@@ -1170,6 +1357,23 @@ def main(argv: Optional[list[str]] = None) -> int:
         default=False,
         help="Claim a task and prepare branch/worktree/objective/state, but do not run autopilot.",
     )
+    parser.add_argument(
+        "--publish-outcome-nats",
+        action="store_true",
+        default=True,
+        help="Publish emitted outcome records to NATS topic aas.orchestration.records.outcome.v1.",
+    )
+    parser.add_argument(
+        "--no-publish-outcome-nats",
+        dest="publish_outcome_nats",
+        action="store_false",
+        help="Disable NATS publication for outcome records (local file emission remains enabled).",
+    )
+    parser.add_argument(
+        "--nats-url",
+        default=os.getenv("AAS_NATS_URL") or "nats://localhost:4222",
+        help="NATS server URL for outcome record publication.",
+    )
 
     # Pass-through env knobs
     parser.add_argument("--llm-base-url", default=None)
@@ -1529,6 +1733,25 @@ def main(argv: Optional[list[str]] = None) -> int:
 
                     slot_state["last_rc"] = int(rc)
                     slot_state["last_run_ts"] = time.time()
+
+                    done_now = _is_task_done(repo_root, owned_task_id)
+                    outcome = _emit_outcome_record(
+                        repo_root=repo_root,
+                        slot_state=slot_state,
+                        slot=int(args.slot),
+                        task_id=owned_task_id,
+                        actor=str(args.actor),
+                        rc=int(rc),
+                        done=bool(done_now),
+                    )
+                    published = _publish_outcome_record_nats(
+                        repo_root=repo_root,
+                        enabled=bool(args.publish_outcome_nats),
+                        nats_url=str(args.nats_url),
+                        record=outcome,
+                    )
+                    slot_state["last_outcome_id"] = str(outcome.get("outcome_id") or "")
+                    slot_state["last_outcome_published"] = bool(published)
                     _save_slot_state(repo_root, int(args.slot), slot_state)
 
                     if int(rc) != 0:
@@ -1554,7 +1777,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                             branch=owned_branch,
                             detail="cycle completed",
                         )
-                        if _is_task_done(repo_root, owned_task_id):
+                        if done_now:
                             done_lock = _acquire_lock(repo_root, "guild_claim")
                             try:
                                 if done_lock is None:
@@ -1712,6 +1935,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                     int(args.slot),
                     {
                         "task_id": task_id,
+                        "work_packet_id": _new_id("wpk"),
                         "title": title,
                         "branch": branch,
                         "worktree": str(run_root) if bool(args.use_worktree) else "",
@@ -1766,6 +1990,30 @@ def main(argv: Optional[list[str]] = None) -> int:
                     )
                     rc = 2
 
+                # Emit canonical runtime outcome record for each cycle.
+                slot_state_after = _load_slot_state(repo_root, int(args.slot))
+                done_now = _is_task_done(repo_root, task_id)
+                outcome = _emit_outcome_record(
+                    repo_root=repo_root,
+                    slot_state=slot_state_after,
+                    slot=int(args.slot),
+                    task_id=task_id,
+                    actor=str(args.actor),
+                    rc=int(rc),
+                    done=bool(done_now),
+                )
+                published = _publish_outcome_record_nats(
+                    repo_root=repo_root,
+                    enabled=bool(args.publish_outcome_nats),
+                    nats_url=str(args.nats_url),
+                    record=outcome,
+                )
+                slot_state_after["last_rc"] = int(rc)
+                slot_state_after["last_run_ts"] = time.time()
+                slot_state_after["last_outcome_id"] = str(outcome.get("outcome_id") or "")
+                slot_state_after["last_outcome_published"] = bool(published)
+                _save_slot_state(repo_root, int(args.slot), slot_state_after)
+
                 if int(rc) != 0:
                     _write_heartbeat(
                         repo_root,
@@ -1789,7 +2037,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                         branch=branch,
                         detail="cycle completed",
                     )
-                    if _is_task_done(repo_root, task_id):
+                    if done_now:
                         done_lock = _acquire_lock(repo_root, "guild_claim")
                         try:
                             if done_lock is None:

@@ -37,11 +37,12 @@ import os
 import re
 import subprocess
 import sys
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, cast
 from urllib.request import Request, urlopen
 
 # Setup paths
@@ -76,6 +77,13 @@ try:
     NATS_AVAILABLE = True
 except ImportError:
     NATS_AVAILABLE = False
+
+# Optional schema validation for canonical record emission
+try:
+    from jsonschema import Draft202012Validator
+    JSONSCHEMA_AVAILABLE = True
+except ImportError:
+    JSONSCHEMA_AVAILABLE = False
 
 # Configure logging
 logging.basicConfig(
@@ -522,7 +530,7 @@ class ContextGatherer:
         logger.info("Gathering omniscient context from all AAS dimensions...")
         
         # Gather all dimensions in parallel
-        resource, task, git, metrics, roadmap, contract, workflow = await asyncio.gather(
+        gathered = await asyncio.gather(
             self.gather_resource_context(),
             self.gather_task_context(),
             self.gather_git_context(),
@@ -530,6 +538,18 @@ class ContextGatherer:
             self.gather_roadmap_context(),
             self.gather_contract_context(),
             self.gather_workflow_context(),
+        )
+        resource, task, git, metrics, roadmap, contract, workflow = cast(
+            tuple[
+                ResourceContext,
+                TaskContext,
+                GitContext,
+                MetricsContext,
+                RoadmapContext,
+                ContractContext,
+                WorkflowContext,
+            ],
+            gathered,
         )
 
         context = OmniscientContext(
@@ -712,6 +732,145 @@ class OrchestrationDirector:
             self.policy_orchestrator = PolicyOrchestrator()
             logger.info("Policy Orchestrator enabled")
 
+    @staticmethod
+    def _id(prefix: str) -> str:
+        return f"{prefix}-{uuid.uuid4().hex[:16]}"
+
+    @staticmethod
+    def _utc_iso() -> str:
+        return f"{datetime.utcnow().isoformat()}Z"
+
+    def _records_dir(self) -> Path:
+        path = self.repo_root / ".opencode" / "runs" / "orchestration" / "records"
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def _write_record(self, category: str, record_id: str, data: dict[str, Any]) -> None:
+        out_dir = self._records_dir() / category
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / f"{record_id}.json"
+        out_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    def _schema_path(self, rel_path: str) -> Path:
+        return self.repo_root / "Library" / rel_path
+
+    def _validate_record_against_schema(self, record: dict[str, Any], schema_rel_path: str) -> bool:
+        if not JSONSCHEMA_AVAILABLE:
+            logger.warning("jsonschema unavailable; skipping schema validation")
+            return True
+        schema_path = self._schema_path(schema_rel_path)
+        if not schema_path.exists():
+            logger.warning(f"Schema not found; skipping validation: {schema_path}")
+            return True
+        try:
+            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            Draft202012Validator(schema).validate(record)
+            return True
+        except Exception as e:
+            logger.error(f"Record validation failed ({schema_rel_path}): {e}")
+            return False
+
+    async def _publish_record(
+        self,
+        *,
+        topic: str,
+        kind: str,
+        record: dict[str, Any],
+        source_module: str,
+    ) -> None:
+        if not self.nats_client:
+            return
+
+        try:
+            envelope = {
+                "schemaName": "aas-comm-envelope",
+                "schemaVersion": "1.0.0",
+                "kind": kind,
+                "topic": topic,
+                "message_id": self._id("msg"),
+                "emitted_utc": self._utc_iso(),
+                "trace_id": f"trace-{datetime.now().timestamp()}",
+                "payload": record,
+                "source": {
+                    "module_id": source_module,
+                    "host": os.getenv("COMPUTERNAME", "unknown"),
+                },
+            }
+            await self.nats_client.publish(topic, json.dumps(envelope).encode("utf-8"))
+        except Exception as e:
+            logger.error(f"Failed to publish record to {topic}: {e}")
+
+    def _build_decision_record(self, context: OmniscientContext, decision: CouncilDecision) -> dict[str, Any]:
+        target_systems = ["aas"]
+        if decision.recommended_workflow in {"aggressive", "balanced", "conservative"}:
+            target_systems.extend(["guild", "merlin"])
+
+        priority = "p2"
+        if decision.decision == "aggressive" or context.task.priority_pressure > 0.7:
+            priority = "p1"
+        if decision.decision == "pause":
+            priority = "p0"
+
+        return {
+            "schema_version": 1,
+            "decision_id": self._id("dec"),
+            "issued_at_utc": self._utc_iso(),
+            "issued_by": "library",
+            "scope": "global",
+            "priority": priority,
+            "intent": f"Council decision={decision.decision}; workflow={decision.recommended_workflow or 'none'}",
+            "target_systems": sorted(set(target_systems)),
+            "contract_refs": [
+                "contracts/governance/decision_record.v1.schema.json",
+                "contracts/runtime/work_packet_record.v1.schema.json",
+            ],
+            "roadmap_ref": "docs/planning/OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md",
+        }
+
+    def _build_work_packet_record(
+        self,
+        *,
+        decision_id: str,
+        objective: str,
+        target_workflow: str,
+    ) -> dict[str, Any]:
+        assigned_system = "guild" if target_workflow in {"aggressive", "balanced", "conservative"} else "aas"
+        return {
+            "schema_version": 1,
+            "work_packet_id": self._id("wpk"),
+            "created_at_utc": self._utc_iso(),
+            "created_by": "aas",
+            "decision_id": decision_id,
+            "objective": objective,
+            "frontier": "orchestration",
+            "lane": "workflow-transition",
+            "assigned_system": assigned_system,
+            "status": "queued",
+            "inputs": [
+                "scripts/windows/start_guild_autopilot_workflow.ps1",
+                "orchestration_config.yaml",
+            ],
+            "acceptance_criteria": [
+                "Workflow launcher invoked successfully",
+                "Target workflow reflected in heartbeat",
+            ],
+            "correlation_id": self._id("corr"),
+        }
+
+    def _build_roadmap_record(self, context: OmniscientContext) -> dict[str, Any]:
+        state = "blocked" if context.roadmap.blocked_items > 0 else "active"
+        return {
+            "schema_version": 1,
+            "record_id": self._id("rmr"),
+            "captured_at_utc": self._utc_iso(),
+            "frontier": (context.roadmap.current_phase or "unknown").replace(" ", "-").lower(),
+            "lane": "orchestration",
+            "owner_system": "aas",
+            "state": state,
+            "source_ref": "scripts/guild_orchestration_director.py",
+            "notes": f"phase_completion_pct={context.roadmap.phase_completion_pct}",
+        }
+
     async def connect_nats(self):
         """Connect to NATS for federation communication"""
         if not NATS_AVAILABLE:
@@ -795,6 +954,54 @@ class OrchestrationDirector:
         except Exception as e:
             logger.error(f"Failed to publish decision to NATS: {e}")
 
+    async def emit_decision_record(self, context: OmniscientContext, decision: CouncilDecision) -> dict[str, Any]:
+        """Emit canonical Library vNext decision record."""
+        record = self._build_decision_record(context, decision)
+        if not self._validate_record_against_schema(
+            record,
+            "contracts/governance/decision_record.v1.schema.json",
+        ):
+            return record
+        self._write_record("decision", str(record["decision_id"]), record)
+        await self._publish_record(
+            topic="aas.orchestration.records.decision.v1",
+            kind="orchestration.record.decision.v1",
+            record=record,
+            source_module="orchestration-director",
+        )
+        return record
+
+    async def emit_work_packet_record(self, record: dict[str, Any]) -> None:
+        """Emit canonical work packet record for workflow transition actions."""
+        if not self._validate_record_against_schema(
+            record,
+            "contracts/runtime/work_packet_record.v1.schema.json",
+        ):
+            return
+        self._write_record("work-packet", str(record["work_packet_id"]), record)
+        await self._publish_record(
+            topic="aas.orchestration.records.work_packet.v1",
+            kind="orchestration.record.work_packet.v1",
+            record=record,
+            source_module="orchestration-director",
+        )
+
+    async def emit_roadmap_record(self, context: OmniscientContext) -> None:
+        """Emit canonical roadmap record from current cycle context."""
+        record = self._build_roadmap_record(context)
+        if not self._validate_record_against_schema(
+            record,
+            "contracts/governance/roadmap_record.v1.schema.json",
+        ):
+            return
+        self._write_record("roadmap", str(record["record_id"]), record)
+        await self._publish_record(
+            topic="aas.orchestration.records.roadmap.v1",
+            kind="orchestration.record.roadmap.v1",
+            record=record,
+            source_module="orchestration-director",
+        )
+
     def _seconds_since_last_transition(self) -> Optional[float]:
         if self._last_transition_utc is None:
             return None
@@ -849,6 +1056,8 @@ class OrchestrationDirector:
         """Apply council decision as an active orchestration action."""
         self._sync_active_workflow(context)
 
+        decision_record = await self.emit_decision_record(context, decision)
+
         if decision.recommended_action == "pause":
             logger.info("Self-care mode: pause requested (no workflow transition executed).")
             return
@@ -870,7 +1079,14 @@ class OrchestrationDirector:
             logger.info(f"Transition cooldown active ({remaining}s remaining), skipping workflow change.")
             return
 
-        self._run_workflow_launcher(target)
+        launched = self._run_workflow_launcher(target)
+        if launched:
+            work_packet = self._build_work_packet_record(
+                decision_id=str(decision_record["decision_id"]),
+                objective=f"Transition runtime workflow to '{target}'",
+                target_workflow=target,
+            )
+            await self.emit_work_packet_record(work_packet)
 
     async def monitor_and_adapt(self, interval_sec: int = 60):
         """Continuous monitoring and adaptation loop"""
@@ -905,6 +1121,9 @@ class OrchestrationDirector:
 
                     # 6. Persist context snapshot
                     await self._persist_snapshot(context, decision)
+
+                    # 6b. Emit roadmap record for canonical lane/frontier tracking
+                    await self.emit_roadmap_record(context)
 
                     # 7. Take action based on decision (active orchestration)
                     await self.apply_decision(context, decision)

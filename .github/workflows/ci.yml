@@ -91,6 +91,13 @@ jobs:
           else
             echo "Skipping library consumption validation; script missing"
           fi
+      - name: Validate orchestration records (schema + linkage)
+        run: |
+          if [ -f scripts/validate_orchestration_records.py ]; then
+            python scripts/validate_orchestration_records.py --repo-root .
+          else
+            echo "Skipping orchestration record validation; script missing"
+          fi
       - name: Build subcomponent cycle audit status artifacts
         run: |
           if [ -f scripts/governance/run_subcomponent_cycle_audit.py ] && command -v rg >/dev/null 2>&1; then

@@ -2,9 +2,16 @@ import importlib
 import sys
 from typing import Any, Dict, List
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
 
 
-class PatchManager:
+class PatchManager(LifecycleStateMixin):  # type: ignore[misc]
     """
     Handles live patching and hot-reloading of AAS components.
 
@@ -14,8 +21,11 @@ class PatchManager:
     """
 
     def __init__(self, hub: Any):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hub = hub
         self.patched_modules: List[str] = []
+        self._transition_state(LifecycleState.RUNNING)
         logger.info("PatchManager initialized")
 
     def reload_module(self, module_name: str) -> bool:
@@ -92,8 +102,28 @@ class PatchManager:
         return result
 
     def get_status(self) -> Dict[str, Any]:
-        """Returns the status of the PatchManager."""
-        return {
-            "patched_modules_count": len(self.patched_modules),
+        """Returns the status of the PatchManager with health protocol."""
+        patch_count = len(self.patched_modules)
+        
+        payload = (
+            StatusPayloadBuilder("PatchManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("patched_modules_count", patch_count)
+            .build()
+        )
+        
+        # Preserve legacy keys
+        payload.update({
+            "patched_modules_count": patch_count,
             "patched_modules": self.patched_modules,
-        }
+        })
+        return payload
+    
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for PatchManager."""
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY,
+            is_healthy=True,
+            message="PatchManager operational"
+        )

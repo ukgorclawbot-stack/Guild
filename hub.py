@@ -3112,6 +3112,72 @@ async def main():
 
     maintenance_task = asyncio.create_task(run_maintenance_loop())
 
+    # 11. Meta-Learning Orchestration Runtime
+    async def run_meta_learning_orchestration():
+        """
+        Activate meta-learning orchestration systems for exponential capability growth.
+        
+        Now uses UnifiedIntelligence for insight aggregation and learning.
+        """
+        logger.info("Activating meta-learning orchestration runtime...")
+        interval = int(os.getenv("AAS_META_LEARNING_INTERVAL", "300"))  # 5 min default
+        interval = max(60, interval)
+        
+        evolution_interval = 86400  # 24 hours for evolution cycles
+        last_evolution = 0.0
+        
+        while True:
+            try:
+                # 1. Unified Intelligence - aggregate insights from all sources
+                try:
+                    intel = hub.unified_intelligence
+                    # Aggregate insights periodically
+                    aggregated = await intel.aggregate_insights()
+                    if aggregated:
+                        logger.info(
+                            f"📊 Aggregated {len(aggregated)} collective insights"
+                        )
+                except Exception as e:
+                    logger.debug(f"Unified intelligence aggregation: {e}")
+                
+                # 2. Plugin Communication Hub - coordinate multi-plugin tasks
+                try:
+                    comm_hub = hub.plugin_communication_hub
+                    # Process pending inter-plugin messages
+                    if hasattr(comm_hub, 'process_pending_messages'):
+                        await comm_hub.process_pending_messages()
+                except Exception as e:
+                    logger.debug(f"Plugin communication hub processing: {e}")
+                
+                # 3. Evolution Controller - periodic self-improvement cycles
+                now = asyncio.get_event_loop().time()
+                if now - last_evolution >= evolution_interval:
+                    try:
+                        evo = hub.evolution_controller
+                        if hasattr(evo, 'run_evolution_cycle'):
+                            logger.info("Running meta-learning evolution cycle...")
+                            await evo.run_evolution_cycle()
+                            last_evolution = now
+                    except Exception as e:
+                        logger.warning(f"Evolution cycle: {e}")
+                
+                # 4. Plugin Discovery Engine - scan for new capabilities (weekly)
+                if int(now / 604800) > int(last_evolution / 604800):  # Weekly scan
+                    try:
+                        discovery = hub.plugin_communication_hub
+                        if hasattr(discovery, 'discover_external_plugins'):
+                            logger.info("Running plugin discovery scan...")
+                            await discovery.discover_external_plugins()
+                    except Exception as e:
+                        logger.debug(f"Plugin discovery: {e}")
+                
+            except Exception as e:
+                logger.error(f"Meta-learning orchestration error: {e}")
+            
+            await asyncio.sleep(interval)
+    
+    meta_learning_task = asyncio.create_task(run_meta_learning_orchestration())
+
     gateway_tasks: dict[str, asyncio.Task] = {}
     if getattr(hub, "agent_gateway", None):
         gateway = hub.agent_gateway
@@ -3137,6 +3203,7 @@ async def main():
         github_task,
         game_mode_task,
         maintenance_task,
+        meta_learning_task,
     ]
     smart_api_task = asyncio.create_task(
         run_api_self_repair(
@@ -3183,6 +3250,7 @@ async def main():
     _track_task(github_task, "GitHub loop")
     _track_task(game_mode_task, "Game mode monitor")
     _track_task(maintenance_task, "Maintenance loop")
+    _track_task(meta_learning_task, "Meta-learning orchestration")
     _track_task(smart_api_task, "API self-repair")
     if hive_core_task:
         _track_task(hive_core_task, "Hive core init")
