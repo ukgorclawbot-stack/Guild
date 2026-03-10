@@ -29,8 +29,8 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Guild | 0 | 0 | 1 | 0 | 1 |
 | Workbench | 0 | 0 | 0 | 0 | 0 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 0 | 1 | 0 | 1 |
-| **Total** | **0** | **0** | **2** | **0** | **2** |
+| Maelstrom | 0 | 0 | 0 | 0 | 0 |
+| **Total** | **0** | **0** | **1** | **0** | **1** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -133,6 +133,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - Maelstrom npm overrides: `@tootallnate/once` pinned to `3.0.1` (GrubNinja/Ambrose), `qs` bumped to `6.14.2` (GrubNinja/WizWikiAPI), lockfiles regenerated
   - Workbench dependency snapshot low fixes: `certifi` `2023.11.17 → 2024.7.4`, `configobj` `5.0.8 → 5.0.9`
 - ✅ Dependabot recheck after push: Workbench now at `0` total and Maelstrom now at `1` total (`scapy` medium).
+- ✅ **Final Maelstrom medium closure pass executed**:
+  - wizproxy: removed default `scapy` dependency from `pyproject.toml` and lazy-loaded capture plugin only when `--capture` is requested
+  - lockfile regenerated; baseline install no longer includes unpatched `scapy`
+- ✅ Dependabot recheck after push: Maelstrom now at `0` total (all advisories closed).
 ## Highest-concentration dependencies
 
 ### Maelstrom (top 20 by alert count)
@@ -228,9 +232,7 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. **Batch 6 final cleanup** (`2` medium remaining across tracked repos):
-  - **Maelstrom** (`1` medium): `scapy` in `wizproxy` (no patched version available)
+1. **Batch 6 final cleanup** (`1` medium remaining across tracked repos):
   - **Guild** (`1` medium): `rust:glib` (patched at `0.20.0`) still blocked by Tauri/GTK transitive chain
-2. Accept/document unpatched advisories (`scapy`) as risk-accepted or replace upstream dependencies.
-3. Open a targeted Guild upgrade spike for Tauri/GTK stack to break out of `glib 0.18.x`.
-4. Re-check alert counts after each merge and update this doc.
+2. Open a targeted Guild upgrade spike for Tauri/GTK stack to break out of `glib 0.18.x`.
+3. Re-check alert counts after each merge and update this doc.
