@@ -10,14 +10,85 @@ from typing import Any, Dict, List, Optional
 from loguru import logger
 
 from core.github_search import search_repositories
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
+from core.protocol_manager import ManagerProtocol
 
 
-class RemoteAccessManager:
+class RemoteAccessManager(ManagerProtocol, LifecycleStateMixin):
     """Audit and plan remote access capabilities for the local host."""
 
     def __init__(self, workspace_root: Path | str = "."):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.workspace_root = Path(workspace_root)
         self.artifacts_dir = Path("artifacts")
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        """Get manager status with health protocol compliance."""
+        tools = self._scan_tools()
+        capabilities = self._summarize_capabilities(tools)
+        missing = [k for k, info in capabilities.items() if not info.get("present")]
+
+        if len(missing) >= 4:
+            health_status = HealthStatus.UNHEALTHY
+        elif len(missing) > 0:
+            health_status = HealthStatus.DEGRADED
+        else:
+            health_status = HealthStatus.HEALTHY
+
+        payload = (
+            StatusPayloadBuilder("RemoteAccessManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("tools_scanned", len(tools))
+            .with_metric("missing_capabilities", len(missing))
+            .build()
+        )
+
+        payload.update(
+            {
+                "type": "RemoteAccessManager",
+                "version": "2.0",
+                "workspace_root": str(self.workspace_root),
+                "tools_scanned": len(tools),
+                "missing_capabilities": missing,
+            }
+        )
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check result."""
+        tools = self._scan_tools()
+        capabilities = self._summarize_capabilities(tools)
+        missing = [k for k, info in capabilities.items() if not info.get("present")]
+
+        if len(missing) >= 4:
+            status = HealthStatus.UNHEALTHY
+            is_healthy = False
+        elif len(missing) > 0:
+            status = HealthStatus.DEGRADED
+            is_healthy = False
+        else:
+            status = HealthStatus.HEALTHY
+            is_healthy = True
+
+        return (
+            HealthCheckResult(
+                status=status,
+                is_healthy=is_healthy,
+                message=f"tools={len(tools)}, missing={len(missing)}",
+            )
+            .add_check("tool_scan_completed", len(tools) > 0)
+            .add_check("mesh_vpn_present", capabilities.get("mesh_vpn", {}).get("present", False))
+            .add_check("remote_desktop_present", capabilities.get("remote_desktop", {}).get("present", False))
+        )
 
     def audit(
         self,
