@@ -27,10 +27,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 | Repo | Critical | High | Medium | Low | Total |
 |------|----------|------|--------|--------|-------|
 | Guild | 0 | 0 | 1 | 0 | 1 |
-| Workbench | 0 | 0 | 0 | 2 | 2 |
+| Workbench | 0 | 0 | 0 | 0 | 0 |
 | Library | 0 | 0 | 0 | 0 | 0 |
-| Maelstrom | 0 | 0 | 2 | 8 | 10 |
-| **Total** | **0** | **0** | **3** | **10** | **13** |
+| Maelstrom | 0 | 0 | 1 | 0 | 1 |
+| **Total** | **0** | **0** | **2** | **0** | **2** |
 
 ✅ **Critical closure achieved across all tracked repos** (0 critical open).
 
@@ -129,6 +129,10 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
   - Arcane rust: updated URL/IDNA chain (`url` `2.5.0 → 2.5.4`, `idna` `0.5.0 → 1.1.0`) via lockfile refresh, validated with `cargo check`
   - Guild dashboard Tauri: refreshed lockfile to latest compatible `2.x` patch stack (`tauri` `2.10.2 → 2.10.3`, `tauri-build` `2.5.5 → 2.5.6`); `glib` remains `0.18.x` transitively
 - ✅ Dependabot recheck after push: Maelstrom now at `10` total (`0` high, `2` medium, `8` low) and Guild remains `1` total (`1` medium).
+- ✅ **Multi-batch low-alert cleanup pass executed**:
+  - Maelstrom npm overrides: `@tootallnate/once` pinned to `3.0.1` (GrubNinja/Ambrose), `qs` bumped to `6.14.2` (GrubNinja/WizWikiAPI), lockfiles regenerated
+  - Workbench dependency snapshot low fixes: `certifi` `2023.11.17 → 2024.7.4`, `configobj` `5.0.8 → 5.0.9`
+- ✅ Dependabot recheck after push: Workbench now at `0` total and Maelstrom now at `1` total (`scapy` medium).
 ## Highest-concentration dependencies
 
 ### Maelstrom (top 20 by alert count)
@@ -224,11 +228,9 @@ Data source: GitHub Dependabot Alerts API (`state=open`, paginated).
 
 ## Immediate next actions
 
-1. **Batch 6 final cleanup** (`3` medium remaining across tracked repos):
-  - **Maelstrom** (`2` medium):
-   - GrubNinja `request` (no patched version available - deprecated package)
-   - wizproxy `scapy` (no patched version available)
-  - **Guild** (`1` medium): `rust:glib` (patched at `0.20.0`) still blocked by Tauri/GTK transitive chain.
-2. Accept/document unpatched advisories (`request`, `scapy`) as risk-accepted or replace upstream dependencies.
+1. **Batch 6 final cleanup** (`2` medium remaining across tracked repos):
+  - **Maelstrom** (`1` medium): `scapy` in `wizproxy` (no patched version available)
+  - **Guild** (`1` medium): `rust:glib` (patched at `0.20.0`) still blocked by Tauri/GTK transitive chain
+2. Accept/document unpatched advisories (`scapy`) as risk-accepted or replace upstream dependencies.
 3. Open a targeted Guild upgrade spike for Tauri/GTK stack to break out of `glib 0.18.x`.
 4. Re-check alert counts after each merge and update this doc.
