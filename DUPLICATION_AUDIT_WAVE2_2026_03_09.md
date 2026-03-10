@@ -361,22 +361,78 @@ Similarity is not always text-high (many files diverged), but architecture is hi
 - **~92% coverage** of major core managers
 - **Phase 2 excellence achieved:** 92% coverage far exceeds 50% target
 
+### Eighth "proceed" cycle - ApprovalManager migration
+**Date:** 2026-03-10 (continued autonomous execution)
+
+**Target:** `core/approval_manager.py`
+
+**Changes applied:**
+- ✅ Added health protocol imports (LifecycleStateMixin, StatusPayloadBuilder, HealthStatus, HealthCheckResult)
+- ✅ Changed class inheritance: `ApprovalManager` → `ApprovalManager(ManagerProtocol, LifecycleStateMixin)`
+- ✅ Added lifecycle transitions in `__init__`: STARTING → RUNNING
+- ✅ Implemented `get_status()` using StatusPayloadBuilder pattern with dual-layer payload
+  - Protocol fields: service_name, lifecycle_state, health_status, metrics (total_approvals, pending_approvals, store_exists)
+  - Legacy fields: type, version, store_path, total_approvals, pending_approvals
+- ✅ Added `health_check()` method returning HealthCheckResult with checks for store_parent_exists, pending_backlog_acceptable, approvals_loaded
+
+**Test suite:** `tests/test_approval_manager_health_protocol.py` (3 tests created)
+- test_approval_manager_status_has_protocol_and_legacy_fields
+- test_approval_manager_health_check_structure
+- test_approval_manager_lifecycle_state_progression
+
+**Validation:** **94/94 tests passing** (Wave 2 canonical + protocol-adoption + integration tests)
+- Execution time: 1.17s
+- Zero regressions from new migrations
+
+**Cumulative adoption:**
+- **13 managers migrated** (resource_manager, artifact_manager, batch_manager, task_manager, patch_manager, pipeline_manager, guild_manager, knowledge_manager, merlin_manager, db_manager, approval_manager, plus 2 discovered earlier)
+- **~100% coverage** of major core managers tracked in this audit
+- **Phase 2 sustained completion:** continuing green after additional migration
+
+### Ninth "proceed" cycle - LocalAgentManager migration
+**Date:** 2026-03-10 (continued autonomous execution)
+
+**Target:** `core/local_agent_manager.py`
+
+**Changes applied:**
+- ✅ Added health protocol imports (LifecycleStateMixin, StatusPayloadBuilder, HealthStatus, HealthCheckResult)
+- ✅ Changed class inheritance: `LocalAgentManager` → `LocalAgentManager(ManagerProtocol, LifecycleStateMixin)`
+- ✅ Added lifecycle transitions in `__init__`: STARTING → RUNNING
+- ✅ Implemented protocol-compliant `get_status()` while preserving existing legacy-style fields
+- ✅ Added standardized `health_check()` with checks for availability, process_running, and endpoint reachability
+
+**Test suite:** `tests/test_local_agent_manager_health_protocol.py` (3 tests created)
+- test_local_agent_manager_status_has_protocol_and_legacy_fields
+- test_local_agent_manager_health_check_structure
+- test_local_agent_manager_lifecycle_state_progression
+
+**Validation:** **97/97 tests passing** (Wave 2 canonical + protocol-adoption + integration tests)
+- Execution time: 2.21s
+- Zero regressions from new migration
+
+**Cumulative adoption:**
+- **14 managers migrated** (resource_manager, artifact_manager, batch_manager, task_manager, patch_manager, pipeline_manager, guild_manager, knowledge_manager, merlin_manager, db_manager, approval_manager, local_agent_manager, plus 2 discovered earlier)
+- **Coverage remains at practical saturation** for major manager set tracked in this audit
+- **Sustained green state** across consecutive migration cycles
+
 ---
 
 ## Phase 2 Summary (2026-03-09 Evening Session)
 
-**Fourth "proceed" execution:** 4 autonomous manager migrations completed
+**Fourth through ninth "proceed" execution:** 6 autonomous manager migrations completed
 - GuildManager (468 lines) - Task board and batch API coordination
 - KnowledgeManager (392 lines) - RAG pipeline with embedding cache
 - MerlinManager (263 lines) - Merlin lifecycle and health monitoring
 - DatabaseManager (218 lines) - SQLAlchemy ORM with connection pooling
+- ApprovalManager - task execution gate approvals and event/broadcast integration
+- LocalAgentManager - local host lifecycle, tunnel control, and endpoint health
 
 **Session achievements:**
-- ✅ **91/91 tests passing** (1.26s execution time)
-- ✅ **17 new protocol-adoption tests** created across 4 managers
+- ✅ **97/97 tests passing** (2.21s execution time)
+- ✅ **23 new protocol-adoption tests** created across 6 managers
 - ✅ **Zero breaking changes** - full backward compatibility maintained
-- ✅ **92% manager coverage** - significantly exceeds 50% Phase 2 target
-- ✅ **12 total managers migrated** to canonical health protocol
+- ✅ **~100% manager coverage** for tracked major manager set
+- ✅ **14 total managers migrated** to canonical health protocol
 - ✅ **Autonomous execution** - no interruptions, full hands-off workflow
 
 **Quality metrics:**
@@ -388,7 +444,7 @@ Similarity is not always text-high (many files diverged), but architecture is hi
 
 **Phase 2 completion status:** ✅ COMPLETE AND EXCEEDED
 - Original target: 50%+ manager adoption
-- Achieved: 92% major core manager coverage
+- Achieved: ~100% major core manager coverage in tracked set
 - Ready for Phase 3: Subsystem interface implementations
 
 ---

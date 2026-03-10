@@ -14,12 +14,22 @@ from urllib.request import Request, urlopen
 
 from loguru import logger
 from core.process_utils import build_subprocess_kwargs
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
+from core.protocol_manager import ManagerProtocol
 
 
-class LocalAgentManager:
+class LocalAgentManager(ManagerProtocol, LifecycleStateMixin):
     """Manage the Local Agent Host lifecycle and tunnel control."""
 
     def __init__(self, hub: Optional[Any] = None, workspace_root: Path | str = "."):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hub = hub
         self.workspace_root = Path(workspace_root)
         self.pid_file = Path(
@@ -37,6 +47,76 @@ class LocalAgentManager:
             os.getenv("AAS_LOCAL_AGENT_AUDIT_LOG", "artifacts/local_agent_audit.jsonl")
         )
         self.last_tunnel_status: Optional[Dict[str, Any]] = None
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        """Get protocol-compliant status payload with legacy keys retained."""
+        current = self.status(check_http=False)
+        process_running = bool(current.get("process_running"))
+        available = bool(current.get("available"))
+
+        if not available:
+            health_status = HealthStatus.UNHEALTHY
+        elif process_running:
+            health_status = HealthStatus.HEALTHY
+        else:
+            health_status = HealthStatus.DEGRADED
+
+        payload = (
+            StatusPayloadBuilder("LocalAgentManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("process_running", process_running)
+            .with_metric("available", available)
+            .with_metric("pid", current.get("pid"))
+            .build()
+        )
+
+        payload.update(
+            {
+                "type": "LocalAgentManager",
+                "version": "2.0",
+                "host": current.get("host"),
+                "port": current.get("port"),
+                "process_running": process_running,
+                "available": available,
+                "pid": current.get("pid"),
+            }
+        )
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check result."""
+        current = self.status(check_http=True)
+        process_running = bool(current.get("process_running"))
+        available = bool(current.get("available"))
+        reachable = current.get("reachable")
+
+        if not available:
+            status = HealthStatus.UNHEALTHY
+            is_healthy = False
+        elif process_running and reachable is True:
+            status = HealthStatus.HEALTHY
+            is_healthy = True
+        elif process_running:
+            status = HealthStatus.DEGRADED
+            is_healthy = False
+        else:
+            status = HealthStatus.DEGRADED
+            is_healthy = False
+
+        return (
+            HealthCheckResult(
+                status=status,
+                is_healthy=is_healthy,
+                message=(
+                    f"available={available}, process_running={process_running}, reachable={reachable}"
+                ),
+            )
+            .add_check("available", available)
+            .add_check("process_running", process_running)
+            .add_check("reachable", reachable is True)
+        )
 
     def capability_available(self) -> bool:
         plugin_dir = self.workspace_root / "plugins" / "local_agent_host"

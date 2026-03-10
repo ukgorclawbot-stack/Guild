@@ -20,6 +20,7 @@ from core.subsystem_interfaces import (
     SafetyGuardian,
     LearningPipeline,
     IntegrationLayer,
+    StrategyOptimizer,
     GameContext,
     Decision,
     ModelUpdateEvent,
@@ -29,6 +30,7 @@ from core.subsystem_interfaces import (
     DecisionPhase,
     GameState,
     SafetyLevel,
+    OptimizationObjective,
 )
 
 # Import actual implementations
@@ -476,6 +478,216 @@ class HealthProtocolSafetyGuardian(SafetyGuardian):
 
 
 # ============================================================================
+# Phase 3.2: Learning Protocol Bridges
+# ============================================================================
+
+
+class MetaLearningPipelineBridge(LearningPipeline):
+    """Bridges meta_learning system to canonical LearningPipeline protocol."""
+    
+    def __init__(self):
+        """Initialize learning pipeline bridge."""
+        self._experience_buffer: List[Dict[str, Any]] = []
+        self._learning_metrics: Dict[str, float] = {
+            "experiences_recorded": 0,
+            "training_iterations": 0,
+            "avg_outcome_value": 0.0,
+            "learning_rate": 0.01
+        }
+        self._model_updates: List[ModelUpdateEvent] = []
+    
+    def record_experience(self, context: GameContext, decision: Decision, outcome: Dict[str, Any]) -> None:
+        """Record learning experience."""
+        experience = {
+            "task_id": context.task_id,
+            "step": context.current_step,
+            "state": context.state.value,
+            "phase": decision.phase.value,
+            "action": decision.action,
+            "confidence": decision.confidence,
+            "outcome": outcome,
+            "timestamp": datetime.utcnow()
+        }
+        
+        self._experience_buffer.append(experience)
+        self._learning_metrics["experiences_recorded"] += 1
+        
+        # Update average outcome value
+        if "reward" in outcome:
+            total_reward = sum(exp["outcome"].get("reward", 0) for exp in self._experience_buffer)
+            self._learning_metrics["avg_outcome_value"] = total_reward / len(self._experience_buffer)
+    
+    def train(self) -> ModelUpdateEvent:
+        """Train/update model from recorded experiences."""
+        if not self._experience_buffer:
+            return ModelUpdateEvent(
+                model_id="no_model",
+                event_type="skipped",
+                timestamp=datetime.utcnow(),
+                metadata={"reason": "No experiences to train on"}
+            )
+        
+        # Simulate training (in real implementation, would use meta_learning.core.engine)
+        self._learning_metrics["training_iterations"] += 1
+        
+        # Analyze experiences for patterns
+        successful_experiences = [
+            exp for exp in self._experience_buffer
+            if exp["outcome"].get("success", False)
+        ]
+        
+        success_rate = len(successful_experiences) / len(self._experience_buffer) if self._experience_buffer else 0.0
+        
+        event = ModelUpdateEvent(
+            model_id=f"meta_model_v{self._learning_metrics['training_iterations']}",
+            event_type="trained",
+            timestamp=datetime.utcnow(),
+            metrics={
+                "experience_count": len(self._experience_buffer),
+                "success_rate": success_rate,
+                "avg_confidence": sum(exp["confidence"] for exp in self._experience_buffer) / len(self._experience_buffer),
+                "training_iteration": self._learning_metrics["training_iterations"]
+            },
+            metadata={
+                "buffer_size": len(self._experience_buffer),
+                "unique_tasks": len(set(exp["task_id"] for exp in self._experience_buffer))
+            }
+        )
+        
+        self._model_updates.append(event)
+        
+        # Clear buffer after training
+        self._experience_buffer.clear()
+        
+        return event
+    
+    def get_learning_metrics(self) -> Dict[str, float]:
+        """Get metrics on learning progress."""
+        return self._learning_metrics.copy()
+
+
+class StrategyEvaluationBridge(StrategyOptimizer):
+    """Bridges strategy evaluation to canonical StrategyOptimizer protocol."""
+    
+    def __init__(self):
+        """Initialize strategy optimizer bridge."""
+        self._strategy_cache: Dict[str, StrategyEvaluation] = {}
+        self._optimization_history: List[Dict[str, Any]] = []
+        self._pareto_frontier: List[StrategyEvaluation] = []
+    
+    def evaluate_strategy(self, strategy: Dict[str, Any], context: GameContext) -> StrategyEvaluation:
+        """Evaluate a strategy in given context."""
+        strategy_id = strategy.get("id", f"strategy-{len(self._strategy_cache)}")
+        
+        # Simplified evaluation (in real implementation, would use meta_learning.strategy)
+        # Score based on context progress and strategy attributes
+        base_score = context.get_progress_ratio() if context.max_steps else 0.5
+        
+        # Adjust score based on strategy attributes
+        complexity = strategy.get("complexity", 0.5)
+        confidence = strategy.get("confidence", 0.7)
+        
+        final_score = (base_score + confidence) / 2 * (1 - complexity * 0.2)
+        final_score = max(0.0, min(1.0, final_score))  # Clamp to [0, 1]
+        
+        # Check constraints
+        constraints_satisfied = True
+        feasibility_issues = []
+        
+        if strategy.get("required_resources", 0) > 100:
+            constraints_satisfied = False
+            feasibility_issues.append("Resource requirements too high")
+        
+        if context.is_terminal():
+            feasibility_issues.append("Context already terminal")
+        
+        evaluation = StrategyEvaluation(
+            strategy_id=strategy_id,
+            objective=OptimizationObjective.BALANCED,
+            score=final_score,
+            metrics={
+                "base_score": base_score,
+                "confidence": confidence,
+                "complexity": complexity,
+                "context_progress": context.get_progress_ratio()
+            },
+            constraints_satisfied=constraints_satisfied,
+            feasibility_issues=feasibility_issues,
+            timestamp=datetime.utcnow()
+        )
+        
+        self._strategy_cache[strategy_id] = evaluation
+        
+        # Update Pareto frontier
+        self._update_pareto_frontier(evaluation)
+        
+        return evaluation
+    
+    def optimize(
+        self,
+        objective: OptimizationObjective,
+        constraints: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Optimize strategy for objective."""
+        constraints = constraints or {}
+        
+        # Simulate optimization (in real implementation, would use meta_learning.synthesis)
+        optimized_strategy = {
+            "id": f"optimized-{objective.value}-{len(self._optimization_history)}",
+            "objective": objective.value,
+            "parameters": {
+                "learning_rate": 0.01 if objective == OptimizationObjective.TIME_EFFICIENCY else 0.001,
+                "batch_size": 32,
+                "epochs": 10 if objective == OptimizationObjective.TIME_EFFICIENCY else 50
+            },
+            "constraints_applied": list(constraints.keys()),
+            "expected_performance": 0.85,
+            "timestamp": datetime.utcnow().isoformat()
+        }
+        
+        self._optimization_history.append({
+            "objective": objective,
+            "constraints": constraints,
+            "result": optimized_strategy,
+            "timestamp": datetime.utcnow()
+        })
+        
+        return optimized_strategy
+    
+    def get_pareto_frontier(self) -> List[StrategyEvaluation]:
+        """Get Pareto optimal strategies."""
+        return self._pareto_frontier.copy()
+    
+    def _update_pareto_frontier(self, evaluation: StrategyEvaluation) -> None:
+        """Update Pareto frontier with new evaluation."""
+        # Simple Pareto dominance check
+        is_dominated = False
+        dominated_indices = []
+        
+        for i, existing in enumerate(self._pareto_frontier):
+            # Check if new evaluation dominates existing
+            if evaluation.score > existing.score and evaluation.constraints_satisfied:
+                dominated_indices.append(i)
+            # Check if existing dominates new
+            elif existing.score > evaluation.score and not evaluation.constraints_satisfied:
+                is_dominated = True
+                break
+        
+        # Remove dominated solutions
+        for i in reversed(dominated_indices):
+            self._pareto_frontier.pop(i)
+        
+        # Add new solution if not dominated
+        if not is_dominated and evaluation.constraints_satisfied:
+            self._pareto_frontier.append(evaluation)
+            
+            # Keep frontier size reasonable
+            if len(self._pareto_frontier) > 10:
+                self._pareto_frontier.sort(key=lambda e: e.score, reverse=True)
+                self._pareto_frontier = self._pareto_frontier[:10]
+
+
+# ============================================================================
 # Factory Functions
 # ============================================================================
 
@@ -509,6 +721,16 @@ def create_safety_guardian_bridge(hub: Any = None) -> HealthProtocolSafetyGuardi
     return HealthProtocolSafetyGuardian(hub)
 
 
+def create_learning_pipeline_bridge() -> MetaLearningPipelineBridge:
+    """Create a learning pipeline bridge."""
+    return MetaLearningPipelineBridge()
+
+
+def create_strategy_optimizer_bridge() -> StrategyEvaluationBridge:
+    """Create a strategy optimizer bridge."""
+    return StrategyEvaluationBridge()
+
+
 # ============================================================================
 # Bridge Registry
 # ============================================================================
@@ -523,6 +745,8 @@ class SubsystemBridgeRegistry:
         self._game_orchestrators: Dict[str, GameOrchestrator] = {}
         self._state_analyzers: Dict[str, StateAnalyzer] = {}
         self._safety_guardians: Dict[str, SafetyGuardian] = {}
+        self._learning_pipelines: Dict[str, LearningPipeline] = {}
+        self._strategy_optimizers: Dict[str, StrategyOptimizer] = {}
     
     def register_decision_engine(self, name: str, engine: DecisionEngine) -> None:
         """Register a decision engine bridge."""
@@ -544,6 +768,14 @@ class SubsystemBridgeRegistry:
         """Register a safety guardian bridge."""
         self._safety_guardians[name] = guardian
     
+    def register_learning_pipeline(self, name: str, pipeline: LearningPipeline) -> None:
+        """Register a learning pipeline bridge."""
+        self._learning_pipelines[name] = pipeline
+    
+    def register_strategy_optimizer(self, name: str, optimizer: StrategyOptimizer) -> None:
+        """Register a strategy optimizer bridge."""
+        self._strategy_optimizers[name] = optimizer
+    
     def get_decision_engine(self, name: str) -> Optional[DecisionEngine]:
         """Get registered decision engine."""
         return self._decision_engines.get(name)
@@ -564,6 +796,14 @@ class SubsystemBridgeRegistry:
         """Get registered safety guardian."""
         return self._safety_guardians.get(name)
     
+    def get_learning_pipeline(self, name: str) -> Optional[LearningPipeline]:
+        """Get registered learning pipeline."""
+        return self._learning_pipelines.get(name)
+    
+    def get_strategy_optimizer(self, name: str) -> Optional[StrategyOptimizer]:
+        """Get registered strategy optimizer."""
+        return self._strategy_optimizers.get(name)
+    
     def list_bridges(self) -> Dict[str, List[str]]:
         """List all registered bridges."""
         return {
@@ -572,6 +812,8 @@ class SubsystemBridgeRegistry:
             "game_orchestrators": list(self._game_orchestrators.keys()),
             "state_analyzers": list(self._state_analyzers.keys()),
             "safety_guardians": list(self._safety_guardians.keys()),
+            "learning_pipelines": list(self._learning_pipelines.keys()),
+            "strategy_optimizers": list(self._strategy_optimizers.keys()),
         }
 
 

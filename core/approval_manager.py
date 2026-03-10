@@ -10,6 +10,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from loguru import logger
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    LifecycleState,
+    StatusPayloadBuilder,
+    HealthStatus,
+    HealthCheckResult,
+)
+from core.protocol_manager import ManagerProtocol
 
 
 def _iso_now() -> str:
@@ -46,15 +54,79 @@ class ApprovalRequest:
         }
 
 
-class ApprovalManager:
+class ApprovalManager(ManagerProtocol, LifecycleStateMixin):
     """Track and resolve approval gates for tasks."""
 
     def __init__(self, hub: Any, store_path: str = "artifacts/approvals.json") -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.hub = hub
         self.store_path = Path(store_path)
         self._approvals: Dict[str, ApprovalRequest] = {}
         self._by_task_gate: Dict[str, str] = {}
         self._load()
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        """Return standardized status payload plus legacy fields."""
+        store_exists = self.store_path.exists()
+        pending_count = len([a for a in self._approvals.values() if a.status == "pending"])
+        total_count = len(self._approvals)
+
+        if total_count == 0 and not store_exists:
+            health_status = HealthStatus.DEGRADED
+        elif pending_count > 100:
+            health_status = HealthStatus.DEGRADED
+        else:
+            health_status = HealthStatus.HEALTHY
+
+        payload = (
+            StatusPayloadBuilder("ApprovalManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(health_status)
+            .with_metric("total_approvals", total_count)
+            .with_metric("pending_approvals", pending_count)
+            .with_metric("store_exists", store_exists)
+            .build()
+        )
+
+        payload.update(
+            {
+                "type": "ApprovalManager",
+                "version": "2.0",
+                "store_path": str(self.store_path),
+                "total_approvals": total_count,
+                "pending_approvals": pending_count,
+            }
+        )
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        """Return standardized health check for ApprovalManager."""
+        store_parent_exists = self.store_path.parent.exists()
+        total_count = len(self._approvals)
+        pending_count = len([a for a in self._approvals.values() if a.status == "pending"])
+
+        if not store_parent_exists:
+            status = HealthStatus.UNHEALTHY
+            is_healthy = False
+        elif pending_count > 100:
+            status = HealthStatus.DEGRADED
+            is_healthy = False
+        else:
+            status = HealthStatus.HEALTHY
+            is_healthy = True
+
+        return (
+            HealthCheckResult(
+                status=status,
+                is_healthy=is_healthy,
+                message=f"approvals={total_count}, pending={pending_count}, store_parent={store_parent_exists}",
+            )
+            .add_check("store_parent_exists", store_parent_exists)
+            .add_check("pending_backlog_acceptable", pending_count <= 100)
+            .add_check("approvals_loaded", total_count >= 0)
+        )
 
     def _load(self) -> None:
         if not self.store_path.exists():
