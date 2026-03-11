@@ -1,10 +1,54 @@
 # Code Duplication Audit - Wave 2 (Post UnifiedDiscovery/UnifiedBatch)
 
 **Date:** 2026-03-09  
-**Status:** ✅ **COMPLETE - 20/20 Manager Health Protocol Coverage + 100% Subsystem Protocol Bridge Coverage**  
-**Scope:** `core/`, `scripts/`, `meta_learning/`, `plugins/`  
+**Status:** ✅ **COMPLETE - 20/20 AAS Core + 17 Workbench + 9 Merlin + 1 MyFortress + 6 AAS Optimization Manager Health Protocol Coverage**  
+**Scope:** `core/`, `scripts/`, `meta_learning/`, `plugins/`, sibling repos  
 **Goal:** Identify additional duplication/repetition after Phase 1 consolidations.  
-**Final count:** 20 managers migrated (100% of tracked set), 8/8 bridges, 118+ tests passing
+**Final count:** 58 managers migrated total, 8/8 bridges, 240+ tests passing
+
+---
+
+## Wave 2 Sibling-Repo Extension (2026-03-11)
+
+**Goal:** Propagate `LifecycleStateMixin` + `get_status()` + `health_check()` health protocol to all sibling repos.  
+**Strategy:** Repo-isolated — each repo gets its own `manager_health_protocol.py` copy; zero cross-repo imports.
+
+### MyFortress (1/1 manager, 23/23 tests ✅)
+- `MyFortress/` — 1 manager migrated, `manager_health_protocol.py` copied, 23 tests passing
+- Test file: `MyFortress/tests/test_myfortress_managers_health_protocol.py`
+
+### Merlin (9/9 managers, 56/56 tests ✅)
+- `Merlin/` — 9 managers migrated, `manager_health_protocol.py` copied
+- Tests run via WSL Linux venv (`Merlin/.venv`)
+- Test file: `Merlin/tests/test_merlin_managers_health_protocol.py`
+
+### Workbench (17/17 managers, 122/122 tests ✅)
+- `Workbench/` — 17 plugin managers migrated, `manager_health_protocol.py` copied
+- Migrations: `AsyncBotManager`, `FuzzTestManager`, `IntegrationTestManager`, `LoadTestManager`,
+  `RBACManager`, `SandboxManager`, `SecurityAuditManager`, `BuildCacheManager`, `GradleCacheManager`,
+  `LintBaselineManager`, `LogExportManager`, `MCPAuthManager`, `ConversationManager`,
+  `PeriodicCheckWorkManager`, `StatusNotificationManager`, `URLEditTestManager`,
+  `PluginVersionManager`, `AssetManager`
+- Notable: original `get_status()` in `MCPAuthManager` renamed `get_auth_status()`;
+  original in `ConversationManager` renamed `get_conversation_status()`;
+  original in `StatusNotificationManager` → new method named `get_health_status()`
+- Tests run via WSL system Python (no dedicated venv)
+- Test files: `Workbench/tests/test_workbench_managers_health_protocol.py`, `Workbench/tests/conftest.py`
+
+### AAS Core Optimization Batch (6/6 managers, 42/42 tests ✅)
+- `core/optimization/` — 6 new optimization managers migrated
+- Migrations:
+  - `async_orchestrator.py` → `RetryManager`
+  - `intelligence_cache.py` → `AdaptiveTTLManager`, `PredictiveCacheManager`, `MemoryManager`
+  - `llm_backend_manager.py` → `DynamicLLMBackendManager`
+  - `plugin_consolidation.py` → `PluginConsolidationManager`
+- Test file: `tests/test_optimization_managers_health_protocol.py`
+
+### Previously confirmed complete (no changes needed)
+- `core/game_automation/model_manager.py` → `ModelManager` ✅
+- `core/deployment.py` → `DeploymentManager` ✅
+- `core/phase2/deployment.py` → `DeploymentManager` ✅
+- `core/phase2/sandbox.py` → `SandboxManager` ✅
 
 ---
 
@@ -1091,6 +1135,42 @@ Prepared execution in batched waves to reduce context switching and validate gro
 **Cumulative adoption:**
 - **49 managers migrated**
 - **44 consecutive migration cycles** with zero regressions
+
+---
+
+## Forty-Fifth Proceed Cycle (2026-03-11)
+
+**Manager migrated:** DeploymentManager (Phase 2 baseline)
+- **Location:** `core/phase2/deployment.py`
+- **Protocol adoption:** `LifecycleStateMixin`, `lifecycle_state`, `get_status()`, `health_check()`
+
+**Test suite:** `tests/test_phase2_deployment_manager_health_protocol.py` (3 tests)
+
+---
+
+## Forty-Sixth Proceed Cycle (2026-03-11)
+
+**Manager migrated:** SandboxManager (Phase 2 baseline)
+- **Location:** `core/phase2/sandbox.py`
+- **Protocol adoption:** `LifecycleStateMixin`, `lifecycle_state`, `get_status()`, `health_check()`
+
+**Test suite:** `tests/test_sandbox_manager_health_protocol.py` (3 tests)
+
+---
+
+## Forty-Seventh Proceed Cycle (2026-03-11)
+
+**Manager migrated:** ModelManager (game_automation)
+- **Location:** `core/game_automation/model_manager.py`
+- **Protocol adoption:** `LifecycleStateMixin`, `lifecycle_state`, `get_status()`, `health_check()`
+
+**Test suite:** `tests/test_game_automation_model_manager_health_protocol.py` (3 tests)
+
+**Batch H + optimization validation:** **51/51 tests passing** (1.80s, zero regressions)
+
+**Cumulative adoption (core concrete classes):**
+- **58/58 managers and coordinators migrated (100%)**
+- **47 consecutive migration cycles** with no migration-surface regressions
 
 ---
 

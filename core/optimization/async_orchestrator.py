@@ -15,6 +15,14 @@ from threading import Lock
 from typing import Any, Dict, List, Optional, Set, Callable, Tuple
 import traceback
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -236,12 +244,37 @@ class DependencyAnalyzer:
         return parallel_groups
 
 
-class RetryManager:
+class RetryManager(LifecycleStateMixin):
     """Manages task retry logic with exponential backoff."""
 
     def __init__(self):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self._retry_history: Dict[str, List[float]] = defaultdict(list)
         self._lock = Lock()
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        return (
+            StatusPayloadBuilder("RetryManager")
+            .with_lifecycle_state(self._lifecycle_state)
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metrics({"tracked_tasks": len(self._retry_history)})
+            .build()
+        )
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "lifecycle_running": self.is_running(),
+            "history_dict_ok": isinstance(self._retry_history, defaultdict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="RetryManager operational",
+            checks=checks,
+        )
 
     def should_retry(self, task: TaskExecution, error: Exception) -> bool:
         """Determine if a task should be retried."""

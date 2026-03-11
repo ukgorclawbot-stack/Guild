@@ -18,6 +18,14 @@ from typing import Any, Dict, List, Optional, Set, Callable, Union
 import importlib
 import gc
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -264,12 +272,14 @@ class UsagePredictor:
             return recent_requests / time_window_minutes
 
 
-class DynamicLLMBackendManager:
+class DynamicLLMBackendManager(LifecycleStateMixin):
     """
     Main manager for dynamic LLM backend loading, unloading, and optimization.
     """
 
     def __init__(self, memory_limit_mb: float = 8192.0):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.memory_limit_mb = memory_limit_mb
 
         # Core components
@@ -297,6 +307,35 @@ class DynamicLLMBackendManager:
         }
 
         self._start_background_tasks()
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        return (
+            StatusPayloadBuilder("DynamicLLMBackendManager")
+            .with_lifecycle_state(self._lifecycle_state)
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metrics({
+                "backends_count": len(self.backends),
+                "configurations_count": len(self.configurations),
+                "memory_limit_mb": self.memory_limit_mb,
+                "total_requests": self.stats["total_requests"],
+            })
+            .build()
+        )
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "lifecycle_running": self.is_running(),
+            "backends_dict_ok": isinstance(self.backends, dict),
+            "memory_monitor_ok": self.memory_monitor is not None,
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="DynamicLLMBackendManager operational",
+            checks=checks,
+        )
 
     def _start_background_tasks(self) -> None:
         """Start background monitoring and warmup tasks."""

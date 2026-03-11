@@ -19,6 +19,14 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Union
 import importlib.util
 import inspect
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -554,17 +562,45 @@ class ConsolidationEngine:
         return overlap / len(caps1) > 0.5  # At least 50% capability overlap
 
 
-class PluginConsolidationManager:
+class PluginConsolidationManager(LifecycleStateMixin):
     """
     Main manager for plugin consolidation analysis and recommendations.
     """
 
     def __init__(self, plugin_directories: Optional[List[str]] = None):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.plugin_directories = plugin_directories or ["plugins", "core/plugins"]
         self.analyzer = PluginAnalyzer()
         self.engine = ConsolidationEngine()
         self._lock = Lock()
         self._plugin_cache: Dict[str, PluginMetadata] = {}
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        return (
+            StatusPayloadBuilder("PluginConsolidationManager")
+            .with_lifecycle_state(self._lifecycle_state)
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metrics({
+                "directories_count": len(self.plugin_directories),
+                "plugin_cache_count": len(self._plugin_cache),
+            })
+            .build()
+        )
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "lifecycle_running": self.is_running(),
+            "plugin_cache_ok": isinstance(self._plugin_cache, dict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="PluginConsolidationManager operational",
+            checks=checks,
+        )
 
     def scan_plugins(self) -> List[PluginMetadata]:
         """Scan all plugin directories and analyze plugins."""

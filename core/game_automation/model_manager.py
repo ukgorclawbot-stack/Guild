@@ -4,15 +4,55 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
 from .types import ModelMetadata, PerformanceFeedback
 
 
-class ModelManager:
+class ModelManager(LifecycleStateMixin):
     """Manage model deployment, routing, and lifecycle transitions."""
 
     def __init__(self) -> None:
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.deployments: Dict[str, Dict[str, Any]] = {}
         self.version_registry: Dict[str, Dict[str, ModelMetadata]] = {}
+        self._transition_state(LifecycleState.RUNNING)
+
+    @property
+    def lifecycle_state(self) -> LifecycleState:
+        return self.get_lifecycle_state()
+
+    def get_status(self) -> Dict[str, object]:
+        payload = (
+            StatusPayloadBuilder(service_name="ModelManager")
+            .with_lifecycle_state(self.get_lifecycle_state())
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metric("deployments", len(self.deployments))
+            .with_metric("registered_versions", len(self.version_registry))
+            .build()
+        )
+        payload["type"] = "ModelManager"
+        payload["version"] = "1.0.0"
+        return payload
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "registry_ready": isinstance(self.deployments, dict),
+            "version_registry_ready": isinstance(self.version_registry, dict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="ModelManager deployment registry operational",
+            checks=checks,
+        )
 
     def deploy_model(
         self, model: ModelMetadata, canary_ratio: float = 0.1

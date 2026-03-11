@@ -19,6 +19,14 @@ from threading import Lock, RLock
 from typing import Any, Dict, List, Optional, Set, Tuple, Union, Callable
 import weakref
 
+from core.manager_health_protocol import (
+    LifecycleStateMixin,
+    StatusPayloadBuilder,
+    HealthCheckResult,
+    HealthStatus,
+    LifecycleState,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -57,15 +65,43 @@ class CacheStats:
         return self.hits / total if total > 0 else 0.0
 
 
-class AdaptiveTTLManager:
+class AdaptiveTTLManager(LifecycleStateMixin):
     """Manages adaptive TTL based on access patterns."""
 
     def __init__(self):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.access_patterns: Dict[str, List[float]] = defaultdict(list)
         self.base_ttl = 3600.0  # 1 hour
         self.min_ttl = 300.0  # 5 minutes
         self.max_ttl = 86400.0  # 24 hours
         self._lock = Lock()
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        return (
+            StatusPayloadBuilder("AdaptiveTTLManager")
+            .with_lifecycle_state(self._lifecycle_state)
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metrics({
+                "tracked_keys": len(self.access_patterns),
+                "base_ttl": self.base_ttl,
+            })
+            .build()
+        )
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "lifecycle_running": self.is_running(),
+            "patterns_dict_ok": isinstance(self.access_patterns, defaultdict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="AdaptiveTTLManager operational",
+            checks=checks,
+        )
 
     def record_access(self, key: str) -> None:
         """Record an access for TTL adaptation."""
@@ -113,14 +149,42 @@ class AdaptiveTTLManager:
             return max(self.min_ttl, min(self.max_ttl, ttl))
 
 
-class PredictiveCacheManager:
+class PredictiveCacheManager(LifecycleStateMixin):
     """Manages predictive caching based on usage patterns."""
 
     def __init__(self, cache_ref: "UnifiedIntelligenceCache"):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.cache_ref = weakref.ref(cache_ref)
         self.usage_patterns: Dict[str, List[str]] = defaultdict(list)
         self.prediction_scores: Dict[str, float] = defaultdict(float)
         self._lock = Lock()
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        return (
+            StatusPayloadBuilder("PredictiveCacheManager")
+            .with_lifecycle_state(self._lifecycle_state)
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metrics({
+                "tracked_patterns": len(self.usage_patterns),
+                "prediction_scores": len(self.prediction_scores),
+            })
+            .build()
+        )
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "lifecycle_running": self.is_running(),
+            "patterns_dict_ok": isinstance(self.usage_patterns, defaultdict),
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="PredictiveCacheManager operational",
+            checks=checks,
+        )
 
     def record_usage_pattern(self, key: str, related_keys: List[str]) -> None:
         """Record usage patterns for predictive caching."""
@@ -167,13 +231,41 @@ class PredictiveCacheManager:
                     logger.debug(f"Predictive preload failed for {key}: {e}")
 
 
-class MemoryManager:
+class MemoryManager(LifecycleStateMixin):
     """Manages cache memory usage and eviction policies."""
 
     def __init__(self, max_memory_mb: int = 512):
+        LifecycleStateMixin.__init__(self)
+        self._transition_state(LifecycleState.STARTING)
         self.max_memory_bytes = max_memory_mb * 1024 * 1024
         self.compression_threshold = 1024  # Compress entries > 1KB
         self._lock = Lock()
+        self._transition_state(LifecycleState.RUNNING)
+
+    def get_status(self) -> Dict[str, Any]:
+        return (
+            StatusPayloadBuilder("MemoryManager")
+            .with_lifecycle_state(self._lifecycle_state)
+            .with_health_status(HealthStatus.HEALTHY)
+            .with_metrics({
+                "max_memory_mb": self.max_memory_bytes // (1024 * 1024),
+                "compression_threshold": self.compression_threshold,
+            })
+            .build()
+        )
+
+    def health_check(self) -> HealthCheckResult:
+        checks = {
+            "lifecycle_running": self.is_running(),
+            "memory_limit_valid": self.max_memory_bytes > 0,
+        }
+        is_healthy = all(checks.values())
+        return HealthCheckResult(
+            status=HealthStatus.HEALTHY if is_healthy else HealthStatus.UNHEALTHY,
+            is_healthy=is_healthy,
+            message="MemoryManager operational",
+            checks=checks,
+        )
 
     def should_compress(self, data: Any) -> bool:
         """Determine if data should be compressed."""
