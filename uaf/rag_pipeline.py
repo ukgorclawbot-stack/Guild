@@ -15,9 +15,9 @@ Features:
 - Incremental updates and caching
 """
 
-from typing import List, Dict, Any, Optional, Tuple, Callable
+from typing import List, Dict, Any, Optional, Tuple, Callable, Set
 from dataclasses import dataclass, field
-from datetime import datetime, UTC
+from datetime import datetime, timezone
 from pathlib import Path
 import hashlib
 import json
@@ -33,9 +33,11 @@ try:
     from chromadb.config import Settings
 
     CHROMADB_AVAILABLE = True
-except ImportError:
+except Exception as e:
     CHROMADB_AVAILABLE = False
-    logger.warning("ChromaDB not available, using fallback storage")
+    logger.warning(
+        f"ChromaDB unavailable ({type(e).__name__}), using fallback storage"
+    )
 
 try:
     import openai
@@ -65,6 +67,14 @@ class ChunkStrategy(Enum):
     CODE_STRUCTURE = "code_structure"
 
 
+class RetrievalStrategy(Enum):
+    """Strategies for query-time retrieval."""
+
+    VECTOR = "vector"
+    HYBRID = "hybrid"
+    AUTO = "auto"
+
+
 @dataclass
 class Document:
     """Represents a document in the RAG system"""
@@ -74,7 +84,7 @@ class Document:
     doc_type: DocumentType
     metadata: Dict[str, Any] = field(default_factory=dict)
     source_path: Optional[str] = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     hash: Optional[str] = None
 
     def __post_init__(self):
@@ -289,6 +299,10 @@ class DocumentChunker:
                         **document.metadata,
                         "doc_type": document.doc_type.value,
                         "source_path": document.source_path,
+                        "document_id": document.id,
+                        "chunk_index": chunk_index,
+                        "start_char": start,
+                        "end_char": end,
                     },
                 )
             )
@@ -327,6 +341,10 @@ class DocumentChunker:
                             **document.metadata,
                             "doc_type": document.doc_type.value,
                             "source_path": document.source_path,
+                            "document_id": document.id,
+                            "chunk_index": chunk_index,
+                            "start_char": start_char,
+                            "end_char": start_char + len(chunk_content),
                         },
                     )
                 )
@@ -354,6 +372,10 @@ class DocumentChunker:
                         **document.metadata,
                         "doc_type": document.doc_type.value,
                         "source_path": document.source_path,
+                        "document_id": document.id,
+                        "chunk_index": chunk_index,
+                        "start_char": start_char,
+                        "end_char": start_char + len(chunk_content),
                     },
                 )
             )
@@ -396,6 +418,10 @@ class DocumentChunker:
                                 **document.metadata,
                                 "doc_type": document.doc_type.value,
                                 "source_path": document.source_path,
+                                "document_id": document.id,
+                                "chunk_index": chunk_index,
+                                "start_char": start_char,
+                                "end_char": end_char,
                                 "code_element_type": node.__class__.__name__,
                                 "code_element_name": node.name,
                             },
@@ -549,7 +575,7 @@ class VectorStore:
 
 
 class RAGPipeline:
-    """Complete RAG pipeline for AAS knowledge management"""
+    """Complete RAG pipeline for AAS knowledge management."""
 
     def __init__(
         self,
@@ -564,54 +590,211 @@ class RAGPipeline:
         # Document tracking
         self.documents: Dict[str, Document] = {}
         self.chunk_map: Dict[str, str] = {}  # chunk_id -> document_id
+        self.chunk_index: Dict[str, DocumentChunk] = {}
+        self.document_chunks: Dict[str, List[str]] = {}
+
+        # Lightweight graph-style relationship indexes for hybrid retrieval
+        self.term_index: Dict[str, Set[str]] = {}
+        self.graph_edges: Dict[str, Dict[str, float]] = {}
 
         # Statistics
         self.documents_ingested = 0
         self.chunks_created = 0
         self.queries_processed = 0
+        self.graph_expansions = 0
 
         logger.info("✅ RAG Pipeline initialized")
 
+    def get_retrieval_profiles(self) -> Dict[str, Dict[str, Any]]:
+        """Return experiment-ready retrieval profiles for A/B testing."""
+        return {
+            "vector_baseline": {
+                "strategy": RetrievalStrategy.VECTOR.value,
+                "top_k": 5,
+                "rerank": True,
+                "graph_neighbor_limit": 0,
+            },
+            "hybrid_relationship": {
+                "strategy": RetrievalStrategy.HYBRID.value,
+                "top_k": 5,
+                "rerank": True,
+                "graph_neighbor_limit": 2,
+            },
+            "hybrid_exploratory": {
+                "strategy": RetrievalStrategy.HYBRID.value,
+                "top_k": 7,
+                "rerank": True,
+                "graph_neighbor_limit": 4,
+            },
+        }
+
+    def select_retrieval_strategy(self, query: str) -> RetrievalStrategy:
+        """Choose vector or hybrid retrieval based on query intent."""
+        lowered = query.lower()
+        relationship_markers = (
+            "relationship",
+            "related",
+            "between",
+            "dependency",
+            "dependencies",
+            "depends on",
+            "impact",
+            "influence",
+            "linked",
+            "connect",
+            "flow",
+            "compare",
+            "versus",
+            " vs ",
+            "why",
+        )
+
+        if any(marker in lowered for marker in relationship_markers):
+            return RetrievalStrategy.HYBRID
+
+        if "how" in lowered and any(
+            marker in lowered for marker in ("work", "works", "interact", "propagate")
+        ):
+            return RetrievalStrategy.HYBRID
+
+        return RetrievalStrategy.VECTOR
+
+    def _normalize_retrieval_strategy(
+        self, query: str, strategy: RetrievalStrategy | str
+    ) -> RetrievalStrategy:
+        if isinstance(strategy, RetrievalStrategy):
+            normalized = strategy
+        else:
+            try:
+                normalized = RetrievalStrategy(str(strategy))
+            except ValueError:
+                logger.warning(
+                    f"Unknown retrieval strategy '{strategy}', defaulting to auto"
+                )
+                normalized = RetrievalStrategy.AUTO
+
+        if normalized == RetrievalStrategy.AUTO:
+            return self.select_retrieval_strategy(query)
+
+        return normalized
+
+    def _extract_terms(self, text: str) -> Set[str]:
+        tokens = {
+            token
+            for token in re.findall(r"[a-zA-Z0-9_]+", text.lower())
+            if len(token) >= 4 and token not in _HashEmbeddingModel._stopwords
+        }
+        return tokens
+
+    def _add_graph_edge(self, source_id: str, target_id: str, weight: float):
+        if source_id == target_id:
+            return
+
+        self.graph_edges.setdefault(source_id, {})
+        self.graph_edges.setdefault(target_id, {})
+
+        current_forward = self.graph_edges[source_id].get(target_id, 0.0)
+        current_reverse = self.graph_edges[target_id].get(source_id, 0.0)
+        new_weight = max(weight, current_forward, current_reverse)
+
+        self.graph_edges[source_id][target_id] = new_weight
+        self.graph_edges[target_id][source_id] = new_weight
+
+    def _clear_document_indexes(self, document_id: str):
+        chunk_ids = self.document_chunks.pop(document_id, [])
+        if not chunk_ids:
+            return
+
+        chunk_id_set = set(chunk_ids)
+
+        for term, indexed_chunk_ids in list(self.term_index.items()):
+            indexed_chunk_ids.difference_update(chunk_id_set)
+            if not indexed_chunk_ids:
+                del self.term_index[term]
+
+        for chunk_id in chunk_ids:
+            self.chunk_map.pop(chunk_id, None)
+            self.chunk_index.pop(chunk_id, None)
+
+            for neighbor_id in list(self.graph_edges.get(chunk_id, {})):
+                neighbor_edges = self.graph_edges.get(neighbor_id)
+                if neighbor_edges is not None:
+                    neighbor_edges.pop(chunk_id, None)
+                    if not neighbor_edges:
+                        self.graph_edges.pop(neighbor_id, None)
+
+            self.graph_edges.pop(chunk_id, None)
+
+    def _index_chunk_graph(self, chunks: List[DocumentChunk]):
+        if not chunks:
+            return
+
+        self.document_chunks[chunks[0].document_id] = []
+
+        for chunk in chunks:
+            self.chunk_index[chunk.chunk_id] = chunk
+            self.chunk_map[chunk.chunk_id] = chunk.document_id
+            self.document_chunks.setdefault(chunk.document_id, []).append(chunk.chunk_id)
+
+        for left, right in zip(chunks, chunks[1:]):
+            self._add_graph_edge(left.chunk_id, right.chunk_id, 0.18)
+
+        for chunk in chunks:
+            terms = self._extract_terms(chunk.content)
+            code_name = chunk.metadata.get("code_element_name")
+            if code_name:
+                terms.update(self._extract_terms(str(code_name).replace("_", " ")))
+
+            overlap_counts: Dict[str, int] = {}
+            for term in terms:
+                for other_chunk_id in self.term_index.get(term, set()):
+                    overlap_counts[other_chunk_id] = (
+                        overlap_counts.get(other_chunk_id, 0) + 1
+                    )
+
+            for other_chunk_id, overlap in overlap_counts.items():
+                if overlap >= 2:
+                    self._add_graph_edge(
+                        chunk.chunk_id,
+                        other_chunk_id,
+                        min(0.45, 0.12 + overlap * 0.06),
+                    )
+
+            for term in terms:
+                self.term_index.setdefault(term, set()).add(chunk.chunk_id)
+
     async def ingest_document(self, document: Document) -> int:
-        """Ingest a document into the RAG system"""
+        """Ingest a document into the RAG system."""
         try:
-            # Ensure hash is computed
             if document.hash is None:
                 document.__post_init__()
 
-            # Check if document already exists
             if document.id in self.documents:
                 old_doc = self.documents[document.id]
                 if old_doc.hash == document.hash:
                     logger.debug(f"Document {document.id} unchanged, skipping")
                     return 0
-                else:
-                    # Document updated, remove old chunks
-                    self.vector_store.delete_document(document.id)
 
-            # Chunk document
+                self._clear_document_indexes(document.id)
+                self.vector_store.delete_document(document.id)
+
             chunks = self.chunker.chunk_document(document)
 
             if not chunks:
                 logger.warning(f"No chunks created for document {document.id}")
                 return 0
 
-            # Generate embeddings
             texts = [chunk.content for chunk in chunks]
             embeddings = self.embeddings.embed(texts)
 
-            # Store chunks with embeddings
             for chunk, embedding in zip(chunks, embeddings):
                 chunk.embedding = embedding
 
             self.vector_store.add_chunks(chunks, embeddings)
 
-            # Update tracking
             self.documents[document.id] = document
-            for chunk in chunks:
-                self.chunk_map[chunk.chunk_id] = document.id
+            self._index_chunk_graph(chunks)
 
-            # Update statistics
             self.documents_ingested += 1
             self.chunks_created += len(chunks)
 
@@ -628,7 +811,7 @@ class RAGPipeline:
         file_patterns: Optional[List[str]] = None,
         recursive: bool = True,
     ) -> Dict[str, int]:
-        """Ingest all documents from a directory"""
+        """Ingest all documents from a directory."""
         file_patterns = file_patterns or ["*.py", "*.md", "*.txt", "*.json", "*.yaml"]
 
         results = {}
@@ -657,10 +840,9 @@ class RAGPipeline:
         return results
 
     async def _load_file_as_document(self, file_path: Path) -> Document:
-        """Load a file as a document"""
+        """Load a file as a document."""
         content = file_path.read_text(encoding="utf-8")
 
-        # Determine document type
         suffix = file_path.suffix.lower()
         doc_type_map = {
             ".py": DocumentType.PYTHON,
@@ -684,40 +866,111 @@ class RAGPipeline:
             },
         )
 
+    def _expand_with_graph(
+        self,
+        query: str,
+        results: List[RetrievalResult],
+        graph_neighbor_limit: int,
+    ) -> List[RetrievalResult]:
+        if graph_neighbor_limit <= 0 or not results:
+            return results
+
+        query_terms = self._extract_terms(query)
+        expanded: Dict[str, RetrievalResult] = {
+            result.chunk.chunk_id: RetrievalResult(
+                chunk=result.chunk,
+                score=result.score,
+                relevance_reason=result.relevance_reason,
+                rank=result.rank,
+            )
+            for result in results
+        }
+
+        for seed in results[: min(3, len(results))]:
+            neighbors = sorted(
+                self.graph_edges.get(seed.chunk.chunk_id, {}).items(),
+                key=lambda item: item[1],
+                reverse=True,
+            )
+
+            for neighbor_id, edge_weight in neighbors[:graph_neighbor_limit]:
+                neighbor_chunk = self.chunk_index.get(neighbor_id) or self.vector_store.get_chunk(
+                    neighbor_id
+                )
+                if neighbor_chunk is None:
+                    continue
+
+                overlap = len(query_terms & self._extract_terms(neighbor_chunk.content))
+                candidate_score = (seed.score * 0.55) + edge_weight + (overlap * 0.05)
+                reason = (
+                    "graph-linked via "
+                    f"{seed.chunk.metadata.get('source_path', seed.chunk.document_id)}"
+                )
+
+                if neighbor_id in expanded:
+                    expanded[neighbor_id].score = max(
+                        expanded[neighbor_id].score, candidate_score
+                    )
+                    if not expanded[neighbor_id].relevance_reason:
+                        expanded[neighbor_id].relevance_reason = reason
+                    elif "graph" not in expanded[neighbor_id].relevance_reason.lower():
+                        expanded[neighbor_id].relevance_reason = (
+                            f"{expanded[neighbor_id].relevance_reason}; {reason}"
+                        )
+                    continue
+
+                expanded[neighbor_id] = RetrievalResult(
+                    chunk=neighbor_chunk,
+                    score=candidate_score,
+                    relevance_reason=reason,
+                )
+
+        return list(expanded.values())
+
     async def retrieve(
         self,
         query: str,
         top_k: int = 5,
         filters: Optional[Dict[str, Any]] = None,
         rerank: bool = True,
+        strategy: RetrievalStrategy | str = RetrievalStrategy.AUTO,
+        graph_neighbor_limit: int = 2,
     ) -> List[RetrievalResult]:
-        """Retrieve relevant chunks for a query"""
+        """Retrieve relevant chunks for a query."""
         try:
-            # Generate query embedding
+            resolved_strategy = self._normalize_retrieval_strategy(query, strategy)
             query_embedding = self.embeddings.embed([query])[0]
 
-            # Search vector store
             search_results = self.vector_store.search(
                 query_embedding,
-                top_k=top_k * 2 if rerank else top_k,  # Get more for reranking
+                top_k=max(top_k * 2, top_k + graph_neighbor_limit),
                 filter_metadata=filters,
             )
 
-            # Convert to RetrievalResults
-            results = []
+            results: List[RetrievalResult] = []
             for i, (chunk_id, distance, metadata) in enumerate(search_results):
-                chunk = self.vector_store.get_chunk(chunk_id)
+                chunk = self.chunk_index.get(chunk_id) or self.vector_store.get_chunk(chunk_id)
                 if chunk:
-                    score = 1 - distance  # Convert distance to similarity
-                    results.append(RetrievalResult(chunk=chunk, score=score, rank=i))
+                    score = 1 - distance
+                    results.append(
+                        RetrievalResult(
+                            chunk=chunk,
+                            score=score,
+                            relevance_reason="vector similarity",
+                            rank=i,
+                        )
+                    )
 
-            # Optional reranking
             if rerank and results:
                 results = self._rerank_results(query, results)
 
-            # Update statistics
-            self.queries_processed += 1
+            if resolved_strategy == RetrievalStrategy.HYBRID and results:
+                self.graph_expansions += 1
+                results = self._expand_with_graph(query, results, graph_neighbor_limit)
+                if rerank and results:
+                    results = self._rerank_results(query, results)
 
+            self.queries_processed += 1
             return results[:top_k]
 
         except Exception as e:
@@ -727,49 +980,57 @@ class RAGPipeline:
     def _rerank_results(
         self, query: str, results: List[RetrievalResult]
     ) -> List[RetrievalResult]:
-        """Rerank results using simple heuristics"""
-        # Simple reranking: boost exact keyword matches
-        query_terms = set(query.lower().split())
+        """Rerank results using simple heuristics."""
+        query_terms = self._extract_terms(query)
 
         for result in results:
-            content_terms = set(result.chunk.content.lower().split())
+            content_terms = self._extract_terms(result.chunk.content)
             overlap = len(query_terms & content_terms)
-
-            # Boost score based on term overlap
             boost = 1.0 + (overlap / max(len(query_terms), 1)) * 0.2
             result.score *= boost
 
-        # Re-sort by score
         results.sort(key=lambda r: r.score, reverse=True)
 
-        # Update ranks
         for i, result in enumerate(results):
             result.rank = i
 
         return results
 
     async def generate_context(
-        self, query: str, max_tokens: int = 2000, top_k: int = 5
+        self,
+        query: str,
+        max_tokens: int = 2000,
+        top_k: int = 5,
+        strategy: RetrievalStrategy | str = RetrievalStrategy.AUTO,
+        graph_neighbor_limit: int = 2,
     ) -> RAGContext:
-        """Generate augmented context for a query"""
-        results = await self.retrieve(query, top_k=top_k)
+        """Generate augmented context for a query."""
+        resolved_strategy = self._normalize_retrieval_strategy(query, strategy)
+        results = await self.retrieve(
+            query,
+            top_k=top_k,
+            strategy=resolved_strategy,
+            graph_neighbor_limit=graph_neighbor_limit,
+        )
 
-        # Assemble context text
         context_parts = []
         total_tokens = 0
+        graph_related_chunks = 0
 
         for result in results:
             chunk_text = result.chunk.content
-            # Rough token estimation (4 chars ≈ 1 token)
             chunk_tokens = len(chunk_text) // 4
 
-            if total_tokens + chunk_tokens <= max_tokens:
-                context_parts.append(
-                    f"[Source: {result.chunk.metadata.get('source_path', 'unknown')}]\n{chunk_text}"
-                )
-                total_tokens += chunk_tokens
-            else:
+            if total_tokens + chunk_tokens > max_tokens:
                 break
+
+            header = f"[Source: {result.chunk.metadata.get('source_path', 'unknown')}]"
+            if result.relevance_reason and "graph" in result.relevance_reason.lower():
+                header += " [Related]"
+                graph_related_chunks += 1
+
+            context_parts.append(f"{header}\n{chunk_text}")
+            total_tokens += chunk_tokens
 
         context_text = "\n\n---\n\n".join(context_parts)
 
@@ -781,18 +1042,26 @@ class RAGPipeline:
             metadata={
                 "chunks_used": len(context_parts),
                 "chunks_retrieved": len(results),
+                "retrieval_strategy": resolved_strategy.value,
+                "graph_related_chunks": graph_related_chunks,
+                "graph_neighbor_limit": graph_neighbor_limit,
             },
         )
 
     def get_statistics(self) -> Dict[str, Any]:
-        """Get pipeline statistics"""
+        """Get pipeline statistics."""
+        relationship_edges = sum(len(neighbors) for neighbors in self.graph_edges.values()) // 2
         return {
             "documents_ingested": self.documents_ingested,
             "chunks_created": self.chunks_created,
             "queries_processed": self.queries_processed,
+            "graph_expansions": self.graph_expansions,
+            "indexed_chunks": len(self.chunk_index),
+            "relationship_edges": relationship_edges,
             "total_chunks_stored": self.vector_store.count(),
             "embeddings_provider": self.embeddings.provider,
             "vector_store_type": (
                 "chromadb" if self.vector_store.use_chromadb else "fallback"
             ),
+            "retrieval_profiles": self.get_retrieval_profiles(),
         }

@@ -16,6 +16,7 @@ from uaf.rag_pipeline import (
     VectorStore,
     DocumentChunker,
     ChunkStrategy,
+    RetrievalStrategy,
     RAGContext,
 )
 
@@ -37,12 +38,14 @@ class RAGEnhancedOrchestrator(UAFOrchestrator):
         rag_enabled: bool = True,
         embeddings_api_key: Optional[str] = None,
         vector_db_path: Optional[str] = None,
+        default_retrieval_strategy: RetrievalStrategy | str = RetrievalStrategy.AUTO,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
 
         self.rag_enabled = rag_enabled
         self.rag_pipeline: Optional[RAGPipeline] = None
+        self.default_retrieval_strategy = default_retrieval_strategy
 
         if rag_enabled:
             self._initialize_rag(embeddings_api_key, vector_db_path)
@@ -117,8 +120,19 @@ class RAGEnhancedOrchestrator(UAFOrchestrator):
         logger.info(f"✅ Ingested {successful} files, {total_chunks} chunks total")
         return results
 
+    def recommend_retrieval_strategy(self, query: str) -> RetrievalStrategy:
+        """Return the preferred retrieval strategy for a query."""
+        if not self.rag_enabled or not self.rag_pipeline:
+            return RetrievalStrategy.VECTOR
+
+        return self.rag_pipeline.select_retrieval_strategy(query)
+
     async def get_relevant_context(
-        self, query: str, max_tokens: int = 2000, top_k: int = 5
+        self,
+        query: str,
+        max_tokens: int = 2000,
+        top_k: int = 5,
+        retrieval_strategy: RetrievalStrategy | str | None = None,
     ) -> Optional[RAGContext]:
         """
         Retrieve relevant context for a query
@@ -127,6 +141,7 @@ class RAGEnhancedOrchestrator(UAFOrchestrator):
             query: User query or task description
             max_tokens: Maximum tokens to include in context
             top_k: Number of chunks to retrieve
+            retrieval_strategy: Retrieval strategy override for this query
 
         Returns:
             RAGContext with retrieved chunks and assembled text
@@ -136,7 +151,10 @@ class RAGEnhancedOrchestrator(UAFOrchestrator):
 
         try:
             context = await self.rag_pipeline.generate_context(
-                query, max_tokens=max_tokens, top_k=top_k
+                query,
+                max_tokens=max_tokens,
+                top_k=top_k,
+                strategy=retrieval_strategy or self.default_retrieval_strategy,
             )
             return context
         except Exception as e:
@@ -149,6 +167,7 @@ class RAGEnhancedOrchestrator(UAFOrchestrator):
         task: str,
         params: Optional[Dict[str, Any]] = None,
         use_rag: bool = True,
+        retrieval_strategy: RetrievalStrategy | str | None = None,
     ) -> Dict[str, Any]:
         """
         Execute agent with RAG-augmented context
@@ -158,26 +177,33 @@ class RAGEnhancedOrchestrator(UAFOrchestrator):
             task: Task description
             params: Additional parameters for agent
             use_rag: Whether to augment with RAG context
+            retrieval_strategy: Retrieval strategy override for this task
 
         Returns:
             Execution result with augmented context
         """
         params = params or {}
 
-        # Augment with RAG context if enabled
         if use_rag and self.rag_enabled and self.rag_pipeline:
-            context = await self.get_relevant_context(task)
+            context = await self.get_relevant_context(
+                task,
+                retrieval_strategy=retrieval_strategy,
+            )
             if context:
                 params["rag_context"] = context.context_text
                 params["rag_sources"] = [
                     chunk.metadata.get("source_path", "unknown")
                     for chunk in context.retrieved_chunks
                 ]
+                params["rag_retrieval_strategy"] = context.metadata.get(
+                    "retrieval_strategy"
+                )
                 logger.info(
-                    f"Augmented task with {len(context.retrieved_chunks)} relevant chunks"
+                    "Augmented task with "
+                    f"{len(context.retrieved_chunks)} relevant chunks using "
+                    f"{context.metadata.get('retrieval_strategy', 'unknown')} retrieval"
                 )
 
-        # Execute using base orchestrator
         result = await self.execute(agent_type, task, params)
 
         return result
@@ -200,10 +226,12 @@ class RAGEnhancedOrchestrator(UAFOrchestrator):
             return candidate_agents[:top_k]
 
         try:
-            # Search for relevant code/docs related to the task
-            results = await self.rag_pipeline.retrieve(task, top_k=10)
+            results = await self.rag_pipeline.retrieve(
+                task,
+                top_k=10,
+                strategy=self.default_retrieval_strategy,
+            )
 
-            # Score agents based on how much relevant content mentions them
             agent_scores = {agent: 0.0 for agent in candidate_agents}
 
             for result in results:
