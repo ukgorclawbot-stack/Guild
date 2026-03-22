@@ -40,23 +40,13 @@ class GuildManager(ManagerProtocol, LifecycleStateMixin):
         self.artifact_dir = Path(artifact_dir)
         self.artifact_dir.mkdir(parents=True, exist_ok=True)
 
-        # Initialize batch processor if API keys are available
+        # OpenAI batching is no longer used (deprecated)
         self.batch_processor = None
-        if config and hasattr(config, "openai_api_key"):
-            try:
-                from core.batch_manager import BatchManager
+        logger.info("ℹ️ OpenAI batching disabled (deprecated asset)")
 
-                self.batch_processor = BatchManager(config)
-                logger.info(
-                    "✓ Batch API processor initialized - 50% cost savings enabled"
-                )
-            except ImportError as e:
-                logger.warning(f"BatchManager not available: {e}")
-            except Exception as e:
-                logger.warning(f"Batch processor initialization failed: {e}")
-
-        # Try alternative locations if default doesn't exist
-        if not self.task_board_path.exists():
+        # Try alternative locations if default doesn't exist and we're using the default
+        is_default_path = task_board_path == "artifacts/handoff/ACTIVE_TASKS.md"
+        if is_default_path and not self.task_board_path.exists():
             potential_paths = [
                 Path(os.getcwd()) / "artifacts" / "hando" / "ACTIVE_TASKS.md",
                 Path(os.getcwd()) / "artifacts" / "guild" / "ACTIVE_TASKS.md",

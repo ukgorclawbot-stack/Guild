@@ -43,6 +43,7 @@ class NatsEventBridge:
             or NatsPublisher.resolve_url(getattr(hub, "config", None))
             or ""
         ).strip() or None
+        self._token = NatsPublisher.resolve_token(getattr(hub, "config", None))
         self._subject = (subject or os.getenv("AAS_NATS_SUBJECT", "aas.events")).strip()
         self._instance_id = getattr(
             getattr(hub, "config", None), "instance_id", None
@@ -108,7 +109,9 @@ class NatsEventBridge:
 
             try:
                 self._client = client_cls()
-                await cast(Any, self._client).connect(servers=[self._url])
+                await cast(Any, self._client).connect(
+                    servers=[self._url], token=self._token
+                )
             except Exception as exc:
                 logger.warning(f"Events NATS bridge connection failed: {exc}")
                 self._client = None

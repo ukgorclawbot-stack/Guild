@@ -68,15 +68,21 @@ def _resolve_nats_url(config) -> Optional[str]:
 
 
 def _resolve_token(config) -> Optional[str]:
-    token = os.getenv("NATS_AUTH_TOKEN")
-    if token:
-        return token
+    # 1. Try config
     secret = getattr(config, "agent_bus_token", None)
     if secret and hasattr(secret, "get_secret_value"):
         try:
-            return secret.get_secret_value()
+            val = secret.get_secret_value()
+            if val and val != "placeholder":
+                return val
         except Exception:
-            return None
+            pass
+
+    # 2. Try environment
+    token = os.getenv("NATS_AUTH_TOKEN")
+    if token and token != "placeholder":
+        return token
+
     return None
 
 

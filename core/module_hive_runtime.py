@@ -79,8 +79,9 @@ class RedundantMessenger:
             or "aas.hive"
         )
         nats_url = NatsPublisher.resolve_url(getattr(hub, "config", None))
+        nats_token = NatsPublisher.resolve_token(getattr(hub, "config", None))
         self._nats = nats_publisher or NatsPublisher(
-            nats_url, subject_prefix=self._nats_subject_prefix
+            nats_url, subject_prefix=self._nats_subject_prefix, token=nats_token
         )
 
         self._nats_cursor_path = base_root / "outbox" / "nats_cursor.json"

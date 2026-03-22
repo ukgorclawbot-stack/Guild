@@ -5,6 +5,7 @@ from typing import Optional
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 
 def register_public_routes(
@@ -20,6 +21,16 @@ def register_public_routes(
     """
 
     public_index = index_path or (public_dir / "index.html")
+
+    # Serve assets folder if it exists
+    assets_dir = public_dir / "assets"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    # Serve lite folder if it exists
+    lite_dir = public_dir / "lite"
+    if lite_dir.exists():
+        app.mount("/lite", StaticFiles(directory=str(lite_dir)), name="lite")
 
     @app.get("/", include_in_schema=False)
     async def public_home():

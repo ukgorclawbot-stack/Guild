@@ -24,8 +24,14 @@ class NatsPublisher:
     becomes a no-op (but does not crash the hub).
     """
 
-    def __init__(self, url: Optional[str], subject_prefix: str = "aas.hive") -> None:
+    def __init__(
+        self,
+        url: Optional[str],
+        subject_prefix: str = "aas.hive",
+        token: Optional[str] = None,
+    ) -> None:
         self._url = (url or "").strip() or None
+        self._token = token
         self._subject_prefix = subject_prefix
         self._client: Optional[Any] = None
         self._lock = asyncio.Lock()
@@ -41,6 +47,28 @@ class NatsPublisher:
             or getattr(config, "agent_bus_url", None)
             or os.getenv("AGENT_BUS_URL")
         )
+
+    @staticmethod
+    def resolve_token(config: Any = None) -> Optional[str]:
+        # 1. Try config (highest priority)
+        secret = getattr(config, "agent_bus_token", None)
+        if secret and hasattr(secret, "get_secret_value"):
+            try:
+                val = secret.get_secret_value()
+                if val and val != "placeholder":
+                    logger.debug("🔑 Found NATS token in config")
+                    return val
+            except Exception:
+                pass
+
+        # 2. Try environment variable
+        token = os.getenv("NATS_AUTH_TOKEN")
+        if token and token != "placeholder":
+            logger.debug("🔑 Found NATS token in environment")
+            return token
+
+        logger.debug("⚠️ No NATS auth token found")
+        return None
 
     async def publish(
         self, module_id: str, event_type: str, envelope: Dict[str, Any]
@@ -114,7 +142,9 @@ class NatsPublisher:
                     )
                     return False
                 self._client = client_cls()
-                await cast(Any, self._client).connect(servers=[self._url])
+                await cast(Any, self._client).connect(
+                    servers=[self._url], token=self._token
+                )
                 logger.info(
                     f"Hive NATS channel connected: {self._url} ({self._subject_prefix}.*)"
                 )

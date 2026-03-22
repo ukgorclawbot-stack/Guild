@@ -307,6 +307,32 @@ class CapabilityRouter:
             logger.warning(f"Capability invoke failed for {capability}: {exc}")
             return {"ok": False, "error": str(exc)}
 
+    def get_tool_descriptors(self) -> List[Dict[str, Any]]:
+        """Retrieve tool descriptors from the tool catalog."""
+        if hasattr(self.hub, "tool_catalog"):
+            return self.hub.tool_catalog.list_tools()
+        return []
+
+    def register_tool(self, tool_def: Dict[str, Any]) -> None:
+        """Register a new tool in the catalog."""
+        if hasattr(self.hub, "tool_catalog"):
+            tool_id = tool_def.get("tool_id")
+            name = tool_def.get("name")
+            owner = tool_def.get("owner", "unknown")
+            if not tool_id or not name:
+                raise ValueError("Tool definition must contain tool_id and name")
+            self.hub.tool_catalog.add_tool(tool_id, name, owner)
+        else:
+            logger.warning("Cannot register tool: tool_catalog not available on hub")
+
+    def update_tool_status(self, tool_id: str, enabled: bool) -> None:
+        """Update tool status in the catalog."""
+        if hasattr(self.hub, "tool_catalog"):
+            status = "approved" if enabled else "disabled"
+            self.hub.tool_catalog.update_status(tool_id, status)
+        else:
+            logger.warning("Cannot update tool status: tool_catalog not available on hub")
+
     async def _warm_runtime_provider(self, capability: str) -> None:
         runtime = getattr(self.hub, "plugin_runtime", None)
         if runtime is None:

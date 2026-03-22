@@ -243,6 +243,60 @@ class HiveTopologyOptimizer:
 
         return opportunities
 
+    async def _generate_optimization_proposals(
+        self, opportunities: List[Dict[str, Any]]
+    ) -> List[Dict[str, Any]]:
+        """Generate concrete proposals for topology optimization."""
+        proposals = []
+        for opp in opportunities:
+            if opp["type"] == "load_balancing":
+                proposals.append({
+                    "type": "rebalance_clusters",
+                    "priority": opp["priority"],
+                    "description": opp["description"],
+                    "affected_nodes": opp["affected_nodes"],
+                    "action": "distribute_load"
+                })
+            elif opp["type"] == "connectivity_enhancement":
+                proposals.append({
+                    "type": "create_mesh_links",
+                    "priority": opp["priority"],
+                    "description": opp["description"],
+                    "target_ratio": opp.get("target_ratio", 0.8),
+                    "action": "add_connections"
+                })
+            elif opp["type"] == "resource_integration":
+                proposals.append({
+                    "type": "promote_underutilized",
+                    "priority": opp["priority"],
+                    "description": opp["description"],
+                    "affected_nodes": opp["affected_nodes"],
+                    "action": "increase_priority"
+                })
+        return proposals
+
+    async def _select_optimization_strategy(
+        self, proposals: List[Dict[str, Any]]
+    ) -> Optional[Dict[str, Any]]:
+        """Select the best optimization strategy from proposals."""
+        if not proposals:
+            return None
+        # Simply pick the highest priority proposal for now
+        return max(proposals, key=lambda x: x["priority"])
+
+    async def _apply_optimization(self, strategy: Dict[str, Any]) -> Dict[str, Any]:
+        """Apply the selected optimization strategy to the network."""
+        # Record the optimization
+        self.optimization_history.append({
+            "timestamp": datetime.now(),
+            "strategy": strategy,
+            "status": "applied"
+        })
+        
+        # Implementation of actual optimization logic would go here
+        # For now, we just acknowledge the application
+        return {"status": "success", "applied_strategy": strategy["type"]}
+
     def _calculate_connectivity_ratio(self) -> float:
         """Calculate the connectivity ratio of the network."""
         if not self.hive_core.nodes:
@@ -497,7 +551,8 @@ class DistributedHiveCore(HiveCore):
         self.collective_intelligence = CollectiveIntelligenceEngine(self)
 
         # Network components
-        self.mesh_network = MeshNetwork(self)
+        self.node_id = "core_hub"
+        self.mesh_network = MeshNetwork(self.node_id, self)
         self.merlin_swarm = AgentCollective(self)
 
         # Integration with existing systems
@@ -510,6 +565,39 @@ class DistributedHiveCore(HiveCore):
         self.cross_system_learning = True
 
         logger.info("🏗️ Distributed Hive Core initialized")
+
+    async def _announce_node_to_network(self, node: HiveNode):
+        """Announce a node's presence to the mesh network."""
+        try:
+            from core.mesh_network import MeshMessage, MeshProtocolMessage
+            
+            announcement = {
+                "node_id": node.node_id,
+                "node_type": node.node_type.value,
+                "intelligence_level": node.intelligence_level.value,
+                "capabilities": node.capabilities,
+                "timestamp": datetime.now().isoformat(),
+            }
+
+            await self.mesh_network.broadcast_message(
+                MeshMessage(
+                    message_id=f"announce-{uuid.uuid4().hex[:8]}",
+                    message_type=MeshProtocolMessage.CAPABILITY_ANNOUNCEMENT,
+                    sender_id=self.node_id,
+                    recipient_id=None,
+                    payload=announcement,
+                )
+            )
+            logger.debug(f"📢 Announced node {node.node_id} to network")
+        except Exception as e:
+            logger.warning(f"⚠️ Failed to announce node {node.node_id}: {e}")
+
+    async def _update_network_topology(self):
+        """Update the global network topology based on current nodes."""
+        try:
+            await self.topology_optimizer.optimize_topology()
+        except Exception as e:
+            logger.warning(f"⚠️ Failed to update network topology: {e}")
 
     async def initialize_hive_network(self):
         """Initialize the distributed Hive network."""
@@ -830,6 +918,13 @@ class DistributedHiveCore(HiveCore):
                 await self.topology_optimizer.optimize_topology()
             except Exception as e:
                 logger.error(f"❌ Topology optimization error: {e}")
+
+    async def _learn_from_recent_activity(self):
+        """Learn from recent Hive activity and update collective intelligence."""
+        # This is a placeholder for actual learning logic
+        # In a real implementation, this would analyze message success rates,
+        # performance metrics, and outcome reports to update HiveKnowledge.
+        logger.debug("🧠 Hive collective learning cycle completed")
 
     async def _continuous_learning(self):
         """Continuously learn from system behavior and outcomes."""

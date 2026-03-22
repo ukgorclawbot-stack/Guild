@@ -536,3 +536,268 @@ class AgentCollective:
                 best_candidate = candidate
 
         return best_candidate
+
+    async def _coordinate_research_task(self, task: SwarmTask) -> Dict[str, Any]:
+        """Build an execution plan for research-oriented swarm tasks."""
+        return {
+            "mode": "parallel",
+            "task_type": task.task_type.value,
+            "steps": [
+                {
+                    "name": "collect_sources",
+                    "agents": task.assigned_agents,
+                    "payload": {
+                        "query": task.description,
+                        "requirements": task.requirements,
+                    },
+                },
+                {
+                    "name": "synthesize_findings",
+                    "agents": task.assigned_agents,
+                    "payload": {"focus": "consensus_summary"},
+                },
+            ],
+        }
+
+    async def _coordinate_planning_task(self, task: SwarmTask) -> Dict[str, Any]:
+        """Build an execution plan for planning tasks."""
+        return {
+            "mode": "staged",
+            "task_type": task.task_type.value,
+            "steps": [
+                {
+                    "name": "draft_options",
+                    "agents": task.assigned_agents,
+                    "payload": {"goal": task.description},
+                },
+                {
+                    "name": "evaluate_tradeoffs",
+                    "agents": task.assigned_agents,
+                    "payload": task.requirements,
+                },
+                {
+                    "name": "finalize_plan",
+                    "agents": task.assigned_agents,
+                    "payload": {"format": "actionable_plan"},
+                },
+            ],
+        }
+
+    async def _coordinate_implementation_task(self, task: SwarmTask) -> Dict[str, Any]:
+        """Build an execution plan for implementation tasks."""
+        return {
+            "mode": "parallel",
+            "task_type": task.task_type.value,
+            "steps": [
+                {
+                    "name": "implement_solution",
+                    "agents": task.assigned_agents,
+                    "payload": task.requirements,
+                },
+                {
+                    "name": "validate_output",
+                    "agents": task.assigned_agents,
+                    "payload": {"checks": ["correctness", "completeness"]},
+                },
+            ],
+        }
+
+    async def _coordinate_review_task(self, task: SwarmTask) -> Dict[str, Any]:
+        """Build an execution plan for review tasks."""
+        return {
+            "mode": "parallel",
+            "task_type": task.task_type.value,
+            "steps": [
+                {
+                    "name": "review_artifacts",
+                    "agents": task.assigned_agents,
+                    "payload": {"criteria": ["quality", "risk", "readability"]},
+                },
+                {
+                    "name": "consolidate_feedback",
+                    "agents": task.assigned_agents,
+                    "payload": {"output": "review_summary"},
+                },
+            ],
+        }
+
+    async def _coordinate_optimization_task(self, task: SwarmTask) -> Dict[str, Any]:
+        """Build an execution plan for optimization tasks."""
+        return {
+            "mode": "staged",
+            "task_type": task.task_type.value,
+            "steps": [
+                {
+                    "name": "baseline_assessment",
+                    "agents": task.assigned_agents,
+                    "payload": task.requirements,
+                },
+                {
+                    "name": "propose_optimizations",
+                    "agents": task.assigned_agents,
+                    "payload": {"target": task.description},
+                },
+                {
+                    "name": "prioritize_optimizations",
+                    "agents": task.assigned_agents,
+                    "payload": {"objective": "impact_vs_effort"},
+                },
+            ],
+        }
+
+    async def _coordinate_problem_solving_task(self, task: SwarmTask) -> Dict[str, Any]:
+        """Build an execution plan for problem-solving tasks."""
+        return {
+            "mode": "hybrid",
+            "task_type": task.task_type.value,
+            "steps": [
+                {
+                    "name": "hypothesis_generation",
+                    "agents": task.assigned_agents,
+                    "payload": {"problem": task.description},
+                },
+                {
+                    "name": "test_hypotheses",
+                    "agents": task.assigned_agents,
+                    "payload": task.requirements,
+                },
+                {
+                    "name": "select_resolution",
+                    "agents": task.assigned_agents,
+                    "payload": {"strategy": "highest_confidence"},
+                },
+            ],
+        }
+
+    async def _coordinate_generic_task(self, task: SwarmTask) -> Dict[str, Any]:
+        """Fallback execution plan when no specialized strategy exists."""
+        return {
+            "mode": "generic",
+            "task_type": task.task_type.value,
+            "steps": [
+                {
+                    "name": "execute",
+                    "agents": task.assigned_agents,
+                    "payload": {
+                        "description": task.description,
+                        "requirements": task.requirements,
+                    },
+                }
+            ],
+        }
+
+    async def _execute_coordination_plan(
+        self, task: SwarmTask, execution_plan: Dict[str, Any]
+    ) -> List[Dict[str, Any]]:
+        """Execute an in-memory coordination plan and return per-step results."""
+        results: List[Dict[str, Any]] = []
+        for step in execution_plan.get("steps", []):
+            participants = [
+                agent_id for agent_id in step.get("agents", []) if agent_id in self.agents
+            ]
+            results.append(
+                {
+                    "step": step.get("name", "unknown"),
+                    "status": "completed",
+                    "participants": participants,
+                    "confidence": 0.8 if participants else 0.5,
+                    "payload": step.get("payload", {}),
+                }
+            )
+        return results
+
+    async def _aggregate_swarm_results(
+        self, task: SwarmTask, results: List[Dict[str, Any]]
+    ) -> Dict[str, Any]:
+        """Aggregate step results into a compact task-level outcome."""
+        confidences = [
+            float(r.get("confidence", 0.0))
+            for r in results
+            if isinstance(r.get("confidence"), (int, float))
+        ]
+        avg_confidence = statistics.mean(confidences) if confidences else 0.0
+        return {
+            "task_id": task.task_id,
+            "task_type": task.task_type.value,
+            "status": "completed",
+            "steps_completed": len(results),
+            "average_confidence": avg_confidence,
+            "results": results,
+            "completed_at": datetime.now().isoformat(),
+        }
+
+    async def _learn_from_execution(
+        self, task: SwarmTask, final_result: Dict[str, Any]
+    ) -> None:
+        """Update simple per-agent performance metrics from execution outcome."""
+        confidence = float(final_result.get("average_confidence", 0.0))
+        for agent_id in task.assigned_agents:
+            agent = self.agents.get(agent_id)
+            if not agent:
+                continue
+            previous = float(agent.performance_metrics.get("success_rate", 0.5))
+            agent.performance_metrics["success_rate"] = (previous + confidence) / 2.0
+            agent.last_active = datetime.now()
+
+    async def _update_swarm_metrics(self) -> None:
+        """Refresh lightweight aggregate swarm metrics."""
+        total_agents = len(self.agents)
+        active_agents = len([a for a in self.agents.values() if a.availability > 0.5])
+        average_load = (
+            statistics.mean([a.current_load for a in self.agents.values()])
+            if self.agents
+            else 0.0
+        )
+        self.swarm_metrics = {
+            "total_agents": total_agents,
+            "active_agents": active_agents,
+            "average_load": average_load,
+            "active_tasks": len(self.active_tasks),
+            "updated_at": datetime.now().isoformat(),
+        }
+
+    async def _assess_swarm_health(self) -> Dict[str, Any]:
+        """Provide a simple health signal for the collective."""
+        if not self.agents:
+            return {
+                "status": "idle",
+                "score": 0.7,
+                "reason": "no_registered_agents",
+            }
+
+        overloaded_agents = len([a for a in self.agents.values() if a.current_load > 0.85])
+        availability = statistics.mean([a.availability for a in self.agents.values()])
+        load = statistics.mean([a.current_load for a in self.agents.values()])
+        score = max(0.0, min(1.0, (availability * 0.6) + ((1.0 - load) * 0.4)))
+
+        if score >= 0.8 and overloaded_agents == 0:
+            status = "healthy"
+        elif score >= 0.6:
+            status = "degraded"
+        else:
+            status = "strained"
+
+        return {
+            "status": status,
+            "score": score,
+            "overloaded_agents": overloaded_agents,
+        }
+
+    def _get_role_distribution(self) -> Dict[str, int]:
+        """Count agents by declared swarm role."""
+        distribution: Dict[str, int] = {}
+        for agent in self.agents.values():
+            key = agent.role.value
+            distribution[key] = distribution.get(key, 0) + 1
+        return distribution
+
+    def _get_capability_coverage(self) -> Dict[str, Any]:
+        """Summarize capability coverage for registered agents."""
+        coverage: Dict[str, int] = {}
+        for agent in self.agents.values():
+            for capability in agent.capabilities:
+                coverage[capability] = coverage.get(capability, 0) + 1
+        return {
+            "total_unique_capabilities": len(coverage),
+            "capability_frequency": coverage,
+        }

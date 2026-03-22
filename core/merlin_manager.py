@@ -211,14 +211,28 @@ class MerlinManager(ManagerProtocol, LifecycleStateMixin):
         self.runtime_file.parent.mkdir(parents=True, exist_ok=True)
 
         stdout_handle = self.log_file.open("a", encoding="utf-8")
-        subprocess_kwargs = build_subprocess_kwargs(detached=True)
+        subprocess_kwargs = build_subprocess_kwargs(detached=True, window_mode="hidden")
 
+        env = os.environ.copy()
+        current_pythonpath = env.get("PYTHONPATH", "")
+        root_path = str(self.workspace_root.resolve())
+        core_path = str((self.workspace_root / "core").resolve())
+        merlin_path = str(self.merlin_root.resolve())
+        
+        paths = [root_path, core_path, merlin_path]
+        if current_pythonpath:
+            env["PYTHONPATH"] = f"{os.pathsep.join(paths)}{os.pathsep}{current_pythonpath}"
+        else:
+            env["PYTHONPATH"] = os.pathsep.join(paths)
+
+        logger.info(f"DEBUG: Starting Merlin with PYTHONPATH={env.get('PYTHONPATH')}")
         try:
             process = subprocess.Popen(
                 [sys.executable, str(self.launcher)],
                 cwd=str(self.merlin_root),
                 stdout=stdout_handle,
                 stderr=subprocess.STDOUT,
+                env=env,
                 creationflags=subprocess_kwargs["creationflags"],
                 start_new_session=subprocess_kwargs["start_new_session"],
             )

@@ -955,4 +955,35 @@ class SubsystemBridgeRegistry:
             "safety_guardians": list(self._safety_guardians.keys()),
             "learning_pipelines": list(self._learning_pipelines.keys()),
             "strategy_optimizers": list(self._strategy_optimizers.keys()),
-            "integration_layers": list(self._integration_layers.keys()),        }
+            "integration_layers": list(self._integration_layers.keys()),
+        }
+
+
+# ============================================================================
+# Global Registry and Factories
+# ============================================================================
+
+_registry: Optional[SubsystemBridgeRegistry] = None
+
+
+def get_bridge_registry() -> SubsystemBridgeRegistry:
+    """Get the global subsystem bridge registry singleton."""
+    global _registry
+    if _registry is None:
+        _registry = SubsystemBridgeRegistry()
+    return _registry
+
+
+def create_game_orchestrator_bridge(hub: Any = None) -> UnifiedOrchestratorBridge:
+    """Factory for UnifiedOrchestratorBridge."""
+    return UnifiedOrchestratorBridge(hub=hub)
+
+
+def create_state_analyzer_bridge(hub: Any = None) -> ManagerHealthStateAnalyzer:
+    """Factory for ManagerHealthStateAnalyzer."""
+    return ManagerHealthStateAnalyzer(hub=hub)
+
+
+def create_safety_guardian_bridge(hub: Any = None) -> HealthProtocolSafetyGuardian:
+    """Factory for HealthProtocolSafetyGuardian."""
+    return HealthProtocolSafetyGuardian(hub=hub)

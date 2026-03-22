@@ -70,6 +70,8 @@ class LLMProvider:
         self.context = bundle.create_context(config=self.config)
         self.local_backend: Optional[str] = None
         self.use_local = False
+        self.openai_model = os.getenv("OPENAI_MODEL", "gpt-4o")
+        self.anthropic_model = os.getenv("ANTHROPIC_MODEL", "claude-3-5-sonnet-latest")
         self._refresh_local_state()
 
     def generate(

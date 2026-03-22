@@ -42,6 +42,7 @@ class NatsHiveBridge:
         self._url = (
             url or NatsPublisher.resolve_url(getattr(hub, "config", None)) or ""
         ).strip() or None
+        self._token = NatsPublisher.resolve_token(getattr(hub, "config", None))
         self._subject_prefix = (
             subject_prefix
             or os.getenv("AAS_HIVE_NATS_SUBJECT", "aas.hive").strip()
@@ -63,7 +64,7 @@ class NatsHiveBridge:
         self._seen_max = self._read_int_env("AAS_HIVE_NATS_DEDUPE_MAX", 4096)
 
         self._publisher = publisher or NatsPublisher(
-            self._url, subject_prefix=self._subject_prefix
+            self._url, subject_prefix=self._subject_prefix, token=self._token
         )
         self._instance_id = getattr(
             getattr(hub, "config", None), "instance_id", None
@@ -140,7 +141,9 @@ class NatsHiveBridge:
             try:
                 nats_any: Any = cast(Any, nats)
                 self._client = nats_any.aio.client.Client()  # type: ignore[attr-defined]
-                await cast(Any, self._client).connect(servers=[self._url])
+                await cast(Any, self._client).connect(
+                    servers=[self._url], token=self._token
+                )
             except Exception as exc:
                 logger.warning(f"Hive NATS bridge connection failed: {exc}")
                 self._client = None

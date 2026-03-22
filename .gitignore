@@ -201,3 +201,9 @@ runtime_plugins/
 
 # Autopilot idle scheduler
 artifacts/_autopilot_contract.json
+
+*.log
+logs/*.log
+artifacts/*.db
+artifacts/diagnostics/*.json
+artifacts/aas_hub.ico

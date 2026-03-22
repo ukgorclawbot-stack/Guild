@@ -1,8 +1,8 @@
 """
 Batch Manager - Unified OpenAI Batch API operations.
 
-Consolidates logic from BatchManager and BatchProcessor into a single,
-standardized manager.
+DEPRECATED: This asset is no longer being used for active OpenAI batching.
+It remains as a 'lessonable' asset for historical reference.
 """
 
 import json

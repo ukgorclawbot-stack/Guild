@@ -70,6 +70,7 @@ class ManagerHub:
         self._unified_orchestrator = None
         self._unified_discovery = None
         self._unified_batch = None
+        self._preventive_maintenance = None
 
     @classmethod
     def create(cls, config: Optional[AASConfig] = None):
@@ -108,16 +109,8 @@ class ManagerHub:
 
     @property
     def batch_manager(self):
-        if self._batch_manager is None:
-            from core.batch_manager import BatchManager
-
-            self._batch_manager = BatchManager(config=self.config, ws_manager=self.ws)
-        if (
-            self._task_manager is not None
-            and getattr(self._task_manager, "batch_manager", None) is None
-        ):
-            self._task_manager.batch_manager = self._batch_manager
-        return self._batch_manager
+        """Deprecated: OpenAI batching is no longer used."""
+        return None
 
     @property
     def batch(self):
@@ -554,6 +547,26 @@ class ManagerHub:
 
             self._unified_batch = UnifiedBatch(self, workspace_root)
         return self._unified_batch
+
+    @property
+    def preventive_maintenance(self):
+        """Access preventive maintenance service."""
+        if self._preventive_maintenance is None:
+            from core.automation.preventive_maintenance import (
+                PreventiveMaintenanceService,
+            )
+            from pathlib import Path
+
+            workspace_root = getattr(self.config, "workspace_root", None)
+            if workspace_root:
+                workspace_root = Path(workspace_root)
+            else:
+                workspace_root = Path.cwd()
+
+            self._preventive_maintenance = PreventiveMaintenanceService(
+                self, workspace_root
+            )
+        return self._preventive_maintenance
 
     @property
     def swarm_registry(self):
