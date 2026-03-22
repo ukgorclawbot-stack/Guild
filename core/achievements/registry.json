@@ -188,6 +188,96 @@
       "gamerscore": 150,
       "is_secret": false,
       "icon_id": "joystick"
+    },
+    {
+      "id": "AAS_OMNI_FR1_LIFECYCLE",
+      "title": "Frontier 1: Lifecycle Intelligence",
+      "description": "Achieve autonomous component lifecycle progression with maturity scoring and automated release choreography.",
+      "category": "meta",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "recycle"
+    },
+    {
+      "id": "AAS_OMNI_FR2_AUTOMATION",
+      "title": "Frontier 2: Full-Spectrum Automation",
+      "description": "Deploy self-healing orchestration chains and autonomous incident triage workflows.",
+      "category": "autonomy",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "bolt"
+    },
+    {
+      "id": "AAS_OMNI_FR3_ENGINEERING",
+      "title": "Frontier 3: Program Engineering at Scale",
+      "description": "Successfully implement spec-to-implementation acceleration and architectural drift detection.",
+      "category": "meta",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "code"
+    },
+    {
+      "id": "AAS_OMNI_FR4_EDUCATION",
+      "title": "Frontier 4: Education & Skill Acceleration",
+      "description": "Embed contextual tutoring surfaces into workflows with 'teach-back' copilots.",
+      "category": "behavioral",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "graduation_cap"
+    },
+    {
+      "id": "AAS_OMNI_FR5_WELLNESS",
+      "title": "Frontier 5: Human Sustainability",
+      "description": "Activate workload stress detection and automate cognitive load balancing for operators.",
+      "category": "meta",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "heart"
+    },
+    {
+      "id": "AAS_OMNI_FR6_MOBILITY",
+      "title": "Frontier 6: Mobility Systems",
+      "description": "Extend AAS orchestration to fleet telemetry, scheduling, and automotive simulations.",
+      "category": "platform",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "car"
+    },
+    {
+      "id": "AAS_OMNI_FR7_MULTI_AGENT",
+      "title": "Frontier 7: Multi-Agent Intelligence",
+      "description": "Demonstrate emergent capability detection and autonomous agent team formation.",
+      "category": "autonomy",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "users"
+    },
+    {
+      "id": "AAS_OMNI_FR8_COLLABORATION",
+      "title": "Frontier 8: Human-AI Collaboration",
+      "description": "Establish trust calibration pathways and explainability UX for high-stakes decisions.",
+      "category": "behavioral",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "handshake"
+    },
+    {
+      "id": "AAS_OMNI_FR9_ECONOMICS",
+      "title": "Frontier 9: Economic Optimization",
+      "description": "Autonomously kill low-yield initiatives and optimize cost-per-outcome across compute/time.",
+      "category": "meta",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "chart"
+    },
+    {
+      "id": "AAS_OMNI_FR10_GOVERNANCE",
+      "title": "Frontier 10: Governance & Public Standard",
+      "description": "Publish reference implementations and open ecosystem interoperability designs.",
+      "category": "meta",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "balance_scale"
     }
   ]
 }

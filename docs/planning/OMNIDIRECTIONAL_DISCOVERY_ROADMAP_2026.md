@@ -66,6 +66,9 @@ These rails apply to every repo and every domain:
 
 These are **permanent vectors**, not one-time projects.
 
+> 🏆 **Gamified Progression via Achievement System**
+> The progression along these Frontiers is formally tracked by the AAS Achievement System. Each Frontier has a dedicated 100G milestone (e.g., `AAS_OMNI_FR1_LIFECYCLE`). By achieving these overarching goals across the ecosystem, AAS intrinsically builds its total Gamerscore. See **[GRAND_ACHIEVEMENTS_LOG.md](GRAND_ACHIEVEMENTS_LOG.md)** for current unlock status.
+
 ### Frontier 1: Lifecycle Intelligence
 - Autonomous component lifecycle progression (idea → prototype → stable → deprecated)
 - Maturity scoring for capabilities by reliability, adoption, and recoverability
