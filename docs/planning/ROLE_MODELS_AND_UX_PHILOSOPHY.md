@@ -38,21 +38,22 @@ AAS is not built in a vacuum. It aggressively studies, mimics, and adapts the mo
 
 ---
 
-## 🧬 The Local Environment Scanner (Adaptive Intent)
+## 🧬 Symbiotic Growth & Directed Mimicry
 
-To achieve the **"Shape Shifter" (Dynamic GUI)** milestone, AAS will not force a one-size-fits-all interface. Instead, AAS will employ a **Local Environment Scanner**.
+To achieve the **"Shape Shifter" (Dynamic GUI)** milestone, AAS discards the rigid idea of pre-defined "Personas." Because most systems come pre-loaded with business applications (Office, Teams), inferring a "Professional" persona by default is flawed. 
 
-### How It Works
-1.  **Passive Scanning**: Upon initialization, AAS locally scans the host machine's installed programs, active processes, and registry/app-data footprints (with strict privacy boundaries—no data leaves the local machine).
-2.  **Persona Inference**:
-    *   *If Steam, Overwolf, and Discord are detected*: The user is classified with a **Gamer/Streamer Persona**. AAS adopts the Overwolf-style sidebar, enables Win+G style overlays, and uses aggressive, hardware-accelerated "Big Spinny Button" aesthetics.
-    *   *If VS Codium, Docker, and WSL are detected*: The user is classified with a **Developer Persona**. AAS defaults to a dense, terminal-adjacent UI, heavily utilizing command palettes, split-panes, and muted, high-contrast color schemes.
-    *   *If Excel, Outlook, and Teams are detected*: The user is classified with a **Professional/Enterprise Persona**. AAS adopts a clean, minimalist, highly organized interface focused on scheduling, document retrieval, and distraction-free communication.
-3.  **Endless Customization**: The fluid-dynamic GUI actively portrays what's available and functioning (summarized), and can actively create or modify its own windows to better match the user's inferred intention and aesthetic preference.
+Instead, AAS grows **symbiotically** with the user. It is the embodiment of a living system: *It becomes what you feed it, and it's always trying to better itself.*
 
-### "I Like What You Like"
-By analyzing the local environment, AAS can literally state (and act upon): 
-> *"I noticed you use OverWolf. I've organized my agent modules into a similar slick sidebar for you."* 
-> *"I see you use Steam. I've adopted their background-update scheduling rules so I don't interrupt your network."*
+### Core Philosophies of Adaptation
 
-This creates a system that doesn't just serve the user, but *reflects* the user.
+1.  **Professional as a Baseline, Not a Box:** AAS may start with a clean, professional interface as a safe baseline, but it relies on the user's active choices—the programs they intentionally install and use most frequently—to truly speak for their intent.
+2.  **Directed Mimicry (User Choice):** The user explicitly decides *what* programs the system should mimic. If the user likes the Xbox App's achievements and Win+G overlays, they tell AAS to **Mimic** that specific UX pattern. 
+3.  **The Chimera Protocol:** The user can pick and choose UI/UX elements from multiple role models. They can request AAS to **Chimera** the downloading logic of Steam with the slide-out sidebar of Overwolf and the "Spinny Button" of Driver Booster, creating an entirely bespoke, fluid-dynamic dashboard.
+4.  **The Marionette Protocol (Direct Assistance):** If the user doesn't want AAS to mimic a program's UI, but rather wants AAS to help them *use* that program, AAS employs **Marionette**. Rather than rebuilding the app, AAS hooks into it, providing intelligent overlays, macro-automation, and contextual assistance directly within the target application.
+
+### "I Become What You Feed Me"
+By allowing the user's choices to dictate its evolution, AAS transitions from a static utility into a personalized digital entity. It leverages its passive scanning not to force a user into a category, but to say:
+> *"I noticed you use OverWolf heavily. Would you like me to **Chimera** my agent modules into a similar slick sidebar for you?"*
+> *"I see you are struggling with a complex workflow in Android Studio. Should I initiate **Marionette** and provide a contextual overlay to assist?"*
+
+The system doesn't just adapt; it thrives on endless customization, forming a unique bond with its operator.
