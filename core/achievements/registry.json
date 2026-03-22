@@ -161,6 +161,33 @@
       "gamerscore": 50,
       "is_secret": false,
       "icon_id": "id_card"
+    },
+    {
+      "id": "AAS_UX_MIMIC",
+      "title": "Doppelgänger",
+      "description": "Successfully adopt a User-Directed Mimicry pattern, reconfiguring the UI to match a specific requested Role Model program.",
+      "category": "platform",
+      "gamerscore": 50,
+      "is_secret": false,
+      "icon_id": "copy"
+    },
+    {
+      "id": "AAS_UX_CHIMERA",
+      "title": "Frankenstein's UI",
+      "description": "Successfully initiate the Chimera Protocol, hybridizing UI/UX elements from at least three different Role Model programs into a cohesive dashboard.",
+      "category": "platform",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "puzzle"
+    },
+    {
+      "id": "AAS_UX_MARIONETTE",
+      "title": "Puppet Master",
+      "description": "Successfully initiate the Marionette Protocol, providing intelligent contextual overlays and macro-automation directly within an external target application.",
+      "category": "platform",
+      "gamerscore": 150,
+      "is_secret": false,
+      "icon_id": "joystick"
     }
   ]
 }

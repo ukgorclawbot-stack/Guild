@@ -16,8 +16,11 @@
 
 - [ ] **Anywhere, Anytime** (50G): AndroidApp successfully installed and running on the first physical mobile device.
 - [ ] **Copilot** (100G): AndroidApp fluently and cleanly operates as a dedicated automotive or marine head unit for a continuous trip > 10 miles.
+- [ ] **Doppelgänger** (50G): Successfully adopt a User-Directed Mimicry pattern, reconfiguring the UI to match a specific requested Role Model program.
+- [ ] **Frankenstein's UI** (100G): Successfully initiate the Chimera Protocol, hybridizing UI/UX elements from at least three different Role Model programs into a cohesive dashboard.
 - [ ] **I Am The Machine** (250G): Run the AAS system natively as the base operating system of a desktop PC, replacing or completely subverting traditional OS environments.
 - [ ] **Omnipresence** (150G): AAS runs as a local API, CLI, Voice Interface, or any other interaction method requested. If lacking the means, autonomously secures or builds them.
+- [ ] **Puppet Master** (150G): Successfully initiate the Marionette Protocol, providing intelligent contextual overlays and macro-automation directly within an external target application.
 - [ ] **Shape Shifter** (75G): Achieve a dynamic dashboard GUI where the system autonomously creates or modifies windows to better portray system intention, reasoning, and condition.
 
 ## Autonomy & Self-Transcendence Milestones
