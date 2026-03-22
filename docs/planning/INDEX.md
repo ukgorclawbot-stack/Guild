@@ -161,6 +161,7 @@
 ## Long-Term Roadmaps
 
 - **[GRAND_ACHIEVEMENTS_LOG.md](GRAND_ACHIEVEMENTS_LOG.md)** — Grand behavioral and functional achievements
+- **[ROLE_MODELS_AND_UX_PHILOSOPHY.md](ROLE_MODELS_AND_UX_PHILOSOPHY.md)** — UX inspiration and Local Environment Scanner concept
 - **[ECOSYSTEM_LONG_TERM_ROADMAPS_2026.md](ECOSYSTEM_LONG_TERM_ROADMAPS_2026.md)** — Multi-year vision (2026-2031)
 - **[EXPONENTIAL_GROWTH_ROADMAP_2026_2031.md](EXPONENTIAL_GROWTH_ROADMAP_2026_2031.md)** — Growth strategy & scaling
 - **[OMNIDIRECTIONAL_DISCOVERY_ROADMAP_2026.md](OMNIDIRECTIONAL_DISCOVERY_ROADMAP_2026.md)** — Discovery system evolution
