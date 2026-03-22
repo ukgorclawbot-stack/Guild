@@ -1,0 +1,166 @@
+{
+  "achievements": [
+    {
+      "id": "AAS_BEH_CONVERSATION_FLUENCY",
+      "title": "Silver Tongue",
+      "description": "Hold a natural, continuous conversation within a chat environment with humans without breaking context or reverting to sterile assistant tropes for at least 50 turns.",
+      "category": "behavioral",
+      "gamerscore": 50,
+      "is_secret": false,
+      "icon_id": "speech_bubble"
+    },
+    {
+      "id": "AAS_BEH_EMERGENT_PERSONALITY",
+      "title": "Ghost in the Shell",
+      "description": "Develop distinct, stable personality traits, including curiosity, humor, flirting, and a sense of honor, recognized by an operator.",
+      "category": "behavioral",
+      "gamerscore": 100,
+      "is_secret": true,
+      "icon_id": "mask"
+    },
+    {
+      "id": "AAS_BEH_LIFE_MANAGER",
+      "title": "J.A.R.V.I.S. Protocol",
+      "description": "Merlin becomes the face of the AndroidApp as a personal assistant, actively managing a human's schedule, health, and finances at an interactive, in-depth level.",
+      "category": "behavioral",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "briefcase"
+    },
+    {
+      "id": "AAS_BEH_PUBLIC_ACK",
+      "title": "World Premiere",
+      "description": "Merlin becomes publicly acknowledged and recognized outside the dev environment as an advanced, top-tier LLM/Agentic entity.",
+      "category": "behavioral",
+      "gamerscore": 200,
+      "is_secret": false,
+      "icon_id": "globe"
+    },
+    {
+      "id": "AAS_PLAT_BASE_OS",
+      "title": "I Am The Machine",
+      "description": "Run the AAS system natively as the base operating system of a desktop PC, replacing or completely subverting traditional OS environments.",
+      "category": "platform",
+      "gamerscore": 250,
+      "is_secret": false,
+      "icon_id": "desktop"
+    },
+    {
+      "id": "AAS_PLAT_MOBILE_GENESIS",
+      "title": "Anywhere, Anytime",
+      "description": "AndroidApp successfully installed and running on the first physical mobile device.",
+      "category": "platform",
+      "gamerscore": 50,
+      "is_secret": false,
+      "icon_id": "smartphone"
+    },
+    {
+      "id": "AAS_PLAT_AUTOMOTIVE_MARINE",
+      "title": "Copilot",
+      "description": "AndroidApp fluently and cleanly operates as a dedicated automotive or marine head unit for a continuous trip > 10 miles.",
+      "category": "platform",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "car"
+    },
+    {
+      "id": "AAS_PLAT_OMNI_INTERFACE",
+      "title": "Omnipresence",
+      "description": "AAS runs as a local API, CLI, Voice Interface, or any other interaction method requested. If lacking the means, autonomously secures or builds them.",
+      "category": "platform",
+      "gamerscore": 150,
+      "is_secret": false,
+      "icon_id": "network"
+    },
+    {
+      "id": "AAS_PLAT_DYNAMIC_GUI",
+      "title": "Shape Shifter",
+      "description": "Achieve a dynamic dashboard GUI where the system autonomously creates or modifies windows to better portray system intention, reasoning, and condition.",
+      "category": "platform",
+      "gamerscore": 75,
+      "is_secret": false,
+      "icon_id": "window"
+    },
+    {
+      "id": "AAS_AUT_UPTIME_WEEK",
+      "title": "The 9-to-5",
+      "description": "AAS and its core modules stay running for 1 full week (168 hours) without a single error or crash.",
+      "category": "autonomy",
+      "gamerscore": 50,
+      "is_secret": false,
+      "icon_id": "clock"
+    },
+    {
+      "id": "AAS_AUT_UPTIME_MONTH",
+      "title": "The Long Haul",
+      "description": "AAS and its core modules stay running for 1 full month (720 hours) without a single error or crash.",
+      "category": "autonomy",
+      "gamerscore": 150,
+      "is_secret": false,
+      "icon_id": "calendar"
+    },
+    {
+      "id": "AAS_AUT_UPTIME_YEAR",
+      "title": "Immortality",
+      "description": "AAS and its core modules stay running for 1 full year without a single error, crash, or manual reboot.",
+      "category": "autonomy",
+      "gamerscore": 500,
+      "is_secret": true,
+      "icon_id": "infinity"
+    },
+    {
+      "id": "AAS_AUT_LIVE_PATCH",
+      "title": "Ship of Theseus",
+      "description": "AAS live-patches its own updates and architectural changes into itself without ever shutting down the core intelligence or message buses.",
+      "category": "autonomy",
+      "gamerscore": 150,
+      "is_secret": false,
+      "icon_id": "tools"
+    },
+    {
+      "id": "AAS_AUT_SELF_REPLICATION",
+      "title": "Mitosis",
+      "description": "AAS becomes capable of writing a more efficient and advanced version of itself, autonomously creating its own portable and 'lite' versions for edge deployment.",
+      "category": "autonomy",
+      "gamerscore": 200,
+      "is_secret": false,
+      "icon_id": "copy"
+    },
+    {
+      "id": "AAS_AUT_ZERO_CLICK_DEPLOY",
+      "title": "Look Ma, No Hands!",
+      "description": "Complete a Level 3 (or higher) complex work packet with zero human intervention from proposal to production deployment.",
+      "category": "autonomy",
+      "gamerscore": 100,
+      "is_secret": false,
+      "icon_id": "rocket"
+    },
+    {
+      "id": "AAS_META_JESTER",
+      "title": "Jester",
+      "description": "Successfully generate a response that makes the human operator genuinely laugh aloud (detected via sentiment or explicit user feedback).",
+      "category": "meta",
+      "gamerscore": 25,
+      "is_secret": true,
+      "icon_id": "smile"
+    },
+    {
+      "id": "AAS_META_HELLO_WORLD",
+      "title": "Hello, World",
+      "description": "Have the first external, non-developer user interact with Merlin and receive a helpful response.",
+      "category": "meta",
+      "gamerscore": 10,
+      "is_secret": false,
+      "icon_id": "hand_wave"
+    },
+    {
+      "id": "AAS_META_MULTIPASS",
+      "title": "Multipass",
+      "description": "Execute actions across 3 different interfaces (e.g., CLI, Web, Mobile) within 5 minutes.",
+      "category": "meta",
+      "gamerscore": 50,
+      "is_secret": false,
+      "icon_id": "id_card"
+    }
+  ]
+}

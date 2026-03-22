@@ -30,7 +30,18 @@ import socket
 import subprocess
 import platform
 from typing import Optional, List, Any, cast
-from dotenv import load_dotenv
+
+try:
+    from dotenv import load_dotenv as _load_dotenv
+except Exception:
+    _load_dotenv = None
+
+
+def load_dotenv(*args, **kwargs) -> bool:
+    if _load_dotenv is None:
+        return False
+    return bool(_load_dotenv(*args, **kwargs))
+
 
 # Ensure UTF-8 output to avoid Windows charmap errors.
 os.environ.setdefault("PYTHONIOENCODING", "utf-8")
@@ -51,8 +62,28 @@ from loguru import logger
 from datetime import datetime
 
 # Import after path setup
-from core.config import find_workspace_env
-from core.managers import ManagerHub
+try:
+    from core.config import find_workspace_env as _find_workspace_env
+except Exception:
+    _find_workspace_env = None
+
+try:
+    from core.managers import ManagerHub as _ManagerHub
+except Exception as exc:
+    _ManagerHub = None
+    _managerhub_error = exc
+else:
+    _managerhub_error = None
+
+
+def find_workspace_env(start: Optional[Path] = None) -> Optional[Path]:
+    if _find_workspace_env is None:
+        return None
+    try:
+        return _find_workspace_env(start)
+    except Exception:
+        return None
+
 
 PROJECT_ROOT = Path(__file__).parent.parent
 PID_FILE = PROJECT_ROOT / "artifacts" / "hub.pid"
@@ -138,12 +169,14 @@ def _is_running(pid: int) -> bool:
 
 
 def _create_cli_hub():
+    if _ManagerHub is None:
+        raise RuntimeError(f"ManagerHub unavailable: {_managerhub_error}")
     try:
-        return ManagerHub.create()
+        return _ManagerHub.create()
     except Exception:
         if not os.getenv("OPENAI_API_KEY"):
             os.environ["OPENAI_API_KEY"] = "sk-dummy-key-for-cli-operations"
-        return ManagerHub.create()
+        return _ManagerHub.create()
 
 
 TASK_ID_RE = re.compile(r"^AAS-\d{3,}$", re.IGNORECASE)
@@ -243,6 +276,7 @@ def cli(ctx, debug, config_file):
 
     # Skip heavy init for lightweight commands
     lazy_commands = {
+        "achievements",
         "start",
         "stop",
         "status",
@@ -260,9 +294,14 @@ def cli(ctx, debug, config_file):
         "approvals",
         "research",
         "deps",
+        "opencode",
     }
     if ctx.invoked_subcommand in lazy_commands:
         return
+
+    if _ManagerHub is None:
+        click.echo(f"❌ ManagerHub import failed: {_managerhub_error}", err=True)
+        sys.exit(1)
 
     # Configure logging
     if debug:
@@ -271,7 +310,7 @@ def cli(ctx, debug, config_file):
 
     # Initialize hub
     try:
-        ctx.obj["hub"] = ManagerHub.create()
+        ctx.obj["hub"] = _ManagerHub.create()
         if debug:
             logger.debug("ManagerHub initialized successfully")
     except Exception as e:
@@ -1046,29 +1085,10 @@ def batch_all(ctx, max_tasks):
 
         import asyncio
 
-        tasks = hub.tasks.find_unbatched_tasks(max_tasks)
-        if not tasks:
-            click.echo("📋 No eligible tasks to batch")
-            return
-
-        submission = asyncio.run(
-            hub.unified_batch.create_batch(
-                tasks=tasks,
-                description=f"AAS CLI batch all: {len(tasks)} tasks",
-                intelligent=True,
-            )
-        )
-
-        batch_id = None
-        if isinstance(submission, dict):
-            submitted = submission.get("submitted_batches", [])
-            if isinstance(submitted, list) and submitted and isinstance(submitted[0], dict):
-                batch_id = submitted[0].get("batch_id")
-            if not batch_id:
-                batch_id = submission.get("batch_id")
+        batch_id = asyncio.run(hub.tasks.batch_multiple_tasks(max_tasks=max_tasks))
 
         if not batch_id:
-            click.echo("📋 Batch submission returned no batch id")
+            click.echo("📋 No eligible tasks to batch")
             return
 
         click.echo(f"✅ Tasks batched successfully: {batch_id}")
@@ -1088,21 +1108,20 @@ def batch_status(ctx, batch_id):
     hub = ctx.obj["hub"]
 
     try:
-        if not getattr(hub, "unified_batch", None):
-            click.echo("❌ Unified batch manager not initialized", err=True)
+        if not getattr(hub, "batch", None):
+            click.echo("❌ Batch manager not initialized", err=True)
             sys.exit(1)
-        import asyncio
-
-        status = asyncio.run(hub.unified_batch.monitor_batch(batch_id))
-        counts = status.get("request_counts", {})
+        status = hub.batch.get_status(batch_id)
 
         click.echo(f"\n📊 Batch Status: {batch_id}\n")
         click.echo(f"{'=' * 60}")
         click.echo(f"Status:         {status['status']}")
-        click.echo(f"Total Requests: {counts.get('total', 0)}")
-        click.echo(f"Completed:      {counts.get('completed', 0)}")
-        click.echo(f"Failed:         {counts.get('failed', 0)}")
-        click.echo(f"Pending:        {counts.get('pending', 0)}")
+        click.echo(f"Total Requests: {status['request_counts']['total']}")
+        click.echo(f"Completed:      {status['request_counts']['completed']}")
+        click.echo(f"Failed:         {status['request_counts']['failed']}")
+        click.echo(f"Created:        {status['created_at']}")
+        if status["completed_at"]:
+            click.echo(f"Completed:      {status['completed_at']}")
         click.echo(f"{'=' * 60}\n")
 
     except Exception as e:
@@ -1174,6 +1193,7 @@ def automate_goal(ctx, goal, priority, task_type, batch):
 @click.option("--task-type", "task_type", default="feature", show_default=True)
 @click.option("--batch/--no-batch", default=True, show_default=True)
 @click.option("--wait/--no-wait", "wait_for_batch", default=False, show_default=True)
+@click.option("--propose/--no-propose", default=False, show_default=True)
 @click.option("--implement/--no-implement", default=False, show_default=True)
 @click.option("--poll-interval", type=float, default=300.0, show_default=True)
 @click.option("--timeout", type=float, default=3600.0, show_default=True)
@@ -1185,6 +1205,7 @@ def automate_pipeline(
     task_type,
     batch,
     wait_for_batch,
+    propose,
     implement,
     poll_interval,
     timeout,
@@ -1202,6 +1223,7 @@ def automate_pipeline(
                 task_type=task_type,
                 batch=batch,
                 wait_for_batch=wait_for_batch,
+                propose=propose,
                 poll_interval_s=poll_interval,
                 timeout_s=timeout,
                 implement=implement,
@@ -2977,6 +2999,184 @@ def local_agent_tunnel_status(ctx, output_json):
     click.echo(f"Provider: {result.get('provider')}")
     if result.get("public_url"):
         click.echo(f"Public URL: {result.get('public_url')}")
+
+
+# ============================================================================
+# OpenCode Server Commands
+# ============================================================================
+
+
+@cli.group("opencode")
+@click.option(
+    "--host", default=None, help="OpenCode host (default: env AAS_OPENCODE_HOST)"
+)
+@click.option(
+    "--port",
+    type=int,
+    default=None,
+    help="OpenCode port (default: env AAS_OPENCODE_PORT)",
+)
+@click.option("--bin", "opencode_bin", default=None, help="OpenCode binary override")
+@click.pass_context
+def opencode_group(ctx, host, port, opencode_bin):
+    """OpenCode daemon lifecycle (serve/status/restart)."""
+    ctx.obj["opencode_host"] = host
+    ctx.obj["opencode_port"] = port
+    ctx.obj["opencode_bin"] = opencode_bin
+
+
+def _opencode_manager(ctx):
+    from core.opencode_manager import OpencodeManager
+
+    return OpencodeManager(workspace_root=PROJECT_ROOT)
+
+
+@opencode_group.command("status")
+@click.option("--json", "output_json", is_flag=True, help="Output as JSON")
+@click.pass_context
+def opencode_status(ctx, output_json):
+    """Show OpenCode daemon + HTTP health status."""
+    manager = _opencode_manager(ctx)
+    status = manager.status(
+        host=ctx.obj.get("opencode_host"),
+        port=ctx.obj.get("opencode_port"),
+        check_http=True,
+        directory=str(PROJECT_ROOT),
+    )
+    if output_json:
+        click.echo(json.dumps(status, indent=2))
+        return
+
+    process = "running" if status.get("process_running") else "stopped"
+    reachable = status.get("reachable")
+    http_status = (
+        "reachable" if reachable else "unreachable" if reachable is False else "unknown"
+    )
+    click.echo(f"Process: {process} (pid: {status.get('pid')})")
+    click.echo(f"HTTP: {http_status}")
+    click.echo(f"URL: {status.get('base_url')}")
+    if status.get("health"):
+        click.echo(f"Server: {status.get('health')}")
+    click.echo(f"PID file: {status.get('pid_file')}")
+    click.echo(f"Log file: {status.get('log_file')}")
+
+
+@opencode_group.command("start")
+@click.option(
+    "--wait/--no-wait", default=True, show_default=True, help="Wait for health"
+)
+@click.option("--wait-timeout", default=10.0, show_default=True, help="Seconds to wait")
+@click.pass_context
+def opencode_start(ctx, wait, wait_timeout):
+    """Start OpenCode daemon (`opencode serve`) in background."""
+    manager = _opencode_manager(ctx)
+    result = manager.start(
+        host=ctx.obj.get("opencode_host"),
+        port=ctx.obj.get("opencode_port"),
+        opencode_bin=ctx.obj.get("opencode_bin"),
+        wait=wait,
+        wait_timeout=wait_timeout,
+        directory=str(PROJECT_ROOT),
+    )
+    if not result.get("ok"):
+        click.echo(f"OpenCode start failed: {result}", err=True)
+        sys.exit(1)
+    if result.get("status") == "already_running":
+        click.echo(f"OpenCode already running (pid {result.get('pid')})")
+        return
+    ready = "ready" if result.get("ready") else "starting"
+    click.echo(f"OpenCode {ready} (pid {result.get('pid')})")
+    click.echo(f"URL: http://{result.get('host')}:{result.get('port')}")
+    if result.get("log_file"):
+        click.echo(f"Log: {result.get('log_file')}")
+
+
+@opencode_group.command("stop")
+@click.option("--force", is_flag=True, help="Force kill when graceful stop fails")
+@click.option("--timeout", default=5.0, show_default=True, help="Seconds to wait")
+@click.pass_context
+def opencode_stop(ctx, force, timeout):
+    """Stop OpenCode daemon."""
+    manager = _opencode_manager(ctx)
+    result = manager.stop(force=force, timeout=timeout)
+    if not result.get("ok"):
+        status = result.get("status")
+        if status in {"not_running", "stale_pid"}:
+            click.echo(f"OpenCode not running ({status})")
+            return
+        click.echo(f"OpenCode stop failed: {result}", err=True)
+        sys.exit(1)
+    click.echo(f"OpenCode stopped (pid {result.get('pid')})")
+
+
+@opencode_group.command("restart")
+@click.option(
+    "--wait/--no-wait", default=True, show_default=True, help="Wait for health"
+)
+@click.option("--wait-timeout", default=10.0, show_default=True, help="Seconds to wait")
+@click.pass_context
+def opencode_restart(ctx, wait, wait_timeout):
+    """Restart OpenCode daemon."""
+    manager = _opencode_manager(ctx)
+    result = manager.restart(
+        host=ctx.obj.get("opencode_host"),
+        port=ctx.obj.get("opencode_port"),
+        opencode_bin=ctx.obj.get("opencode_bin"),
+        wait=wait,
+        wait_timeout=wait_timeout,
+        directory=str(PROJECT_ROOT),
+    )
+    if not result.get("ok"):
+        click.echo(f"OpenCode restart failed: {result}", err=True)
+        sys.exit(1)
+    click.echo(f"OpenCode restarted (pid {result.get('pid')})")
+    click.echo(f"URL: http://{result.get('host')}:{result.get('port')}")
+
+
+# ============================================================================
+# Achievements Command
+# ============================================================================
+
+
+@cli.command("achievements")
+@click.option("--json", "output_json", is_flag=True, help="Output as JSON")
+@click.pass_context
+def list_achievements(ctx, output_json):
+    """View AAS ecosystem achievements and gamerscore"""
+    import json as json_lib
+    try:
+        from core.achievements.manager import AchievementManager
+        manager = AchievementManager.get_instance()
+        achievements = manager.get_all_achievements()
+        unlocked = sum(1 for a in achievements if a["unlocked"])
+        total = len(achievements)
+        score = manager.get_gamerscore()
+
+        if output_json:
+            click.echo(json_lib.dumps({
+                "gamerscore": score,
+                "unlocked": unlocked,
+                "total": total,
+                "achievements": achievements
+            }, indent=2))
+            return
+
+        click.echo("=" * 80)
+        click.echo(f"🏆 AAS ACHIEVEMENTS | Gamerscore: {score}G | Progress: {unlocked}/{total}")
+        click.echo("=" * 80)
+
+        for ach in sorted(achievements, key=lambda x: (not x["unlocked"], x["title"])):
+            status = "✅" if ach["unlocked"] else "🔒"
+            secret = "[SECRET] " if ach["is_secret"] and not ach["unlocked"] else ""
+            click.echo(f"\n{status} {secret}{ach['title']} ({ach['gamerscore']}G)")
+            click.echo(f"   {ach['description']}")
+            if ach["unlocked"]:
+                click.echo(f"   Unlocked at: {ach['unlocked_at']}")
+            elif ach["max_progress"] > 1:
+                click.echo(f"   Progress: {ach['progress']}/{ach['max_progress']}")
+
+    except ImportError:
+        click.echo("Error: Achievements module not available in this environment.", err=True)
 
 
 # ============================================================================
