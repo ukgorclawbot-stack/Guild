@@ -214,9 +214,49 @@ def _run(
 
 def _git(cmd: str, *, check: bool = True) -> str:
     # Avoid `shell=True` for git commands.
-    args = ["git", *shlex.split(cmd, posix=(os.name != "nt"))]
+    tokens = shlex.split(cmd, posix=(os.name != "nt"))
+
+    import shutil
+
+    git_exe = shutil.which("git")
+    if not git_exe and os.name == "nt":
+        candidates = [
+            r"C:\Program Files\Git\cmd\git.exe",
+            r"C:\Program Files\Git\bin\git.exe",
+            r"C:\Program Files (x86)\Git\cmd\git.exe",
+            r"C:\Program Files (x86)\Git\bin\git.exe",
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Git\cmd\git.exe"),
+        ]
+        # Fallback to GitKraken's internal git if available
+        gk_root = os.path.expandvars(r"%LOCALAPPDATA%\gitkraken")
+        if os.path.exists(gk_root):
+            try:
+                for entry in os.listdir(gk_root):
+                    if entry.startswith("app-"):
+                        candidates.append(
+                            os.path.join(
+                                gk_root,
+                                entry,
+                                "resources",
+                                "app.asar.unpacked",
+                                "git",
+                                "cmd",
+                                "git.exe",
+                            )
+                        )
+            except Exception:
+                pass
+
+        for c in candidates:
+            if os.path.exists(c):
+                git_exe = c
+                break
+
+    if not git_exe:
+        git_exe = "git"
+
     return subprocess.run(
-        args,
+        [git_exe, *tokens],
         shell=False,
         text=True,
         capture_output=True,
