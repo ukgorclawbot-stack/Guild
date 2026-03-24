@@ -373,6 +373,12 @@ def _openai_api_key(base_url: str) -> str:
 
 def _responses_url(base_url: str) -> str:
     base = base_url.rstrip("/")
+    # Local connections (LM Studio/Ollama) usually don't support AAS /responses
+    if "127.0.0.1" in base or "localhost" in base:
+        if base.endswith("/v1"):
+             return base + "/chat/completions"
+        return base + "/v1/chat/completions"
+
     if base.endswith("/v1"):
         return base + "/responses"
     return base + "/v1/responses"
@@ -539,20 +545,33 @@ def _call_openai(*, model: str, system: str, user: str) -> str:
     api_key = _openai_api_key(base_url)
     url = _responses_url(base_url)
 
-    payload = {
-        "model": model,
-        "input": [
-            {
-                "role": "system",
-                "content": [{"type": "text", "text": system}],
-            },
-            {
-                "role": "user",
-                "content": [{"type": "text", "text": user}],
-            },
-        ],
-        "max_output_tokens": 3000,
-    }
+    is_chat_completions = "/chat/completions" in url
+
+    if is_chat_completions:
+        payload = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "max_tokens": 3000,
+            "temperature": 0.2,
+        }
+    else:
+        payload = {
+            "model": model,
+            "input": [
+                {
+                    "role": "system",
+                    "content": [{"type": "text", "text": system}],
+                },
+                {
+                    "role": "user",
+                    "content": [{"type": "text", "text": user}],
+                },
+            ],
+            "max_output_tokens": 3000,
+        }
 
     headers = {"Authorization": f"Bearer {api_key}"}
     with httpx.Client(timeout=120.0) as client:
@@ -560,11 +579,18 @@ def _call_openai(*, model: str, system: str, user: str) -> str:
         resp.raise_for_status()
         data = resp.json()
 
+    if is_chat_completions:
+        try:
+            return data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError):
+            raise RuntimeError(f"Unexpected OpenAI response format: {data}")
+
     # Extract text from Responses API output.
     text_parts: List[str] = []
     for item in data.get("output", []) or []:
         for c in item.get("content", []) or []:
-            if c.get("type") == "output_text":
+            # Handle both observed 'output_text' and standard 'text' types
+            if c.get("type") in {"output_text", "text"}:
                 text_parts.append(c.get("text", ""))
     return "\n".join(text_parts).strip()
 

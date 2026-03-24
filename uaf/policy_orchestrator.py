@@ -86,6 +86,8 @@ class PolicyDecision:
     estimated_cost: float
     routing_profile: RoutingProfile
     decision_reason: str
+    suggested_base_url: Optional[str] = None
+    suggested_api_key_env: Optional[str] = None
     routing_confidence_profile: Optional[Dict[str, Any]] = None
     routing_decision_explained: Optional[Dict[str, Any]] = None
     policy_frontier_proposal: Optional[Dict[str, Any]] = None
@@ -150,12 +152,13 @@ class MerlinRoutingContractReader:
 
     def get_model_selection(
         self, profile: RoutingProfile, complexity: TaskComplexity
-    ) -> Tuple[str, List[str]]:
+    ) -> Tuple[str, List[str], Optional[str], Optional[str]]:
         """
-        Get model selection based on routing profile and task complexity.
+        Get model selection based on routing profile and task complexity,
+        considering real-time availability of providers.
 
         Returns:
-            (primary_model, fallback_chain)
+            (primary_model, fallback_chain, suggested_base_url, suggested_api_key_env)
         """
         policy_key = profile.value
         complexity_key = complexity.value
@@ -164,14 +167,79 @@ class MerlinRoutingContractReader:
             policy_key = "economy-first"  # Default fallback
 
         policy = self.ROUTING_POLICIES[policy_key]
-        fallback_chain = policy.get(complexity_key, policy["medium"])
+        configured_chain = policy.get(complexity_key, policy["medium"])
+
+        # Load real-time availability if possible
+        repo_root = Path(__file__).resolve().parents[1]
+        status_path = repo_root / "artifacts" / "agent_availability_status.json"
+        
+        available_providers = set()
+        suggested_base_url = None
+        suggested_api_key_env = None
+        
+        if status_path.exists():
+            try:
+                status_data = json.loads(status_path.read_text(encoding="utf-8"))
+                for provider, info in status_data.get("providers", {}).items():
+                    if info.get("status") == "available":
+                        available_providers.add(provider)
+                
+                # Use suggestions from monitor for the best overall provider
+                # But we might override this if specific model is picked
+                suggested_base_url = status_data.get("suggested_base_url")
+                suggested_api_key_env = status_data.get("suggested_api_key_env")
+            except Exception:
+                pass
+
+        # Mapping of model prefixes/names to providers
+        model_to_provider = {
+            "gemini": "gemini",
+            "gpt": "openai",
+            "claude": "anthropic",
+            "o1": "openai",
+            "local": "lm_studio",
+            "mistral": "ollama",
+            "qwen": "lm_studio",
+        }
+
+        def is_available(model_name: str) -> bool:
+            if not available_providers:
+                return True
+            for prefix, provider in model_to_provider.items():
+                if prefix in model_name.lower():
+                    return provider in available_providers
+            return True
+
+        fallback_chain = [m for m in configured_chain if is_available(m)]
+        
+        if not fallback_chain or all(p in {"lm_studio", "ollama"} for m in fallback_chain for p in [model_to_provider.get(next((k for k in model_to_provider if k in m.lower()), ""), "")]):
+            if "lm_studio" in available_providers:
+                if not any("local" in m.lower() or "qwen" in m.lower() for m in fallback_chain):
+                    fallback_chain.append("local-model")
+            elif "ollama" in available_providers:
+                 if not any("mistral" in m.lower() for m in fallback_chain):
+                    fallback_chain.append("mistral")
 
         if not fallback_chain:
-            # Emergency fallback
             fallback_chain = ["gpt-4o", "claude-3.5-sonnet", "gemini-2.0-flash"]
 
         primary_model = fallback_chain[0]
-        return primary_model, fallback_chain
+        
+        # Refine suggestions based on primary model's actual provider
+        for prefix, provider in model_to_provider.items():
+            if prefix in primary_model.lower():
+                # If we have a status_data mapping for this specific provider, use it
+                if status_path.exists():
+                    try:
+                        status_data = json.loads(status_path.read_text(encoding="utf-8"))
+                        providers = status_data.get("providers", {})
+                        if provider in providers:
+                             # We could get more specific here but the global suggestion is usually fine
+                             pass
+                    except Exception: pass
+                break
+
+        return primary_model, fallback_chain, suggested_base_url, suggested_api_key_env
 
     def read_live_config(self) -> Optional[Dict[str, Any]]:
         """
@@ -490,7 +558,7 @@ class PolicyOrchestrator:
             EscalationError: If any policy check fails (fail-closed)
         """
         # Step 1: Routing Policy
-        model, fallback_chain = self.routing_reader.get_model_selection(
+        model, fallback_chain, suggested_base_url, suggested_api_key_env = self.routing_reader.get_model_selection(
             task_metadata.profile, task_metadata.complexity
         )
 
@@ -619,6 +687,8 @@ class PolicyOrchestrator:
             estimated_cost=estimated_cost,
             routing_profile=task_metadata.profile,
             decision_reason=f"profile={task_metadata.profile.value}, complexity={task_metadata.complexity.value}",
+            suggested_base_url=suggested_base_url,
+            suggested_api_key_env=suggested_api_key_env,
             routing_confidence_profile=routing_confidence_profile,
             routing_decision_explained=routing_decision_explained,
             policy_frontier_proposal=policy_frontier_proposal,
