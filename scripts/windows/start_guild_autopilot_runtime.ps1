@@ -21,6 +21,38 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Ensure git is in PATH
+if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    $PotentialGitPaths = @(
+        "C:\Program Files\Git\cmd",
+        "C:\Program Files\Git\bin",
+        "C:\Program Files (x86)\Git\cmd",
+        "C:\Program Files (x86)\Git\bin",
+        (Join-Path $env:LOCALAPPDATA "Programs\Git\cmd")
+    )
+
+    # Check for GitKraken's internal git as a fallback
+    $GitKrakenRoot = Join-Path $env:LOCALAPPDATA "gitkraken"
+    if (Test-Path $GitKrakenRoot) {
+        $AppFolders = Get-ChildItem -Path $GitKrakenRoot -Directory -Filter "app-*" | Sort-Object Name -Descending
+        foreach ($AppFolder in $AppFolders) {
+            $PotentialGitPaths += Join-Path $AppFolder.FullName "resources\app.asar.unpacked\git\cmd"
+        }
+    }
+
+    foreach ($p in $PotentialGitPaths) {
+        if (Test-Path $p) {
+            $env:PATH = "$p;$env:PATH"
+            Write-Host "Injected Git path: $p"
+            break
+        }
+    }
+
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Write-Warning "Git not found in standard locations. Subprocesses may fail."
+    }
+}
+
 $pythonExe = Join-Path $RepoPath ".venv\Scripts\python.exe"
 $scheduler = Join-Path $RepoPath "scripts\guild_idle_scheduler.py"
 $supervisor = Join-Path $RepoPath "scripts\guild_idle_supervisor.py"

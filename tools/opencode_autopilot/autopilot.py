@@ -15,6 +15,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+_DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_DEFAULT_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_DEFAULT_REPO_ROOT))
+
 import httpx
 
 from uaf.orchestrator_telemetry import get_orchestrator_telemetry

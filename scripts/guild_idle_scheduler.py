@@ -101,11 +101,64 @@ def get_resource_snapshot() -> Tuple[Optional[float], Optional[float]]:
         return None, None
 
 
+_GIT_EXE: Optional[str] = None
+
+
+def _resolve_git_exe() -> str:
+    global _GIT_EXE
+    if _GIT_EXE:
+        return _GIT_EXE
+
+    import shutil
+
+    found = shutil.which("git")
+    if found:
+        _GIT_EXE = "git"
+        return "git"
+
+    if _is_windows():
+        candidates = [
+            r"C:\Program Files\Git\cmd\git.exe",
+            r"C:\Program Files\Git\bin\git.exe",
+            r"C:\Program Files (x86)\Git\cmd\git.exe",
+            r"C:\Program Files (x86)\Git\bin\git.exe",
+            os.path.expandvars(r"%LOCALAPPDATA%\Programs\Git\cmd\git.exe"),
+        ]
+
+        # Fallback to GitKraken's internal git if available
+        gk_root = os.path.expandvars(r"%LOCALAPPDATA%\gitkraken")
+        if os.path.exists(gk_root):
+            try:
+                for entry in os.listdir(gk_root):
+                    if entry.startswith("app-"):
+                        candidates.append(
+                            os.path.join(
+                                gk_root,
+                                entry,
+                                "resources",
+                                "app.asar.unpacked",
+                                "git",
+                                "cmd",
+                                "git.exe",
+                            )
+                        )
+            except Exception:
+                pass
+
+        for c in candidates:
+            if os.path.exists(c):
+                _GIT_EXE = c
+                return c
+
+    _GIT_EXE = "git"
+    return "git"
+
+
 def _run_git(
     repo_root: Path, args: list[str], *, check: bool = True
 ) -> subprocess.CompletedProcess:
     return subprocess.run(
-        ["git", *args],
+        [_resolve_git_exe(), *args],
         cwd=str(repo_root),
         text=True,
         capture_output=True,
@@ -522,7 +575,7 @@ def _safe_branch_name(task_id: str) -> str:
 
 
 def _default_base_ref(repo_root: Path) -> str:
-    for candidate in ("master", "main"):
+    for candidate in ("main", "master"):
         p = _run_git(
             repo_root, ["show-ref", "--verify", f"refs/heads/{candidate}"], check=False
         )
@@ -622,6 +675,12 @@ def _ensure_task_files(
 
 def _load_state_template(repo_root: Path) -> dict[str, Any]:
     path = repo_root / ".opencode" / "autopilot_state.template.json"
+    if not path.exists():
+        path = _DEFAULT_REPO_ROOT / ".opencode" / "autopilot_state.template.json"
+
+    if not path.exists():
+        raise FileNotFoundError(f"Autopilot state template not found at {path}")
+
     return json.loads(path.read_text(encoding="utf-8"))
 
 
