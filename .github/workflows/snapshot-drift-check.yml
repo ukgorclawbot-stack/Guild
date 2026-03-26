@@ -55,7 +55,7 @@ jobs:
         run: bash scripts/check_guild_guardrails_status_contract.sh --require-artifact
 
       - name: Upload Guild guardrail status artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: guild-guardrails-status
           path: artifacts/interop/guild_guardrails_status.json
