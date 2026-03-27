@@ -82,7 +82,7 @@ opentelemetry-instrumentation-requests==0.60b1
 opentelemetry-proto==1.39.1
 opentelemetry-sdk==1.39.1
 opentelemetry-semantic-conventions==0.60b1
-opentelemetry-util-http==0.60b1
+opentelemetry-util-http==0.61b0
 orjson==3.11.5
 ormsgpack==1.12.1
 packaging==25.0
