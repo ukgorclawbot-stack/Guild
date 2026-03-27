@@ -87,9 +87,15 @@ async def _invoke_with_limits(
 
 
 class CapabilityRouter:
-    def __init__(self, hub: Any, swarm_coordinator: Optional[Any] = None) -> None:
+    def __init__(
+        self,
+        hub: Any,
+        swarm_coordinator: Optional[Any] = None,
+        mesh_directory: Optional[Any] = None,
+    ) -> None:
         self.hub = hub
         self.swarm_coordinator = swarm_coordinator
+        self.mesh_directory = mesh_directory
         self._capability_semaphores: Dict[str, tuple[int, asyncio.Semaphore]] = {}
 
     def _get_capability_semaphore(
@@ -117,6 +123,27 @@ class CapabilityRouter:
                 return assignment.primary.instance_id
         except Exception as e:
             logger.debug(f"Swarm assignment lookup failed for {capability}: {e}")
+        return None
+
+    def _get_mesh_provider(self, capability: str) -> Optional[str]:
+        """
+        Get provider for capability from mesh directory (best-effort hint).
+        Returns provider instance_id of first valid provider, None if none available.
+        Mesh is used only as a hint layer after local and swarm are checked.
+        """
+        if self.mesh_directory is None:
+            return None
+        try:
+            # Use current time for mesh queries to filter expired entries
+            from datetime import datetime, timezone
+
+            now = datetime.now(timezone.utc)
+            entries = self.mesh_directory.get_providers(capability, now=now)
+            if entries and len(entries) > 0:
+                # Return first provider's instance_id (list is sorted by provider_key)
+                return entries[0].provider.instance_id
+        except Exception as e:
+            logger.debug(f"Mesh directory lookup failed for {capability}: {e}")
         return None
 
     async def invoke(
@@ -232,6 +259,12 @@ class CapabilityRouter:
                     f"Capability provider not found: {provider} ({capability})"
                 )
         else:
+            # Provider selection order (per CAPABILITY_ID_AND_ROUTING.md):
+            # 1) Local provider (if available in providers list)
+            # 2) Swarm primary (if assigned and available)
+            # 3) Mesh best candidate (best-effort hint)
+            # 4) First provider (fallback)
+
             # Check swarm assignment first if available
             swarm_provider = self._get_swarm_provider(capability)
             if swarm_provider:
@@ -245,7 +278,23 @@ class CapabilityRouter:
                             f"Selected provider from swarm assignment: {swarm_provider}"
                         )
                         break
-            # Fallback to first provider if swarm doesn't have assignment or instance not found
+
+            # Check mesh for hint if swarm didn't find a match
+            if not selected:
+                mesh_provider = self._get_mesh_provider(capability)
+                if mesh_provider:
+                    for candidate in providers:
+                        if (
+                            hasattr(candidate, "instance_id")
+                            and candidate.instance_id == mesh_provider
+                        ):
+                            selected = candidate
+                            logger.debug(
+                                f"Selected provider from mesh hint: {mesh_provider}"
+                            )
+                            break
+
+            # Fallback to first provider if swarm and mesh don't provide matches
             if not selected:
                 selected = providers[0]
 
