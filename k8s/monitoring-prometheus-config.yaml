@@ -1,0 +1,519 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-mesh-coordinator-config
+  namespace: monitoring
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+      external_labels:
+        cluster: 'production'
+        service: 'mesh-directory'
+    
+    # Alertmanager configuration
+    alerting:
+      alertmanagers:
+      - static_configs:
+        - targets:
+          - alertmanager:9093
+    
+    # Load rules
+    rule_files:
+    - '/etc/prometheus/rules/*.yml'
+    
+    # Scrape configurations
+    scrape_configs:
+    
+    # Mesh Coordinator metrics
+    - job_name: 'mesh-coordinator'
+      kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names:
+          - mesh-directory
+      relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        action: keep
+        regex: mesh-coordinator
+      - source_labels: [__meta_kubernetes_namespace]
+        action: replace
+        target_label: namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        action: replace
+        target_label: pod
+      - source_labels: [__meta_kubernetes_pod_node_name]
+        action: replace
+        target_label: node
+      - source_labels: [__meta_kubernetes_pod_label_topology_kubernetes_io_zone]
+        action: replace
+        target_label: zone
+      metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: '(mesh_.*|process_.*|go_.*)'
+        action: keep
+    
+    # Kubernetes metrics (node, pod, container)
+    - job_name: 'kubernetes-apiservers'
+      kubernetes_sd_configs:
+      - role: endpoints
+      scheme: https
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      relabel_configs:
+      - source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+        action: keep
+        regex: default;kubernetes;https
+    
+    # Node exporter metrics
+    - job_name: 'kubernetes-nodes'
+      kubernetes_sd_configs:
+      - role: node
+      scheme: https
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      relabel_configs:
+      - action: labelmap
+        regex: __meta_kubernetes_node_label_(.+)
+      - target_label: __address__
+        replacement: kubernetes.default.svc:443
+      - source_labels: [__meta_kubernetes_node_name]
+        regex: (.+)
+        target_label: __metrics_path__
+        replacement: /api/v1/nodes/${1}/proxy/metrics
+    
+    # Pod metrics
+    - job_name: 'kubernetes-pods'
+      kubernetes_sd_configs:
+      - role: pod
+      relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+        action: keep
+        regex: 'true'
+      - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+        action: replace
+        target_label: __metrics_path__
+        regex: (.+)
+      - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+        action: replace
+        regex: ([^:]+)(?::\d+)?;(\d+)
+        replacement: $1:$2
+        target_label: __address__
+      - action: labelmap
+        regex: __meta_kubernetes_pod_label_(.+)
+      - source_labels: [__meta_kubernetes_namespace]
+        action: replace
+        target_label: namespace
+      - source_labels: [__meta_kubernetes_pod_name]
+        action: replace
+        target_label: pod
+      - source_labels: [__meta_kubernetes_pod_node_name]
+        action: replace
+        target_label: node
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-mesh-coordinator-rules
+  namespace: monitoring
+data:
+  mesh-coordinator-rules.yml: |
+    groups:
+    - name: mesh-coordinator
+      interval: 30s
+      rules:
+      
+      # ============= AVAILABILITY ALERTS =============
+      
+      - alert: MeshCoordinatorReplicasDown
+        expr: |
+          count(kube_pod_ready{pod=~"mesh-coordinator-.*", condition="true"})
+          < 3
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+        annotations:
+          summary: "Mesh Coordinator replicas down"
+          description: "Only {{ $value }} of 3 replicas ready (expected 3)"
+          runbook_url: "https://docs.example.com/runbooks/replicas-down"
+      
+      - alert: MeshCoordinatorPodCrashing
+        expr: |
+          rate(kube_pod_container_status_restarts_total{pod=~"mesh-coordinator-.*"}[1h])
+          > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+        annotations:
+          summary: "Mesh Coordinator pod crashing"
+          description: "Pod {{ $labels.pod }} restarting {{ $value | humanize }}/sec"
+          runbook_url: "https://docs.example.com/runbooks/pod-crashing"
+      
+      # ============= RESOURCE ALERTS =============
+      
+      - alert: MeshCoordinatorHighMemory
+        expr: |
+          (
+            container_memory_usage_bytes{pod=~"mesh-coordinator-.*"}
+            / container_spec_memory_limit_bytes{pod=~"mesh-coordinator-.*"}
+          ) * 100
+          > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: resource
+        annotations:
+          summary: "Mesh Coordinator memory usage critical"
+          description: "Pod {{ $labels.pod }} memory usage: {{ $value | humanize }}%"
+          runbook_url: "https://docs.example.com/runbooks/high-memory"
+      
+      - alert: MeshCoordinatorHighMemoryStrict
+        expr: |
+          (
+            container_memory_usage_bytes{pod=~"mesh-coordinator-.*"}
+            / container_spec_memory_limit_bytes{pod=~"mesh-coordinator-.*"}
+          ) * 100
+          > 95
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: resource
+        annotations:
+          summary: "Mesh Coordinator memory exhaustion imminent"
+          description: "Pod {{ $labels.pod }} memory usage: {{ $value | humanize }}% (limit reached)"
+          runbook_url: "https://docs.example.com/runbooks/memory-exhaustion"
+      
+      - alert: MeshCoordinatorHighCPU
+        expr: |
+          (
+            rate(container_cpu_usage_seconds_total{pod=~"mesh-coordinator-.*"}[5m])
+            / (container_spec_cpu_quota{pod=~"mesh-coordinator-.*"}/container_spec_cpu_period{pod=~"mesh-coordinator-.*"})
+          ) * 100
+          > 75
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: resource
+        annotations:
+          summary: "Mesh Coordinator CPU usage high"
+          description: "Pod {{ $labels.pod }} CPU usage: {{ $value | humanize }}%"
+          runbook_url: "https://docs.example.com/runbooks/high-cpu"
+      
+      - alert: MeshCoordinatorStorageCritical
+        expr: |
+          (
+            kubelet_volume_stats_used_bytes{persistentvolumeclaim="mesh-coordinator-pvc"}
+            / kubelet_volume_stats_capacity_bytes{persistentvolumeclaim="mesh-coordinator-pvc"}
+          ) * 100
+          > 85
+        for: 5m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: resource
+        annotations:
+          summary: "Mesh Coordinator storage usage critical"
+          description: "Storage usage: {{ $value | humanize }}%"
+          runbook_url: "https://docs.example.com/runbooks/storage-critical"
+      
+      # ============= LATENCY ALERTS =============
+      
+      - alert: MeshCoordinatorHighLatency
+        expr: |
+          histogram_quantile(0.99, rate(mesh_directory_lookup_latency_seconds_bucket[5m]))
+          > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: performance
+        annotations:
+          summary: "Mesh Coordinator lookup latency elevated"
+          description: "p99 latency: {{ $value | humanizeDuration }} (threshold: 200ms)"
+          runbook_url: "https://docs.example.com/runbooks/high-latency"
+      
+      - alert: MeshCoordinatorVeryHighLatency
+        expr: |
+          histogram_quantile(0.99, rate(mesh_directory_lookup_latency_seconds_bucket[5m]))
+          > 0.5
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: performance
+        annotations:
+          summary: "Mesh Coordinator lookup latency critical"
+          description: "p99 latency: {{ $value | humanizeDuration }} (threshold: 500ms)"
+          runbook_url: "https://docs.example.com/runbooks/critical-latency"
+      
+      # ============= ZONE FAILOVER ALERTS =============
+      
+      - alert: MeshCoordinatorZoneUnhealthy
+        expr: |
+          count(kube_pod_ready{pod=~"mesh-coordinator-.*", condition="true"}) by (zone)
+          < 1
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: topology
+        annotations:
+          summary: "Mesh Coordinator zone unhealthy"
+          description: "Zone {{ $labels.zone }} has no healthy coordinators"
+          runbook_url: "https://docs.example.com/runbooks/zone-failure"
+      
+      - alert: MeshCoordinatorSingleZoneFailure
+        expr: |
+          count(count by (zone) (kube_pod_ready{pod=~"mesh-coordinator-.*", condition="true"}))
+          < 2
+        for: 2m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: topology
+        annotations:
+          summary: "Mesh Coordinator spread degraded"
+          description: "Coordinators in fewer than 2 zones (multi-zone resilience at risk)"
+          runbook_url: "https://docs.example.com/runbooks/zone-spread"
+      
+      # ============= CONSENSUS ALERTS =============
+      
+      - alert: MeshCoordinatorConsensusLag
+        expr: |
+          mesh_consensus_event_log_lag_events
+          > 1000
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: consensus
+        annotations:
+          summary: "Mesh Coordinator consensus lag detected"
+          description: "Event log lag: {{ $value | humanize }} events (threshold: 1000)"
+          runbook_url: "https://docs.example.com/runbooks/consensus-lag"
+      
+      - alert: MeshCoordinatorEventDeduplicationFailure
+        expr: |
+          rate(mesh_consensus_duplicate_events_detected_total[5m])
+          > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: consensus
+        annotations:
+          summary: "High duplicate event rate detected"
+          description: "Duplicate event rate: {{ $value | humanize }}/sec (indicates consensus issues)"
+          runbook_url: "https://docs.example.com/runbooks/deduplication"
+      
+      # ============= DATA QUALITY ALERTS =============
+      
+      - alert: MeshCoordinatorNoProviders
+        expr: |
+          mesh_coordinator_total_entries
+          == 0
+        for: 5m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: data
+        annotations:
+          summary: "No providers registered in Mesh Coordinator"
+          description: "Total entries: 0 (services may not be discoverable)"
+          runbook_url: "https://docs.example.com/runbooks/no-providers"
+      
+      - alert: MeshCoordinatorErrorRate
+        expr: |
+          (
+            rate(mesh_directory_errors_total[5m])
+            / rate(mesh_directory_requests_total[5m])
+          ) * 100
+          > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: errors
+        annotations:
+          summary: "Mesh Coordinator error rate elevated"
+          description: "Error rate: {{ $value | humanize }}% (threshold: 1%)"
+          runbook_url: "https://docs.example.com/runbooks/error-rate"
+      
+      - alert: MeshCoordinatorCriticalErrorRate
+        expr: |
+          (
+            rate(mesh_directory_errors_total[5m])
+            / rate(mesh_directory_requests_total[5m])
+          ) * 100
+          > 5.0
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: errors
+        annotations:
+          summary: "Mesh Coordinator critical error rate"
+          description: "Error rate: {{ $value | humanize }}% (threshold: 5%)"
+          runbook_url: "https://docs.example.com/runbooks/critical-error-rate"
+      
+      # ============= COST ANALYTICS ALERTS =============
+      
+      - alert: MeshCoordinatorCostAnomaly
+        expr: |
+          (
+            abs(mesh_cost_analytics_actual_cost - mesh_cost_analytics_predicted_cost)
+            / mesh_cost_analytics_predicted_cost
+          ) * 100
+          > 50
+        for: 10m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: cost
+        annotations:
+          summary: "Cost analytics anomaly detected"
+          description: "Actual cost deviates {{ $value | humanize }}% from prediction"
+          runbook_url: "https://docs.example.com/runbooks/cost-anomaly"
+      
+      # ============= TTL CLEANUP ALERTS =============
+      
+      - alert: MeshCoordinatorCleanupFailure
+        expr: |
+          increase(mesh_coordinator_ttl_cleanup_failures_total[1h])
+          > 0
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: cleanup
+        annotations:
+          summary: "TTL cleanup failures detected"
+          description: "Cleanup failures in last hour: {{ $value | humanize }}"
+          runbook_url: "https://docs.example.com/runbooks/cleanup-failure"
+      
+      # ============= RECORDING RULES =============
+      
+      - record: mesh_coordinator:error_rate:5m
+        expr: |
+          rate(mesh_directory_errors_total[5m])
+          /
+          rate(mesh_directory_requests_total[5m])
+      
+      - record: mesh_coordinator:memory_usage_percent:5m
+        expr: |
+          (
+            container_memory_usage_bytes{pod=~"mesh-coordinator-.*"}
+            / container_spec_memory_limit_bytes{pod=~"mesh-coordinator-.*"}
+          ) * 100
+      
+      - record: mesh_coordinator:p99_latency:5m
+        expr: |
+          histogram_quantile(0.99, rate(mesh_directory_lookup_latency_seconds_bucket[5m]))
+      
+      - record: mesh_coordinator:p999_latency:5m
+        expr: |
+          histogram_quantile(0.999, rate(mesh_directory_lookup_latency_seconds_bucket[5m]))
+      
+      - record: mesh_coordinator:availability:5m
+        expr: |
+          (
+            count(kube_pod_ready{pod=~"mesh-coordinator-.*", condition="true"})
+            / 3
+          ) * 100
+
+---
+# Service Monitor for Prometheus Operator (if using)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mesh-coordinator
+  namespace: mesh-directory
+spec:
+  selector:
+    matchLabels:
+      app: mesh-coordinator
+  endpoints:
+  - port: metrics
+    interval: 30s
+    path: /metrics
+    scheme: http
+    scrapeTimeout: 10s
+
+---
+# Alertmanager configuration for routing alerts
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+data:
+  config.yml: |
+    global:
+      resolve_timeout: 5m
+      slack_api_url: '${SLACK_WEBHOOK_URL}'
+    
+    route:
+      receiver: 'mesh-alerts'
+      group_by: ['alertname', 'cluster', 'service']
+      group_wait: 10s
+      group_interval: 10s
+      repeat_interval: 12h
+      routes:
+      - match:
+          severity: critical
+        receiver: 'mesh-critical'
+        continue: true
+        group_wait: 0s
+        repeat_interval: 5m
+      - match:
+          severity: warning
+        receiver: 'mesh-alerts'
+      - match:
+          severity: info
+        receiver: 'mesh-info'
+    
+    receivers:
+    - name: 'mesh-alerts'
+      slack_configs:
+      - channel: '#mesh-alerts'
+        title: 'Mesh Coordinator Alert'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+        color: 'warning'
+    
+    - name: 'mesh-critical'
+      slack_configs:
+      - channel: '#mesh-critical-incidents'
+        title: 'CRITICAL: Mesh Coordinator Alert'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ .Annotations.description }}\n{{ end }}'
+        color: 'danger'
+      pagerduty_configs:
+      - service_key: '${PAGERDUTY_SERVICE_KEY}'
+    
+    - name: 'mesh-info'
+      slack_configs:
+      - channel: '#mesh-monitoring'
+        title: 'Mesh Coordinator Info'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+        color: 'good'
+    
+    inhibit_rules:
+    - source_match:
+        severity: 'critical'
+      target_match:
+        severity: 'warning'
+      equal: ['alertname', 'dev', 'instance']
+    
+    - source_match:
+        severity: 'warning'
+      target_match:
+        severity: 'info'
+      equal: ['alertname', 'dev', 'instance']
+

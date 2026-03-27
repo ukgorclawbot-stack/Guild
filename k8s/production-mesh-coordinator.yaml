@@ -1,0 +1,477 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mesh-directory
+  labels:
+    app: mesh-directory
+    environment: production
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mesh-coordinator-config
+  namespace: mesh-directory
+data:
+  MESH_TTL_SEC: "3600"
+  MESH_PERSISTENCE_ENABLED: "true"
+  MESH_DATABASE_PATH: "/var/lib/mesh/mesh_directory.db"
+  MESH_LOG_LEVEL: "INFO"
+  MESH_METRICS_PORT: "9090"
+  MESH_GOSSIP_INTERVAL_SEC: "5"
+  MESH_ZONE_FAILOVER_THRESHOLD: "5"
+  MESH_CONSENSUS_TIMEOUT_SEC: "30"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mesh-coordinator-secrets
+  namespace: mesh-directory
+type: Opaque
+stringData:
+  DATABASE_PASSWORD: "" # Leave empty for SQLite
+  API_KEY: "mesh-coordinator-prod-key"
+  SENTRY_DSN: "" # Optional: error tracking
+
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: mesh-coordinator-storage
+provisioner: kubernetes.io/aws-ebs
+allowVolumeExpansion: true
+parameters:
+  type: gp3
+  iops: "3000"
+  throughput: "125"
+  encrypted: "true"
+  kms_key_id: "" # Optional: specify KMS key
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mesh-coordinator-pvc
+  namespace: mesh-directory
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: mesh-coordinator-storage
+  resources:
+    requests:
+      storage: 20Gi
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mesh-coordinator
+  namespace: mesh-directory
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mesh-coordinator
+  namespace: mesh-directory
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["services"]
+  verbs: ["get", "list"]
+- apiGroups: [""]
+  resources: ["configmaps"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: [""]
+  resources: ["events"]
+  verbs: ["create", "patch"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mesh-coordinator
+  namespace: mesh-directory
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mesh-coordinator
+subjects:
+- kind: ServiceAccount
+  name: mesh-coordinator
+  namespace: mesh-directory
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mesh-coordinator
+  namespace: mesh-directory
+  labels:
+    app: mesh-coordinator
+    version: v1.0.0
+spec:
+  serviceName: mesh-coordinator
+  replicas: 3
+  
+  selector:
+    matchLabels:
+      app: mesh-coordinator
+  
+  template:
+    metadata:
+      labels:
+        app: mesh-coordinator
+        version: v1.0.0
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    
+    spec:
+      serviceAccountName: mesh-coordinator
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchExpressions:
+              - key: app
+                operator: In
+                values:
+                - mesh-coordinator
+            topologyKey: kubernetes.io/hostname
+        
+        preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchExpressions:
+              - key: app
+                operator: In
+                values:
+                - mesh-coordinator
+            topologyKey: topology.kubernetes.io/zone
+      
+      terminationGracePeriodSeconds: 60
+      
+      initContainers:
+      - name: init-permissions
+        image: busybox:1.35
+        command:
+        - sh
+        - -c
+        - |
+          mkdir -p /var/lib/mesh
+          chmod 700 /var/lib/mesh
+        volumeMounts:
+        - name: mesh-data
+          mountPath: /var/lib/mesh
+        securityContext:
+          runAsUser: 0
+      
+      containers:
+      - name: coordinator
+        image: python:3.13-slim
+        imagePullPolicy: IfNotPresent
+        
+        env:
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: NODE_ZONE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.annotations['topology.kubernetes.io/zone']
+        
+        envFrom:
+        - configMapRef:
+            name: mesh-coordinator-config
+        - secretRef:
+            name: mesh-coordinator-secrets
+        
+        ports:
+        - name: grpc
+          containerPort: 50051
+          protocol: TCP
+        - name: rest
+          containerPort: 8000
+          protocol: TCP
+        - name: metrics
+          containerPort: 9090
+          protocol: TCP
+        
+        volumeMounts:
+        - name: mesh-data
+          mountPath: /var/lib/mesh
+        - name: app
+          mountPath: /app
+        
+        # Resource management (CRITICAL FOR PRODUCTION)
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        
+        # Startup probe: Mesh coordinator ready within 30 seconds
+        startupProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - |
+              import sys
+              sys.path.insert(0, '/app')
+              from core.mesh_directory_coordinator import MeshDirectoryCoordinator
+              try:
+                  c = MeshDirectoryCoordinator()
+                  stats = c.get_stats()
+                  if isinstance(stats, dict):
+                    sys.exit(0)
+              except:
+                  sys.exit(1)
+          initialDelaySeconds: 5
+          periodSeconds: 2
+          timeoutSeconds: 5
+          failureThreshold: 15  # 30 seconds max startup
+        
+        # Liveness probe: Coordinator is alive and responsive
+        livenessProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - |
+              import sys
+              sys.path.insert(0, '/app')
+              from core.mesh_directory_coordinator import MeshDirectoryCoordinator
+              try:
+                  c = MeshDirectoryCoordinator()
+                  stats = c.get_stats()
+                  assert isinstance(stats, dict), "Invalid stats"
+                  sys.exit(0)
+              except:
+                  sys.exit(1)
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        
+        # Readiness probe: Coordinator ready to accept traffic
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - |
+              import sys
+              sys.path.insert(0, '/app')
+              from core.mesh_directory_coordinator import MeshDirectoryCoordinator
+              try:
+                  c = MeshDirectoryCoordinator()
+                  providers = c.get_providers("readiness-check")
+                  assert isinstance(providers, list), "Invalid response"
+                  sys.exit(0)
+              except:
+                  sys.exit(1)
+          initialDelaySeconds: 20
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 2
+        
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+            - ALL
+      
+      volumes:
+      - name: app
+        configMap:
+          name: mesh-app-code
+          defaultMode: 0755
+  
+  volumeClaimTemplates:
+  - metadata:
+      name: mesh-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: mesh-coordinator-storage
+      resources:
+        requests:
+          storage: 20Gi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-coordinator
+  namespace: mesh-directory
+  labels:
+    app: mesh-coordinator
+spec:
+  type: ClusterIP
+  clusterIP: None  # Headless service for peer discovery
+  selector:
+    app: mesh-coordinator
+  ports:
+  - name: grpc
+    port: 50051
+    targetPort: grpc
+    protocol: TCP
+  - name: rest
+    port: 8000
+    targetPort: rest
+    protocol: TCP
+  - name: metrics
+    port: 9090
+    targetPort: metrics
+    protocol: TCP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mesh-coordinator-lb
+  namespace: mesh-directory
+  labels:
+    app: mesh-coordinator
+spec:
+  type: LoadBalancer
+  selector:
+    app: mesh-coordinator
+  ports:
+  - name: grpc
+    port: 50051
+    targetPort: grpc
+    protocol: TCP
+  - name: rest
+    port: 8000
+    targetPort: rest
+    protocol: TCP
+  sessionAffinity: ClientIP  # Sticky sessions for consistency
+
+---
+apiVersion: autoscaling.k8s.io/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: mesh-coordinator-hpa
+  namespace: mesh-directory
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: mesh-coordinator
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70
+  - type: Resource
+    resource:
+      name: memory
+      target:
+        type: Utilization
+        averageUtilization: 80
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+      - type: Percent
+        value: 50
+        periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+      - type: Percent
+        value: 100
+        periodSeconds: 30
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: mesh-coordinator-pdb
+  namespace: mesh-directory
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: mesh-coordinator
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mesh-app-code
+  namespace: mesh-directory
+data:
+  init.py: |
+    """Kubernetes initialization for Mesh Coordinator."""
+    import os
+    import sys
+    from pathlib import Path
+    
+    # Add app to path
+    sys.path.insert(0, '/app')
+    
+    # Initialize coordinator
+    from core.mesh_directory_coordinator import MeshDirectoryCoordinator
+    from core.mesh_consensus import MultiCoordinatorConsensus
+    
+    pod_name = os.getenv('POD_NAME', 'mesh-coordinator-0')
+    pod_ip = os.getenv('POD_IP', '127.0.0.1')
+    coordinator_id = pod_name
+    
+    # Create coordinator instance
+    coordinator = MultiCoordinatorConsensus(coordinator_id)
+    
+    print(f"✅ Mesh Coordinator initialized: {coordinator_id}")
+    print(f"   Pod IP: {pod_ip}")
+    print(f"   Database: /var/lib/mesh/mesh_directory.db")
+    print(f"   Ready for advertisements and queries")
+
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mesh-coordinator
+  namespace: mesh-directory
+spec:
+  selector:
+    matchLabels:
+      app: mesh-coordinator
+  endpoints:
+  - port: metrics
+    interval: 30s
+    path: /metrics
