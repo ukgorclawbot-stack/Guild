@@ -1,0 +1,272 @@
+groups:
+  - name: mesh-coordinator-docker
+    interval: 30s
+    rules:
+
+      # ============= AVAILABILITY ALERTS =============
+
+      - alert: MeshCoordinatorDown
+        expr: |
+          up{job="mesh-coordinator"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+        annotations:
+          summary: "Mesh Coordinator is down"
+          description: "Mesh Coordinator has been unavailable for more than 2 minutes"
+
+      - alert: MeshCoordinatorHighRestarts
+        expr: |
+          rate(process_start_time_seconds{job="mesh-coordinator"}[1h]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+        annotations:
+          summary: "Mesh Coordinator restarting frequently"
+          description: "Mesh Coordinator restart rate: {{ $value | humanize }}/sec"
+
+      # ============= RESOURCE ALERTS =============
+
+      - alert: MeshCoordinatorHighMemory
+        expr: |
+          (
+            process_resident_memory_bytes{job="mesh-coordinator"}
+            / 536870912
+          ) * 100 > 70
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: resource
+        annotations:
+          summary: "Mesh Coordinator memory usage elevated"
+          description: "Memory usage: {{ $value | humanize }}% (threshold: 70%)"
+
+      - alert: MeshCoordinatorHighMemoryStrict
+        expr: |
+          (
+            process_resident_memory_bytes{job="mesh-coordinator"}
+            / 536870912
+          ) * 100 > 85
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: resource
+        annotations:
+          summary: "Mesh Coordinator memory exhaustion imminent"
+          description: "Memory usage: {{ $value | humanize }}% (threshold: 85%)"
+
+      - alert: ContainerHighMemory
+        expr: |
+          (
+            container_memory_usage_bytes{name!=""}
+            / container_spec_memory_limit_bytes{name!=""}
+          ) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: container
+          type: resource
+        annotations:
+          summary: "Container memory usage critical"
+          description: "Container {{ $labels.name }} memory usage: {{ $value | humanize }}%"
+
+      - alert: NodeHighDiskUsage
+        expr: |
+          (
+            1 - (node_filesystem_avail_bytes{mountpoint="/", fstype!="tmpfs"}
+            / node_filesystem_size_bytes{mountpoint="/", fstype!="tmpfs"})
+          ) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: node
+          type: resource
+        annotations:
+          summary: "Node disk usage critical"
+          description: "Disk usage: {{ $value | humanize }}% on {{ $labels.instance }}"
+
+      - alert: NodeHighMemoryUsage
+        expr: |
+          (
+            1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+          ) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: node
+          type: resource
+        annotations:
+          summary: "Node memory usage high"
+          description: "Memory usage: {{ $value | humanize }}% on {{ $labels.instance }}"
+
+      # ============= LATENCY ALERTS =============
+
+      - alert: MeshCoordinatorHighLatency
+        expr: |
+          (
+            histogram_quantile(0.99, rate(mesh_directory_lookup_latency_seconds_bucket{job="mesh-coordinator"}[5m]))
+          ) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: performance
+        annotations:
+          summary: "Mesh Coordinator lookup latency elevated"
+          description: "p99 latency: {{ $value | humanizeDuration }} (threshold: 200ms)"
+
+      - alert: MeshCoordinatorVeryHighLatency
+        expr: |
+          (
+            histogram_quantile(0.99, rate(mesh_directory_lookup_latency_seconds_bucket{job="mesh-coordinator"}[5m]))
+          ) > 0.5
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: performance
+        annotations:
+          summary: "Mesh Coordinator lookup latency critical"
+          description: "p99 latency: {{ $value | humanizeDuration }} (threshold: 500ms)"
+
+      # ============= CONSENSUS ALERTS =============
+
+      - alert: MeshCoordinatorConsensusLag
+        expr: |
+          mesh_consensus_event_log_lag_events{job="mesh-coordinator"} > 1000
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: consensus
+        annotations:
+          summary: "Mesh Coordinator consensus lag detected"
+          description: "Event log lag: {{ $value | humanize }} events (threshold: 1000)"
+
+      - alert: MeshCoordinatorEventDeduplicationFailure
+        expr: |
+          rate(mesh_consensus_duplicate_events_detected_total{job="mesh-coordinator"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: consensus
+        annotations:
+          summary: "High duplicate event rate detected"
+          description: "Duplicate event rate: {{ $value | humanize }}/sec"
+
+      # ============= DATA QUALITY ALERTS =============
+
+      - alert: MeshCoordinatorNoProviders
+        expr: |
+          mesh_coordinator_total_entries{job="mesh-coordinator"} == 0
+        for: 5m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: data
+        annotations:
+          summary: "No providers registered in Mesh Coordinator"
+          description: "Total entries: 0 (services may not be discoverable)"
+
+      - alert: MeshCoordinatorErrorRate
+        expr: |
+          (
+            rate(mesh_directory_errors_total{job="mesh-coordinator"}[5m])
+            / rate(mesh_directory_requests_total{job="mesh-coordinator"}[5m])
+          ) * 100 > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: errors
+        annotations:
+          summary: "Mesh Coordinator error rate elevated"
+          description: "Error rate: {{ $value | humanize }}% (threshold: 1%)"
+
+      - alert: MeshCoordinatorCriticalErrorRate
+        expr: |
+          (
+            rate(mesh_directory_errors_total{job="mesh-coordinator"}[5m])
+            / rate(mesh_directory_requests_total{job="mesh-coordinator"}[5m])
+          ) * 100 > 5.0
+        for: 2m
+        labels:
+          severity: critical
+          component: mesh-coordinator
+          type: errors
+        annotations:
+          summary: "Mesh Coordinator critical error rate"
+          description: "Error rate: {{ $value | humanize }}% (threshold: 5%)"
+
+      # ============= COST ANALYTICS ALERTS =============
+
+      - alert: MeshCoordinatorCostAnomaly
+        expr: |
+          (
+            abs(mesh_cost_analytics_actual_cost{job="mesh-coordinator"} - mesh_cost_analytics_predicted_cost{job="mesh-coordinator"})
+            / mesh_cost_analytics_predicted_cost{job="mesh-coordinator"}
+          ) * 100 > 50
+        for: 10m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: cost
+        annotations:
+          summary: "Cost analytics anomaly detected"
+          description: "Actual cost deviates {{ $value | humanize }}% from prediction"
+
+      # ============= TTL CLEANUP ALERTS =============
+
+      - alert: MeshCoordinatorCleanupFailure
+        expr: |
+          increase(mesh_coordinator_ttl_cleanup_failures_total{job="mesh-coordinator"}[1h]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          component: mesh-coordinator
+          type: cleanup
+        annotations:
+          summary: "TTL cleanup failures detected"
+          description: "Cleanup failures in last hour: {{ $value | humanize }}"
+
+      # ============= RECORDING RULES =============
+
+      - record: mesh_coordinator:error_rate:5m
+        expr: |
+          rate(mesh_directory_errors_total{job="mesh-coordinator"}[5m])
+          /
+          rate(mesh_directory_requests_total{job="mesh-coordinator"}[5m])
+
+      - record: mesh_coordinator:memory_usage_mb:5m
+        expr: |
+          process_resident_memory_bytes{job="mesh-coordinator"} / 1024 / 1024
+
+      - record: mesh_coordinator:p99_latency:5m
+        expr: |
+          histogram_quantile(0.99, rate(mesh_directory_lookup_latency_seconds_bucket{job="mesh-coordinator"}[5m]))
+
+      - record: mesh_coordinator:p999_latency:5m
+        expr: |
+          histogram_quantile(0.999, rate(mesh_directory_lookup_latency_seconds_bucket{job="mesh-coordinator"}[5m]))
+
+      - record: mesh_coordinator:availability:5m
+        expr: |
+          100 * up{job="mesh-coordinator"}
+
+      - record: node:memory_available_percent:5m
+        expr: |
+          100 * (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+
+      - record: node:disk_available_percent:5m
+        expr: |
+          100 * (node_filesystem_avail_bytes{mountpoint="/", fstype!="tmpfs"}
+          / node_filesystem_size_bytes{mountpoint="/", fstype!="tmpfs"})
+
+      - record: container:memory_usage_percent:5m
+        expr: |
+          100 * (container_memory_usage_bytes / container_spec_memory_limit_bytes)
