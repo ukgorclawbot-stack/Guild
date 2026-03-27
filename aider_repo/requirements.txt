@@ -121,7 +121,7 @@ google-api-core[grpc]==2.28.1
     #   google-ai-generativelanguage
     #   google-api-python-client
     #   google-generativeai
-google-api-python-client==2.187.0
+google-api-python-client==2.193.0
     # via
     #   -c requirements/common-constraints.txt
     #   google-generativeai
