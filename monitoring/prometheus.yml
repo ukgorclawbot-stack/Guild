@@ -56,11 +56,4 @@ scrape_configs:
     scrape_timeout: 10s
     metrics_path: '/metrics'
     scheme: 'http'
-    relabel_configs:
-      - source_labels: [__address__]
-        target_label: __param_target
-      - source_labels: [__param_target]
-        target_label: instance
-      - target_label: __address__
-        replacement: 'mesh-coordinator:8000'
 

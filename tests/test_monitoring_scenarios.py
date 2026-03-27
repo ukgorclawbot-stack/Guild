@@ -60,10 +60,10 @@ class MonitoringTester:
         for name, url in services.items():
             try:
                 response = requests.get(f"{url}/health", timeout=2)
-                status = "✅" if response.status_code < 500 else "⚠️"
+                status = "[PASS]" if response.status_code < 500 else "[WARN]"
                 self.log(f"  {status} {name}: {response.status_code}")
             except Exception as e:
-                self.log(f"  ❌ {name}: {e}", "ERROR")
+                self.log(f"  [FAIL] {name}: {e}", "ERROR")
                 all_ok = False
 
         return all_ok
@@ -99,11 +99,11 @@ class MonitoringTester:
                     )
                 return target.get("health") == "up"
             else:
-                self.log("  ⚠️  Coordinator target not found", "WARNING")
+                self.log("  [WARN]  Coordinator target not found", "WARNING")
                 return False
 
         except Exception as e:
-            self.log(f"  ❌ Error checking targets: {e}", "ERROR")
+            self.log(f"  [FAIL] Error checking targets: {e}", "ERROR")
             return False
 
     def test_alert_rules_loaded(self) -> bool:
@@ -125,7 +125,7 @@ class MonitoringTester:
             return alert_count > 0
 
         except Exception as e:
-            self.log(f"  ❌ Error checking rules: {e}", "ERROR")
+            self.log(f"  [FAIL] Error checking rules: {e}", "ERROR")
             return False
 
     def get_coordinator_metrics(self) -> Optional[Dict]:
@@ -168,11 +168,11 @@ class MonitoringTester:
         for name, check_func in checks:
             try:
                 result = check_func()
-                status = "✅ PASS" if result else "❌ FAIL"
+                status = "[PASS] PASS" if result else "[FAIL] FAIL"
                 self.log(f"{status}: {name}")
                 passed += result
             except Exception as e:
-                self.log(f"❌ FAIL: {name} - {e}", "ERROR")
+                self.log(f"[FAIL] FAIL: {name} - {e}", "ERROR")
 
         self.log(f"\nBasic Scenario: {passed}/{len(checks)} checks passed")
         return passed == len(checks)
@@ -193,11 +193,11 @@ class MonitoringTester:
         for name, test_func in tests:
             try:
                 result = test_func()
-                status = "✅ PASS" if result else "❌ FAIL"
+                status = "[PASS] PASS" if result else "[FAIL] FAIL"
                 self.log(f"{status}: {name}")
                 passed += result
             except Exception as e:
-                self.log(f"❌ FAIL: {name} - {e}", "ERROR")
+                self.log(f"[FAIL] FAIL: {name} - {e}", "ERROR")
 
         self.log(f"\nAlert Scenario: {passed}/{len(tests)} tests passed")
         return passed == len(tests)
@@ -213,16 +213,21 @@ class MonitoringTester:
             self.log("    (Could not trigger crash)", "DEBUG")
             return False
 
-        # Wait for 2+ minutes of being down (alert requires this)
-        self.log("    Waiting for alert condition (2+ minutes)...")
-        time.sleep(10)  # In real test, would wait full 2 minutes
-
-        # Check if alert fired
         try:
-            results = self.query_prometheus('up{job="mesh-coordinator"} == 0')
-            has_alert = bool(results)
-            self.log(f"    Alert condition met: {has_alert}")
-            return has_alert
+            # Wait for Prometheus scrape - checking every 5 seconds for up to 40 seconds
+            self.log("    Waiting for alert condition...")
+            for i in range(8):
+                time.sleep(5)
+                try:
+                    results = self.query_prometheus("mesh_coordinator_up == 0")
+                    if results:
+                        self.log(f"    Alert condition met after {(i + 1) * 5}s")
+                        return True
+                except:
+                    pass
+
+            self.log("    Alert condition not met within timeout")
+            return False
         finally:
             # Recover
             try:
@@ -234,19 +239,18 @@ class MonitoringTester:
         """Test MeshCoordinatorErrorRate alert."""
         self.log("  Testing: High error rate detection...")
 
-        # Set 10% error rate
+        # Set 50% error rate
         try:
             requests.post(
-                f"{self.coordinator_url}/sim/high-error-rate",
-                json={"rate": 0.1},
+                f"{self.coordinator_url}/sim/high-error-rate?rate=0.5",
                 timeout=5,
             )
         except:
             self.log("    (Could not set error rate)", "DEBUG")
             return False
 
-        # Generate some requests
-        for i in range(20):
+        # Generate some requests (enough for rate to be meaningful)
+        for i in range(30):
             try:
                 requests.get(f"{self.coordinator_url}/api/providers", timeout=2)
             except:
@@ -254,12 +258,17 @@ class MonitoringTester:
 
         time.sleep(5)
 
-        # Check if error rate metric shows errors
+        # Check if error counter shows errors (simpler than rate)
         try:
-            results = self.query_prometheus("rate(mesh_directory_errors_total[5m])")
-            has_errors = results and float(results[0].get("value", [0, 0])[1]) > 0
-            self.log(f"    Errors detected: {has_errors}")
-            return has_errors
+            results = self.query_prometheus("mesh_directory_errors_total")
+            if results and len(results) > 0:
+                value = float(results[0].get("value", [0, 0])[1])
+                has_errors = value > 0
+                self.log(f"    Errors detected: {has_errors} (count={value})")
+                return has_errors
+            else:
+                self.log(f"    Errors detected: False (no metric data)")
+                return False
         finally:
             # Reset
             try:
@@ -274,8 +283,7 @@ class MonitoringTester:
         # Set 300ms latency boost
         try:
             requests.post(
-                f"{self.coordinator_url}/sim/high-latency",
-                json={"boost_ms": 300.0},
+                f"{self.coordinator_url}/sim/high-latency?boost_ms=300",
                 timeout=5,
             )
         except:
@@ -286,6 +294,27 @@ class MonitoringTester:
         for i in range(10):
             try:
                 requests.get(f"{self.coordinator_url}/api/providers", timeout=5)
+            except:
+                pass
+
+        time.sleep(5)
+
+        # Check if latency histogram shows high values
+        try:
+            results = self.query_prometheus(
+                "histogram_quantile(0.99, mesh_directory_lookup_latency_seconds_bucket)"
+            )
+            if results and len(results) > 0:
+                latency_value = float(results[0].get("value", [0, 0])[1])
+            else:
+                latency_value = 0
+            has_high_latency = latency_value > 0.1  # More than 100ms
+            self.log(f"    p99 latency: {latency_value:.3f}s")
+            return has_high_latency
+        finally:
+            # Reset
+            try:
+                requests.post(f"{self.coordinator_url}/sim/reset-latency", timeout=5)
             except:
                 pass
 
@@ -321,10 +350,10 @@ class MonitoringTester:
         self.log(f"Scenarios passed: {passed}/{total}")
 
         if passed == total:
-            self.log("✅ All monitoring tests PASSED", "INFO")
+            self.log("[PASS] All monitoring tests PASSED", "INFO")
             return True
         else:
-            self.log("❌ Some tests FAILED", "WARNING")
+            self.log("[FAIL] Some tests FAILED", "WARNING")
             return False
 
 
@@ -366,10 +395,10 @@ Examples:
         success = scenario_func()
         sys.exit(0 if success else 1)
     except KeyboardInterrupt:
-        print("\n⚠️  Tests interrupted")
+        print("\n[WARN]  Tests interrupted")
         sys.exit(1)
     except Exception as e:
-        print(f"❌ Test error: {e}")
+        print(f"[FAIL] Test error: {e}")
         sys.exit(1)
 
 

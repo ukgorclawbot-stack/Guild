@@ -24,7 +24,6 @@ try:
         Counter,
         Gauge,
         Histogram,
-        Registry,
         generate_latest,
         CollectorRegistry,
     )
@@ -43,8 +42,8 @@ class MeshCoordinatorMetrics:
             raise ImportError("prometheus_client is required for metrics")
 
         self.registry = registry or CollectorRegistry()
-        self._setup_metrics()
         self._start_time = datetime.now(timezone.utc)
+        self._setup_metrics()
 
     def _setup_metrics(self) -> None:
         """Set up all Prometheus metrics."""

@@ -67,7 +67,7 @@ def update_stats():
 async def startup_event():
     """Initialize metrics on startup."""
     update_stats()
-    print("✅ Test Coordinator started")
+    print("[START] Test Coordinator started")
     print(f"   - Metrics: http://localhost:8000/metrics")
     print(f"   - Health: http://localhost:8000/health")
     print(f"   - Status: http://localhost:8000/status")
@@ -211,7 +211,7 @@ async def get_sim_state() -> dict:
 
 def signal_handler(sig, frame):
     """Handle graceful shutdown."""
-    print("\n⚠️  Shutting down...")
+    print("\n[STOP] Shutting down...")
     exit(0)
 
 
