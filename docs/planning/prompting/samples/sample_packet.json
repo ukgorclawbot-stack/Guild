@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "packet_id": "pkt-phasex-sample-0001",
+  "objective": "Implement a small queue helper improvement",
+  "lane": "A",
+  "authorities": [
+    "docs/planning/PLANNING_AND_PROMPTING_PROTOCOL.md",
+    "docs/planning/prompting/INDEX.md"
+  ],
+  "file_scope": [
+    "scripts/prompting/**",
+    "docs/planning/prompting/**"
+  ],
+  "constraints": [
+    "fail closed",
+    "bounded scope",
+    "no secret leakage"
+  ],
+  "validation_commands": [
+    "python scripts/prompting/validate_live_queue.py"
+  ],
+  "output_contract": [
+    "checkpoint_id",
+    "changed_files",
+    "gate_status",
+    "risk_level",
+    "decision",
+    "next_batch_plan"
+  ],
+  "token_budget": 1800
+}

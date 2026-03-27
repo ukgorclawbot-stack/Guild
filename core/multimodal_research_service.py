@@ -26,7 +26,8 @@ class ResearchRequest:
     max_sources: int = 3
     output_format: str = "markdown"
     use_local_vision: bool = False
-    store_to_knowledge: bool = False
+    store_to_knowledge: bool = True
+    priority: str = "medium"  # low, medium, high
     metadata: Dict[str, Any] = field(default_factory=dict)
 
 
@@ -69,6 +70,18 @@ class MultiModalResearchService:
     async def run(self, request: ResearchRequest) -> ResearchResponse:
         if not request.query.strip():
             raise ValueError("query is required")
+
+        # 1. Resource Gating: Skip low/medium priority research if system is overloaded
+        if request.priority != "high":
+            try:
+                import psutil
+                cpu = psutil.cpu_percent(interval=0.1)
+                mem = psutil.virtual_memory().percent
+                if cpu > 90 or mem > 90:
+                    logger.warning(f"Skipping {request.priority} research due to system load: CPU {cpu}%, MEM {mem}%")
+                    raise RuntimeError("System resource limit exceeded for research.")
+            except ImportError:
+                pass # psutil not available, skip check
 
         image_analyses: List[Dict[str, Any]] = []
         use_local = request.use_local_vision or self.agent.offline_mode
@@ -145,7 +158,10 @@ class MultiModalResearchService:
         formatted = self.agent.format_report(report, request.output_format)
 
         if request.store_to_knowledge:
-            self._store_report(report, formatted, request)
+            # Run ingestion in background to avoid blocking response
+            asyncio.create_task(
+                asyncio.to_thread(self._store_report, report, formatted, request)
+            )
 
         metadata = {
             "offline_mode": self.agent.offline_mode,

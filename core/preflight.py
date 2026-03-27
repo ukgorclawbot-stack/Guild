@@ -190,25 +190,7 @@ def run_preflight(
         except Exception as e:
             result.issues.append(f"Cannot create workspace path {path}: {e}")
 
-    # Ports: Web
-    resolved_web = web_port
-    if not _is_port_free(resolved_web):
-        fallback = _find_free_port(resolved_web + 1, attempts=10)
-        if fallback:
-            result.warnings.append(
-                f"Web port {resolved_web} busy; shifting to {fallback}."
-            )
-            result.actions.append(
-                "Set AAS_WEB_PORT to an open port to avoid auto-shift."
-            )
-            resolved_web = fallback
-        else:
-            result.issues.append(
-                f"No available web port near {web_port} (checked +10)."
-            )
-    result.web_port = resolved_web
-
-    # Ports: IPC list (primary + env + fallbacks)
+    # Ports: Auto-shifting port "lanes" with IPC candidates
     env_ipc_ports = []
     env_raw = os.getenv("AAS_IPC_PORTS")
     env_ipc_port = os.getenv("AAS_IPC_PORT")
@@ -223,28 +205,43 @@ def run_preflight(
             env_ipc_ports.append(int(env_ipc_port))
         except ValueError:
             result.warnings.append(f"Ignoring invalid AAS_IPC_PORT: {env_ipc_port}")
+
     ipc_candidates = _dedupe_preserve(
         [config.ipc_port] + env_ipc_ports + [50052, 50053]
     )
 
-    available_ipc = [p for p in ipc_candidates if _is_port_free(p)]
-    if not available_ipc:
-        fallback_ipc = _find_free_port(config.ipc_port + 1, attempts=10)
-        if fallback_ipc:
-            available_ipc.append(fallback_ipc)
-            result.warnings.append(
-                f"IPC port {config.ipc_port} busy; using fallback {fallback_ipc}."
-            )
-            result.actions.append(
-                "Set AAS_IPC_PORT or AAS_IPC_PORTS to a free port to avoid auto-shift."
-            )
-        else:
-            result.issues.append(
-                f"No available IPC ports near {config.ipc_port} (checked +10)."
-            )
-            available_ipc = ipc_candidates
+    lane_offsets = [0, 1000, 2000, 3000, -1000]
+    selected_lane = None
 
-    result.ipc_port = available_ipc[0]
-    result.ipc_ports = available_ipc
+    for offset in lane_offsets:
+        web_candidate = web_port + offset
+        ipc_candidate = config.ipc_port + offset
+
+        if _is_port_free(web_candidate) and _is_port_free(ipc_candidate):
+            selected_lane = offset
+            break
+
+    if selected_lane is None:
+        result.issues.append(
+            f"No available port lanes found. All primary ports (e.g., {web_port}, {config.ipc_port}) are busy in tested lanes."
+        )
+        return result
+
+    if selected_lane != 0:
+        result.warnings.append(
+            f"Using port lane with offset {selected_lane} due to conflicts in default lane."
+        )
+        result.web_port = web_port + selected_lane
+        result.ipc_port = config.ipc_port + selected_lane
+    else:
+        result.web_port = web_port
+        result.ipc_port = config.ipc_port
+
+    # Populate final list of available IPC ports
+    result.ipc_ports = [
+        p + selected_lane for p in ipc_candidates if _is_port_free(p + selected_lane)
+    ]
+    if not result.ipc_ports:
+        result.ipc_ports = [result.ipc_port]  # Ensure at least one is present
 
     return result

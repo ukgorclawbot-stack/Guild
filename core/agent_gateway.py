@@ -313,18 +313,9 @@ class AgentGateway(LifecycleStateMixin):  # type: ignore[misc]
             
             # Create ACK listener if we have an outbox to update
             if self.outbox:
-                import asyncio
-                try:
-                    loop = asyncio.get_event_loop()
-                    self.ack_listener = loop.run_until_complete(
-                        create_ack_listener(self.outbox.mark_acked)
-                    )
-                    logger.debug("ACK listener initialized")
-                except RuntimeError:
-                    # No event loop yet - will initialize in async context
-                    # Schedule initialization for later
-                    self.ack_listener = None
-                    logger.debug("ACK listener deferred (will initialize in async context)")
+                # Always defer initialization to async context
+                self.ack_listener = None
+                logger.debug("ACK listener deferred (will initialize in async context)")
             
         except Exception as exc:
             logger.warning(f"Failed to initialize ACK sender/listener: {exc}")

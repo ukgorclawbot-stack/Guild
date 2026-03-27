@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/schemas/composition_maelstrom_cp4a_collector_status.schema.json",
+  "title": "CompositionMaelstromCP4ACollectorStatus",
+  "type": "object",
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "cycleId",
+    "repoRoot",
+    "lanes",
+    "singleWriterGameCommand",
+    "strictGuardrail",
+    "rollbackEvidence",
+    "androidMobileReadiness",
+    "recommendations"
+  ],
+  "properties": {
+    "schemaName": { "const": "CompositionMaelstromCP4ACollectorStatus" },
+    "schemaVersion": { "type": "string" },
+    "generatedUtc": { "type": "string" },
+    "cycleId": { "type": "string" },
+    "repoRoot": { "type": "string" },
+    "lanes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lane", "repo", "status", "missingRequired", "existingRequired"],
+        "properties": {
+          "lane": { "type": "string" },
+          "repo": { "type": "string" },
+          "description": { "type": "string" },
+          "status": { "type": "string", "enum": ["complete", "pending"] },
+          "missingRequired": { "type": "array", "items": { "type": "string" } },
+          "existingRequired": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": true
+      }
+    },
+    "singleWriterGameCommand": {
+      "type": "object",
+      "required": ["present", "ready", "owners", "status"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "ready": { "type": "boolean" },
+        "owners": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "strictGuardrail": {
+      "type": "object",
+      "required": ["present", "verified"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "strictSingleWriterEnabled": { "type": "boolean" },
+        "singleWriterCheck": { "type": "boolean" },
+        "verified": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "rollbackEvidence": {
+      "type": "object",
+      "required": ["present", "ok", "rollbackProven"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "ok": { "type": "boolean" },
+        "rollbackProven": { "type": "boolean" },
+        "pilotId": { "type": ["string", "null"] },
+        "mode": { "type": ["string", "null"] },
+        "generatedUtc": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "androidMobileReadiness": {
+      "type": "object",
+      "required": ["present", "ready", "verdict", "reason"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "ready": { "type": "boolean" },
+        "verdict": { "type": "string" },
+        "reason": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "recommendations": {
+      "type": "object",
+      "required": ["cp4a_execute", "cp4a_close", "cp5_planning"],
+      "properties": {
+        "cp4a_execute": { "type": "string", "enum": ["GO", "NO-GO", "UNKNOWN"] },
+        "cp4a_close": { "type": "string", "enum": ["GO", "NO-GO", "UNKNOWN"] },
+        "cp5_planning": { "type": "string", "enum": ["GO", "NO-GO", "UNKNOWN"] }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-chat-terminal-result/v1",
+  "title": "WorkPacketChatTerminalResult v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "packetId",
+    "role",
+    "outcome",
+    "terminal",
+    "timeoutReached",
+    "suppressedInterimPolls",
+    "terminalOutcome",
+    "loop",
+    "stepBackActions"
+  ],
+  "properties": {
+    "schemaName": { "const": "WorkPacketChatTerminalResult" },
+    "schemaVersion": { "const": "1.0.0" },
+    "generatedUtc": { "type": "string", "format": "date-time" },
+    "packetId": { "type": "string", "minLength": 1 },
+    "role": { "type": "string", "minLength": 1 },
+    "runId": { "type": ["string", "null"] },
+    "outcome": {
+      "type": "string",
+      "enum": ["in_progress", "soft_block", "hard_block", "complete", "cancelled", "unknown"]
+    },
+    "terminal": { "type": "boolean" },
+    "timeoutReached": { "type": "boolean" },
+    "suppressedInterimPolls": { "type": "integer", "minimum": 0 },
+    "hardBlockReport": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
+    "terminalOutcome": { "type": "object", "additionalProperties": true },
+    "loop": { "type": "object", "additionalProperties": true },
+    "stepBackActions": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": true }
+    },
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

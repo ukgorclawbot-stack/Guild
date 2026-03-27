@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/docs/planning/prompting/queue/work_order_status.v1.schema.json",
+  "title": "Work Order Status (v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "queue_id",
+    "session_state",
+    "last_heartbeat_utc",
+    "last_result"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "queue_id": { "type": "string" },
+    "session_state": { "enum": ["ready_for_execution", "running", "idle_waiting", "shutdown", "safety_stop"] },
+    "active_work_id": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "null" }
+      ]
+    },
+    "last_heartbeat_utc": { "type": "string" },
+    "last_result": {
+      "type": "object",
+      "required": ["decision", "notes"],
+      "properties": {
+        "decision": { "enum": ["continue", "safety_stop"] },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

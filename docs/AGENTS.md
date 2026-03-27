@@ -1,58 +1,65 @@
-# Aaroneous Automation Suite - Agent Agreement (Repo Root)
+# Guild Agent Guide
 
-## Primary Optimization Objective (P0)
-- P0 is user time efficiency: maximize useful progress per user interaction.
-- Treat repetitive "proceed" requests as a defect; eliminate them by default.
-- Use an interruption budget of <= 1 decision request per substantial task.
+## Scope
+This file defines default operating behavior for IDE agents working inside `Guild` (standalone repository).
 
-## Execution Cadence (Autonomy-First)
-- Default to autonomous multi-step execution after task receipt.
-- Do not pause for repetitive "proceed" confirmations during normal implementation.
-- Continue through investigate -> plan -> implement -> validate -> iterate until complete.
-- Interrupt only for true blockers, destructive actions, or major strategic forks.
+## Primary Goals
+1. Keep operations repo-local and focused on Guild functionality
+2. Preserve federation contracts with Library and AaroneousAutomationSuite
+3. Maintain bi-directional CI triage integration
+4. Keep all changes synchronized with parent governance standards
 
-## Decision Threshold
-- Default profile is `hands-off`.
-- `hands-off` interrupts only on blockers/destructive actions/material strategic forks.
-- Use `normal` or `low` only if explicitly requested by the user.
+## Operating Principles
+1. Guild is a production-ready module extracted from AaroneousAutomationSuite
+2. All v1.0.0 governance rules apply (minimal dependencies, type-safe, deterministic)
+3. Federation contracts and discovery artifacts must remain compatible
+4. CI triage bidirectional integration must be maintained
 
-## Repo-Scoped Delivery Policy
-- All project deliverables must live inside a git repository.
-- Treat workspace-only roots (for example `C:\Dev library\artifacts\`) as non-canonical scratch space.
-- Canonical outputs must be written under a repo path (for example `AaroneousAutomationSuite/`, `Library/`, `_external/opencode/`) as a module, plugin, contract, spec, or tracked artifact.
-- If a useful scratch artifact exists outside a repo, copy or migrate it into the appropriate repo before considering the task complete.
+## Search and Discovery Guardrails
+1. Respect Guild module boundaries - do not make changes requiring updates to Library or AaroneousAutomationSuite core
+2. Use explicit paths for searches; avoid recursive scans of parent repositories
+3. Treat generated outputs (`runs/`, `artifacts/`) as temporary unless explicitly retained for validation
 
-This file defines the engineering boundaries and contract rules for the AAS
-kernel + plugins + submodules. It complements `docs/AGENTS.md`.
+## Contract Compatibility
+Guild maintains compatibility with:
+1. **Library Federation Contracts**: `library/contracts/discovery/*.schema.json`
+2. **CI Triage Integration**: Bi-directional test result synchronization
+3. **Autonomy Cycles**: Guild artifacts included in federation health monitoring
 
-## Module Boundaries
-- `core/` is the control plane (kernel). It may depend on contracts, never on plugins.
-- `plugins/` are data plane modules. They may depend on `core/` and contracts.
-- Plugins must not import other plugins directly. Use contracts and capability calls.
-- Submodules (Merlin, MyFortress, Maelstrom, AndroidApp) integrate via versioned APIs
-  and translators, not internal imports.
+All modifications to contracts or discovery artifacts must maintain backward compatibility.
 
-## Contracts & Capabilities
-- Every capability has a named interface and a version.
-- Every plugin provides a `PluginManifest` with declared capabilities.
-- Events and commands must use versioned schemas from `contracts/`.
-- Breaking changes require a new schema version.
+## Validation Requirements
+Before committing changes:
+1. Run local test suite if present
+2. Verify federation contract validation
+3. Confirm CI triage integration if modified
+4. Validate against Library discovery schema
 
-## Degradation Rules
-- No plugin can assume another plugin is installed.
-- Orchestrations must check capability availability before calling.
-- Missing dependencies must degrade to "skipped" with a clear status.
+## Version Control
+- Repository: `https://github.com/Aarogaming/Guild.git`
+- Current Version: v1.0.0
+- Default Branch: `main`
+- Parent Repository: `Aarogaming/AaroneousAutomationSuite` (reference only)
 
-## Testing Requirements
-- Unit tests for new capabilities.
-- Contract tests for any capability that emits or consumes schemas.
-- Run lint, typecheck, and tests after changes.
-  - `python -m black .`
-  - `python -m flake8 .`
-  - `mypy .`
-  - `pytest`
-  - `eng/validate-contracts.ps1`
+## Handoff Behavior
+When creating handoffs for follow-up agents:
+1. Include discovery contract validation evidence
+2. Reference Library for federation contract definitions
+3. Provide CI triage integration status
+4. Document any module-specific customizations
 
-## Notes
-- Keep core stable and minimal; prefer new behavior in plugins.
-- Avoid cross-module imports; communicate via contracts + event bus.
+## Known Constraints
+- Guild operates independently as of v1.0.0 release
+- Federation artifacts are read from Library discovery contracts
+- CI triage integration is managed in parent AaroneousAutomationSuite
+- All major version updates require coordination with Library federation
+
+## Support & Escalation
+- Issues related to federation: Escalate to Library repository
+- Issues related to parent governance: Escalate to AaroneousAutomationSuite
+- Module-specific issues: Handle locally
+
+---
+
+*This guide was created as part of the v1.0.0 production release.*
+*Governance rules follow the AaroneousAutomationSuite federation model.*

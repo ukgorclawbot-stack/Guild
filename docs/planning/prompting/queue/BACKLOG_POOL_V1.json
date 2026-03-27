@@ -1,0 +1,3613 @@
+{
+  "schema_version": 1,
+  "pool_id": "phase-x-backlog-pool",
+  "updated_utc": "2026-03-23T20:25:10Z",
+  "items": [
+    {
+      "template_id": "tpl-phasex-012",
+      "state": "active",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Add sample continuation packet and operator examples for delta-only prompting",
+      "file_scope": [
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/build_prompt_packet.py docs/planning/prompting/samples/sample_continuation_packet.json",
+        "python scripts/prompting/validate_live_queue.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-013",
+      "state": "active",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Add queue refill daemon command and document anti-starvation workflow",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/refill_queue.py --min-pending 4",
+        "python scripts/prompting/validate_live_queue.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-014",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Create prompt quality checklist for cap-efficient prompt reviews",
+      "file_scope": [
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/verify_prompt_ops.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-015",
+      "state": "active",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Add session watchdog note generation from status and log deltas",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-016",
+      "state": "active",
+      "priority": "medium",
+      "lane": "C",
+      "objective": "Implement scripts/prompting/archive_done_items.py to move 'done' items from WORK_ORDER_QUEUE_V1.json to an archive file.",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-017",
+      "state": "active",
+      "priority": "low",
+      "lane": "A",
+      "objective": "Create a scripts/prompting/check_scope_health.py to verify that all globs in 'file_scope' of pending items match at least one file.",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-018",
+      "state": "active",
+      "priority": "low",
+      "lane": "C",
+      "objective": "Implement scripts/prompting/cleanup_archive.py to remove items older than 30 days from the archive.",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-019",
+      "state": "active",
+      "priority": "medium",
+      "lane": "A",
+      "objective": "Update docs/planning/prompting/queue/WORK_ITEM_TEMPLATE_V1.json to include 'notes' field in example.",
+      "file_scope": [
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/validate_index_paths.py --index docs/INDEX.md"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-020",
+      "state": "active",
+      "priority": "high",
+      "lane": "D",
+      "objective": "Create a summary dashboard scripts/prompting/show_progress.py that calculates completion rate by lane.",
+      "file_scope": [
+        "scripts/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-021",
+      "state": "active",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Implement an MCP server tool 'get_file_signatures' in mcp_server_local/server.py using ast module to fetch only class/function definitions instead of full file context.",
+      "file_scope": [
+        "mcp_server_local/server.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile mcp_server_local/server.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-022",
+      "state": "active",
+      "priority": "high",
+      "lane": "B",
+      "objective": "Develop scripts/prompting/plan_from_omni.py to parse OMNIDIRECTIONAL_DISCOVERY_ROADMAP_2026.md and generate new micro-tasks as scheduled items in BACKLOG_POOL_V1.json.",
+      "file_scope": [
+        "scripts/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-023",
+      "state": "active",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Modify watchdog_loop.py to capture validation STDERR and automatically spawn a self-healing 'wpk-heal' pending task instead of permanently halting.",
+      "file_scope": [
+        "scripts/prompting/watchdog_loop.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/watchdog_loop.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-024",
+      "state": "active",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Enhance run_queue_cycle.py to automatically trigger scripts/governance/sync_omni_achievements.py after a successful cycle to automate progress tracking.",
+      "file_scope": [
+        "scripts/prompting/run_queue_cycle.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/run_queue_cycle.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-025",
+      "state": "active",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Enhance Local MCP with an AST-based 'get_file_signatures' tool for context-light viewing to drastically cut token costs on file reads.",
+      "file_scope": [
+        "mcp_server_local/server.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile mcp_server_local/server.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-026",
+      "state": "active",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Build a Local MCP memory cache (TTL-based) to prevent re-querying the same large markdown roadmaps repeatedly.",
+      "file_scope": [
+        "mcp_server_local/server.py",
+        "core/integrations/mcp_client.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile mcp_server_local/server.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-027",
+      "state": "active",
+      "priority": "medium",
+      "lane": "A",
+      "objective": "Add an offline Summarizer utility in scripts/prompting/summarize_docs.py to condense 20+ page docs into 5-line semantic index updates.",
+      "file_scope": [
+        "scripts/prompting/summarize_docs.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/summarize_docs.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-028",
+      "state": "active",
+      "priority": "high",
+      "lane": "D",
+      "objective": "Integrate Local MCP as a standard dynamic context injection provider for the Prompt Pack builder, replacing static file dumping.",
+      "file_scope": [
+        "scripts/prompting/build_prompt_packet.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/build_prompt_packet.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-029",
+      "state": "active",
+      "priority": "high",
+      "lane": "B",
+      "objective": "Implement Markdown parser (scripts/prompting/omni_to_tasks.py) that reads unchecked vector items in OMNIDIRECTIONAL_DISCOVERY_ROADMAP_2026.md and produces JSON backlog candidates.",
+      "file_scope": [
+        "scripts/prompting/omni_to_tasks.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/omni_to_tasks.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-030",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Add interactive CLI approval gate (scripts/prompting/approve_tasks.py) for new Omni-Map tasks before committing them to BACKLOG_POOL_V1.json.",
+      "file_scope": [
+        "scripts/prompting/approve_tasks.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/approve_tasks.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-031",
+      "state": "active",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Add automated bidirectional sync script linking queue 'done' state to Omni-Map markdown checkbox completion and achievements.",
+      "file_scope": [
+        "scripts/prompting/sync_omni_state.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/sync_omni_state.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-032",
+      "state": "active",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Modify run_queue_cycle.py to capture validation stdout/stderr to Outcome records instead of just pass/fail boolean.",
+      "file_scope": [
+        "scripts/prompting/run_queue_cycle.py",
+        "docs/planning/prompting/queue/WORK_ORDER_STATUS_V1.json"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/run_queue_cycle.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-033",
+      "state": "active",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Add self-healing protocol: If a task blocks, watchdog auto-generates a 'wpk-heal-xxx' pending task with the stderr log to fix the code on the next cycle.",
+      "file_scope": [
+        "scripts/prompting/run_queue_cycle.py",
+        "docs/planning/prompting/LIVE_BATCH_LOOP_PROTOCOL.md"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/run_queue_cycle.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-034",
+      "state": "active",
+      "priority": "high",
+      "lane": "D",
+      "objective": "Add git-diff drift detection to verify_prompt_ops.py to immediately fail operations if Gemini edits out-of-scope files.",
+      "file_scope": [
+        "scripts/prompting/verify_prompt_ops.py"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/verify_prompt_ops.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-035",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Expand Live Batch Loop to query available Local Agents via Guild IPC and dispatch multiple non-overlapping tasks concurrently.",
+      "file_scope": [
+        "scripts/prompting/run_queue_cycle.py",
+        "core/managers/tasks.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/run_queue_cycle.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-036",
+      "state": "active",
+      "priority": "medium",
+      "lane": "C",
+      "objective": "Implement collision checker in refill_queue.py to ensure concurrently pending tasks do not share identical 'file_scope' globs.",
+      "file_scope": [
+        "scripts/prompting/refill_queue.py"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/refill_queue.py --help"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-037",
+      "state": "active",
+      "priority": "low",
+      "lane": "A",
+      "objective": "Create docs/planning/prompting/GEMINI_ORDER_PARALLEL_BUILD.md defining rules for autonomous multi-agent orchestration.",
+      "file_scope": [
+        "docs/planning/prompting/GEMINI_ORDER_PARALLEL_BUILD.md"
+      ],
+      "validation_commands": [
+        "python scripts/validate_index_paths.py --index docs/INDEX.md"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-038",
+      "state": "active",
+      "priority": "low",
+      "lane": "B",
+      "objective": "Analyze past SESSION_LOG.md success rates to assign automated priority weights to new Omni-Map tasks.",
+      "file_scope": [
+        "scripts/prompting/analyze_success_rates.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/analyze_success_rates.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-039",
+      "state": "active",
+      "priority": "low",
+      "lane": "B",
+      "objective": "Train a local lightweight Naive Bayes or heuristic classifier to automatically route refilled tasks to Lanes A/B/C/D based on file paths.",
+      "file_scope": [
+        "scripts/prompting/lane_router.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/lane_router.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-040",
+      "state": "active",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Periodically sweep ARCHIVE_DONE_V1.json to extract 'Strategy Context Packs' (lessons learned) and inject them into future prompt templates.",
+      "file_scope": [
+        "scripts/prompting/extract_lessons.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/extract_lessons.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-041",
+      "state": "active",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Add a background integration test runner that executes automatically every 10 queue cycles to catch delayed regressions.",
+      "file_scope": [
+        "scripts/prompting/watchdog_loop.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/watchdog_loop.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-042",
+      "state": "active",
+      "priority": "high",
+      "lane": "D",
+      "objective": "Implement offline token-budget dry runs using `tiktoken` inside build_prompt_packet.py to guarantee strict token limits before sending to API.",
+      "file_scope": [
+        "scripts/prompting/build_prompt_packet.py",
+        "requirements.txt"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/build_prompt_packet.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-043",
+      "state": "active",
+      "priority": "high",
+      "lane": "D",
+      "objective": "Establish a 'budget drain' circuit breaker in run_queue_cycle.py that pauses the watchdog if daily token/API limits are nearing exhaustion.",
+      "file_scope": [
+        "scripts/prompting/run_queue_cycle.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/run_queue_cycle.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-044",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Refactor core/managers/tasks.py orchestration logic to use the new JSON Live Batch queues as its native FCFS backing store.",
+      "file_scope": [
+        "core/managers/tasks.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile core/managers/tasks.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-045",
+      "state": "active",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Enable MCP Server to serve WORK_ORDER_QUEUE_V1.json dynamically as an MCP Resource to standard generic AI clients.",
+      "file_scope": [
+        "mcp_server_local/server.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile mcp_server_local/server.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-046",
+      "state": "active",
+      "priority": "low",
+      "lane": "A",
+      "objective": "Implement continuous cleanup worker that converts legacy markdown handoff docs into schema-valid backlog queue items.",
+      "file_scope": [
+        "scripts/prompting/convert_legacy_handoffs.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/convert_legacy_handoffs.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-047",
+      "state": "active",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Add CLI dashboard (scripts/prompting/dashboard.py) to visualize live Token Cost vs. Task Completion rate metrics via rich console output.",
+      "file_scope": [
+        "scripts/prompting/dashboard.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/dashboard.py"
+      ]
+    },
+    {
+      "template_id": "tpl-phasex-048",
+      "state": "active",
+      "priority": "high",
+      "lane": "B",
+      "objective": "Finalize 'Autonomous Dev' executive status report generator to automatically aggregate daily achievements, bugs healed, and API costs.",
+      "file_scope": [
+        "scripts/prompting/generate_exec_report.py"
+      ],
+      "validation_commands": [
+        "python -m py_compile scripts/prompting/generate_exec_report.py"
+      ]
+    },
+    {
+      "template_id": "tpl-omni-6559E7",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: `docs/planning/OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md`",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "General"
+    },
+    {
+      "template_id": "tpl-omni-DC10E0",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Rail A \u2014 Contract-first evolution**: new capabilities declare schemas and compatibility strategy",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "General"
+    },
+    {
+      "template_id": "tpl-omni-D6EB54",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Rail B \u2014 Safety and policy by default**: MyFortress policy gates before broad rollout",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "General"
+    },
+    {
+      "template_id": "tpl-omni-2B4304",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Rail C \u2014 Reproducibility**: Merlin-grade provenance for experiments and decisions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "General"
+    },
+    {
+      "template_id": "tpl-omni-3318D5",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Rail D \u2014 Operability**: Guild and Workbench quality gates from day zero",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "General"
+    },
+    {
+      "template_id": "tpl-omni-ED9888",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Rail E \u2014 Discoverability**: Library indexes every capability, experiment, and maturity state",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "General"
+    },
+    {
+      "template_id": "tpl-omni-5D3BB4",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Rail F \u2014 Human utility**: prioritize measurable end-user benefit, not novelty alone",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "General"
+    },
+    {
+      "template_id": "tpl-omni-F4D61C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Autonomous component lifecycle progression (idea \u2192 prototype \u2192 stable \u2192 deprecated)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 1: Lifecycle Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-0BC9E6",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Maturity scoring for capabilities by reliability, adoption, and recoverability",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 1: Lifecycle Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-BA5837",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Release choreography across repos with minimal coordination overhead",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 1: Lifecycle Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-6A1947",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Portfolio-level \u201chealth of roadmap\u201d diagnostics",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 1: Lifecycle Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-50D8F4",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: recurring upgrade pain",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 1: Lifecycle Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-D55145",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: hidden dependency drift",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 1: Lifecycle Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-E37999",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: delays caused by phase ambiguity",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 1: Lifecycle Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-DFC9BD",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: End-to-end workflow automation with policy-aware fallback",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 2: Full-Spectrum Automation"
+    },
+    {
+      "template_id": "tpl-omni-A82770",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Self-healing orchestration chains",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 2: Full-Spectrum Automation"
+    },
+    {
+      "template_id": "tpl-omni-BD3A16",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Autonomous incident triage and remediation drafts",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 2: Full-Spectrum Automation"
+    },
+    {
+      "template_id": "tpl-omni-8F6182",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Human approval minimization without trust loss",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 2: Full-Spectrum Automation"
+    },
+    {
+      "template_id": "tpl-omni-68AFFF",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: repetitive manual workflows",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 2: Full-Spectrum Automation"
+    },
+    {
+      "template_id": "tpl-omni-C0E995",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: handoff latency",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 2: Full-Spectrum Automation"
+    },
+    {
+      "template_id": "tpl-omni-D5AA38",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Spec-to-implementation acceleration",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 3: Program Engineering at Scale"
+    },
+    {
+      "template_id": "tpl-omni-E41CB0",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Test generation and mutation-backed confidence",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 3: Program Engineering at Scale"
+    },
+    {
+      "template_id": "tpl-omni-A34719",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Architectural drift detection and correction plans",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 3: Program Engineering at Scale"
+    },
+    {
+      "template_id": "tpl-omni-90C189",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Auto-generated migration paths for breaking changes",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 3: Program Engineering at Scale"
+    },
+    {
+      "template_id": "tpl-omni-D93204",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: cycle-time increase",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 3: Program Engineering at Scale"
+    },
+    {
+      "template_id": "tpl-omni-3107CD",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: review bottlenecks",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 3: Program Engineering at Scale"
+    },
+    {
+      "template_id": "tpl-omni-4524DA",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: fragile refactors",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 3: Program Engineering at Scale"
+    },
+    {
+      "template_id": "tpl-omni-D40080",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Contextual tutoring surfaces embedded in dev workflows",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-0FAB2B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Personalized learning plans derived from task history",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-25F7B2",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: \u201cTeach-back\u201d copilots that explain design decisions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-FB3F52",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Credentialing pipeline for internal capability mastery",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-BBF45E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: repeated onboarding pain",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-8C86AF",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: knowledge siloing",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-61955A",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: poor documentation discoverability",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-C0F710",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Workload stress detection from operational patterns",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 5: Health, Wellness, and Human Sustainability"
+    },
+    {
+      "template_id": "tpl-omni-BEE6E9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Burnout risk indicators and schedule adaptation recommendations",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 5: Health, Wellness, and Human Sustainability"
+    },
+    {
+      "template_id": "tpl-omni-1F9178",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Focus-window optimization and cognitive load balancing",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 5: Health, Wellness, and Human Sustainability"
+    },
+    {
+      "template_id": "tpl-omni-443D4F",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Personal wellness-integrated automation pacing",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 5: Health, Wellness, and Human Sustainability"
+    },
+    {
+      "template_id": "tpl-omni-D8B215",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: reduced throughput + increased error rate",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 5: Health, Wellness, and Human Sustainability"
+    },
+    {
+      "template_id": "tpl-omni-2AFA96",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: elevated context switching",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 5: Health, Wellness, and Human Sustainability"
+    },
+    {
+      "template_id": "tpl-omni-D3A79E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: prolonged unresolved queue growth",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 5: Health, Wellness, and Human Sustainability"
+    },
+    {
+      "template_id": "tpl-omni-579A21",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Fleet orchestration abstractions (telemetry, scheduling, maintenance)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 6: Mobility & Automotive Systems"
+    },
+    {
+      "template_id": "tpl-omni-DB5351",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Route + workload co-optimization with policy constraints",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 6: Mobility & Automotive Systems"
+    },
+    {
+      "template_id": "tpl-omni-403C40",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Simulation-first validation for autonomy-adjacent workflows",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 6: Mobility & Automotive Systems"
+    },
+    {
+      "template_id": "tpl-omni-789EC6",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Safety-case artifacts and compliance traceability",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 6: Mobility & Automotive Systems"
+    },
+    {
+      "template_id": "tpl-omni-EA07D1",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: demand for real-world robotics/vehicle integration",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 6: Mobility & Automotive Systems"
+    },
+    {
+      "template_id": "tpl-omni-A55ED8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: recurring dispatch inefficiencies",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 6: Mobility & Automotive Systems"
+    },
+    {
+      "template_id": "tpl-omni-3733DB",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: maintenance unpredictability",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 6: Mobility & Automotive Systems"
+    },
+    {
+      "template_id": "tpl-omni-B18CD6",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Specialization and team formation protocols for agents",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 7: Multi-Agent Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-5FC84B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Agent economy models (cost, latency, confidence, reliability)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 7: Multi-Agent Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-99008B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Negotiation and consensus among heterogeneous agents",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 7: Multi-Agent Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-6153D2",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Emergent capability detection and formalization",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 7: Multi-Agent Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-584014",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: suboptimal agent routing",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 7: Multi-Agent Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-28984B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: duplicate work between agents",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 7: Multi-Agent Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-6E3632",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: high intervention rate",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 7: Multi-Agent Intelligence"
+    },
+    {
+      "template_id": "tpl-omni-43C0AD",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Intent capture with ambiguity negotiation",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 8: Human-AI Collaboration Design"
+    },
+    {
+      "template_id": "tpl-omni-1988C9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Explainability UX for high-stakes automation decisions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 8: Human-AI Collaboration Design"
+    },
+    {
+      "template_id": "tpl-omni-315E6E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Trust calibration (confidence + verification pathways)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 8: Human-AI Collaboration Design"
+    },
+    {
+      "template_id": "tpl-omni-A9D301",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Collaboration memory models for long-running missions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 8: Human-AI Collaboration Design"
+    },
+    {
+      "template_id": "tpl-omni-33A57A",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: repeated clarification loops",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 8: Human-AI Collaboration Design"
+    },
+    {
+      "template_id": "tpl-omni-6CB76A",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: rejection of AI-suggested actions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 8: Human-AI Collaboration Design"
+    },
+    {
+      "template_id": "tpl-omni-66949B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: fragile handoffs",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 8: Human-AI Collaboration Design"
+    },
+    {
+      "template_id": "tpl-omni-A60479",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Cost-per-outcome optimization across compute, time, and attention",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 9: Economic Optimization"
+    },
+    {
+      "template_id": "tpl-omni-2F7A71",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Forecasting for experimentation budgets",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 9: Economic Optimization"
+    },
+    {
+      "template_id": "tpl-omni-D18E51",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Value density scoring for roadmap branches",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 9: Economic Optimization"
+    },
+    {
+      "template_id": "tpl-omni-6B55F1",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Automated kill-switches for low-yield initiatives",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 9: Economic Optimization"
+    },
+    {
+      "template_id": "tpl-omni-B906EB",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: rising infra cost without quality gains",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 9: Economic Optimization"
+    },
+    {
+      "template_id": "tpl-omni-6FBEF7",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: low adoption of shipped capabilities",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 9: Economic Optimization"
+    },
+    {
+      "template_id": "tpl-omni-407E18",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: unstable ROI bands",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 9: Economic Optimization"
+    },
+    {
+      "template_id": "tpl-omni-76BAFA",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Internal protocol hardening toward external standardization",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-891395",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Compliance-by-construction patterns",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D4EBD9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Open ecosystem interoperability design",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-839566",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Reference implementations and certification pathways",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-42D543",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: repeated external integration friction",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-379856",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: demand for third-party adoption",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-28CE3E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: protocol fragmentation",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-88EA1D",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Autonomous orchestration policies that self-tune from outcome telemetry",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-A40B31",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: \u201cIntent to workflow\u201d compiler with adaptive decomposition",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-8D0896",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Real-time multi-modal operations console (events, risk, confidence, economics)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-7CDBDF",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Cross-domain orchestration packs (education, health, mobility, enterprise ops)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-04F0DA",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Dynamic resilience choreography (partial outage auto-replans)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-61DD9B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Orchestration policy tournaments (best policy wins)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-3579B0",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Latency-vs-safety auto-balancing models",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-21D198",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Human interruptibility design under high automation density",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-89D1A9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Playbooks library",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-27AF97",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Reusable orchestration graphs",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-793136",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Confidence model registry",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-B932BB",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Incident archetype catalog",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-AC4F7E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Universal capability graph spanning all repos and external systems",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-64C8FD",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Autonomous contract evolution with compatibility simulation",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-62BC48",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Federation trust scoring and risk-aware routing",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-F10EE4",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Discovery relevance engines by intent, not keyword",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E8BE9E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Multi-organization interoperability protocols",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-5FF7CA",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Contract migration simulators",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-6A7309",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Discovery ranking model bake-offs",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-080E54",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Compatibility stress testing under adversarial version drift",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-00B808",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Contract lineage map",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-7DF120",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Capability ontology",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-F9161C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Federation behavior datasets",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-91E738",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Deconfliction protocol kits",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-0A41C8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Autonomous CI triage and verified remediation loops",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-C65743",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Reliability scorecards per capability and per repo",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-34C504",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Chaos-derived resilience hardening programs",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-234A5B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Zero-regression release channels with confidence thresholds",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-28EFA9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Intelligent rollback and replay infrastructures",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-DAD493",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Failure pattern clustering and preventative patch generation",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-1DA906",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Canary optimization under uncertain traffic patterns",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-DD3ED9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Build pipeline self-optimization tournaments",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D1C789",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Failure archetype encyclopedia",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-A91233",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Repair pattern library",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-63BBBA",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Confidence-policy matrix",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-37E611",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Release safety classifiers",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-614567",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Autonomous hypothesis generation pipelines",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-6F4855",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Cross-domain experiment orchestration and synthesis",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-70E482",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: \u201cResearch-to-roadmap\u201d translators (evidence \u2192 strategic action)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-A49815",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Publication-grade output automation",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-2ED986",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Meta-research on which research methods yield best outcomes",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D348A8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Hypothesis ranking model iterations",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-1C19EC",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Replication-first challenge sets",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-735A34",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Research debt detection and reduction programs",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-EA9D51",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Experiment provenance warehouse",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E4523D",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Hypothesis outcome graph",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-8E9EB1",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Method effectiveness index",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-0D2DF3",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Replication confidence ledgers",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-34393F",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Multi-game abstraction and transfer-learning loops",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-752362",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Reinforcement learning stacks for strategy adaptation",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-ADA2FA",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Simulation frameworks transferable to non-game domains (robotics/mobility)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-4246EC",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Human-like and superhuman policy families",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D02CF6",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Automated scenario generation for stress and safety validation",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E59FA6",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Cross-environment policy transfer contests",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E45E08",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Reward-model drift detection and correction",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E30C1A",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Synthetic curriculum generation quality studies",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-6D6E84",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Environment adapters",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-307F95",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Policy registries",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-2BCEED",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Scenario generators",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-F5D4A9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Replay/telemetry corpora",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-EA218C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Policy-as-code engines with adaptive risk controls",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-7DDBC9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Continuous compliance for new sectors (health, education, mobility)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-170127",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Threat forecasting and autonomous containment choreography",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D92393",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Trust scoring for workflows, agents, and contracts",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-2CBB9E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Human-safe failover design for critical automations",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-7B0DF3",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Policy impact simulations before rollout",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-785368",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Autonomous containment game-days",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-BD0DA8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Explainability audits for enforcement decisions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-8F6EB9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Policy pattern atlas",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-AC9DEA",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Risk signature catalog",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-C280D8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Compliance evidence chains",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-6EDD7E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Security response playbook matrix",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-F59C95",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: One-command environment instantiation across all repos",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-BCCD48",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: AI-assisted implementation + review + test + docs loops",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-32EE13",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Build/test/profiling optimization without manual tuning",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-6E3AF2",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Developer cognitive load diagnostics and intervention suggestions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-FF67F8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Continuous capability packaging for reuse across ecosystem",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-67F493",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Toolchain A/B tests (speed, correctness, ergonomics)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-97E556",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Auto-review model benchmarking",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-B9BE19",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Context-window optimization for coding agents",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-2238CE",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Reusable dev templates",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-74554C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Toolchain performance baselines",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D57152",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Quality gate presets",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-337593",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Assistive coding playbooks",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-51B6FB",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Cross-platform automation runtime (Android + future edge clients)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-8DCF45",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Mobile-assisted orchestration approvals and interventions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E3665B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Offline-first operational modes for field contexts",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E50A1B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Sensor-informed workflows (location, motion, environment)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-28EE36",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Health/wellness and education assistance mobile experiences",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-3671E2",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: UI automation robustness across device variance",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-09D4D0",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Edge inference strategies for low-latency decisions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-B26874",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Mobile trust UX for high-stakes approvals",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-9BC79E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Device capability matrix",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D55A01",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Mobile workflow templates",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-F51EAE",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Offline sync conflict policies",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-5A5DD2",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Edge telemetry datasets",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-09A94D",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Capability lifecycle automation across repos",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-8CF3DE",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Auto-promotion/deprecation with impact simulation",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-F74FAA",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Lifecycle debt tracking and liquidation sprints",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-B5C246",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Fleet and route orchestration pilots",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-FCD31C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Predictive maintenance workflows",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-FD48E6",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Safety-case artifact generation and auditability",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-1D62E6",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Enterprise process automation packs",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-C9AEA7",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Home/lab automation connectors",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-062F1C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Multi-agent runbooks for operational domains",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D21C1A",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Spec-driven implementation pipelines",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-B2D59F",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Architecture conformance monitoring",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-563EED",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Autonomous migration planners",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E721EF",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Tutor copilots that adapt to role + project context",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-880B69",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Learning path generation from real task history",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-A105B5",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Skills-to-capability mapping and milestone systems",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-3F53DF",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Operator workload pacing systems",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-60E963",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Wellbeing-aware scheduling models",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-1248F7",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Habit automation with outcome feedback loops",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-3DC25E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Scale**: clear value + reliable repeatability",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-2D40A5",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Incubate**: promising but immature",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-FD6750",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Park**: useful later, low current leverage",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-9F88AE",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Sunset**: weak signal, high maintenance drag",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-012DFF",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Spin out**: deserves its own module/repo",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-765592",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Problem statement",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-1DC0A4",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Hypothesis + expected gain",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-C76FA8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Build artifact(s)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-ADAE00",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Metrics + outcomes",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-3FE5F7",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Risks + policy checks",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-C64BB7",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Recommendation (scale/incubate/park/sunset/spin out)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-753827",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Weekly: frontier review and branch decisions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-588A7C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Monthly: portfolio rebalance",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-5EDFB7",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Quarterly: strategic direction remix",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-8F8529",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Friction trigger**: recurring pain crosses threshold",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-3BCAEE",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Opportunity trigger**: adjacent domain fit appears",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-0617C2",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Signal trigger**: metrics indicate strong pull",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-D8F3C3",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Risk trigger**: policy/safety demands deeper investment",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-8B0233",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Breakthrough trigger**: experiment unlocks unexpected leverage",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-F9BCA8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: New frontier sub-track",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-023196",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: New cross-repo initiative",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-C2BE61",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: New template/runbook/contract standard",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-2E60D9",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: New module proposal",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-AD8DB3",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Exploration throughput**: experiments/week across repos",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-A3D132",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Conversion rate**: experiments \u2192 durable capabilities",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-7A1887",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Reuse ratio**: capabilities reused across repos/domains",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-DEE37C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Time-to-evidence**: days from hypothesis to decision",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E0B6F8",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Safety posture**: policy violations prevented, recovery time",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-CF06AE",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Human impact**: reduced toil, improved confidence, sustainable pace",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-DD8FFF",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **Economic efficiency**: value per compute + per hour + per attention unit",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-23A0AF",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: `docs/planning/ADJACENT_ARCHITECTURE_BUILDOUT_MATRIX_2026.md`",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-B02C88",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: [ ] Add command-consumer loop (`aas.orchestration.commands`) with ack semantics",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-1DA880",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: [ ] Add cross-repo work packet dispatch matrix (Lane C contracts)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-BDAC33",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: [ ] Add weekly pathway health scorecard in `docs/registry/`",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-99518E",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: \u23f3 **Batch 5: CI hygiene improvements** \u2014 workflow hardening in progress (permissions, timeout, setup-python)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-5FCD53",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: \ud83d\udd04 **Batch 6: Dependabot triage** \u2014 baseline complete, remediation waves queued (critical/high first)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-7DA0B0",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Decision-to-action latency <$60$s for non-paused decisions",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-8AFDA5",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Transition oscillation rate <$5\\%$ (cooldown protected)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-E74E76",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Contract coverage $=100\\%$ of required Library + AAS roots",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-21B3B7",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Repo participation: all core repos seen each cycle (AAS, Library, Guild, Merlin, Maelstrom, Workbench, MyFortress, AndroidApp)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-021945",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Self-care activation when resource or contract safety thresholds are violated",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 10: Governance and Public-Standard Influence"
+    },
+    {
+      "template_id": "tpl-omni-F5BF4C",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: alert fatigue",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "frontier": "Frontier 2: Full-Spectrum Automation",
+      "extracted_at": "2026-03-23T03:10:19Z"
+    },
+    {
+      "template_id": "tpl-omni-A37477",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Add command-consumer loop (`aas.orchestration.commands`) with ack semantics",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "frontier": "Frontier 10: Governance and Public-Standard Influence",
+      "extracted_at": "2026-03-23T03:10:19Z"
+    },
+    {
+      "template_id": "tpl-omni-19C229",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Add cross-repo work packet dispatch matrix (Lane C contracts)",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "frontier": "Frontier 10: Governance and Public-Standard Influence",
+      "extracted_at": "2026-03-23T03:10:19Z"
+    },
+    {
+      "template_id": "tpl-omni-99C8B0",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Add weekly pathway health scorecard in `docs/registry/`",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "frontier": "Frontier 10: Governance and Public-Standard Influence",
+      "extracted_at": "2026-03-23T03:10:19Z"
+    },
+    {
+      "template_id": "tpl-omni-C65557",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: Progress: critical alerts now 0 across tracked repos; Workbench highs closed (38 \u2192 13 total, now 0 high); Maelstrom reduced from 380 \u2192 61 total and 167 \u2192 0 high after sustained multi-wave remediation (npm modernization incl. GrubNinja react-scripts uplift + underscore patch; Python lock regeneration: wizSDK/wizwalker/wizproxy); Guild rust glib (medium) tracked as framework-upgrade item",
+      "file_scope": [],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "frontier": "Frontier 10: Governance and Public-Standard Influence",
+      "extracted_at": "2026-03-23T03:10:19Z"
+    },
+    {
+      "template_id": "tpl-omni-EA000A",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **knowledge siloing** (10G): Vector Plotted: knowledge siloing",
+      "file_scope": [
+        "docs/planning/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-D5EF63",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **poor documentation discoverability** (10G): Vector Updated: Automated asset inventory refreshed (2026-03-23)",
+      "file_scope": [
+        "docs/planning/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    },
+    {
+      "template_id": "tpl-omni-0A506B",
+      "state": "active",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Advance Omni-vector: **repeated onboarding pain** (10G): Vector Plotted: repeated onboarding pain",
+      "file_scope": [
+        "docs/planning/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "rice_score": 4.0,
+      "frontier_ref": "Frontier 4: Education & Skill Acceleration"
+    }
+  ]
+}

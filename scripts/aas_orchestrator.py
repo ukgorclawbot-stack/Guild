@@ -79,6 +79,9 @@ def load_startup_config() -> Dict[str, Any]:
 def _http_json(url: str, timeout: float = 2.0) -> Optional[dict]:
     try:
         req = urllib.request.Request(url, method="GET")
+        token = os.getenv("AAS_STARTUP_TOKEN") or os.getenv("AAS_API_TOKEN")
+        if token:
+            req.add_header("X-AAS-Token", token)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = resp.read().decode("utf-8")
         return json.loads(data)
@@ -499,6 +502,8 @@ def wait_for_runtime(timeout: float = 20.0) -> Optional[dict]:
 
 
 def port_is_open(host: str, port: int, timeout: float = 0.3) -> bool:
+    if host == "0.0.0.0":
+        host = "127.0.0.1"
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
@@ -507,6 +512,8 @@ def port_is_open(host: str, port: int, timeout: float = 0.3) -> bool:
 
 
 def wait_for_hub_ready(host: str, port: int, timeout: float = 15.0) -> bool:
+    if host == "0.0.0.0":
+        host = "127.0.0.1"
     deadline = time.time() + timeout
     runtime_url = f"http://{host}:{port}/.well-known/aas-runtime"
     health_url = f"http://{host}:{port}/health"
@@ -626,12 +633,12 @@ def build_parser() -> argparse.ArgumentParser:
     launch.add_argument("--no-kill-zombies", action="store_true")
     launch.add_argument("--no-wait", action="store_true")
     launch.add_argument(
-        "--wait-timeout", type=float, default=15.0, help="Seconds to wait when --wait"
+        "--wait-timeout", type=float, default=20.0, help="Seconds to wait when --wait"
     )
     launch.add_argument(
         "--wait-retries",
         type=int,
-        default=3,
+        default=6,
         help="Number of readiness retry attempts",
     )
     launch.add_argument(

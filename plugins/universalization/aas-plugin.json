@@ -1,0 +1,39 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "universalization",
+  "version": "0.1.0",
+  "description": "Universalization (Marionette) wrapper for legacy plugins.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "universalization.status",
+      "version": "1.0.0",
+      "description": "Get universalization status and wrapped plugin count."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "universalization.wrap",
+      "version": "1.0.0",
+      "description": "Wrap a loaded plugin instance using the universalization adapter."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "universalization.preview_manifest",
+      "version": "1.0.0",
+      "description": "Preview the inferred manifest for a loaded plugin."
+    }
+  ],
+  "tags": [
+    "universalization",
+    "wrapping",
+    "marionette"
+  ],
+  "python_version": ">=3.12"
+}

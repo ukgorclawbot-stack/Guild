@@ -1,0 +1,41 @@
+{
+  "schemaName": "SwarmAggressionTierPolicyContract",
+  "schemaVersion": "1.0.0",
+  "description": "Policy tiers for bounded swarm/mesh remote execution behavior.",
+  "tiers": {
+    "S0": {
+      "label": "observe",
+      "remote_execution_enabled": false,
+      "broadcast_on_miss": false,
+      "max_collaboration_fanout": 0,
+      "max_parallel_invocations_cap": 1
+    },
+    "S1": {
+      "label": "assist",
+      "remote_execution_enabled": true,
+      "broadcast_on_miss": false,
+      "max_collaboration_fanout_cap": 1,
+      "max_parallel_invocations_cap": 2
+    },
+    "S2": {
+      "label": "aggressive",
+      "remote_execution_enabled": true,
+      "broadcast_on_miss": "policy_configured",
+      "max_collaboration_fanout_cap": "policy_configured",
+      "max_parallel_invocations_cap": "policy_configured"
+    }
+  },
+  "compatibility": {
+    "legacy_aggressive_flag": {
+      "field": "SwarmPolicy.aggressive",
+      "fallback_when_tier_is_noncanonical": {
+        "true": "S2",
+        "false": "S1"
+      }
+    },
+    "enforcement_default": {
+      "field": "SwarmPolicy.enforce_aggression_tier",
+      "value": false
+    }
+  }
+}

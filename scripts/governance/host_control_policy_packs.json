@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "policy_packs": [
+    {
+      "policy_id": "policy.ide.default",
+      "host_class": "ide",
+      "allowed_transports": [
+        "uia_attach",
+        "extension_bridge",
+        "adapter_input"
+      ],
+      "blocked_commands": [],
+      "allowed_title_patterns": [],
+      "require_signed_bridge": true,
+      "kill_switch": false
+    },
+    {
+      "policy_id": "policy.browser.default",
+      "host_class": "browser",
+      "allowed_transports": [
+        "uia_attach",
+        "adapter_input"
+      ],
+      "blocked_commands": [],
+      "allowed_title_patterns": [],
+      "require_signed_bridge": false,
+      "kill_switch": false
+    },
+    {
+      "policy_id": "policy.desktop.default",
+      "host_class": "desktop",
+      "allowed_transports": [
+        "uia_attach",
+        "extension_bridge",
+        "adapter_input"
+      ],
+      "blocked_commands": [],
+      "allowed_title_patterns": [],
+      "require_signed_bridge": false,
+      "kill_switch": false
+    },
+    {
+      "policy_id": "policy.android.default",
+      "host_class": "android",
+      "allowed_transports": [
+        "extension_bridge",
+        "adapter_input"
+      ],
+      "blocked_commands": [],
+      "allowed_title_patterns": [],
+      "require_signed_bridge": true,
+      "kill_switch": false
+    }
+  ]
+}

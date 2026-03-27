@@ -1,0 +1,24 @@
+{
+  "generatedUtc": "2026-03-23T17:15:57.181486Z",
+  "total": 230,
+  "byType": {
+    "agent-guidance": 9,
+    "contract-example": 21,
+    "contract-registry": 1,
+    "contract-schema": 121,
+    "index": 20,
+    "roadmap": 53,
+    "runbook": 5
+  },
+  "byOwner": {
+    "AAS": 139,
+    "AndroidApp": 4,
+    "Guild": 4,
+    "Library": 67,
+    "Maelstrom": 1,
+    "Merlin": 5,
+    "MyFortress": 5,
+    "Workbench": 5
+  },
+  "csv": "docs/registry/OMNI_EXISTING_ASSETS_INVENTORY_2026-03-23.csv"
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/governance/host-control-policy-packs/1.0.0",
+  "title": "HostControlPolicyPacks",
+  "type": "object",
+  "required": [
+    "version",
+    "policy_packs"
+  ],
+  "properties": {
+    "schemaName": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "policy_packs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/hostPolicyPack"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "hostPolicyPack": {
+      "type": "object",
+      "required": [
+        "policy_id",
+        "host_class",
+        "allowed_transports",
+        "blocked_commands",
+        "allowed_title_patterns",
+        "require_signed_bridge",
+        "kill_switch"
+      ],
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allowed_transports": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "blocked_commands": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "allowed_title_patterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "require_signed_bridge": {
+          "type": "boolean"
+        },
+        "kill_switch": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

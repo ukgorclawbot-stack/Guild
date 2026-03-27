@@ -76,6 +76,51 @@ def register_merlin_routes(app: FastAPI, hub: ManagerHub):
     async def merlin_status():
         return hub.merlin.status()
 
+    @app.api_route("/merlin/operations/{path:path}", methods=["GET", "POST", "PUT", "DELETE"])
+    async def merlin_operations_proxy(request: Request, path: str):
+        """Proxy Merlin operations to the local Merlin service."""
+        # Use the configured Merlin API URL or fallback to localhost:8001
+        base_url = (
+            os.getenv("MERLIN_API_URL", "http://127.0.0.1:8001").rstrip("/")
+        )
+        url = f"{base_url}/merlin/operations/{path}"
+        
+        # Keep query parameters
+        if request.url.query:
+            url += f"?{request.url.query}"
+
+        # Propagate headers, but handle content-length carefully
+        headers = dict(request.headers)
+        headers.pop("host", None)
+        headers.pop("content-length", None)
+        
+        # Add Merlin API Key if available
+        if "X-Merlin-Key" not in headers:
+            merlin_key = os.getenv("MERLIN_API_KEY", "merlin-secret-key")
+            headers["X-Merlin-Key"] = merlin_key
+
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                req_method = request.method
+                req_content = await request.body()
+                
+                res = await client.request(
+                    method=req_method,
+                    url=url,
+                    headers=headers,
+                    content=req_content
+                )
+                
+                # Return the response as-is
+                return StreamingResponse(
+                    res.aiter_bytes(),
+                    status_code=res.status_code,
+                    headers=dict(res.headers)
+                )
+        except Exception as e:
+            logger.error(f"Web: Merlin proxy failed for {path}: {e}")
+            raise HTTPException(status_code=502, detail=f"Merlin proxy error: {e}")
+
     @app.get("/merlin/seed/status")
     async def merlin_seed_status():
         status_file = Path("artifacts/merlin_seed_status.json")

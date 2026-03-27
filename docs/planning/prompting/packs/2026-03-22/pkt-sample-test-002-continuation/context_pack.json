@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "packet_id": "pkt-sample-test-002-continuation",
+  "objective": "Verify continuation packet support in the builder.",
+  "lane": "Lane A",
+  "authorities": [
+    "docs/planning/OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md"
+  ],
+  "file_scope": [
+    "scripts/prompting/build_prompt_packet.py"
+  ],
+  "constraints": [
+    "Preserve continuation context"
+  ],
+  "validation_commands": [
+    "python scripts/prompting/build_prompt_packet.py --help"
+  ],
+  "delta_summary": "In the previous packet (pkt-sample-test-001), we successfully generated the first set of prompt files.",
+  "continuation_from_packet_id": "pkt-sample-test-001",
+  "output_contract": [
+    "continuation_verification.md"
+  ],
+  "token_budget": 2048
+}

@@ -1,0 +1,14 @@
+{
+  "work_id": "wpk-phasex-xxx",
+  "state": "pending",
+  "priority": "medium",
+  "lane": "A",
+  "objective": "Describe one concrete batch objective",
+  "file_scope": [
+    "docs/planning/prompting/**"
+  ],
+  "validation_commands": [
+    "python scripts/validate_index_paths.py --index docs/INDEX.md"
+  ],
+  "notes": "Optional operator notes"
+}

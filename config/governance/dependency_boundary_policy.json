@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "monitored_imports": {
+    "requests": "python:requests",
+    "httpx": "python:httpx",
+    "aiohttp": "python:aiohttp",
+    "pydantic": "python:pydantic",
+    "psutil": "python:psutil",
+    "nats": "python:nats-py",
+    "loguru": "python:loguru"
+  },
+  "allowed_path_prefixes": [
+    "core/integrations/",
+    "core/comm/",
+    "core/web/",
+    "core/security/",
+    "plugins/",
+    "tests/",
+    "scripts/"
+  ],
+  "allowed_path_globs": [],
+  "ignored_paths": [
+    ".venv/",
+    "aas-release-pr/",
+    "worktrees/"
+  ]
+}

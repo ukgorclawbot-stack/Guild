@@ -1,0 +1,26 @@
+{"work_id": "wpk-phasex-001", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Implement prompt packet builder script from schema and templates"}
+{"work_id": "wpk-phasex-002", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Implement queue runner that loads WORK_ORDER_QUEUE_V1.json, executes max_batches_per_cycle, writes WORK_ORDER_STATUS_V1.json, and appends SESSION_LOG.md"}
+{"work_id": "wpk-phasex-003", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add fail-closed verifier for prompt packets and queue state transitions with explicit safety_stop output"}
+{"work_id": "wpk-phasex-004", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Integrate queue/status heartbeats into orchestration output contract for Guild/AAS visibility using canonical records"}
+{"work_id": "wpk-phasex-005", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add queue item helper tooling to append/update work items safely without manual JSON editing"}
+{"work_id": "wpk-phasex-006", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Create queue schema and validator for WORK_ORDER_QUEUE_V1 and WORK_ORDER_STATUS_V1 fail-closed checks"}
+{"work_id": "wpk-phasex-007", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Generate a rotating next-order prompt file from current queue so operator can issue one compact instruction per cycle"}
+{"work_id": "wpk-phasex-008", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add prompt packet sample files and make build_prompt_packet validation path always runnable"}
+{"work_id": "wpk-phasex-009", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add queue heartbeat helper to write status heartbeat and log line without running full cycle"}
+{"work_id": "wpk-phasex-010", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Update operator docs with queue helper commands and one-line live mode command for continuous execution"}
+{"work_id": "wpk-phasex-011", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Generate next-order auto prompt from current queue and mark status ready_for_execution"}
+{"work_id": "wpk-phasex-012", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add sample continuation packet and operator examples for delta-only prompting"}
+{"work_id": "wpk-phasex-013", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add queue refill daemon command and document anti-starvation workflow"}
+{"work_id": "tpl-phasex-012", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add sample continuation packet and operator examples for delta-only prompting"}
+{"work_id": "tpl-phasex-013", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add queue refill daemon command and document anti-starvation workflow"}
+{"work_id": "tpl-phasex-014", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Create prompt quality checklist for cap-efficient prompt reviews"}
+{"work_id": "tpl-phasex-015", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add session watchdog note generation from status and log deltas"}
+{"work_id": "tpl-phasex-012-refilled", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add sample continuation packet and operator examples for delta-only prompting"}
+{"work_id": "tpl-phasex-013-refilled", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add queue refill daemon command and document anti-starvation workflow"}
+{"work_id": "tpl-phasex-014-refilled", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Create prompt quality checklist for cap-efficient prompt reviews"}
+{"work_id": "tpl-phasex-015-refilled", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Add session watchdog note generation from status and log deltas"}
+{"work_id": "tpl-phasex-016", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Implement scripts/prompting/archive_done_items.py to move 'done' items from WORK_ORDER_QUEUE_V1.json to an archive file."}
+{"work_id": "tpl-phasex-017", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Create a scripts/prompting/check_scope_health.py to verify that all globs in 'file_scope' of pending items match at least one file."}
+{"work_id": "tpl-phasex-018", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Implement scripts/prompting/cleanup_archive.py to remove items older than 30 days from the archive."}
+{"work_id": "tpl-phasex-019", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Update docs/planning/prompting/queue/WORK_ITEM_TEMPLATE_V1.json to include 'notes' field in example."}
+{"work_id": "tpl-phasex-020", "outcome": "done", "synced_at": "2026-03-23T03:04:14Z", "objective": "Create a summary dashboard scripts/prompting/show_progress.py that calculates completion rate by lane."}

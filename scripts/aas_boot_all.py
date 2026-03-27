@@ -30,6 +30,9 @@ RUNTIME_REGISTRY = ARTIFACTS_DIR / "runtime_registry.json"
 def _http_json(url: str, timeout: float = 3.0) -> Optional[dict]:
     try:
         req = urllib.request.Request(url, method="GET")
+        token = os.getenv("AAS_STARTUP_TOKEN") or os.getenv("AAS_API_TOKEN")
+        if token:
+            req.add_header("X-AAS-Token", token)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = resp.read().decode("utf-8")
         return json.loads(data)
@@ -450,7 +453,7 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         default=float(os.getenv("AAS_BOOT_RETRY_DELAY", "2")),
     )
-    parser.add_argument("--timeout", type=float, default=20.0)
+    parser.add_argument("--timeout", type=float, default=150.0)
     args = parser.parse_args(argv)
 
     key_report = ensure_env_keys(PROJECT_ROOT)
@@ -484,6 +487,8 @@ def main(argv: list[str] | None = None) -> int:
 
     runtime = _resolve_runtime()
     runtime_host = runtime.get("web_host") or args.web_host
+    if runtime_host == "0.0.0.0":
+        runtime_host = "127.0.0.1"
     runtime_port = int(runtime.get("web_port") or args.web_port)
     base_url = f"http://{runtime_host}:{runtime_port}"
     hub_ready = True

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/schemas/composition_maelstrom_doc_consistency_status.schema.json",
+  "title": "CompositionMaelstromDocConsistencyStatus",
+  "type": "object",
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "collectorJson",
+    "cp4aMarkdown",
+    "cp3Doc",
+    "workPacket",
+    "unifiedPacket",
+    "recommendations",
+    "warnings",
+    "errors",
+    "ok"
+  ],
+  "properties": {
+    "schemaName": { "const": "CompositionMaelstromDocConsistencyStatus" },
+    "schemaVersion": { "type": "string" },
+    "generatedUtc": { "type": "string" },
+    "collectorJson": { "type": "string" },
+    "cp4aMarkdown": { "type": "string" },
+    "cp3Doc": { "type": "string" },
+    "workPacket": { "type": "string" },
+    "unifiedPacket": { "type": "string" },
+    "recommendations": {
+      "type": "object",
+      "required": ["cp4a_execute", "cp4a_close", "cp5_planning"],
+      "properties": {
+        "cp4a_execute": { "type": "string" },
+        "cp4a_close": { "type": "string" },
+        "cp5_planning": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "errors": { "type": "array", "items": { "type": "string" } },
+    "ok": { "type": "boolean" }
+  },
+  "additionalProperties": true
+}

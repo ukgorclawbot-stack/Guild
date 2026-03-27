@@ -350,13 +350,13 @@ def start_hub(
     stderr = subprocess.DEVNULL
     log_handle = None
     try:
-        log_path = ARTIFACTS_DIR / "hub.log"
+        log_path = ARTIFACTS_DIR / "hub_boot_diagnostic.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
         log_handle = open(log_path, "a", encoding="utf-8")
         stdout = log_handle
         stderr = log_handle
-    except Exception:
-        log_handle = None
+    except Exception as e:
+        logger.warning(f"Failed to open hub_boot_diagnostic.log: {e}")
 
     creation_flags = 0
     if os.name == "nt":
@@ -368,19 +368,24 @@ def start_hub(
         ):
             creation_flags |= getattr(subprocess, flag_name, 0)
 
+    log_path_out = ARTIFACTS_DIR / "hub_boot_stdout.log"
+    log_path_err = ARTIFACTS_DIR / "hub_boot_stderr.log"
+    log_path_out.parent.mkdir(parents=True, exist_ok=True)
+    out_handle = open(log_path_out, "w", encoding="utf-8")
+    err_handle = open(log_path_err, "w", encoding="utf-8")
+
     proc = subprocess.Popen(
         [str(python_exe), "hub.py"],
         cwd=str(PROJECT_ROOT),
         env=env,
         stdin=subprocess.DEVNULL,
-        stdout=stdout,
-        stderr=stderr,
+        stdout=out_handle,
+        stderr=err_handle,
         start_new_session=True,
         creationflags=creation_flags,
-        close_fds=True,
     )
-    if log_handle is not None:
-        log_handle.close()
+    
+    # Do not close handles immediately; let them be inherited correctly
     pid = proc.pid
     if os.name == "nt":
         time.sleep(0.8)
@@ -429,6 +434,8 @@ def _start_hub_powershell(
 
 def wait_for_port(port: int, host: str = "127.0.0.1", timeout: float = 15.0) -> bool:
     """Wait for a TCP port to start listening."""
+    if host == "0.0.0.0":
+        host = "127.0.0.1"
     deadline = time.time() + timeout
     while time.time() < deadline:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -575,14 +582,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--wait", action="store_true", help="Wait for web server to come up"
     )
     launch.add_argument(
-        "--wait-timeout",
-        type=float,
-        default=15.0,
-        help="Seconds to wait when --wait is set",
+        "--wait-timeout", type=float, default=20.0, help="Seconds to wait when --wait"
     )
     launch.add_argument(
-        "--wait-retries", type=int, default=3, help="Number of readiness retry attempts"
+        "--wait-retries",
+        type=int,
+        default=6,
+        help="Number of readiness retry attempts",
     )
+
     launch.add_argument(
         "--wait-interval",
         type=float,

@@ -65,9 +65,24 @@ class WorkspaceCoordinator(LifecycleStateMixin):  # type: ignore[misc]
             "temp",
             "worktrees",
             "*.egg-info",
+            "aas-release-pr",
+            "aider_repo",
+            ".opencode",
+        }
+        self.ignore_filenames = {
+            "aas-hive.json",
+            "aas-module.json",
+            ".env.example",
+            "requirements.txt",
+            "LICENSE",
+            "README.md",
         }
         self.ignore_extensions = {".pyc", ".pyo", ".pyd", ".so", ".dll"}
         self.temp_patterns = ["temp_", "tmp_", ".tmp", "~", ".bak"]
+
+        # Quarantine configuration
+        self.quarantine_root = self.workspace_root / "artifacts" / "quarantine"
+        self.quarantine_root.mkdir(parents=True, exist_ok=True)
 
         # Runaway bot thresholds
         self.max_files_per_minute = 50
@@ -83,6 +98,10 @@ class WorkspaceCoordinator(LifecycleStateMixin):  # type: ignore[misc]
         for part in path.parts:
             if part in self.ignore_dirs or part.startswith("."):
                 return True
+
+        # Check filename explicitly
+        if path.name in self.ignore_filenames:
+            return True
 
         # Check file extension
         if path.suffix in self.ignore_extensions:
@@ -101,6 +120,40 @@ class WorkspaceCoordinator(LifecycleStateMixin):  # type: ignore[misc]
         except Exception as e:
             logger.warning(f"Failed to hash {file_path}: {e}")
             return ""
+
+    def _quarantine_item(self, item_path: Path) -> bool:
+        """
+        Move an item to the quarantine folder instead of deleting it.
+        
+        Args:
+            item_path: Path to the file or directory to quarantine.
+            
+        Returns:
+            bool: True if successful, False otherwise.
+        """
+        try:
+            if not item_path.exists():
+                return False
+
+            import shutil
+            
+            # Create a timestamped session folder in quarantine
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            session_dir = self.quarantine_root / timestamp
+            session_dir.mkdir(parents=True, exist_ok=True)
+            
+            # Construct destination path preserving some context
+            relative_path = item_path.relative_to(self.workspace_root)
+            dest_path = session_dir / relative_path
+            dest_path.parent.mkdir(parents=True, exist_ok=True)
+            
+            # Move the item
+            shutil.move(str(item_path), str(dest_path))
+            logger.info(f"Quarantined: {item_path} -> {dest_path}")
+            return True
+        except Exception as e:
+            logger.error(f"Failed to quarantine {item_path}: {e}")
+            return False
 
     def find_duplicates(
         self, scan_dirs: Optional[List[str]] = None
@@ -341,19 +394,18 @@ class WorkspaceCoordinator(LifecycleStateMixin):  # type: ignore[misc]
 
             for path in to_delete:
                 if dry_run:
-                    logger.info(f"  Would delete: {path}")
+                    logger.info(f"  Would quarantine: {path}")
                 else:
-                    try:
-                        path.unlink()
-                        logger.success(f"  Deleted: {path}")
+                    if self._quarantine_item(path):
+                        logger.success(f"  Quarantined: {path}")
                         deleted.append(path)
-                    except Exception as e:
-                        logger.error(f"  Failed to delete {path}: {e}")
+                    else:
+                        logger.error(f"  Failed to quarantine {path}")
 
         if dry_run:
-            logger.info(f"[DRY RUN] Would delete {len(deleted)} duplicate files")
+            logger.info(f"[DRY RUN] Would quarantine {len(deleted)} duplicate files")
         else:
-            logger.success(f"Deleted {len(deleted)} duplicate files")
+            logger.success(f"Quarantined {len(deleted)} duplicate files")
 
         return deleted
 
@@ -370,11 +422,11 @@ class WorkspaceCoordinator(LifecycleStateMixin):  # type: ignore[misc]
                 mtime = datetime.fromtimestamp(file_path.stat().st_mtime)
                 if mtime < cutoff_time:
                     if dry_run:
-                        logger.info(f"Would delete temp file: {file_path}")
+                        logger.info(f"Would quarantine temp file: {file_path}")
                     else:
-                        file_path.unlink()
-                        logger.success(f"Deleted temp file: {file_path}")
-                        deleted.append(file_path)
+                        if self._quarantine_item(file_path):
+                            logger.success(f"Quarantined temp file: {file_path}")
+                            deleted.append(file_path)
             except Exception as e:
                 logger.error(f"Failed to process {file_path}: {e}")
 
@@ -384,17 +436,16 @@ class WorkspaceCoordinator(LifecycleStateMixin):  # type: ignore[misc]
             for p in self.workspace_root.rglob(pattern):
                 if p.is_dir():
                     if dry_run:
-                        logger.info(f"Would remove cache dir: {p}")
+                        logger.info(f"Would quarantine cache dir: {p}")
                     else:
-                        import shutil
-
-                        shutil.rmtree(p)
-                        deleted.append(p)
+                        if self._quarantine_item(p):
+                            logger.success(f"Quarantined cache dir: {p}")
+                            deleted.append(p)
 
         if dry_run:
-            logger.info(f"[DRY RUN] Would delete {len(deleted)} items")
+            logger.info(f"[DRY RUN] Would quarantine {len(deleted)} items")
         else:
-            logger.success(f"Deleted {len(deleted)} items")
+            logger.success(f"Quarantined {len(deleted)} items")
 
         return deleted
 
@@ -404,7 +455,7 @@ class WorkspaceCoordinator(LifecycleStateMixin):  # type: ignore[misc]
         """
         logger.info("Running autonomous workspace maintenance...")
         self.cleanup_temp_files(dry_run=False, age_days=3)
-        self.cleanup_duplicates(dry_run=False, keep_strategy="newest")
+        self.cleanup_duplicates(dry_run=False, keep_strategy="shortest_path")
         self.defrag_workspace(dry_run=False)
         logger.success("Workspace maintenance complete.")
 

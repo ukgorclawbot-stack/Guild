@@ -8,6 +8,38 @@ updates:
     labels:
       - "dependencies"
       - "android"
+  - package-ecosystem: "npm"
+    directory: "/dashboard"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "javascript"
+  - package-ecosystem: "npm"
+    directory: "/extensions/aas-bridge"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "javascript"
+  - package-ecosystem: "npm"
+    directory: "/extensions/aas-bridge-build-helper"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "javascript"
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "python"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

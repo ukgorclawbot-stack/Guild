@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "packet_id": "pkt-phasex-sample-0002",
+  "objective": "Continue queue helper implementation with delta-only context",
+  "lane": "C",
+  "authorities": [
+    "docs/planning/PLANNING_AND_PROMPTING_PROTOCOL.md",
+    "docs/planning/prompting/LIVE_BATCH_LOOP_PROTOCOL.md"
+  ],
+  "file_scope": [
+    "scripts/prompting/**",
+    "docs/planning/prompting/**"
+  ],
+  "constraints": [
+    "fail closed",
+    "delta-only continuation",
+    "no out-of-scope edits"
+  ],
+  "validation_commands": [
+    "python scripts/prompting/validate_live_queue.py",
+    "python scripts/prompting/verify_prompt_ops.py"
+  ],
+  "delta_summary": "Prior cycle added queue helper and schema validation; continue with watchdog hardening.",
+  "continuation_from_packet_id": "pkt-phasex-sample-0001",
+  "output_contract": [
+    "checkpoint_id",
+    "changed_files",
+    "gate_status",
+    "risk_level",
+    "decision",
+    "next_batch_plan"
+  ],
+  "token_budget": 1200
+}

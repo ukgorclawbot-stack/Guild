@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-trace-index-result/v1",
+  "title": "WorkPacketTraceIndexResult v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "traceDir",
+    "totals",
+    "items"
+  ],
+  "properties": {
+    "schemaName": { "const": "WorkPacketTraceIndexResult" },
+    "schemaVersion": { "const": "1.0.0" },
+    "generatedUtc": { "type": "string", "format": "date-time" },
+    "traceDir": { "type": "string", "minLength": 1 },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "files",
+        "complete",
+        "hard_block",
+        "soft_block",
+        "cancelled",
+        "in_progress",
+        "unknown"
+      ],
+      "properties": {
+        "files": { "type": "integer", "minimum": 0 },
+        "complete": { "type": "integer", "minimum": 0 },
+        "hard_block": { "type": "integer", "minimum": 0 },
+        "soft_block": { "type": "integer", "minimum": 0 },
+        "cancelled": { "type": "integer", "minimum": 0 },
+        "in_progress": { "type": "integer", "minimum": 0 },
+        "unknown": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/item" }
+    },
+    "extensions": { "type": "object", "additionalProperties": true }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packetId", "outcome", "terminal", "path", "mtimeUtc"],
+      "properties": {
+        "packetId": { "type": "string", "minLength": 1 },
+        "outcome": { "type": "string", "minLength": 1 },
+        "terminal": { "type": "boolean" },
+        "path": { "type": "string", "minLength": 1 },
+        "mtimeUtc": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

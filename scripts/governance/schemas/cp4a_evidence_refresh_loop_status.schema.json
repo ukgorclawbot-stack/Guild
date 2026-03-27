@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/schemas/cp4a_evidence_refresh_loop_status.schema.json",
+  "title": "CP4AEvidenceRefreshLoopStatus",
+  "type": "object",
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "repoRoot",
+    "iterations",
+    "noRun",
+    "failures",
+    "ok",
+    "records"
+  ],
+  "properties": {
+    "schemaName": { "const": "CP4AEvidenceRefreshLoopStatus" },
+    "schemaVersion": { "type": "string" },
+    "generatedUtc": { "type": "string" },
+    "repoRoot": { "type": "string" },
+    "iterations": { "type": "integer", "minimum": 1 },
+    "noRun": { "type": "boolean" },
+    "failures": { "type": "integer", "minimum": 0 },
+    "ok": { "type": "boolean" },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["iteration", "generatedUtc", "commands", "snapshot", "delta"],
+        "properties": {
+          "iteration": { "type": "integer", "minimum": 1 },
+          "generatedUtc": { "type": "string" },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "command",
+                "startedUtc",
+                "finishedUtc",
+                "exitCode",
+                "ok",
+                "stdoutTail",
+                "stderrTail"
+              ],
+              "properties": {
+                "command": { "type": "string" },
+                "startedUtc": { "type": "string" },
+                "finishedUtc": { "type": "string" },
+                "exitCode": { "type": "integer" },
+                "ok": { "type": "boolean" },
+                "stdoutTail": { "type": "string" },
+                "stderrTail": { "type": "string" }
+              },
+              "additionalProperties": true
+            }
+          },
+          "snapshot": {
+            "type": "object",
+            "required": ["strictVerified", "cp4aExecute", "cp4aClose", "cp5Planning"],
+            "properties": {
+              "strictVerified": { "type": "boolean" },
+              "cp4aExecute": { "type": "string" },
+              "cp4aClose": { "type": "string" },
+              "cp5Planning": { "type": "string" }
+            },
+            "additionalProperties": true
+          },
+          "delta": {
+            "type": "object",
+            "required": ["changed", "fields"],
+            "properties": {
+              "changed": { "type": "boolean" },
+              "fields": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

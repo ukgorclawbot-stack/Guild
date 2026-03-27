@@ -11,7 +11,14 @@ def register_auth_middleware(app: FastAPI, *, auth_gate: Any) -> None:
     @app.middleware("http")
     async def enforce_token(request: Request, call_next: Callable[..., Awaitable]):
         if not auth_gate.is_exempt(request.url.path):
-            auth_gate.authenticate_request(request)
+            try:
+                auth_gate.authenticate_request(request)
+            except HTTPException as exc:
+                from fastapi.responses import JSONResponse
+
+                return JSONResponse(
+                    status_code=exc.status_code, content={"detail": exc.detail}
+                )
         response = await call_next(request)
         return response
 

@@ -16,7 +16,7 @@ import hashlib
 import json
 import time
 from datetime import datetime, timezone
-from core.config import load_config
+from core.config import load_config, AASConfig
 from core.ipc_server import serve_ipc
 from core.web_server import create_app
 from core.preflight import run_preflight
@@ -25,6 +25,9 @@ from core.nats_bootstrap import ensure_nats_running
 from core.smart_functions import WebRuntime, run_api_self_repair
 from core.runtime_service_toggles import RuntimeServiceToggles
 from core.runtime_service_estimator import RuntimeServiceEstimator
+from core.cli.task_router import TaskCLI
+from core.cli.plugin_router import PluginCLI
+from uaf.protection import TaskSupervisor
 
 try:
     from PIL import Image, ImageDraw
@@ -342,380 +345,27 @@ class InlineAutomationTrayModel:
             return None
 
 
-class TaskCLI:
-    """CLI interface for task management operations"""
 
-    def __init__(self, task_manager, hub=None):
-        self.task_manager = task_manager
-        self.hub = hub
-
-    async def accept_quest(self, goal: str, priority: str = "Medium"):
-        """Accept a high-level goal as a Quest"""
-        quest_id = await self.task_manager.accept_quest(goal=goal, priority=priority)
-        print(f"\n[OK] Accepted Quest {quest_id}: {goal}")
-        print(
-            "     Decomposed into sub-tasks. Check 'python hub.py task list' for details.\n"
-        )
-        return quest_id
-
-    def create_task(
-        self,
-        title: str,
-        priority: str = "Medium",
-        depends: Optional[str] = None,
-        description: Optional[str] = None,
-    ):
-        """Create a new task"""
-        new_id = self.task_manager.add_task(
-            priority=priority,
-            title=title,
-            description=description or title,
-            depends_on=depends or "-",
-        )
-        print(f"\n[OK] Created task {new_id}: {title}")
-        print(f"     Priority: {priority} | Dependencies: {depends or '-'}\n")
-        return new_id
-
-    def start_task(self, task_id: str, actor: str = "Copilot"):
-        """Start (claim) a task"""
-        task_info = None
-        status_map = {}
-        if self.task_manager.guild:
-            _, tasks, status_map = self.task_manager.guild.parse_board()
-            task_info = next((t for t in tasks if t["id"] == task_id), None)
-            if task_info:
-                status = task_info["status"]
-                if status.lower() != "queued":
-                    print(
-                        f"\n[ERROR] Task {task_id} is not queued (status: {status})\n"
-                    )
-                    return False
-                depends_on = task_info.get("depends_on", "-")
-                if depends_on and depends_on != "-":
-                    dep_ids = [d.strip() for d in depends_on.split(",") if d.strip()]
-                    unmet = [
-                        dep
-                        for dep in dep_ids
-                        if status_map.get(dep, "").lower() != "done"
-                    ]
-                    if unmet:
-                        print(
-                            f"\n[BLOCKED] Task {task_id} is blocked by: {', '.join(unmet)}\n"
-                        )
-                        return False
-
-        task = self.task_manager.claim_task(task_id=task_id, actor_name=actor)
-        if not task:
-            if task_info:
-                print(f"\n[BLOCKED] Task {task_id} cannot be claimed (sync pending)\n")
-                return False
-            print(f"\n[ERROR] Task {task_id} not found or cannot be claimed\n")
-            return False
-
-        print(f"\n[OK] Task {task_id} claimed by {actor}")
-        print(f"     Title: {task['title']}")
-        print(f"     Artifacts: artifacts/guild/{task_id}/\n")
-        return True
-
-    def validate_dependencies(self):
-        """Validate task dependency graph integrity."""
-        report = self.task_manager.validate_dependency_graph()
-        if report.get("ok"):
-            print("\n[OK] Dependency graph is valid.\n")
-            return True
-
-        print("\n[WARN] Dependency graph issues detected.")
-        print(f"Total tasks: {report.get('total_tasks', 0)}")
-        print(f"Total dependencies: {report.get('total_dependencies', 0)}")
-
-        missing = report.get("missing_dependencies", [])
-        if missing:
-            print("\nMissing dependencies:")
-            for entry in missing:
-                missing_list = ", ".join(entry.get("missing", []))
-                print(f"  - {entry.get('task_id')}: {missing_list}")
-
-        duplicates = report.get("duplicate_dependencies", [])
-        if duplicates:
-            print("\nDuplicate dependencies:")
-            for entry in duplicates:
-                dupes = ", ".join(entry.get("duplicates", []))
-                print(f"  - {entry.get('task_id')}: {dupes}")
-
-        self_deps = report.get("self_dependencies", [])
-        if self_deps:
-            print("\nSelf-referential dependencies:")
-            for task_id in self_deps:
-                print(f"  - {task_id}")
-
-        cycles = report.get("cycles", [])
-        if cycles:
-            print("\nCycles:")
-            for cycle in cycles:
-                print(f"  - {' -> '.join(cycle)}")
-
-        print("")
-        return False
-
-    def complete_task(self, task_id: str):
-        """Mark task as complete."""
-        return self.task_manager.complete_task(task_id)
-
-    def list_tasks(
-        self,
-        status: Optional[str] = None,
-        priority: Optional[str] = None,
-        assignee: Optional[str] = None,
-    ):
-        """List tasks with optional filters."""
-        if not self.task_manager.guild:
-            print("\n[ERROR] Guild board not available\n")
-            return
-
-        _, tasks, _ = self.task_manager.guild.parse_board()
-
-        filtered = tasks
-        if status:
-            filtered = [t for t in filtered if t["status"].lower() == status.lower()]
-        if priority:
-            filtered = [
-                t for t in filtered if t["priority"].lower() == priority.lower()
-            ]
-        if assignee:
-            filtered = [
-                t
-                for t in filtered
-                if t.get("assignee", "-").lower() == assignee.lower()
-            ]
-
-        if not filtered:
-            print("\n[!] No tasks match the filters\n")
-            return
-
-        print(f"\nTASKS ({len(filtered)} found)")
-        print("-" * 100)
-        print(
-            f"{'ID':<12} | {'Priority':<10} | {'Status':<14} | {'Assignee':<12} | {'Title'}"
-        )
-        print("-" * 100)
-
-        for t in filtered:
-            assignee_display = t.get("assignee", "-")
-            safe_title = _safe_text(t.get("title", ""))
-            print(
-                f"{t['id']:<12} | {t['priority']:<10} | {t['status']:<14} | {assignee_display:<12} | {safe_title[:50]}"
-            )
-
-        print("-" * 100 + "\n")
-
-    def show_task(self, task_id: str):
-        """Show full task details."""
-        status = self.task_manager.get_task_status(task_id)
-        if "error" in status:
-            print(f"\n[ERROR] {status['error']}\n")
-            return
-
-        print(f"\nTASK DETAILS: {task_id}")
-        print("=" * 80)
-        print(f"Title:        {_safe_text(status.get('title', ''))}")
-        print(f"Priority:     {status['priority']}")
-        print(f"Status:       {status['status']}")
-        print(f"Assignee:     {status.get('assignee', 'Unassigned')}")
-        print(f"Dependencies: {status.get('depends_on', 'None')}")
-        print(f"Created:      {status.get('created', 'Unknown')}")
-        print(f"Updated:      {status.get('updated', 'Unknown')}")
-        print("=" * 80 + "\n")
-
-    def available_tasks(self):
-        """Show tasks that can be claimed (queued with met dependencies)."""
-        task = self.task_manager.find_next_claimable_task()
-
-        if not task:
-            print("\n[!] No tasks available to claim right now\n")
-            return
-
-        print("\nNEXT AVAILABLE TASK")
-        print("-" * 100)
-        print(f"ID:       {task['id']}")
-        print(f"Priority: {task['priority']}")
-        print(f"Title:    {_safe_text(task.get('title', ''))}")
-        print("-" * 100)
-        print(f"\nUse: python hub.py task start {task['id']} [actor_name]\n")
-
-    async def run_mission(self, context: str):
-        """Manually trigger a Mimic's Mission."""
-        if not self.hub:
-            from core.managers import ManagerHub
-
-            self.hub = ManagerHub.create()
-
-        print(f"\n[*] Starting Mimic's Mission for: '{context}'...")
-        await self.hub.mimic.start_mimic_mission(context_query=context)
-        print(
-            "[OK] Mission complete. Check 'python hub.py task list --status pending' for proposals.\n"
-        )
-
-    async def siphon_ui(self, source_exe: str, target_project: str):
-        """Trigger UI mimicry for a specific executable."""
-        if not self.hub:
-            from core.managers import ManagerHub
-
-            self.hub = ManagerHub.create()
-
-        print(f"\n[*] Siphoning UI from '{source_exe}' for '{target_project}'...")
-        result = await self.hub.mimic.siphon_ui(
-            source_exe=source_exe, target_project=target_project
-        )
-        print(f"[OK] UI Mimicry proposed. Metadata: {result.get('metadata')}")
-        print(
-            "     Check 'python hub.py task list --status pending' for the proposal.\n"
-        )
-
-
-class PluginCLI:
-    def __init__(self, hub):
-        self.hub = hub
-
-    @staticmethod
-    def _parse_json(raw: Optional[str], label: str) -> Optional[dict]:
-        if raw is None:
-            return {}
-        try:
-            return json.loads(raw)
-        except json.JSONDecodeError as exc:
-            print(f"\n[ERROR] Invalid {label} JSON: {exc}\n")
-            return None
-
-    def list_installed(self):
-        specs = self.hub.plugin_runtime.list_installed()
-        running = self.hub.plugin_runtime.list_running()
-        if not specs:
-            print("\nNo runtime plugins installed.\n")
-            return
-        print("\nInstalled runtime plugins:")
-        for plugin_id in sorted(specs.keys()):
-            spec = specs[plugin_id]
-            state = "running" if plugin_id in running else "stopped"
-            print(f"  - {plugin_id} v{spec.version} ({state})")
-            print(f"    venv: {spec.venv_path}")
-            if spec.entry_point:
-                print(f"    entry: {spec.entry_point}")
-        print("")
-
-    def list_catalog(self):
-        entries = self.hub.plugin_runtime.list_catalog()
-        if not entries:
-            print("\nNo catalog entries found.\n")
-            return
-        print("\nCatalog plugins:")
-        for entry in entries:
-            auto_update = "auto" if entry.auto_update else "manual"
-            print(f"  - {entry.plugin_id} ({auto_update})")
-            print(f"    url: {entry.url}")
-            print(f"    ref: {entry.ref}")
-            if entry.description:
-                print(f"    desc: {entry.description}")
-        print("")
-
-    def install_git(self, plugin_id: str, url: str, ref: str):
-        record = self.hub.plugin_installer.install_git(plugin_id, url, ref)
-        print(f"\n[OK] Installed {record.id} v{record.version}")
-        print(f"     Runtime: {record.runtime_path}\n")
-
-    def install_from_catalog(self, plugin_id: str, ref: Optional[str] = None):
-        record = self.hub.plugin_runtime.install_from_catalog(plugin_id, ref=ref)
-        print(f"\n[OK] Installed {record.id} v{record.version}")
-        print(f"     Runtime: {record.runtime_path}\n")
-
-    async def check_updates(self, plugin_id: Optional[str] = None):
-        updates = await self.hub.plugin_runtime.check_updates(plugin_id)
-        if not updates:
-            print("\nNo git-based plugins found.\n")
-            return
-        available = [u for u in updates if u.get("update_available")]
-        print("\nPlugin update status:")
-        for entry in updates:
-            status = "update" if entry.get("update_available") else "current"
-            auto = "auto" if entry.get("auto_update") else "manual"
-            print(
-                f"  - {entry.get('id')} ({status}, {auto}) "
-                f"{entry.get('current_commit')} -> {entry.get('latest_commit')}"
-            )
-        if available:
-            print(f"\nUpdates available: {len(available)}\n")
-        else:
-            print("\nAll plugins are current.\n")
-
-    async def update_plugins(
-        self,
-        plugin_id: Optional[str] = None,
-        auto_only: bool = False,
-        check_only: bool = False,
-    ):
-        if check_only:
-            await self.check_updates(plugin_id)
-            return
-        results = await self.hub.plugin_runtime.update_plugins(
-            plugin_id=plugin_id, respect_auto_update=auto_only
-        )
-        if not results:
-            print("\nNo updates applied.\n")
-            return
-        print("\nUpdated plugins:")
-        for record in results:
-            print(f"  - {record.get('id')} v{record.get('version')}")
-            print(f"    runtime: {record.get('runtime', {}).get('path')}")
-        print("")
-
-    def describe(self, plugin_id: str):
-        details = self.hub.plugin_runtime.describe_plugin(plugin_id)
-        if details is None:
-            print(f"\n[ERROR] Plugin {plugin_id} is not running.\n")
-            return
-        print(json.dumps(details, indent=2))
-
-    async def start(self, plugin_id: str, detach: bool = False):
-        process = await self.hub.plugin_runtime.start_plugin(plugin_id)
-        if detach:
-            print(f"\n[OK] Started {plugin_id} (PID {process.process.pid})\n")
-            return
-        print(f"\n[OK] Started {plugin_id}. Press Ctrl+C to stop.\n")
-        try:
-            await process.process.wait()
-        except KeyboardInterrupt:
-            await self.hub.plugin_runtime.stop_plugin(plugin_id)
-
-    async def stop(self, plugin_id: str):
-        await self.hub.plugin_runtime.stop_plugin(plugin_id)
-        print(f"\n[OK] Stopped {plugin_id}\n")
-
-    async def invoke_command(
-        self, plugin_id: str, command: str, raw_args: Optional[str]
-    ):
-        args = self._parse_json(raw_args, "args")
-        if args is None:
-            return
-        result = await self.hub.plugin_runtime.invoke_command(
-            plugin_id, command, args=args
-        )
-        print(json.dumps(result, indent=2))
-
-    async def run_job(self, plugin_id: str, job_id: str, raw_payload: Optional[str]):
-        payload = self._parse_json(raw_payload, "payload")
-        if payload is None:
-            return
-        result = await self.hub.plugin_runtime.run_job(
-            plugin_id, job_id, payload=payload
-        )
-        print(json.dumps(result, indent=2))
+# CLI routers moved to core/cli/
 
 
 async def main():
+    print("HUB_START: Entered main()", file=sys.stderr, flush=True)
+    trace_file = f"artifacts/hub_boot_trace_{int(time.time())}.txt"
+    with open(trace_file, "w") as f: f.write(f"{time.time()}: Trace start\n")
+    def _trace(msg: str):
+        with open(trace_file, "a") as f: f.write(f"{time.time()}: {msg}\n")
+    
+    _trace("main() started")
+    print("HUB_START: Traces initialized", file=sys.stderr, flush=True)
+
     # Single-process tray by default; disable with --no-tray or AAS_DISABLE_TRAY
     inline_tray = True
     if os.getenv("AAS_DISABLE_TRAY", "").lower() in {"1", "true", "yes", "on"}:
+        _trace("Tray disabled via env")
         inline_tray = False
     if "--no-tray" in sys.argv:
+        _trace("Tray disabled via arg")
         inline_tray = False
         sys.argv = [a for a in sys.argv if a != "--no-tray"]
     cli_mode = len(sys.argv) > 1
@@ -1298,36 +948,45 @@ async def main():
         return tray_icon
 
     # Configure logging (console + rotating file)
-    log_file = Path("artifacts/hub.log")
-    try:
-        # If log file is locked, fall back to a unique name
-        test_handle = open(log_file, "a", encoding="utf-8")
-        test_handle.close()
-    except Exception:
-        log_file = Path(f"artifacts/hub_{int(time.time())}.log")
+    _trace("Configuring logging")
+    log_file = Path(f"artifacts/hub_unique_{int(time.time())}_{os.getpid()}.log")
+
+    # Ensure parent exists
     log_file.parent.mkdir(parents=True, exist_ok=True)
     logger.remove()
     log_format = "{time:YYYY-MM-DD HH:mm:ss} | {level:<8} | {message}"
-    logger.add(sys.stderr, level="INFO", format=log_format, enqueue=True)
-    logger.add(
-        log_file,
-        rotation="10 MB",
-        retention="10 days",
-        level="DEBUG",
-        format=log_format,
-        enqueue=True,
-    )
+    try:
+        logger.add(sys.stderr, level="INFO", format=log_format, enqueue=False)
+    except Exception as e:
+        _trace(f"Failed to add stderr logger: {e}")
 
+    try:
+        logger.add(
+            log_file,
+            rotation="10 MB",
+            retention="10 days",
+            level="DEBUG",
+            format=log_format,
+            enqueue=False,
+        )
+    except Exception as e:
+        _trace(f"Failed to add file logger: {e}")
+
+    _trace("Logging configured")
     logger.info("Initializing Aaroneous Automation Suite (AAS) Hub...")
 
     # 1. Load Resilient Configuration
+    _trace("Loading configuration")
     try:
         config = load_config()
-    except Exception:
+    except Exception as e:
+        _trace(f"Config load failed: {e}")
         logger.critical("Failed to load configuration. Hub cannot start.")
         return
+    _trace("Configuration loaded")
 
     # 1a. Preflight checks (ports, dependencies, workspace hygiene)
+    _trace("Starting preflight checks")
     web_host = os.getenv("AAS_WEB_HOST", "0.0.0.0")
     try:
         web_port = int(os.getenv("AAS_WEB_PORT", "8000"))
@@ -1336,6 +995,8 @@ async def main():
     preflight = run_preflight(
         config=config, workspace_root=Path.cwd(), web_host=web_host, web_port=web_port
     )
+    _trace("Preflight checks completed")
+    _trace(f"Preflight results: needs_reexec={preflight.needs_reexec}, preferred_python={preflight.preferred_python}, cli_mode={cli_mode}")
     preflight.log()
     if os.getenv("AAS_FORCE_PYTHON"):
         preflight.needs_reexec = False
@@ -1347,12 +1008,16 @@ async def main():
         and not os.getenv("AAS_PREFLIGHT_REEXEC")
     ):
         try:
+            _trace(f"Re-launching Hub with workspace Python at {preflight.preferred_python}")
             new_env = os.environ.copy()
             new_env["AAS_PREFLIGHT_REEXEC"] = "1"
             python_path = str(preflight.preferred_python)
             logger.info(f"Re-launching Hub with workspace Python at {python_path}")
-            os.execve(python_path, [python_path] + sys.argv, new_env)
+            
+            # Use shlex for robust argument quoting if needed, or rely on execve list handling
+            os.execve(python_path, [python_path, __file__] + sys.argv[1:], new_env)
         except Exception as e:
+            _trace(f"Preflight re-launch failed: {e}")
             logger.warning(
                 f"Preflight re-launch with workspace Python failed, continuing: {e}"
             )
@@ -1369,8 +1034,29 @@ async def main():
     os.environ["AAS_WEB_PORT"] = str(web_port)
     os.environ["AAS_IPC_PORT"] = str(preflight.ipc_port)
 
-    # Start local NATS if configured and reachable on localhost.
-    ensure_nats_running(config=config, workspace_root=Path.cwd())
+    # Start local NATS and autostart runtimes in the background to avoid blocking boot
+    async def _async_bootstrap():
+        _trace("Background bootstrap started")
+        # 1. NATS (synchronous, move to thread)
+        try:
+            await asyncio.to_thread(ensure_nats_running, config=config, workspace_root=Path.cwd())
+            _trace("NATS ensured (bg)")
+        except Exception as e:
+            logger.warning(f"NATS background bootstrap failed: {e}")
+
+        # 2. Runtimes
+        try:
+            await autostart_runtimes()
+            _trace("Runtimes autostarted (bg)")
+        except Exception as e:
+            logger.warning(f"Runtimes background autostart failed: {e}")
+        _trace("Background bootstrap complete")
+
+    bootstrap_task = asyncio.create_task(_async_bootstrap())
+
+    # Initialize TaskSupervisor for self-healing background services
+    supervisor = TaskSupervisor(max_restarts=5)
+    hub.supervisor = supervisor
 
     def _write_runtime_metadata(host: str, port: int) -> None:
         try:
@@ -1467,7 +1153,6 @@ async def main():
 
     shutdown_event = asyncio.Event()
     shutdown_state = {"requested": False, "allow_graceful": False}
-    loop = asyncio.get_running_loop()
 
     def signal_handler(signum, frame):
         if shutdown_state["requested"]:
@@ -1475,8 +1160,12 @@ async def main():
         shutdown_state["requested"] = True
         logger.info(f"Received signal {signum}, initiating shutdown...")
         if shutdown_state["allow_graceful"]:
-            loop.call_soon_threadsafe(shutdown_event.set)
-            return
+            try:
+                loop = asyncio.get_running_loop()
+                loop.call_soon_threadsafe(shutdown_event.set)
+                return
+            except RuntimeError:
+                pass
         cleanup_pid_file()
         sys.exit(0)
 
@@ -1823,8 +1512,6 @@ async def main():
     except Exception as e:
         hub.git_sync = None
         logger.warning(f"Git sync not initialized: {e}")
-
-    await autostart_runtimes()
 
     # Start hive NATS bridge (NATS <-> event bus) for cross-hive delivery.
     hive_nats_bridge_task = None
@@ -2897,8 +2584,9 @@ async def main():
     # 5. Start background batch monitor (always running, checks config dynamically)
     batch_monitor_task = None
     if hub.batch_manager:
-
-        async def run_batch_monitor():
+        batch_monitor_task = asyncio.create_task(
+            supervisor.supervise("batch_monitor", run_batch_monitor)
+        )
             """Background task to monitor and auto-submit batch jobs (checks config on each iteration)."""
             logger.info(
                 "Starting background batch monitor (config-driven intervals, toggle-enabled)"
@@ -2972,7 +2660,9 @@ async def main():
                     await asyncio.sleep(error_backoff)
                     error_backoff = min(error_backoff * 2, 600)
 
-        batch_monitor_task = asyncio.create_task(run_batch_monitor())
+        batch_monitor_task = asyncio.create_task(
+            supervisor.supervise("batch_monitor", run_batch_monitor)
+        )
 
     # 5b. Start background batch polling for pipeline runs
     batch_polling_task = None
@@ -2982,7 +2672,9 @@ async def main():
 
             batch_poller = BatchPollingService(hub)
             setattr(hub, "_batch_poller", batch_poller)
-            batch_polling_task = asyncio.create_task(batch_poller.run())
+            batch_polling_task = asyncio.create_task(
+                supervisor.supervise("batch_polling", batch_poller.run)
+            )
         except Exception as exc:
             logger.warning(f"Failed to start batch polling service: {exc}")
 
@@ -2997,7 +2689,9 @@ async def main():
                 logger.debug(f"Health cache error: {e}")
             await asyncio.sleep(interval)
 
-    health_cache_task = asyncio.create_task(run_health_cache())
+    health_cache_task = asyncio.create_task(
+        supervisor.supervise("health_cache", run_health_cache)
+    )
 
     # 7. Health/agent broadcaster for WebSocket clients (push vs. polling)
     async def run_ws_broadcaster():
@@ -3010,6 +2704,21 @@ async def main():
                     continue
                 if not hub.ws:
                     continue
+                
+                # Check for changes and broadcast
+                current_health = hub.get_health_summary()
+                health_hash = hashlib.md5(json.dumps(current_health).encode()).hexdigest()
+                
+                if health_hash != last_health_hash:
+                    await hub.ws.broadcast({"type": "health_update", "data": current_health})
+                    last_health_hash = health_hash
+                    
+            except Exception as e:
+                logger.debug(f"WS broadcaster error: {e}")
+
+    ws_broadcast_task = asyncio.create_task(
+        supervisor.supervise("ws_broadcaster", run_ws_broadcaster)
+    )
                 # Offload sync health/agent aggregation to keep the loop responsive.
                 health = await asyncio.to_thread(hub.get_health_summary_cached)
                 agents = await asyncio.to_thread(hub.collaboration.get_active_agents)
@@ -3048,97 +2757,50 @@ async def main():
         api_key = os.getenv("OPENAI_API_KEY")
         model = os.getenv("OPENAI_MODEL", "gpt-4.1")
         while True:
-            try:
-                if not _runtime_service_enabled("github_loop", True):
-                    await asyncio.sleep(min(60, poll_interval))
-                    continue
-                # Poll GitHub if enabled
-                if (
-                    owner
-                    and repo
-                    and _is_automation_enabled(hub.github, "github.poller")
-                ):
-                    await hub.github.poll_and_enqueue(owner, repo, token, branch)
-                # Submit queued jobs to OpenAI if automation enabled
-                if api_key and _is_automation_enabled(hub.github, "openai.analysis"):
-                    await hub.github.submit_openai_jobs(api_key=api_key, model=model)
-                    await hub.github.reconcile_openai(api_key=api_key)
-            except Exception as e:
-                logger.debug(f"GitHub loop error: {e}")
             await asyncio.sleep(min(60, poll_interval))
+            if not _runtime_service_enabled("github_loop", True):
+                continue
+            if owner and repo and _is_automation_enabled(hub.github, "github.poller"):
+                await hub.github.poll_and_enqueue(owner, repo, token, branch)
+            if api_key and _is_automation_enabled(hub.github, "openai.analysis"):
+                await hub.github.submit_openai_jobs(api_key=api_key, model=model)
+                await hub.github.reconcile_openai(api_key=api_key)
 
-    def _is_automation_enabled(github_integration, automation_id: str) -> bool:
-        try:
-            with github_integration._connect() as conn:
-                row = conn.execute(
-                    "SELECT enabled FROM automations WHERE id=?", (automation_id,)
-                ).fetchone()
-                return bool(row and row[0])
-        except Exception:
-            return False
-
-    github_task = asyncio.create_task(run_github_loop())
+    github_task = asyncio.create_task(supervisor.supervise("github_loop", run_github_loop))
 
     # 9. Game Mode idle timeout monitor
     async def run_game_mode_monitor():
         """Background task to check game mode idle timeout."""
-        logger.debug("Game Mode monitor started")
         while True:
-            try:
-                await asyncio.sleep(60)  # Check every minute
-                if hub.game_mode._state.name == "ACTIVE":
-                    await hub.game_mode._check_idle_timeout()
-            except asyncio.CancelledError:
-                break
-            except Exception as e:
-                logger.debug(f"Game mode monitor error: {e}")
-        logger.debug("Game Mode monitor stopped")
+            await asyncio.sleep(60)
+            if hub.game_mode._state.name == "ACTIVE":
+                await hub.game_mode._check_idle_timeout()
 
-    game_mode_task = asyncio.create_task(run_game_mode_monitor())
+    game_mode_task = asyncio.create_task(supervisor.supervise("game_mode_monitor", run_game_mode_monitor))
 
     # 10. Autonomous Workspace Maintenance (Daily)
     async def run_maintenance_loop():
         while True:
-            try:
-                if not _runtime_service_enabled("maintenance_loop", True):
-                    await asyncio.sleep(60)
-                    continue
-                logger.info("Triggering autonomous workspace maintenance...")
-                # Run maintenance off the event loop so startup stays responsive.
-                await asyncio.to_thread(hub.workspace.auto_maintain_workspace)
-            except Exception as e:
-                logger.error(f"Maintenance loop error: {e}")
             await asyncio.sleep(86400)  # 24 hours
+            if not _runtime_service_enabled("maintenance_loop", True):
+                continue
+            logger.info("Triggering autonomous workspace maintenance...")
+            await asyncio.to_thread(hub.workspace.auto_maintain_workspace)
 
-    maintenance_task = asyncio.create_task(run_maintenance_loop())
+    maintenance_task = asyncio.create_task(supervisor.supervise("maintenance", run_maintenance_loop))
 
     # 11. Meta-Learning Orchestration Runtime
     async def run_meta_learning_orchestration():
-        """
-        Activate meta-learning orchestration systems for exponential capability growth.
-        
-        Now uses UnifiedIntelligence for insight aggregation and learning.
-        """
-        logger.info("Activating meta-learning orchestration runtime...")
-        interval = int(os.getenv("AAS_META_LEARNING_INTERVAL", "300"))  # 5 min default
-        interval = max(60, interval)
-        
-        evolution_interval = 86400  # 24 hours for evolution cycles
-        last_evolution = 0.0
-        
+        """Activate meta-learning orchestration systems."""
+        interval = int(os.getenv("AAS_META_LEARNING_INTERVAL", "300"))
         while True:
-            try:
-                # 1. Unified Intelligence - aggregate insights from all sources
-                try:
-                    intel = hub.unified_intelligence
-                    # Aggregate insights periodically
-                    aggregated = await intel.aggregate_insights()
-                    if aggregated:
-                        logger.info(
-                            f"📊 Aggregated {len(aggregated)} collective insights"
-                        )
-                except Exception as e:
-                    logger.debug(f"Unified intelligence aggregation: {e}")
+            await asyncio.sleep(max(60, interval))
+            intel = hub.unified_intelligence
+            aggregated = await intel.aggregate_insights()
+            if aggregated:
+                logger.info(f"📊 Aggregated {len(aggregated)} collective insights")
+                
+    meta_learning_task = asyncio.create_task(supervisor.supervise("meta_learning", run_meta_learning_orchestration))
                 
                 # 2. Plugin Communication Hub - coordinate multi-plugin tasks
                 try:
@@ -3305,4 +2967,11 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except Exception as e:
+        # If logger is already configured, this will go to file
+        logger.critical(f"FATAL: Unhandled exception in hub.py: {e}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)

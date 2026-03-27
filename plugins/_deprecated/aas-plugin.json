@@ -1,0 +1,25 @@
+{
+  "name": "_deprecated",
+  "version": "1.0.0",
+  "description": "_deprecated plugin",
+  "plugin_type": "utility",
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "General",
+      "version": "1.0.0"
+    }
+  ],
+  "dependencies": [],
+  "git_repository": null,
+  "author": "AAS",
+  "entry_point": "plugin.py",
+  "config_schema": {},
+  "intelligence_enabled": true,
+  "mesh_integration": true,
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "python_version": ">=3.12",
+  "entry": "plugin.py"
+}

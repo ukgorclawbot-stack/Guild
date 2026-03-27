@@ -9,7 +9,7 @@ from typing import Optional, List, Dict, Any
 from pathlib import Path
 from loguru import logger
 
-from uaf.orchestrator import UAFOrchestrator
+from uaf.orchestrator import UnifiedAgentOrchestrator
 from uaf.rag_pipeline import (
     RAGPipeline,
     EmbeddingsProvider,
@@ -21,7 +21,7 @@ from uaf.rag_pipeline import (
 )
 
 
-class RAGEnhancedOrchestrator(UAFOrchestrator):
+class RAGEnhancedOrchestrator(UnifiedAgentOrchestrator):
     """
     Enhanced orchestrator with RAG capabilities
 

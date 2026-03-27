@@ -1,0 +1,32 @@
+{
+  "schemaName": "SalvageManifestBundle",
+  "schemaVersion": "1.0.0",
+  "manifests": [
+    {
+      "manifest_id": "salvage.desktop.command-bridge.v1",
+      "module_name": "desktop-command-bridge",
+      "module_type": "desktop_module",
+      "risk_class": "R1",
+      "promotion_state": "candidate",
+      "capabilities": [
+        "host.invoke",
+        "app.invoke"
+      ],
+      "source": {
+        "origin": "local_repo",
+        "source_url": "docs/INTELLIGENT_SYNERGY_CONTROL_MODEL.md",
+        "retrieved_at_utc": "2026-02-17T00:00:00Z"
+      },
+      "license": {
+        "id": "MIT",
+        "approved": true,
+        "evidence": "LICENSE"
+      },
+      "provenance": {
+        "level": "verified",
+        "evidence": "artifacts/diagnostics/promotion_rollback_evidence_cp4a.json"
+      },
+      "notes": "Candidate bridge module for host-control orchestration."
+    }
+  ]
+}

@@ -19,6 +19,7 @@ from pathlib import Path
 from .logging import logger
 from .cache import SemanticCache
 from .monitoring import ObservabilityManager, MetricType
+from .protection import RequestBatcher, BudgetManager, TokenBucketRateLimiter, CircuitBreaker
 
 
 @dataclass
@@ -31,6 +32,7 @@ class AgentRequest:
     constraints: Dict[str, Any] = field(default_factory=dict)
     preferred_agents: Optional[List[str]] = None
     thoroughness: str = "medium"
+    priority: str = "medium"  # low, medium, high
     agent_hint: Optional[str] = None
 
 
@@ -78,6 +80,28 @@ class UnifiedAgentOrchestrator:
             if enable_caching
             else None
         )
+
+        self.stats_file = Path("artifacts/observability_stats.json")
+        self.stats_file.parent.mkdir(parents=True, exist_ok=True)
+
+        # Initialize BudgetManager
+        daily_budget = self.config.get("daily_budget_usd", 10.0)
+        self.budget = BudgetManager(daily_limit_usd=daily_budget)
+        
+        # Configure per-source quotas (example: research is capped at 30% of total)
+        self.budget.set_source_limit("delegate:create_gemini_delegate", daily_budget * 0.5)
+        self.budget.set_source_limit("delegate:create_openai_delegate", daily_budget * 0.3)
+
+        # Initialize proactive rate limiter (e.g., 60 requests per minute capacity)
+        self.rate_limiter = TokenBucketRateLimiter(capacity=10, refill_rate=1.0) # 1 token/sec = 60 RPM
+
+        # Budget-aware model mappings (High cost -> Low cost)
+        self.budget_fallbacks = {
+            "gpt-4o": "gpt-4o-mini",
+            "gpt-4-turbo": "gpt-3.5-turbo",
+            "claude-3-5-sonnet-20241022": "claude-3-haiku-20240307",
+            "gemini-1.5-pro": "gemini-1.5-flash",
+        }
 
         # Load local delegates
         if enable_lmstudio:
@@ -128,22 +152,72 @@ class UnifiedAgentOrchestrator:
                     elapsed_ms=0.1,
                 )
 
+        # 1. Budget-Aware Routing: Downgrade model if budget is low (>70% spent)
+        # unless priority is high
+        ratio = self.budget.get_spending_ratio()
+        if ratio > 0.7 and request.priority != "high":
+            preferred = request.constraints.get("preferred_model")
+            if preferred in self.budget_fallbacks:
+                fallback = self.budget_fallbacks[preferred]
+                logger.info(f"Budget conservation active ({ratio:.1%}). Downgrading {preferred} -> {fallback}")
+                request.constraints["preferred_model"] = fallback
+
+        # 2. HITL Proxy: Reject high-thoroughness requests if budget is scarce (>90% spent)
+        if ratio > 0.9 and request.thoroughness == "high" and request.priority != "high":
+            logger.warning("Rejecting high-thoroughness task due to extreme budget depletion.")
+            return AgentResult(
+                ok=False, 
+                output="Daily budget exhausted. Please upgrade or downgrade thoroughness.",
+                metadata={"error": "budget_gate_hitl_needed"}
+            )
+
         for delegate in self._delegates:
             try:
+                # 3. Proactive Rate Limiting
+                if not self.rate_limiter.consume(1.0):
+                    logger.warning("Proactive rate limit hit. Waiting for token...")
+                    self.rate_limiter.wait_and_consume(1.0, timeout=10.0)
+
+                source_name = getattr(delegate, "__name__", "unknown")
+                is_cloud = any(x in source_name.lower() for x in ["openai", "anthropic", "gemini"])
+                
+                # 4. Enforce per-source and total budget
+                if is_cloud and not self.budget.is_within_budget(source_name):
+                    logger.warning(f"Skipping cloud delegate {source_name}: Source or total daily budget exceeded.")
+                    continue
+
+                # Get the circuit breaker for this delegate
+                breaker = self._delegate_breakers.get(source_name)
+                if breaker and breaker.is_open:
+                    logger.warning(f"Skipping delegate {source_name}: Circuit Breaker is open.")
+                    continue
+
                 # Trace per-delegate
                 span_id = None
                 if self.observability:
+                    setattr(request, "_observability", self.observability)
                     span = self.observability.traces.start_span(
-                        operation=f"delegate:{getattr(delegate, '__name__', 'unknown')}",
-                        service="UAO",
+                        operation=f"delegate:{source_name}", service="UAO"
                     )
                     span_id = span.span_id
 
                 start = time.perf_counter()
-                result = delegate(request)
+                
+                # Call the delegate through the circuit breaker
+                if breaker:
+                    result = breaker.call(delegate, request)
+                else:
+                    result = delegate(request) # Should not happen if using _add_delegate
+
                 elapsed_ms = (time.perf_counter() - start) * 1000
                 result.elapsed_ms = result.elapsed_ms or elapsed_ms
                 self._record_metrics(result.ok, result.elapsed_ms)
+
+                if result.ok:
+                    # Record cost
+                    cost = result.metadata.get("cost_usd", 0.0)
+                    if cost > 0:
+                        self.budget.record_cost(source_name, cost)
 
                 if self.observability:
                     self.observability.metrics.record_metric(
@@ -199,11 +273,45 @@ class UnifiedAgentOrchestrator:
             self.observability.traces.finish_span(overall_span.span_id, "success")
         return AgentResult(ok=True, output=output, elapsed_ms=elapsed_ms)
 
+    def batch_execute(
+        self,
+        requests: List[AgentRequest],
+        batch_size: int = 5,
+        delay_between_batches: float = 2.0,
+    ) -> List[AgentResult]:
+        """
+        Execute multiple requests in batches to stay within API rate limits.
+
+        Args:
+            requests: List of AgentRequest objects to execute.
+            batch_size: Number of requests per batch.
+            delay_between_batches: Seconds to wait between batches.
+
+        Returns:
+            List of AgentResult objects.
+        """
+        batcher = RequestBatcher(
+            batch_size=batch_size, 
+            delay_between_batches=delay_between_batches,
+            observability=self.observability
+        )
+        return batcher.execute_batch(requests, self.execute)
+
     def _record_metrics(self, ok: bool, elapsed_ms: float) -> None:
         self.metrics["requests"] += 1
         if not ok:
             self.metrics["failures"] += 1
         self.metrics["latency_ms"].append(elapsed_ms)
+        
+        # Periodically dump observability stats
+        if self.observability and self.metrics["requests"] % 5 == 0:
+            try:
+                import json
+                stats = self.get_observability_status()
+                if stats:
+                    self.stats_file.write_text(json.dumps(stats, indent=2))
+            except Exception as e:
+                logger.debug(f"Failed to sync stats file: {e}")
 
     def get_metrics(self) -> Dict[str, Any]:
         """

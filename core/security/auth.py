@@ -38,6 +38,8 @@ class AuthGate:
             "/",
             "/health",
             "/status",
+            "/merlin/status",
+            "/merlin/operations/capabilities",
             "/.well-known/aas-runtime",
             "/.well-known/aas-bootstrap",
             "/maelstrom/heartbeat",

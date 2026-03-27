@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/schemas/cp4a_evidence_refresh_since_last_run.schema.json",
+  "title": "CP4AEvidenceRefreshSinceLastRun",
+  "type": "object",
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "baseline",
+    "previousRunGeneratedUtc",
+    "currentRunGeneratedUtc",
+    "previousSnapshot",
+    "currentSnapshot",
+    "delta"
+  ],
+  "properties": {
+    "schemaName": { "const": "CP4AEvidenceRefreshSinceLastRun" },
+    "schemaVersion": { "type": "string" },
+    "generatedUtc": { "type": "string" },
+    "baseline": { "type": "boolean" },
+    "previousRunGeneratedUtc": { "type": ["string", "null"] },
+    "currentRunGeneratedUtc": { "type": "string" },
+    "previousSnapshot": { "type": "object" },
+    "currentSnapshot": { "type": "object" },
+    "delta": {
+      "type": "object",
+      "required": ["changed", "fields", "fieldDelta"],
+      "properties": {
+        "changed": { "type": "boolean" },
+        "fields": { "type": "array", "items": { "type": "string" } },
+        "fieldDelta": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["previous", "current"],
+            "properties": {
+              "previous": {},
+              "current": {}
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

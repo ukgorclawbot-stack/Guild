@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "packet_id": "pkt-sample-test-001",
+  "objective": "Verify the prompt pack builder works as intended with a full schema-valid payload.",
+  "lane": "Lane A",
+  "authorities": [
+    "docs/planning/OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md",
+    "docs/planning/PLANNING_AND_PROMPTING_PROTOCOL.md"
+  ],
+  "file_scope": [
+    "scripts/prompting/build_prompt_packet.py"
+  ],
+  "constraints": [
+    "Fail closed on schema errors",
+    "No secrets leaked"
+  ],
+  "validation_commands": [
+    "python scripts/prompting/build_prompt_packet.py --help"
+  ],
+  "output_contract": [
+    "context_pack.json",
+    "gemini_prompt.md",
+    "operator_card.md",
+    "verification_report.md"
+  ],
+  "token_budget": 4096
+}

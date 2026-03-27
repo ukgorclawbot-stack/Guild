@@ -1,0 +1,411 @@
+{
+  "schema_version": 1,
+  "archive_id": "phase-x-done-archive",
+  "items": [
+    {
+      "work_id": "wpk-phasex-001",
+      "state": "done",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Implement prompt packet builder script from schema and templates",
+      "file_scope": [
+        "docs/planning/prompting/**",
+        "scripts/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/build_prompt_packet.py docs/planning/prompting/samples/sample_packet.json"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-002",
+      "state": "done",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Implement queue runner that loads WORK_ORDER_QUEUE_V1.json, executes max_batches_per_cycle, writes WORK_ORDER_STATUS_V1.json, and appends SESSION_LOG.md",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/run_queue_cycle.py --once",
+        "python scripts/validate_index_paths.py --index docs/INDEX.md"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-003",
+      "state": "done",
+      "priority": "high",
+      "lane": "D",
+      "objective": "Add fail-closed verifier for prompt packets and queue state transitions with explicit safety_stop output",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/verify_prompt_ops.py",
+        "python scripts/validate_index_paths.py --index docs/INDEX.md"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-004",
+      "state": "done",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Integrate queue/status heartbeats into orchestration output contract for Guild/AAS visibility using canonical records",
+      "file_scope": [
+        "scripts/**",
+        "docs/ORCHESTRATION_DIRECTOR.md",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/validate_orchestration_records.py --repo-root .",
+        "python scripts/validate_index_paths.py --index docs/INDEX.md"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-005",
+      "state": "done",
+      "priority": "medium",
+      "lane": "A",
+      "objective": "Add queue item helper tooling to append/update work items safely without manual JSON editing",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**",
+        "docs/planning/prompting/OPERATOR_QUICKSTART.md"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/queue_item_helper.py --help",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-006",
+      "state": "done",
+      "priority": "medium",
+      "lane": "C",
+      "objective": "Create queue schema and validator for WORK_ORDER_QUEUE_V1 and WORK_ORDER_STATUS_V1 fail-closed checks",
+      "file_scope": [
+        "docs/planning/prompting/**",
+        "scripts/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py",
+        "python scripts/prompting/verify_prompt_ops.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-007",
+      "state": "done",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Generate a rotating next-order prompt file from current queue so operator can issue one compact instruction per cycle",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/generate_next_order.py",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-008",
+      "state": "done",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Add prompt packet sample files and make build_prompt_packet validation path always runnable",
+      "file_scope": [
+        "docs/planning/prompting/**",
+        "scripts/prompting/build_prompt_packet.py"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/build_prompt_packet.py docs/planning/prompting/samples/sample_packet.json",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-009",
+      "state": "done",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Add queue heartbeat helper to write status heartbeat and log line without running full cycle",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/heartbeat_queue.py --once",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-010",
+      "state": "done",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Update operator docs with queue helper commands and one-line live mode command for continuous execution",
+      "file_scope": [
+        "docs/planning/prompting/OPERATOR_QUICKSTART.md",
+        "docs/planning/prompting/INDEX.md",
+        "docs/planning/PLANNING_AND_PROMPTING_PROTOCOL.md"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py",
+        "python scripts/prompting/verify_prompt_ops.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-011",
+      "state": "done",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Generate next-order auto prompt from current queue and mark status ready_for_execution",
+      "file_scope": [
+        "scripts/prompting/generate_next_order.py",
+        "docs/planning/prompting/GEMINI_NEXT_ORDER_AUTO.md",
+        "docs/planning/prompting/queue/WORK_ORDER_STATUS_V1.json"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/generate_next_order.py",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-012",
+      "state": "done",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Add sample continuation packet and operator examples for delta-only prompting",
+      "file_scope": [
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/build_prompt_packet.py docs/planning/prompting/samples/sample_continuation_packet.json",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "wpk-phasex-013",
+      "state": "done",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Add queue refill daemon command and document anti-starvation workflow",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/refill_queue.py --min-pending 4",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-012",
+      "state": "done",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Add sample continuation packet and operator examples for delta-only prompting",
+      "file_scope": [
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/build_prompt_packet.py docs/planning/prompting/samples/sample_continuation_packet.json",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-013",
+      "state": "done",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Add queue refill daemon command and document anti-starvation workflow",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/refill_queue.py --min-pending 4",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-014",
+      "state": "done",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Create prompt quality checklist for cap-efficient prompt reviews",
+      "file_scope": [
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/verify_prompt_ops.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-015",
+      "state": "done",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Add session watchdog note generation from status and log deltas",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-012-refilled",
+      "state": "done",
+      "priority": "high",
+      "lane": "A",
+      "objective": "Add sample continuation packet and operator examples for delta-only prompting",
+      "file_scope": [
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/build_prompt_packet.py docs/planning/prompting/samples/sample_continuation_packet.json",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-013-refilled",
+      "state": "done",
+      "priority": "high",
+      "lane": "C",
+      "objective": "Add queue refill daemon command and document anti-starvation workflow",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/refill_queue.py --min-pending 4",
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-014-refilled",
+      "state": "done",
+      "priority": "medium",
+      "lane": "B",
+      "objective": "Create prompt quality checklist for cap-efficient prompt reviews",
+      "file_scope": [
+        "docs/planning/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/verify_prompt_ops.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-015-refilled",
+      "state": "done",
+      "priority": "medium",
+      "lane": "D",
+      "objective": "Add session watchdog note generation from status and log deltas",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-016",
+      "state": "done",
+      "priority": "medium",
+      "lane": "C",
+      "objective": "Implement scripts/prompting/archive_done_items.py to move 'done' items from WORK_ORDER_QUEUE_V1.json to an archive file.",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-017",
+      "state": "done",
+      "priority": "low",
+      "lane": "A",
+      "objective": "Create a scripts/prompting/check_scope_health.py to verify that all globs in 'file_scope' of pending items match at least one file.",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-018",
+      "state": "done",
+      "priority": "low",
+      "lane": "C",
+      "objective": "Implement scripts/prompting/cleanup_archive.py to remove items older than 30 days from the archive.",
+      "file_scope": [
+        "scripts/prompting/**",
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-019",
+      "state": "done",
+      "priority": "medium",
+      "lane": "A",
+      "objective": "Update docs/planning/prompting/queue/WORK_ITEM_TEMPLATE_V1.json to include 'notes' field in example.",
+      "file_scope": [
+        "docs/planning/prompting/queue/**"
+      ],
+      "validation_commands": [
+        "python scripts/validate_index_paths.py --index docs/INDEX.md"
+      ],
+      "guild_synced": true
+    },
+    {
+      "work_id": "tpl-phasex-020",
+      "state": "done",
+      "priority": "high",
+      "lane": "D",
+      "objective": "Create a summary dashboard scripts/prompting/show_progress.py that calculates completion rate by lane.",
+      "file_scope": [
+        "scripts/prompting/**"
+      ],
+      "validation_commands": [
+        "python scripts/prompting/validate_live_queue.py"
+      ],
+      "guild_synced": true
+    }
+  ],
+  "updated_utc": "2026-03-23T02:26:36Z"
+}

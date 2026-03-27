@@ -1,0 +1,1 @@
+{"candidate_id":"RCH-0001","approval_state":"approved","objective":"Implement reliability improvements informed by SRE Golden Signals research","lane":"D","priority":"high","file_scope":["scripts/prompting/**","docs/planning/prompting/**"],"validation_commands":["python scripts/prompting/validate_live_queue.py"]}

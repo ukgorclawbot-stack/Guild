@@ -34,7 +34,7 @@ def register_research_routes(app: FastAPI, hub: ManagerHub):
                 max_sources=int(payload.get("max_sources", 3)),
                 output_format=payload.get("output_format", "markdown"),
                 use_local_vision=bool(payload.get("use_local_vision", False)),
-                store_to_knowledge=bool(payload.get("store_to_knowledge", False)),
+                store_to_knowledge=bool(payload.get("store_to_knowledge", True)),
                 metadata=payload.get("metadata") or {},
             )
             result = await service.run(request_obj)

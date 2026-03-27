@@ -1,0 +1,87 @@
+{
+  "enabled": true,
+  "log_level": "INFO",
+  "settings": {
+    "base_url": "https://localhost:47990",
+    "api_key_env": "SUNSHINE_API_KEY",
+    "auth_type": "basic",
+    "basic_username_env": "SUNSHINE_USERNAME",
+    "basic_password_env": "SUNSHINE_PASSWORD",
+    "verify_tls": false,
+    "timeout_s": 30,
+    "endpoint_map": {
+      "List Apps": {
+        "method": "GET",
+        "path": "/api/apps"
+      },
+      "Save App": {
+        "method": "POST",
+        "path": "/api/apps",
+        "body_from_data": true
+      },
+      "Close App": {
+        "method": "POST",
+        "path": "/api/apps/close",
+        "body_from_data": true
+      },
+      "Delete App": {
+        "method": "DELETE",
+        "path": "/api/apps/{index}",
+        "path_params_from_data": true
+      },
+      "List Clients": {
+        "method": "GET",
+        "path": "/api/clients/list"
+      },
+      "Unpair Client": {
+        "method": "POST",
+        "path": "/api/clients/unpair",
+        "body_from_data": true
+      },
+      "Unpair All Clients": {
+        "method": "POST",
+        "path": "/api/clients/unpair-all"
+      },
+      "Get Config": {
+        "method": "GET",
+        "path": "/api/config"
+      },
+      "Get Locale": {
+        "method": "GET",
+        "path": "/api/configLocale"
+      },
+      "Update Config": {
+        "method": "POST",
+        "path": "/api/config",
+        "body_from_data": true
+      },
+      "Upload Cover": {
+        "method": "POST",
+        "path": "/api/covers/upload",
+        "body_from_data": true
+      },
+      "Get Logs": {
+        "method": "GET",
+        "path": "/api/logs"
+      },
+      "Set Password": {
+        "method": "POST",
+        "path": "/api/password",
+        "body_from_data": true
+      },
+      "Set Pin": {
+        "method": "POST",
+        "path": "/api/pin",
+        "body_from_data": true
+      },
+      "Reset Display Device Persistence": {
+        "method": "POST",
+        "path": "/api/reset-display-device-persistence"
+      },
+      "Restart Host": {
+        "method": "POST",
+        "path": "/api/restart"
+      }
+    }
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/schemas/composition_maelstrom_cp3_canary_snapshot.schema.json",
+  "title": "CompositionMaelstromCP3CanarySnapshot",
+  "type": "object",
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "strictGuardrail",
+    "singleWriterGameCommand",
+    "rollbackEvidence",
+    "cp4aCollector",
+    "issues",
+    "ok",
+    "maxSnapshots"
+  ],
+  "properties": {
+    "schemaName": { "const": "CompositionMaelstromCP3CanarySnapshot" },
+    "schemaVersion": { "type": "string" },
+    "generatedUtc": { "type": "string" },
+    "strictGuardrail": {
+      "type": "object",
+      "required": ["enforceSingleWriter", "singleWriterCapabilityOk", "verified"],
+      "properties": {
+        "enforceSingleWriter": { "type": "boolean" },
+        "singleWriterCapabilityOk": { "type": "boolean" },
+        "verified": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "singleWriterGameCommand": {
+      "type": "object",
+      "required": ["ready", "owners", "status"],
+      "properties": {
+        "ready": { "type": "boolean" },
+        "owners": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "rollbackEvidence": {
+      "type": "object",
+      "required": ["present", "ok", "rollbackProven", "pilotId", "mode", "generatedUtc"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "ok": { "type": "boolean" },
+        "rollbackProven": { "type": "boolean" },
+        "pilotId": { "type": "string" },
+        "mode": { "type": "string" },
+        "generatedUtc": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "cp4aCollector": {
+      "type": "object",
+      "required": ["cp4aExecute", "cp4aClose", "cp5Planning", "blockers"],
+      "properties": {
+        "cp4aExecute": { "type": "string" },
+        "cp4aClose": { "type": "string" },
+        "cp5Planning": { "type": "string" },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["lane", "repo", "missingRequired"],
+            "properties": {
+              "lane": { "type": "string" },
+              "repo": { "type": "string" },
+              "missingRequired": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "issues": { "type": "array", "items": { "type": "string" } },
+    "ok": { "type": "boolean" },
+    "maxSnapshots": { "type": "integer", "minimum": 0 }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/contracts/work-packet-terminal-outcome-result/v1",
+  "title": "WorkPacketTerminalOutcomeResult v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "packetId",
+    "role",
+    "packetState",
+    "verifyOverall",
+    "outcome",
+    "terminal",
+    "retryBudget",
+    "attemptsUsed",
+    "hardBlockQualification",
+    "unblockInputs",
+    "recommendation",
+    "summary"
+  ],
+  "properties": {
+    "schemaName": { "const": "WorkPacketTerminalOutcomeResult" },
+    "schemaVersion": { "const": "1.0.0" },
+    "generatedUtc": { "type": "string", "format": "date-time" },
+
+    "packetId": { "type": "string", "minLength": 1 },
+    "role": { "type": "string", "minLength": 1 },
+    "runId": { "type": ["string", "null"] },
+
+    "packetState": {
+      "type": "string",
+      "enum": ["open", "in_progress", "blocked", "done", "cancelled"]
+    },
+    "verifyOverall": {
+      "type": "string",
+      "enum": ["empty", "running", "failed", "passed", "unknown"]
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["in_progress", "soft_block", "hard_block", "complete", "cancelled"]
+    },
+    "terminal": { "type": "boolean" },
+    "retryBudget": { "type": "integer", "minimum": 0 },
+    "attemptsUsed": { "type": "integer", "minimum": 0 },
+
+    "hardBlockQualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retriesExhausted",
+        "alternativePathAttempted",
+        "externalUnblockRequired",
+        "unblockInputsProvided"
+      ],
+      "properties": {
+        "retriesExhausted": { "type": "boolean" },
+        "alternativePathAttempted": { "type": "boolean" },
+        "externalUnblockRequired": { "type": "boolean" },
+        "unblockInputsProvided": { "type": "boolean" }
+      }
+    },
+
+    "unblockInputs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+
+    "recommendation": {
+      "type": "string",
+      "enum": ["continue", "step_back_retry", "requires_external_unblock", "stop"]
+    },
+
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overall", "totals"],
+      "properties": {
+        "overall": {
+          "type": "string",
+          "enum": ["empty", "running", "failed", "passed", "unknown"]
+        },
+        "totals": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["total", "running", "exited", "failed", "unknown", "passed"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "running": { "type": "integer", "minimum": 0 },
+            "exited": { "type": "integer", "minimum": 0 },
+            "failed": { "type": "integer", "minimum": 0 },
+            "unknown": { "type": "integer", "minimum": 0 },
+            "passed": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+
+    "extensions": { "type": "object", "additionalProperties": true }
+  }
+}

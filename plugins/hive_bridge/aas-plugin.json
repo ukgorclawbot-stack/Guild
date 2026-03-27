@@ -1,0 +1,35 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "hive_bridge",
+  "version": "0.1.0",
+  "description": "Hive bridge plugin that announces hive metadata",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "hive.bridge.status",
+      "version": "0.1.0"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "hive.bridge.announce",
+      "version": "0.1.0"
+    }
+  ],
+  "extensions": {
+    "aas": {
+      "hive": "aas",
+      "visibility": "global",
+      "exports": [
+        "hive.bridge.status",
+        "hive.bridge.announce"
+      ],
+      "kernel": true
+    }
+  },
+  "python_version": ">=3.12"
+}

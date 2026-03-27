@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aas.local/schemas/composition_maelstrom_cp4a_blocker_snapshot.schema.json",
+  "title": "CompositionMaelstromCP4ABlockerSnapshot",
+  "type": "object",
+  "required": [
+    "schemaName",
+    "schemaVersion",
+    "generatedUtc",
+    "cycleId",
+    "collectorPath",
+    "recommendations",
+    "blockerCount",
+    "blockers"
+  ],
+  "properties": {
+    "schemaName": { "const": "CompositionMaelstromCP4ABlockerSnapshot" },
+    "schemaVersion": { "type": "string" },
+    "generatedUtc": { "type": "string" },
+    "cycleId": { "type": ["string", "null"] },
+    "collectorPath": { "type": "string" },
+    "recommendations": {
+      "type": "object",
+      "required": ["cp4a_execute", "cp4a_close", "cp5_planning"],
+      "properties": {
+        "cp4a_execute": { "type": "string" },
+        "cp4a_close": { "type": "string" },
+        "cp5_planning": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "blockerCount": { "type": "integer", "minimum": 0 },
+    "blockers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lane", "owner", "repo", "path", "severity"],
+        "properties": {
+          "lane": { "type": "string" },
+          "owner": { "type": "string" },
+          "repo": { "type": "string" },
+          "path": { "type": "string" },
+          "description": { "type": "string" },
+          "severity": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
