@@ -1,0 +1,116 @@
+global:
+  resolve_timeout: 5m
+  # For Slack integration, set this environment variable:
+  # slack_api_url: 'YOUR_SLACK_WEBHOOK_URL'
+
+# Default receiver when no matching routes
+route:
+  receiver: 'mesh-console'
+  group_by: ['alertname', 'cluster', 'service']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 12h
+
+  # Sub-routes for different severity levels
+  routes:
+    # Critical alerts - immediate notification
+    - match:
+        severity: critical
+      receiver: 'mesh-critical'
+      continue: true
+      group_wait: 0s
+      repeat_interval: 5m
+
+    # Warning alerts
+    - match:
+        severity: warning
+      receiver: 'mesh-alerts'
+      group_wait: 10s
+      repeat_interval: 1h
+
+    # Info alerts
+    - match:
+        severity: info
+      receiver: 'mesh-info'
+      group_wait: 30s
+      repeat_interval: 24h
+
+# Receivers configuration
+receivers:
+  # Console output (always active for local development)
+  - name: 'mesh-console'
+    webhook_configs:
+      - url: 'http://localhost:5001/'  # Optional: webhook endpoint
+
+  # Slack for general alerts
+  - name: 'mesh-alerts'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'  # Set via environment variable
+        channel: '#mesh-alerts'
+        title: '🟡 Mesh Coordinator Alert'
+        text: |
+          *{{ .GroupLabels.alertname }}*
+          {{ range .Alerts }}
+            Status: {{ .Status }}
+            Summary: {{ .Annotations.summary }}
+            Description: {{ .Annotations.description }}
+            Instance: {{ .Labels.instance }}
+          {{ end }}
+        color: 'warning'
+        send_resolved: true
+
+  # Slack for critical alerts
+  - name: 'mesh-critical'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#mesh-critical-incidents'
+        title: '🔴 CRITICAL: Mesh Coordinator Alert'
+        text: |
+          *{{ .GroupLabels.alertname }}*
+          {{ range .Alerts }}
+            Status: {{ .Status }}
+            Summary: {{ .Annotations.summary }}
+            Description: {{ .Annotations.description }}
+            Instance: {{ .Labels.instance }}
+            Runbook: {{ .Annotations.runbook_url }}
+          {{ end }}
+        color: 'danger'
+        send_resolved: true
+        actions:
+          - type: button
+            text: 'View in Grafana'
+            url: 'http://localhost:3000'
+          - type: button
+            text: 'View in Prometheus'
+            url: 'http://localhost:9090'
+
+  # Info alerts
+  - name: 'mesh-info'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#mesh-monitoring'
+        title: '🔵 Mesh Coordinator Info'
+        text: |
+          *{{ .GroupLabels.alertname }}*
+          {{ range .Alerts }}
+            Summary: {{ .Annotations.summary }}
+          {{ end }}
+        color: 'good'
+        send_resolved: true
+
+# Inhibition rules - suppress lower priority alerts when higher priority exists
+inhibit_rules:
+  # Don't send warning alerts if critical is already firing
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'instance']
+
+  # Don't send info alerts if warning is already firing
+  - source_match:
+      severity: 'warning'
+    target_match:
+      severity: 'info'
+    equal: ['alertname', 'instance']
+

@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: 'Mesh Coordinator Dashboards'
+    orgId: 1
+    folder: 'Mesh Directory'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards/definitions
+
