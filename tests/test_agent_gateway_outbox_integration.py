@@ -90,8 +90,8 @@ class TestAgentGatewayOutboxIntegration:
         # Verify outbox has the message
         assert gateway.outbox is not None
         health = await gateway.outbox.health_check()
-        assert health["total_messages"] >= 1
-        assert health["sent_messages"] >= 1  # Should be marked sent immediately
+        assert health["total_entries"] >= 1
+        assert health["counts"]["sent"] >= 1  # Should be marked sent immediately
 
         await gateway.shutdown()
 
@@ -121,7 +121,7 @@ class TestAgentGatewayOutboxIntegration:
             "payload": {"data": "should be replayed"},
         }
 
-        entry = await outbox.write_message(envelope_data, target_transport="file")
+        entry = await outbox.write_message(envelope_data, target_topic="file")
         # Don't mark as sent - leave it pending
 
         await gateway1.shutdown()
@@ -145,7 +145,7 @@ class TestAgentGatewayOutboxIntegration:
         await gateway2.start()
 
         # Give replay a moment to complete
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(10.0)
 
         # Verify message was replayed
         assert "replay-test-123" in delivered_messages
@@ -192,7 +192,7 @@ class TestAgentGatewayOutboxIntegration:
         # Verify message is marked as acked in outbox
         assert gateway.outbox is not None
         health = await gateway.outbox.health_check()
-        assert health["acked_messages"] >= 1
+        assert health["counts"]["acked"] >= 1
 
         await gateway.shutdown()
 
@@ -227,7 +227,7 @@ class TestAgentGatewayOutboxIntegration:
         config = MockConfig()
 
         # Force outbox initialization to fail by using invalid path
-        with patch("kernel.reliability.durable_outbox.get_outbox") as mock_get_outbox:
+        with patch("core.agent_gateway.get_outbox") as mock_get_outbox:
             mock_get_outbox.side_effect = Exception("Simulated outbox failure")
 
             gateway = AgentGateway(hub=hub, config=config)

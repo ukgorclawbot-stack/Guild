@@ -754,7 +754,7 @@ class AgentGateway(LifecycleStateMixin):  # type: ignore[misc]
                 # Write to outbox (persists to disk)
                 outbox_entry = await self.outbox.write_message(
                     envelope.to_dict(),
-                    target_transport=target_transport
+                    target_topic=target_transport
                 )
             except Exception as exc:
                 logger.warning(f"Failed to write to outbox: {exc}")
