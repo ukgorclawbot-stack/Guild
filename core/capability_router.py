@@ -87,8 +87,9 @@ async def _invoke_with_limits(
 
 
 class CapabilityRouter:
-    def __init__(self, hub: Any) -> None:
+    def __init__(self, hub: Any, swarm_coordinator: Optional[Any] = None) -> None:
         self.hub = hub
+        self.swarm_coordinator = swarm_coordinator
         self._capability_semaphores: Dict[str, tuple[int, asyncio.Semaphore]] = {}
 
     def _get_capability_semaphore(
@@ -102,6 +103,21 @@ class CapabilityRouter:
             self._capability_semaphores[capability] = (limit, sem)
             return sem
         return entry[1]
+
+    def _get_swarm_provider(self, capability: str) -> Optional[str]:
+        """
+        Get provider for capability from swarm coordinator if available.
+        Returns provider instance_id if found, None otherwise.
+        """
+        if self.swarm_coordinator is None:
+            return None
+        try:
+            assignment = self.swarm_coordinator.assign_provider(capability)
+            if assignment and assignment.primary:
+                return assignment.primary.instance_id
+        except Exception as e:
+            logger.debug(f"Swarm assignment lookup failed for {capability}: {e}")
+        return None
 
     async def invoke(
         self,
@@ -216,7 +232,22 @@ class CapabilityRouter:
                     f"Capability provider not found: {provider} ({capability})"
                 )
         else:
-            selected = providers[0]
+            # Check swarm assignment first if available
+            swarm_provider = self._get_swarm_provider(capability)
+            if swarm_provider:
+                for candidate in providers:
+                    if (
+                        hasattr(candidate, "instance_id")
+                        and candidate.instance_id == swarm_provider
+                    ):
+                        selected = candidate
+                        logger.debug(
+                            f"Selected provider from swarm assignment: {swarm_provider}"
+                        )
+                        break
+            # Fallback to first provider if swarm doesn't have assignment or instance not found
+            if not selected:
+                selected = providers[0]
 
         plugin_id = selected.plugin
 
@@ -331,7 +362,9 @@ class CapabilityRouter:
             status = "approved" if enabled else "disabled"
             self.hub.tool_catalog.update_status(tool_id, status)
         else:
-            logger.warning("Cannot update tool status: tool_catalog not available on hub")
+            logger.warning(
+                "Cannot update tool status: tool_catalog not available on hub"
+            )
 
     async def _warm_runtime_provider(self, capability: str) -> None:
         runtime = getattr(self.hub, "plugin_runtime", None)
