@@ -5,6 +5,7 @@ AAS serves as the **central integration hub** for the Aaroneous Dev Library, ena
 ## Start Here (10 minutes)
 - **New to AAS?** Begin with `docs/START_HERE.md` for a single-path setup.
 - **Want the UI?** See `dashboard/README.md` for the Mission Control dashboard.
+- **Monitoring System?** See `monitoring/README.md` - Docker Compose monitoring stack for Mesh Coordinator
 
 Quick path:
 ```bash
@@ -14,6 +15,13 @@ python -m pip install -r requirements.txt -c constraints.txt
 python scripts/aas_cli.py setup
 python scripts/aas_orchestrator.py launch
 python scripts/aas_cli.py health
+```
+
+**Start Monitoring** (5 minutes):
+```bash
+cd monitoring
+docker-compose up -d
+# Access: Prometheus (http://localhost:9090), Grafana (http://localhost:3000), AlertManager (http://localhost:9093)
 ```
 
 Optional CLI alias:
