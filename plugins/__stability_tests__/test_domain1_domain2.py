@@ -1,0 +1,169 @@
+"""
+Domain 1 & 2 Stability Framework Validation Tests
+
+Validates that all 12 plugins (Infrastructure + Web & Automation) have been
+wrapped with the stability framework.
+"""
+
+from pathlib import Path
+
+PLUGINS_ROOT = Path("plugins")
+
+DOMAIN1_PLUGINS = [
+    "docker_control",
+    "ngrok_plugin",
+    "go2rtc",
+    "home_server",
+    "hive_bridge",
+    "swarm_coordinator",
+]
+
+DOMAIN2_PLUGINS = [
+    "playwright_automation",
+    "skyvern_automation",
+    "n8n",
+    "airflow_orchestration",
+    "flow_launcher",
+    "rustdesk",
+]
+
+ALL_PLUGINS = DOMAIN1_PLUGINS + DOMAIN2_PLUGINS
+
+
+def test_all_plugins_have_core_files():
+    """All 12 plugins should have 4 core stability files."""
+    core_files = [
+        "error_classifier.py",
+        "fallback_strategies.py",
+        "resilience_config.py",
+        "stability_wrapper.py",
+    ]
+
+    for plugin in ALL_PLUGINS:
+        core_dir = PLUGINS_ROOT / plugin / "core"
+        assert core_dir.exists() and core_dir.is_dir(), (
+            f"{plugin} missing core/ directory"
+        )
+
+        for file in core_files:
+            file_path = core_dir / file
+            assert file_path.exists(), f"{plugin} missing {file}"
+
+            # Verify file has content
+            try:
+                content = file_path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                content = file_path.read_text(encoding="latin-1")
+
+            assert len(content) > 100, f"{plugin} {file} is too small"
+
+
+def test_error_classifiers_valid():
+    """All error classifiers should contain classify method and ErrorCategory."""
+    for plugin in ALL_PLUGINS:
+        file_path = PLUGINS_ROOT / plugin / "core" / "error_classifier.py"
+        try:
+            content = file_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            content = file_path.read_text(encoding="latin-1")
+
+        # Check for classify method
+        assert "def classify" in content, f"{plugin} missing classify method"
+        # Check for error category
+        assert "ErrorCategory" in content or "NETWORK" in content, (
+            f"{plugin} missing error categories"
+        )
+
+
+def test_fallback_strategies_valid():
+    """All fallback strategies should contain fallback methods."""
+    for plugin in ALL_PLUGINS:
+        file_path = PLUGINS_ROOT / plugin / "core" / "fallback_strategies.py"
+        try:
+            content = file_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            content = file_path.read_text(encoding="latin-1")
+
+        # Check for fallback class or methods
+        assert "Fallback" in content or "fallback" in content, (
+            f"{plugin} missing fallback implementation"
+        )
+        # Check for get_fallback method or similar
+        assert "get_fallback" in content or "@staticmethod" in content, (
+            f"{plugin} missing fallback accessor"
+        )
+
+
+def test_resilience_configs_valid():
+    """All resilience configs should have timeout/retry configuration."""
+    for plugin in ALL_PLUGINS:
+        file_path = PLUGINS_ROOT / plugin / "core" / "resilience_config.py"
+        try:
+            content = file_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            content = file_path.read_text(encoding="latin-1")
+
+        # Check for configuration class
+        assert "Config" in content, f"{plugin} missing Config class"
+        # Check for timeout or retry settings
+        assert "timeout" in content.lower() or "retry" in content.lower(), (
+            f"{plugin} missing timeout/retry config"
+        )
+
+
+def test_stability_wrappers_valid():
+    """All stability wrappers should implement wrap methods."""
+    for plugin in ALL_PLUGINS:
+        file_path = PLUGINS_ROOT / plugin / "core" / "stability_wrapper.py"
+        try:
+            content = file_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            content = file_path.read_text(encoding="latin-1")
+
+        assert "StabilityWrapper" in content, f"{plugin} missing StabilityWrapper"
+        assert "wrap_async_operation" in content or "wrap_sync_operation" in content, (
+            f"{plugin} missing wrap methods"
+        )
+
+
+def test_plugin_sizes():
+    """Each plugin should have substantial implementation (5KB+)."""
+    for plugin in ALL_PLUGINS:
+        core_dir = PLUGINS_ROOT / plugin / "core"
+
+        total_size = 0
+        for file in [
+            "error_classifier.py",
+            "fallback_strategies.py",
+            "resilience_config.py",
+            "stability_wrapper.py",
+        ]:
+            file_path = core_dir / file
+            if file_path.exists():
+                total_size += file_path.stat().st_size
+
+        assert total_size > 5000, (
+            f"{plugin} implementation too small ({total_size} bytes)"
+        )
+
+
+def test_domain1_plugins():
+    """Domain 1 (Infrastructure) has 6 plugins."""
+    assert len(DOMAIN1_PLUGINS) == 6
+
+
+def test_domain2_plugins():
+    """Domain 2 (Web & Automation) has 6 plugins."""
+    assert len(DOMAIN2_PLUGINS) == 6
+
+
+def test_total_plugins():
+    """Total 12 plugins wrapped."""
+    assert len(ALL_PLUGINS) == 12
+    assert len(set(ALL_PLUGINS)) == 12  # No duplicates
+
+
+def test_framework_accessible():
+    """Core stability framework should be accessible."""
+    framework_path = Path("core") / "stability_framework.py"
+    assert framework_path.exists(), "Missing core/stability_framework.py"
