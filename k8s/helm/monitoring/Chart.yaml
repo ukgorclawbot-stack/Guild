@@ -1,0 +1,26 @@
+apiVersion: v2
+name: mesh-monitoring
+description: Helm chart for Mesh-Swarm-Hive distributed system monitoring
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+
+keywords:
+  - mesh
+  - monitoring
+  - prometheus
+  - grafana
+  - alertmanager
+
+maintainers:
+  - name: Aarogaming
+    url: https://github.com/Aarogaming
+
+home: https://github.com/Aarogaming/AaroneousAutomationSuite
+sources:
+  - https://github.com/Aarogaming/AaroneousAutomationSuite
+  
+dependencies: []
+
+# Chart metadata for discovery
+icon: ""

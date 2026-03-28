@@ -11,3 +11,13 @@ providers:
     options:
       path: /etc/grafana/provisioning/dashboards/definitions
 
+  - name: 'Mesh Monitoring Dashboards'
+    orgId: 1
+    folder: 'Mesh Monitoring'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
+

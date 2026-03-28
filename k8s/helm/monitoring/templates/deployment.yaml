@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "mesh-monitoring.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "mesh-monitoring.labels" . | nindent 4 }}
+    component: mesh-api
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.meshApi.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "mesh-monitoring.selectorLabels" . | nindent 6 }}
+      component: mesh-api
+  template:
+    metadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .Values.meshApi.service.port }}"
+        prometheus.io/path: "/metrics"
+        {{- with .Values.meshApi.pod.annotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "mesh-monitoring.selectorLabels" . | nindent 8 }}
+        component: mesh-api
+    spec:
+      {{- with .Values.meshApi.pod.securityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "mesh-monitoring.serviceAccountName" . }}
+      containers:
+      - name: mesh-api
+        image: "{{ .Values.meshApi.image.repository }}:{{ .Values.meshApi.image.tag }}"
+        imagePullPolicy: {{ .Values.meshApi.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: {{ .Values.meshApi.service.targetPort }}
+          protocol: TCP
+        - name: metrics
+          containerPort: 9090
+          protocol: TCP
+        {{- with .Values.meshApi.env }}
+        env:
+          {{- toYaml . | nindent 12 }}
+        {{- end }}
+        {{- with .Values.meshApi.livenessProbe }}
+        livenessProbe:
+          {{- toYaml . | nindent 12 }}
+        {{- end }}
+        {{- with .Values.meshApi.readinessProbe }}
+        readinessProbe:
+          {{- toYaml . | nindent 12 }}
+        {{- end }}
+        {{- with .Values.meshApi.resources }}
+        resources:
+          {{- toYaml . | nindent 12 }}
+        {{- end }}
+        {{- with .Values.volumeMounts }}
+        volumeMounts:
+          {{- toYaml . | nindent 12 }}
+        {{- end }}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+      {{- with .Values.meshApi.pod.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.meshApi.pod.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

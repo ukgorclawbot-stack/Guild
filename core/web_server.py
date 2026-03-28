@@ -5065,8 +5065,126 @@ def create_app(hub: ManagerHub) -> FastAPI:
             logger.error(f"Failed to get intelligence stats: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
+    # Initialize unified webhook handler router
+    try:
+        from core.webhook import (
+            AlertEnvelope,
+            detect_and_convert,
+            WebhookHandlerRouter,
+            SlackHandler,
+            LinearForwarder,
+            EventBusHandler,
+        )
+
+        webhook_router = WebhookHandlerRouter()
+
+        # Configure optional handlers
+        slack_url = os.getenv("SLACK_WEBHOOK_URL")
+        if slack_url:
+            webhook_router.register_handler("slack", SlackHandler(slack_url))
+            logger.info("Slack handler registered")
+
+        linear_token = os.getenv("LINEAR_API_TOKEN")
+        linear_project = os.getenv("LINEAR_PROJECT_ID")
+        if linear_token and linear_project:
+            webhook_router.register_handler(
+                "linear",
+                LinearForwarder(linear_token, linear_project),
+            )
+            logger.info("Linear forwarder registered")
+
+        nats_url = os.getenv("NATS_URL", "nats://localhost:4222")
+        webhook_router.register_handler("event_bus", EventBusHandler(nats_url))
+        logger.info(f"Event bus handler registered ({nats_url})")
+
+    except ImportError as e:
+        logger.warning(f"Webhook handlers not fully initialized: {e}")
+        webhook_router = None
+
+    @app.post("/webhook/unified")
+    async def handle_unified_webhook(request: Request):
+        """
+        Unified webhook endpoint for AlertManager, Linear, and Mesh events.
+
+        Auto-detects webhook format and routes through configured handlers.
+
+        Returns:
+            {
+                "success": bool,
+                "trace_id": str,
+                "source": str,
+                "topic": str,
+                "handlers": {
+                    "handler_name": {
+                        "success": bool,
+                        "message": str,
+                        "duration_ms": float
+                    }
+                }
+            }
+        """
+        trace_id = str(uuid.uuid4())
+
+        try:
+            # Read request body
+            body = await request.json()
+
+            # Auto-detect and convert to AlertEnvelope
+            envelope = detect_and_convert(body)
+            envelope.trace_id = trace_id
+
+            # Route through handlers
+            if webhook_router is None:
+                logger.warning("Webhook router not initialized")
+                return {
+                    "success": False,
+                    "trace_id": trace_id,
+                    "error": "Webhook router not initialized",
+                }
+
+            handler_results = await webhook_router.route(envelope)
+
+            # Format response
+            handler_responses = {
+                name: {
+                    "success": result.success,
+                    "message": result.message,
+                    "duration_ms": result.duration_ms,
+                }
+                for name, result in handler_results.items()
+            }
+
+            # Determine overall success (metrics handler always succeeds)
+            # At least metrics should succeed
+            all_success = any(r.success for r in handler_results.values())
+
+            return {
+                "success": all_success,
+                "trace_id": trace_id,
+                "source": envelope.source.value,
+                "topic": envelope.topic,
+                "severity": envelope.severity.value,
+                "handlers": handler_responses,
+            }
+
+        except ValueError as e:
+            logger.error(f"Invalid webhook format: {e}")
+            return {
+                "success": False,
+                "trace_id": trace_id,
+                "error": f"Invalid webhook format: {e}",
+            }
+        except Exception as e:
+            logger.error(f"Webhook processing failed: {e}", exc_info=True)
+            return {
+                "success": False,
+                "trace_id": trace_id,
+                "error": f"Processing failed: {e}",
+            }
+
     try:
         from core.web.achievements import register_achievements_routes
+
         register_achievements_routes(app, hub)
     except Exception as e:
         logger.error(f"Failed to register achievements routes: {e}")

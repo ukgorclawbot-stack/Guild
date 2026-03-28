@@ -1,0 +1,192 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mesh-monitoring.fullname" . }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "mesh-monitoring.labels" . | nindent 4 }}
+data:
+  # Alert Rules Configuration
+  alert-rules.yaml: |
+    groups:
+    - name: mesh_alerts
+      interval: {{ .Values.monitoring.evaluationInterval }}
+      rules:
+      {{- if .Values.monitoring.alerts.highErrorRate }}
+      - alert: MeshHighErrorRate
+        expr: mesh_topology_error_rate > {{ .Values.monitoring.alerts.highErrorRate.threshold }}
+        for: {{ .Values.monitoring.alerts.highErrorRate.duration }}
+        labels:
+          severity: warning
+          component: mesh
+        annotations:
+          summary: "High error rate in mesh topology"
+          description: "Error rate ({{ $value }}%) exceeded threshold ({{ .Values.monitoring.alerts.highErrorRate.threshold }}%)"
+      {{- end }}
+      {{- if .Values.monitoring.alerts.highChurn }}
+      - alert: MeshHighChurn
+        expr: mesh_topology_provider_churn_rate > {{ .Values.monitoring.alerts.highChurn.threshold }}
+        for: {{ .Values.monitoring.alerts.highChurn.duration }}
+        labels:
+          severity: warning
+          component: mesh
+        annotations:
+          summary: "High provider churn rate detected"
+          description: "Churn rate ({{ $value }}) exceeded threshold ({{ .Values.monitoring.alerts.highChurn.threshold }})"
+      {{- end }}
+      {{- if .Values.monitoring.alerts.lowAvailability }}
+      - alert: MeshLowAvailability
+        expr: mesh_topology_provider_availability_percent < {{ .Values.monitoring.alerts.lowAvailability.threshold }}
+        for: 2m
+        labels:
+          severity: warning
+          component: mesh
+        annotations:
+          summary: "Low provider availability"
+          description: "Provider availability ({{ $value }}%) below threshold ({{ .Values.monitoring.alerts.lowAvailability.threshold }}%)"
+      {{- end }}
+      {{- if .Values.monitoring.alerts.slaViolation }}
+      - alert: MeshSLAViolation
+        expr: mesh_topology_sla_compliance < {{ .Values.monitoring.alerts.slaViolation.threshold }}
+        for: 5m
+        labels:
+          severity: critical
+          component: mesh
+        annotations:
+          summary: "SLA violation detected"
+          description: "SLA compliance ({{ $value }}%) below threshold ({{ .Values.monitoring.alerts.slaViolation.threshold }}%)"
+      {{- end }}
+      {{- if .Values.monitoring.alerts.costOverage }}
+      - alert: MeshCostOverage
+        expr: (mesh_cost_analytics_monthly_spend_cents / mesh_cost_analytics_monthly_budget_cents) > {{ .Values.monitoring.alerts.costOverage.threshold }}
+        for: 1h
+        labels:
+          severity: warning
+          component: mesh
+        annotations:
+          summary: "Monthly cost threshold exceeded"
+          description: "Spend ratio ({{ $value }}) exceeded threshold ({{ .Values.monitoring.alerts.costOverage.threshold }})"
+      {{- end }}
+
+  # Event Rules Configuration
+  event-rules.yaml: |
+    alerts:
+      high_error_rate:
+        rule_id: high_error_rate
+        topic: mesh.error_rate_high
+        name: High Error Rate
+        description: Error rate exceeded threshold
+        condition: error_rate > 5.0
+        severity: warning
+        threshold: 5.0
+        min_duration_seconds: 60
+      
+      high_churn:
+        rule_id: high_churn
+        topic: mesh.provider_churn_high
+        name: High Provider Churn
+        description: Provider churn rate exceeded threshold
+        condition: churn_rate > 2.0
+        severity: warning
+        threshold: 2.0
+        min_duration_seconds: 120
+      
+      coordinator_down:
+        rule_id: coordinator_down
+        topic: mesh.coordinator_down
+        name: Mesh Coordinator Down
+        description: Mesh directory coordinator is not responding
+        condition: coordinator_up == false
+        severity: critical
+        threshold: 0.0
+      
+      low_availability:
+        rule_id: low_availability
+        topic: mesh.provider_availability_low
+        name: Low Provider Availability
+        description: Provider availability below threshold
+        condition: provider_availability < 80.0
+        severity: warning
+        threshold: 80.0
+      
+      low_coverage:
+        rule_id: low_coverage
+        topic: mesh.capability_coverage_low
+        name: Low Capability Coverage
+        description: Capability coverage below threshold
+        condition: capability_coverage < 85.0
+        severity: warning
+        threshold: 85.0
+      
+      sla_violation:
+        rule_id: sla_violation
+        topic: mesh.sla_violation
+        name: SLA Violation
+        description: SLA compliance below threshold
+        condition: sla_compliance < 99.0
+        severity: critical
+        threshold: 99.0
+      
+      cost_overage:
+        rule_id: cost_overage
+        topic: mesh.cost_overage
+        name: Cost Threshold Exceeded
+        description: Monthly spend exceeded 90% of budget
+        condition: spend_ratio > 0.9
+        severity: warning
+        threshold: 0.9
+
+  # Alerting Configuration
+  alerting-config.yaml: |
+    alerting:
+      {{- if .Values.alerting.enabled }}
+      enabled: true
+      {{- else }}
+      enabled: false
+      {{- end }}
+      channels:
+        slack:
+          {{- if .Values.alerting.channels.slack.enabled }}
+          enabled: true
+          webhook_url: {{ .Values.alerting.channels.slack.webhookUrl }}
+          {{- else }}
+          enabled: false
+          {{- end }}
+        linear:
+          {{- if .Values.alerting.channels.linear.enabled }}
+          enabled: true
+          api_key: {{ .Values.alerting.channels.linear.apiKey }}
+          {{- else }}
+          enabled: false
+          {{- end }}
+
+  # Cost Tracking Configuration
+  cost-config.yaml: |
+    cost_tracking:
+      {{- if .Values.costTracking.enabled }}
+      enabled: true
+      {{- else }}
+      enabled: false
+      {{- end }}
+      monthly_budget_cents: {{ .Values.costTracking.monthlyBudgetCents }}
+      cost_per_operation_cents: {{ .Values.costTracking.costPerOperationCents }}
+      providers:
+      {{- range .Values.costTracking.providers }}
+      - name: {{ .name }}
+        cost_multiplier: {{ .costMultiplier }}
+      {{- end }}
+
+  # Network Configuration
+  network-config.yaml: |
+    network:
+      nats:
+        url: {{ .Values.network.nats.url }}
+        auth:
+          enabled: {{ .Values.network.nats.auth.enabled }}
+          {{- if .Values.network.nats.auth.enabled }}
+          secret_name: {{ .Values.network.nats.auth.secretName }}
+          {{- end }}
+      mesh:
+        coordinator_url: {{ .Values.network.mesh.coordinatorUrl }}
+        discovery_interval_seconds: {{ .Values.network.mesh.discoveryInterval }}
+        ttl_seconds: {{ .Values.network.mesh.ttl }}

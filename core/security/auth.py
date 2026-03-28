@@ -33,7 +33,9 @@ class AuthGate:
             getattr(config, "github_oauth_client_id", None)
             and getattr(config, "github_oauth_client_secret", None)
         )
-        self._has_auth = bool(self._tokens) or self._oidc is not None or self._oauth_required
+        self._has_auth = (
+            bool(self._tokens) or self._oidc is not None or self._oauth_required
+        )
         self.exempt_paths = [
             "/",
             "/health",
@@ -47,6 +49,7 @@ class AuthGate:
             "/auth/github/url",
             "/auth/github/callback",
             "/auth/github/session",
+            "/webhook/unified",
         ]
 
     def is_exempt(self, path: str) -> bool:

@@ -5,7 +5,7 @@ global:
 
 # Default receiver when no matching routes
 route:
-  receiver: 'mesh-console'
+  receiver: 'unified-webhook'
   group_by: ['alertname', 'cluster', 'service']
   group_wait: 10s
   group_interval: 10s
@@ -16,7 +16,7 @@ route:
     # Critical alerts - immediate notification
     - match:
         severity: critical
-      receiver: 'mesh-critical'
+      receiver: 'unified-webhook'
       continue: true
       group_wait: 0s
       repeat_interval: 5m
@@ -24,34 +24,29 @@ route:
     # Warning alerts
     - match:
         severity: warning
-      receiver: 'mesh-alerts'
+      receiver: 'unified-webhook'
       group_wait: 10s
       repeat_interval: 1h
 
     # Info alerts
     - match:
         severity: info
-      receiver: 'mesh-info'
+      receiver: 'unified-webhook'
       group_wait: 30s
       repeat_interval: 24h
 
 # Receivers configuration
 receivers:
-  # Console output (always active for local development)
-  - name: 'mesh-console'
-    webhook_configs: []
-
-  # Slack for general alerts (optional - only if SLACK_WEBHOOK_URL is set)
-  - name: 'mesh-alerts'
-    slack_configs: []
-
-  # Slack for critical alerts (optional - only if SLACK_WEBHOOK_URL is set)
-  - name: 'mesh-critical'
-    slack_configs: []
-
-  # Info alerts (optional - only if SLACK_WEBHOOK_URL is set)
-  - name: 'mesh-info'
-    slack_configs: []
+  # Unified webhook for all alert processing and routing
+  # This endpoint auto-detects format and routes through configured handlers:
+  # - MetricsHandler: Emits Prometheus metrics
+  # - SlackHandler: Posts to Slack (if configured)
+  # - LinearForwarder: Creates Linear issues for critical alerts (if configured)
+  # - EventBusHandler: Publishes to NATS event bus (if configured)
+  - name: 'unified-webhook'
+    webhook_configs:
+      - url: 'http://host.docker.internal:8000/webhook/unified'
+        send_resolved: true
 
 # Inhibition rules - suppress lower priority alerts when higher priority exists
 inhibit_rules:

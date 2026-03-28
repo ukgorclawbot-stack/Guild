@@ -1,0 +1,188 @@
+1. Get the status of your release:
+  $ helm status {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+2. Watch the deployment rollout:
+  $ kubectl rollout status deployment/{{ include "mesh-monitoring.fullname" . }} -n {{ .Release.Namespace }}
+
+3. Get the list of pods:
+  $ kubectl get pods -n {{ .Release.Namespace }} -l app={{ include "mesh-monitoring.name" . }}
+
+ACCESSING THE MONITORING STACK
+================================
+
+A. Via Port-Forwarding (Development)
+------------------------------------
+
+Grafana Dashboard:
+  $ kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "mesh-monitoring.fullname" . }} 3000:3000
+  → http://localhost:3000
+  Default credentials: admin / admin (change immediately!)
+
+Prometheus Metrics:
+  $ kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "mesh-monitoring.fullname" . }} 8000:8000
+  → http://localhost:8000/metrics
+
+B. Via LoadBalancer (Production)
+--------------------------------
+
+If you've configured a LoadBalancer service:
+  $ kubectl get svc -n {{ .Release.Namespace }} {{ include "mesh-monitoring.fullname" . }}
+  
+Find the EXTERNAL-IP and access:
+  → http://<EXTERNAL-IP>:3000
+
+NEXT STEPS
+==========
+
+1. VALIDATE INSTALLATION
+   a. Check pod health:
+      $ kubectl get pods -n {{ .Release.Namespace }}
+   
+   b. View logs:
+      $ kubectl logs -n {{ .Release.Namespace }} -l app={{ include "mesh-monitoring.name" . }} --tail=50
+   
+   c. Run health checks:
+      $ kubectl exec -it deployment/{{ include "mesh-monitoring.fullname" . }} -n {{ .Release.Namespace }} -- \
+        curl localhost:8000/health
+
+2. VERIFY CONNECTIVITY
+   a. Test Prometheus scraping:
+      $ kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "mesh-monitoring.fullname" . }} 8000:8000
+      $ curl http://localhost:8000/metrics | head -20
+   
+   b. Check webhook endpoint:
+      $ kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "mesh-monitoring.fullname" . }} 8000:8000
+      $ curl -X POST http://localhost:8000/webhook/unified \
+        -H "Content-Type: application/json" \
+        -d '{"alerts":[{"status":"firing","labels":{"severity":"test"}}]}'
+
+3. CONFIGURE INTEGRATIONS
+   a. Set Slack webhook (optional):
+      $ kubectl set env deployment/{{ include "mesh-monitoring.fullname" . }} \
+        -n {{ .Release.Namespace }} \
+        SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
+   
+   b. Set Linear API token (optional):
+      $ kubectl set env deployment/{{ include "mesh-monitoring.fullname" . }} \
+        -n {{ .Release.Namespace }} \
+        LINEAR_API_TOKEN="your-token" \
+        LINEAR_PROJECT_ID="your-project-id"
+
+4. CONFIGURE ALERTS
+   a. Edit alert rules:
+      $ kubectl edit configmap -n {{ .Release.Namespace }} {{ include "mesh-monitoring.fullname" . }}-config
+   
+   b. Restart pods to apply:
+      $ kubectl rollout restart deployment/{{ include "mesh-monitoring.fullname" . }} -n {{ .Release.Namespace }}
+
+5. MONITOR THE MONITORING
+   a. Check scaling metrics:
+      $ kubectl get hpa -n {{ .Release.Namespace }}
+   
+   b. Monitor resource usage:
+      $ kubectl top pods -n {{ .Release.Namespace }} -l app={{ include "mesh-monitoring.name" . }}
+
+COMMON OPERATIONS
+==================
+
+Check Resource Usage:
+  $ kubectl top pods -n {{ .Release.Namespace }} -l app={{ include "mesh-monitoring.name" . }}
+
+Scale Replicas:
+  $ kubectl scale deployment {{ include "mesh-monitoring.fullname" . }} \
+    --replicas=5 -n {{ .Release.Namespace }}
+
+View Recent Events:
+  $ kubectl describe deployment {{ include "mesh-monitoring.fullname" . }} -n {{ .Release.Namespace }}
+
+Check Horizontal Pod Autoscaler:
+  $ kubectl get hpa -n {{ .Release.Namespace }}
+  $ kubectl describe hpa {{ include "mesh-monitoring.fullname" . }} -n {{ .Release.Namespace }}
+
+TROUBLESHOOTING
+===============
+
+Pods not starting:
+  $ kubectl describe pod -n {{ .Release.Namespace }} <pod-name>
+  $ kubectl logs -n {{ .Release.Namespace }} <pod-name> --previous
+
+Webhook not receiving alerts:
+  1. Verify AlertManager configuration:
+     $ kubectl get configmap -n {{ .Release.Namespace }} mesh-monitoring-config \
+       -o jsonpath='{.data.alertmanager\.yml}'
+  
+  2. Check webhook endpoint accessibility:
+     $ kubectl logs -n {{ .Release.Namespace }} -l app={{ include "mesh-monitoring.name" . }} \
+       | grep webhook
+  
+  3. Verify auth exemption is in place:
+     $ kubectl exec -it deployment/{{ include "mesh-monitoring.fullname" . }} \
+       -n {{ .Release.Namespace }} -- \
+       grep -A 5 "exempt_paths" /app/core/security/auth.py
+
+Metrics not updating:
+  1. Check metrics endpoint:
+     $ kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "mesh-monitoring.fullname" . }} 8000:8000
+     $ curl http://localhost:8000/metrics | grep mesh_topology
+  
+  2. Verify topology detector is running:
+     $ kubectl logs -n {{ .Release.Namespace }} -l app={{ include "mesh-monitoring.name" . }} \
+       | grep "TopologyDetector\|MetricsHub"
+
+High memory/CPU usage:
+  1. Check current resource usage:
+     $ kubectl top pods -n {{ .Release.Namespace }}
+  
+  2. Adjust resource limits:
+     $ helm upgrade {{ .Release.Name }} ./helm/monitoring \
+       -n {{ .Release.Namespace }} \
+       --set resources.limits.memory=2Gi \
+       --set resources.limits.cpu=1000m
+
+DOCUMENTATION
+==============
+
+For detailed information, see:
+  - Deployment Guide: DEPLOYMENT_GUIDE.md
+  - End-to-End Testing: E2E_TESTING_GUIDE.md
+  - Troubleshooting: TROUBLESHOOTING.md
+  - Architecture: ARCHITECTURE.md
+  - Alert Reference: ALERT_REFERENCE.md
+
+IMPORTANT SECURITY NOTES
+========================
+
+⚠️  CHANGE DEFAULT CREDENTIALS
+   The default Grafana credentials (admin/admin) should be changed immediately:
+   1. Port-forward to Grafana
+   2. Login with admin/admin
+   3. Go to Admin → Users → admin
+   4. Change password
+
+⚠️  SECURE API TOKENS
+   Never commit API tokens or webhook URLs to git. Use Kubernetes Secrets:
+   $ kubectl create secret generic monitoring-secrets \
+     --from-literal=slack-webhook-url="https://..." \
+     --from-literal=linear-api-token="..." \
+     -n {{ .Release.Namespace }}
+
+⚠️  NETWORK POLICIES
+   Consider implementing NetworkPolicy to restrict traffic:
+   - Only allow AlertManager → webhook endpoint
+   - Only allow Prometheus → metrics endpoint
+   - Restrict outbound to Slack/Linear APIs
+
+SUPPORT & FEEDBACK
+==================
+
+Issues or questions? Check:
+  1. kubectl logs for application errors
+  2. TROUBLESHOOTING.md for common issues
+  3. GitHub repository for known issues
+  4. Contact the monitoring team for help
+
+---
+
+🎉 Installation complete! Your Mesh Monitoring stack is ready.
+📊 Access Grafana at http://localhost:3000 (via port-forward)
+🔔 Alerts are being monitored and routed through the webhook

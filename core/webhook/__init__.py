@@ -9,6 +9,16 @@ from .unified_adapter import (
     detect_and_convert,
 )
 
+from .handlers import (
+    WebhookHandler,
+    HandlerResult,
+    SlackHandler,
+    MetricsHandler,
+    EventBusHandler,
+    LinearForwarder,
+    WebhookHandlerRouter,
+)
+
 __all__ = [
     "AlertEnvelope",
     "AlertSeverity",
@@ -16,4 +26,11 @@ __all__ = [
     "EventSource",
     "WebhookRouter",
     "detect_and_convert",
+    "WebhookHandler",
+    "HandlerResult",
+    "SlackHandler",
+    "MetricsHandler",
+    "EventBusHandler",
+    "LinearForwarder",
+    "WebhookHandlerRouter",
 ]
