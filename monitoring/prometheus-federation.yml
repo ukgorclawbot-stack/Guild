@@ -1,0 +1,109 @@
+# Prometheus Federation Configuration
+# Enables multi-region monitoring across US-West, EU-West, and APAC-Southeast
+# Global Prometheus instance scrapes metrics from regional Prometheus instances
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'aas-global'
+    environment: 'production'
+
+# Alerting configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 'localhost:9093'
+
+# Global rules files
+rule_files:
+  - '/etc/prometheus/rules/*.yml'
+
+scrape_configs:
+  # Global Prometheus scrapes its own metrics
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # US-West Regional Prometheus (Federation source)
+  - job_name: 'prometheus-us-west'
+    honor_labels: true
+    metrics_path: '/federate'
+    params:
+      'match[]':
+        - '{__name__=~".+"}'
+    static_configs:
+      - targets:
+          - 'prometheus.us-west.internal:9090'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - target_label: region
+        replacement: 'us-west'
+      - target_label: prometheus_replica
+        replacement: 'us-west'
+
+  # EU-West Regional Prometheus (Federation source)
+  - job_name: 'prometheus-eu-west'
+    honor_labels: true
+    metrics_path: '/federate'
+    params:
+      'match[]':
+        - '{__name__=~".+"}'
+    static_configs:
+      - targets:
+          - 'prometheus.eu-west.internal:9090'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - target_label: region
+        replacement: 'eu-west'
+      - target_label: prometheus_replica
+        replacement: 'eu-west'
+
+  # APAC-Southeast Regional Prometheus (Federation source)
+  - job_name: 'prometheus-apac-southeast'
+    honor_labels: true
+    metrics_path: '/federate'
+    params:
+      'match[]':
+        - '{__name__=~".+"}'
+    static_configs:
+      - targets:
+          - 'prometheus.apac-southeast.internal:9090'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+      - target_label: region
+        replacement: 'apac-southeast'
+      - target_label: prometheus_replica
+        replacement: 'apac-southeast'
+
+  # Custom metrics from AAS monitoring service
+  - job_name: 'aas-custom-metrics'
+    static_configs:
+      - targets: ['localhost:8000']
+    metrics_path: '/metrics/custom'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+
+  # Multi-region incident detection endpoint
+  - job_name: 'aas-incidents'
+    static_configs:
+      - targets: ['localhost:8000']
+    metrics_path: '/monitoring/incidents'
+    scrape_interval: 60s
+    scrape_timeout: 10s
+
+# Remote storage configuration (optional)
+# Uncomment to enable remote storage (e.g., Thanos, Cortex)
+# remote_write:
+#   - url: 'http://thanos-receive.monitoring:19291/api/v1/receive'
+#     write_relabel_configs:
+#       - source_labels: [region]
+#         action: keep
+
+# Remote read configuration (optional)
+# remote_read:
+#   - url: 'http://thanos-query.monitoring:9090/api/v1/read'

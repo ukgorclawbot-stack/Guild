@@ -36,6 +36,7 @@ from core.web.middleware import (
     register_cors_middleware,
     register_honeybadger_middleware,
 )
+from core.monitoring.multi_region import get_multi_region_monitor
 
 
 def create_app(hub: ManagerHub) -> FastAPI:
@@ -5336,5 +5337,134 @@ def create_app(hub: ManagerHub) -> FastAPI:
             return {"success": False, "error": str(e)}
 
     # --- End Custom Metrics Endpoints ---
+
+    # --- Multi-Region Monitoring Endpoints ---
+    @app.get("/monitoring/regions")
+    async def list_regions(request: Request):
+        """List all configured monitoring regions."""
+        try:
+            monitor = get_multi_region_monitor()
+            regions = {}
+            for region_id, region_config in monitor.regions.items():
+                regions[region_id] = {
+                    "name": region_config.region_name,
+                    "enabled": region_config.enabled,
+                    "services": region_config.services,
+                    "prometheus_url": region_config.prometheus_url,
+                    "grafana_url": region_config.grafana_url,
+                }
+            return {"success": True, "regions": regions}
+        except Exception as e:
+            logger.error(f"Failed to list regions: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.post("/monitoring/metrics/{region_id}")
+    async def record_region_metric(region_id: str, request: Request):
+        """Record a metric for a specific region."""
+        try:
+            data = await request.json()
+            metric_name = data.get("name")
+            value = data.get("value")
+            service_name = data.get("service")
+            labels = data.get("labels", {})
+
+            if not metric_name or value is None:
+                return {
+                    "success": False,
+                    "error": "Missing required fields: name, value",
+                }
+
+            monitor = get_multi_region_monitor()
+            monitor.record_metric(
+                region_id=region_id,
+                metric_name=metric_name,
+                value=value,
+                service_name=service_name or "unknown",
+                labels=labels,
+            )
+            return {"success": True, "message": f"Metric recorded for {region_id}"}
+        except Exception as e:
+            logger.error(f"Failed to record metric: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.post("/monitoring/incidents/{region_id}")
+    async def report_region_incident(region_id: str, request: Request):
+        """Report an incident in a specific region."""
+        try:
+            data = await request.json()
+            incident_id = data.get("incident_id")
+            service = data.get("service")
+            severity = data.get("severity", "warning")
+            description = data.get("description", "")
+
+            if not incident_id or not service:
+                return {
+                    "success": False,
+                    "error": "Missing required fields: incident_id, service",
+                }
+
+            monitor = get_multi_region_monitor()
+            monitor.report_incident(
+                incident_id=incident_id,
+                region_id=region_id,
+                service=service,
+                severity=severity,
+                description=description,
+            )
+            return {"success": True, "message": f"Incident reported for {region_id}"}
+        except Exception as e:
+            logger.error(f"Failed to report incident: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.post("/monitoring/incidents/{incident_id}/resolve")
+    async def resolve_incident(incident_id: str, request: Request):
+        """Resolve an incident by ID."""
+        try:
+            monitor = get_multi_region_monitor()
+            monitor.resolve_incident(incident_id)
+            return {"success": True, "message": f"Incident {incident_id} resolved"}
+        except Exception as e:
+            logger.error(f"Failed to resolve incident: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.get("/monitoring/status")
+    async def get_global_monitoring_status(request: Request):
+        """Get global multi-region monitoring status."""
+        try:
+            monitor = get_multi_region_monitor()
+            return {"success": True, "status": monitor.get_global_status()}
+        except Exception as e:
+            logger.error(f"Failed to get global status: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.get("/monitoring/status/{region_id}")
+    async def get_region_monitoring_status(region_id: str, request: Request):
+        """Get status for a specific region."""
+        try:
+            monitor = get_multi_region_monitor()
+            status = monitor.get_region_status(region_id)
+            if status is None:
+                return {"success": False, "error": f"Region {region_id} not found"}
+            return {"success": True, "status": status}
+        except Exception as e:
+            logger.error(f"Failed to get region status: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.get("/monitoring/incidents")
+    async def list_incidents(
+        request: Request, region_id: Optional[str] = None, active_only: bool = True
+    ):
+        """List incidents, optionally filtered by region."""
+        try:
+            monitor = get_multi_region_monitor()
+            incidents = monitor.list_incidents(
+                region_id=region_id, active_only=active_only
+            )
+            return {"success": True, "incidents": incidents}
+        except Exception as e:
+            logger.error(f"Failed to list incidents: {e}")
+            return {"success": False, "error": str(e)}
+
+    # --- End Multi-Region Monitoring Endpoints ---
 
     return app

@@ -1,0 +1,396 @@
+{
+  "dashboard": {
+    "title": "Multi-Region Global Monitoring",
+    "description": "Global dashboard for multi-region incident detection and correlation across US-West, EU-West, and APAC-Southeast",
+    "tags": [
+      "multi-region",
+      "incidents",
+      "monitoring",
+      "phase-2b"
+    ],
+    "timezone": "utc",
+    "refresh": "30s",
+    "time": {
+      "from": "now-6h",
+      "to": "now"
+    },
+    "panels": [
+      {
+        "id": 1,
+        "title": "Global Incident Summary",
+        "type": "stat",
+        "gridPos": {
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "count(incidents_active_global)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        }
+      },
+      {
+        "id": 2,
+        "title": "Active Incidents by Severity",
+        "type": "bargauge",
+        "gridPos": {
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "count(incidents_by_severity) by (severity)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "orientation": "auto",
+          "textMode": "auto",
+          "colorMode": "value"
+        }
+      },
+      {
+        "id": 3,
+        "title": "Cascaded Incidents",
+        "type": "stat",
+        "gridPos": {
+          "x": 12,
+          "y": 0,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "count(cascaded_incidents_global)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        }
+      },
+      {
+        "id": 4,
+        "title": "Regions Monitored",
+        "type": "stat",
+        "gridPos": {
+          "x": 18,
+          "y": 0,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "count(regions_monitored)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        }
+      },
+      {
+        "id": 5,
+        "title": "US-West Region Status",
+        "type": "stat",
+        "gridPos": {
+          "x": 0,
+          "y": 4,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "count(incidents_active{region='us-west'})",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": 6,
+        "title": "EU-West Region Status",
+        "type": "stat",
+        "gridPos": {
+          "x": 6,
+          "y": 4,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "count(incidents_active{region='eu-west'})",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": 7,
+        "title": "APAC-Southeast Region Status",
+        "type": "stat",
+        "gridPos": {
+          "x": 12,
+          "y": 4,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "count(incidents_active{region='apac-southeast'})",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "yellow",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": 8,
+        "title": "Resolved Incidents",
+        "type": "stat",
+        "gridPos": {
+          "x": 18,
+          "y": 4,
+          "w": 6,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "count(incidents_resolved_global)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "graphMode": "area"
+        }
+      },
+      {
+        "id": 9,
+        "title": "Incident Timeline - Last 6 Hours",
+        "type": "timeseries",
+        "gridPos": {
+          "x": 0,
+          "y": 8,
+          "w": 12,
+          "h": 6
+        },
+        "targets": [
+          {
+            "expr": "rate(incidents_created_total[5m])",
+            "refId": "A",
+            "legendDisplayMode": "table"
+          }
+        ],
+        "options": {
+          "legend": {
+            "calcs": [
+              "mean",
+              "max"
+            ],
+            "displayMode": "table"
+          }
+        }
+      },
+      {
+        "id": 10,
+        "title": "Regional Incident Distribution",
+        "type": "piechart",
+        "gridPos": {
+          "x": 12,
+          "y": 8,
+          "w": 12,
+          "h": 6
+        },
+        "targets": [
+          {
+            "expr": "count(incidents_active) by (region)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "displayLabels": [
+            "name",
+            "percent"
+          ],
+          "pieType": "donut"
+        }
+      },
+      {
+        "id": 11,
+        "title": "Active Incidents Table",
+        "type": "table",
+        "gridPos": {
+          "x": 0,
+          "y": 14,
+          "w": 24,
+          "h": 6
+        },
+        "targets": [
+          {
+            "expr": "count(incidents_active) by (incident_id, region, service, severity)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "showHeader": true,
+          "sortBy": [
+            {
+              "displayName": "severity",
+              "desc": true
+            }
+          ]
+        }
+      },
+      {
+        "id": 12,
+        "title": "Cascade Detection Events",
+        "type": "timeseries",
+        "gridPos": {
+          "x": 0,
+          "y": 20,
+          "w": 12,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "rate(cascades_detected_total[5m])",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "legend": {
+            "displayMode": "list"
+          }
+        }
+      },
+      {
+        "id": 13,
+        "title": "Mean Time to Resolution (MTTR)",
+        "type": "stat",
+        "gridPos": {
+          "x": 12,
+          "y": 20,
+          "w": 12,
+          "h": 4
+        },
+        "targets": [
+          {
+            "expr": "avg(incidents_resolution_time_seconds)",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "colorMode": "value",
+          "unit": "s"
+        }
+      }
+    ],
+    "schemaVersion": 38,
+    "version": 1,
+    "uid": "multi-region-global",
+    "templating": {
+      "list": [
+        {
+          "name": "region",
+          "type": "query",
+          "datasource": "Prometheus",
+          "query": "label_values(incidents_active, region)",
+          "refresh": "on_time_interval",
+          "includeAll": true,
+          "multi": true
+        },
+        {
+          "name": "severity",
+          "type": "query",
+          "datasource": "Prometheus",
+          "query": "label_values(incidents_active, severity)",
+          "refresh": "on_time_interval",
+          "includeAll": true,
+          "multi": true
+        }
+      ]
+    },
+    "annotations": {
+      "list": [
+        {
+          "datasource": "Prometheus",
+          "enable": true,
+          "expr": "ALERTS{alertstate='firing'}",
+          "name": "Active Alerts",
+          "step": "60s",
+          "tagKeys": "alertname",
+          "textFormat": "Alert: {{alertname}}"
+        }
+      ]
+    }
+  },
+  "overwrite": true
+}
