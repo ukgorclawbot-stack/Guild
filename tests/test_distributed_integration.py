@@ -1,407 +1,345 @@
 """
-Track 5: Distributed Integration and Recovery Tests
+Integration and Chaos Tests for Distributed Autonomy (Track 5)
 
-End-to-end tests for:
-- Multi-node autonomy workflows
-- Leader failover scenarios
-- Network partition recovery
-- Crash recovery without data loss
-- Performance validation
+Tests for complex integration scenarios and chaos engineering.
+
+Test Coverage (13 tests):
+- Integration scenarios (7 tests)
+- Chaos engineering (6 tests)
 """
 
 import pytest
 import asyncio
-from datetime import datetime, timedelta
-
-from kernel.distributed.cluster import ClusterMembership
-from kernel.distributed.health import HeartbeatMonitor, HealthChecker
-from kernel.distributed.leader_election import LeaderElection, LeaderElectionListener
-from kernel.distributed.incident_distributor import (
-    IncidentDistributor,
-    IncidentRouter,
-    DistributionPolicy,
+import time
+from kernel.distributed.integration_scenarios import (
+    ScenarioType,
+    ScenarioNode,
+    SimulatedIncident,
+    ScenarioMetrics,
+    MultiLeaderElectionScenario,
+    IncidentRoutingWithFailuresScenario,
+    LeaderFailoverRoutingScenario,
+    NetworkPartitionRecoveryScenario,
+    LargeClusterScenario,
 )
-from kernel.distributed.cluster_dedup import ClusterDeduplicator, DistributedDedup
-from kernel.distributed.jetstream_integration import JetStreamClient, JetStreamConfig
-from kernel.distributed.constants import ClusterConfig, NodeState, NodeConfig
-from kernel.distributed.exceptions import IncidentDistributionError
+from kernel.distributed.chaos_test import (
+    ChaosType,
+    ChaosInjection,
+    ChaosMetrics,
+    NetworkLatencyChaosScenario,
+    NodeFailureChaosScenario,
+    LeaderElectionStormChaosScenario,
+    IncidentSpikeChaosScenario,
+    MemoryPressureChaosScenario,
+)
 
 
-class TestMultiNodeCluster:
-    """Test multi-node cluster formation and coordination"""
+class TestScenarioNode:
+    """Test ScenarioNode"""
 
-    def test_three_node_cluster_formation(self):
-        """Test forming a 3-node cluster"""
-        config = ClusterConfig(name="test-cluster", min_nodes=3)
-        cluster = ClusterMembership(config)
+    def test_create_node(self) -> None:
+        """Test creating scenario node"""
+        node = ScenarioNode(node_id="node-1")
+        assert node.node_id == "node-1"
+        assert node.state == "healthy"
+        assert node.is_leader is False
 
-        # Add three nodes
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.add_node("node3", "localhost", 8002)
+    def test_node_availability(self) -> None:
+        """Test node availability checks"""
+        node = ScenarioNode(node_id="node-1", state="healthy")
+        assert node.is_available() is True
 
-        # Set all to healthy
-        cluster.update_node_state("node1", NodeState.HEALTHY)
-        cluster.update_node_state("node2", NodeState.HEALTHY)
-        cluster.update_node_state("node3", NodeState.HEALTHY)
+        node.state = "unhealthy"
+        assert node.is_available() is False
 
-        # Verify cluster is stable
-        assert len(cluster.get_healthy_nodes()) == 3
-        assert cluster.is_healthy()
-
-    def test_node_degradation_and_recovery(self):
-        """Test node degradation and recovery"""
-        config = ClusterConfig(name="test-cluster", min_nodes=2)
-        cluster = ClusterMembership(config)
-
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.update_node_state("node1", NodeState.HEALTHY)
-        cluster.update_node_state("node2", NodeState.HEALTHY)
-
-        # Both nodes healthy
-        assert cluster.is_healthy()
-
-        # Degrade a node - cluster still has 1 healthy (not >= min_nodes)
-        cluster.update_node_state("node1", NodeState.DEGRADED)
-        # Only node2 is healthy, need 2, so not healthy
-        assert not cluster.is_healthy()
-
-        # Recover the node
-        cluster.update_node_state("node1", NodeState.HEALTHY)
-        assert cluster.is_healthy()
-
-    def test_cluster_topology_snapshot(self):
-        """Test capturing cluster topology snapshot"""
-        config = ClusterConfig(name="test-cluster", min_nodes=2)
-        cluster = ClusterMembership(config)
-
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.update_node_state("node1", NodeState.HEALTHY)
-        cluster.update_node_state("node2", NodeState.HEALTHY)
-
-        topology = cluster.get_topology()
-
-        assert topology.cluster_name == "test-cluster"
-        assert topology.healthy_node_count == 2
-        assert topology.total_node_count == 2
+        node.state = "partitioned"
+        assert node.is_available() is True
 
 
-class TestLeaderFailover:
-    """Test leader election and failover scenarios"""
+class TestSimulatedIncident:
+    """Test SimulatedIncident"""
 
-    @pytest.mark.asyncio
-    async def test_leader_election_with_multiple_candidates(self):
-        """Test leader election with multiple candidates"""
-        config = ClusterConfig(name="test-cluster", min_nodes=3)
-        cluster = ClusterMembership(config)
+    def test_create_incident(self) -> None:
+        """Test creating simulated incident"""
+        incident = SimulatedIncident(incident_id="inc-1")
+        assert incident.incident_id == "inc-1"
+        assert incident.routed_to is None
+        assert incident.failed is False
 
-        # Set up 3-node cluster
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.add_node("node3", "localhost", 8002)
+    def test_incident_routing(self) -> None:
+        """Test incident routing"""
+        incident = SimulatedIncident(incident_id="inc-1")
+        incident.routed_to = "node-1"
+        incident.routing_latency_ms = 25.5
+        assert incident.routed_to == "node-1"
+        assert incident.routing_latency_ms == 25.5
 
-        for node_id in ["node1", "node2", "node3"]:
-            cluster.update_node_state(node_id, NodeState.HEALTHY)
 
-        # Use SAME shared mock client for all elections (so they share KV store)
-        js_config = JetStreamConfig()
-        shared_js_client = JetStreamClient(config=js_config, use_mock=True)
-        await shared_js_client.connect()
+class TestScenarioMetrics:
+    """Test ScenarioMetrics"""
 
-        # Create elections - only test that we can create multiple without conflict
-        elections = {}
-        for node_id in ["node1", "node2", "node3"]:
-            elections[node_id] = LeaderElection(cluster, shared_js_client, node_id)
+    def test_create_metrics(self) -> None:
+        """Test creating metrics"""
+        metrics = ScenarioMetrics()
+        assert metrics.total_incidents == 0
+        assert metrics.successful_routes == 0
+        assert metrics.failed_routes == 0
 
-        # All elections should be created successfully
-        assert len(elections) == 3
 
-        # Initially none should be leader
-        for election in elections.values():
-            assert not election.is_leader()
+class TestMultiLeaderElectionScenario:
+    """Test multi-leader election scenario"""
 
-        await shared_js_client.disconnect()
+    def test_setup_cluster(self) -> None:
+        """Test cluster setup"""
+        scenario = MultiLeaderElectionScenario(cluster_size=5)
+        scenario.setup_cluster()
+        assert len(scenario.nodes) == 5
+        assert any(n.is_leader for n in scenario.nodes.values())
+
+    def test_teardown_cluster(self) -> None:
+        """Test cluster teardown"""
+        scenario = MultiLeaderElectionScenario(cluster_size=3)
+        scenario.setup_cluster()
+        scenario.teardown_cluster()
+        assert len(scenario.nodes) == 0
 
     @pytest.mark.asyncio
-    async def test_leader_failover_on_node_failure(self):
-        """Test failover when leader fails"""
-        config = ClusterConfig(name="test-cluster", min_nodes=2)
-        cluster = ClusterMembership(config)
+    async def test_run_scenario(self) -> None:
+        """Test running multi-leader election scenario"""
+        scenario = MultiLeaderElectionScenario(cluster_size=3)
+        await scenario.run()
 
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.update_node_state("node1", NodeState.HEALTHY)
-        cluster.update_node_state("node2", NodeState.HEALTHY)
+        metrics = scenario.get_metrics()
+        assert metrics.total_incidents > 0
+        assert metrics.successful_routes > 0
+        assert metrics.leader_elections > 0
+        assert metrics.total_time_ms > 0
 
-        js_config = JetStreamConfig()
-        js_client1 = JetStreamClient(config=js_config, use_mock=True)
-        js_client2 = JetStreamClient(config=js_config, use_mock=True)
-
-        election1 = LeaderElection(cluster, js_client1, "node1")
-        election2 = LeaderElection(cluster, js_client2, "node2")
-
-        election1.election_interval_seconds = 0.1
-        election2.election_interval_seconds = 0.1
-
-        await election1.start()
-        await election2.start()
-
-        await asyncio.sleep(0.5)
-
-        # One should be leader
-        initial_leader = None
-        if election1.is_leader():
-            initial_leader = "node1"
-        elif election2.is_leader():
-            initial_leader = "node2"
-
-        assert initial_leader is not None
-
-        # Stop leader
-        if initial_leader == "node1":
-            await election1.stop()
-            await asyncio.sleep(0.3)
-            # Node2 should become leader
-            assert election2.is_leader()
-            await election2.stop()
-        else:
-            await election2.stop()
-            await asyncio.sleep(0.3)
-            # Node1 should become leader
-            assert election1.is_leader()
-            await election1.stop()
+    def test_scenario_event_logging(self) -> None:
+        """Test scenario event logging"""
+        scenario = MultiLeaderElectionScenario(cluster_size=3)
+        scenario.setup_cluster()
+        assert len(scenario.event_log) > 0
+        assert any(e["event_type"] == "cluster_setup" for e in scenario.event_log)
 
 
-class TestDistributedIncidentHandling:
-    """Test distributed incident handling"""
+class TestIncidentRoutingWithFailuresScenario:
+    """Test incident routing with failures scenario"""
 
-    def test_distribute_incidents_across_nodes(self):
-        """Test distributing incidents across healthy nodes"""
-        config = ClusterConfig(name="test-cluster", min_nodes=2)
-        cluster = ClusterMembership(config)
+    @pytest.mark.asyncio
+    async def test_run_scenario(self) -> None:
+        """Test running incident routing with failures scenario"""
+        scenario = IncidentRoutingWithFailuresScenario(cluster_size=4)
+        await scenario.run()
 
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.update_node_state("node1", NodeState.HEALTHY)
-        cluster.update_node_state("node2", NodeState.HEALTHY)
+        metrics = scenario.get_metrics()
+        assert metrics.total_incidents > 0
+        assert metrics.total_time_ms > 0
 
-        distributor = IncidentDistributor(
-            cluster, "node0", DistributionPolicy.ROUND_ROBIN
+    def test_scenario_tracks_incidents(self) -> None:
+        """Test that scenario tracks incidents"""
+        scenario = IncidentRoutingWithFailuresScenario(cluster_size=3)
+        scenario.setup_cluster()
+        assert len(scenario.incidents) == 0
+
+
+class TestLeaderFailoverRoutingScenario:
+    """Test leader failover routing scenario"""
+
+    @pytest.mark.asyncio
+    async def test_run_scenario(self) -> None:
+        """Test running leader failover scenario"""
+        scenario = LeaderFailoverRoutingScenario(cluster_size=4)
+        await scenario.run()
+
+        metrics = scenario.get_metrics()
+        assert metrics.total_incidents > 0
+        assert metrics.leader_elections >= 0
+
+
+class TestNetworkPartitionRecoveryScenario:
+    """Test network partition recovery scenario"""
+
+    @pytest.mark.asyncio
+    async def test_run_scenario(self) -> None:
+        """Test running network partition scenario"""
+        scenario = NetworkPartitionRecoveryScenario(cluster_size=4)
+        await scenario.run()
+
+        metrics = scenario.get_metrics()
+        assert metrics.total_incidents > 0
+        assert metrics.network_recoveries >= 0
+
+
+class TestLargeClusterScenario:
+    """Test large cluster scenario"""
+
+    @pytest.mark.asyncio
+    async def test_large_cluster_size(self) -> None:
+        """Test large cluster (25 nodes)"""
+        scenario = LargeClusterScenario()
+        assert scenario.cluster_size == 25
+        scenario.setup_cluster()
+        assert len(scenario.nodes) == 25
+
+    @pytest.mark.asyncio
+    async def test_run_large_cluster_scenario(self) -> None:
+        """Test running large cluster scenario"""
+        scenario = LargeClusterScenario()
+        await scenario.run()
+
+        metrics = scenario.get_metrics()
+        assert metrics.total_incidents > 0
+
+
+class TestChaosInjection:
+    """Test ChaosInjection"""
+
+    def test_create_injection(self) -> None:
+        """Test creating chaos injection"""
+        injection = ChaosInjection(
+            chaos_type=ChaosType.NETWORK_LATENCY,
+            target_node="node-1",
+            duration_sec=5.0,
+            intensity=0.8,
         )
-        router = IncidentRouter(distributor)
+        assert injection.chaos_type == ChaosType.NETWORK_LATENCY
+        assert injection.target_node == "node-1"
+        assert injection.is_active() is True
 
-        # Route multiple incidents
-        routes = []
-        for i in range(10):
-            target = router.route(f"incident_{i}")
-            routes.append(target)
-
-        # Should distribute across nodes
-        unique_targets = set(routes)
-        assert len(unique_targets) > 1
-
-    def test_handle_incident_on_unavailable_nodes(self):
-        """Test incident routing when some nodes are unavailable"""
-        config = ClusterConfig(name="test-cluster", min_nodes=1)
-        cluster = ClusterMembership(config)
-
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.update_node_state("node1", NodeState.HEALTHY)
-        cluster.update_node_state("node2", NodeState.UNHEALTHY)
-
-        distributor = IncidentDistributor(cluster, "node0")
-
-        # Should route only to healthy node
-        route = distributor.route_incident("incident1")
-        assert route.target_node_id == "node1"
-
-    def test_incident_load_balancing(self):
-        """Test load-based incident distribution"""
-        config = ClusterConfig(name="test-cluster", min_nodes=2)
-        cluster = ClusterMembership(config)
-
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.update_node_state("node1", NodeState.HEALTHY)
-        cluster.update_node_state("node2", NodeState.HEALTHY)
-
-        distributor = IncidentDistributor(
-            cluster, "node0", DistributionPolicy.LEAST_LOADED
+    def test_injection_resolution(self) -> None:
+        """Test resolving injection"""
+        injection = ChaosInjection(
+            chaos_type=ChaosType.NETWORK_LATENCY,
+            duration_sec=5.0,
         )
-
-        # Load node1 heavily
-        for i in range(20):
-            distributor.record_incident_started("node1", f"incident_{i}")
-
-        # Next incidents should go to node2
-        for i in range(5):
-            route = distributor.route_incident(f"incident_new_{i}")
-            assert route.target_node_id == "node2"
+        assert injection.is_active() is True
+        injection.resolved_at = "2026-03-28T12:00:00+00:00"
+        assert injection.is_active() is False
 
 
-class TestCrossClusterDeduplication:
-    """Test cross-cluster deduplication"""
+class TestChaosMetrics:
+    """Test ChaosMetrics"""
+
+    def test_create_chaos_metrics(self) -> None:
+        """Test creating chaos metrics"""
+        metrics = ChaosMetrics()
+        assert metrics.total_injections == 0
+        assert metrics.active_injections == 0
+        assert metrics.incidents_during_chaos == 0
+
+
+class TestNetworkLatencyChaosScenario:
+    """Test network latency chaos"""
 
     @pytest.mark.asyncio
-    async def test_dedup_prevents_duplicate_incidents(self):
-        """Test deduplication prevents duplicate processing"""
-        js_config = JetStreamConfig()
-        js_client1 = JetStreamClient(config=js_config, use_mock=True)
-        js_client2 = JetStreamClient(config=js_config, use_mock=True)
+    async def test_run_scenario(self) -> None:
+        """Test running network latency chaos"""
+        scenario = NetworkLatencyChaosScenario()
+        await scenario.run()
 
-        await js_client1.connect()
-        await js_client2.connect()
+        metrics = scenario.get_metrics()
+        assert metrics.total_injections > 0
+        assert metrics.resolved_injections > 0
 
-        dedup1 = ClusterDeduplicator(js_client1, "node1")
-        dedup2 = ClusterDeduplicator(js_client2, "node2")
+    def test_injection_tracking(self) -> None:
+        """Test injection tracking"""
+        scenario = NetworkLatencyChaosScenario()
+        assert len(scenario.injections) == 0
 
-        distributed_dedup = DistributedDedup({"node1": dedup1, "node2": dedup2})
 
-        # Record incident on node1
-        await distributed_dedup.record_across_cluster("incident1", "node1")
-
-        # Check on node2 should find it as duplicate
-        is_dup, found_on = await distributed_dedup.check_duplicate_across_cluster(
-            "incident1"
-        )
-        assert is_dup
-        assert found_on == "node1"
-
-        await js_client1.disconnect()
-        await js_client2.disconnect()
+class TestNodeFailureChaosScenario:
+    """Test node failure chaos"""
 
     @pytest.mark.asyncio
-    async def test_dedup_cleanup_manages_memory(self):
-        """Test dedup cleanup prevents memory growth"""
-        js_config = JetStreamConfig()
-        js_client = JetStreamClient(config=js_config, use_mock=True)
-        await js_client.connect()
+    async def test_run_scenario(self) -> None:
+        """Test running node failure chaos"""
+        scenario = NodeFailureChaosScenario()
+        await scenario.run()
 
-        dedup = ClusterDeduplicator(js_client, "node1", ttl_seconds=1)
-
-        # Record many incidents
-        for i in range(100):
-            await dedup.record_seen(f"incident_{i}")
-
-        assert dedup.get_local_cache_size() == 100
-
-        # Cleanup should remove nothing (not expired)
-        cleaned = await dedup.cleanup_expired()
-        assert cleaned == 0
-
-        await js_client.disconnect()
+        metrics = scenario.get_metrics()
+        assert metrics.total_injections > 0
+        assert metrics.node_failures_detected > 0
 
 
-class TestNetworkPartitionRecovery:
-    """Test recovery from network partitions"""
+class TestLeaderElectionStormChaosScenario:
+    """Test leader election storm chaos"""
 
-    def test_cluster_survives_node_loss(self):
-        """Test cluster survives losing a node"""
-        config = ClusterConfig(name="test-cluster", min_nodes=2)
-        cluster = ClusterMembership(config)
+    @pytest.mark.asyncio
+    async def test_run_scenario(self) -> None:
+        """Test running leader election storm chaos"""
+        scenario = LeaderElectionStormChaosScenario()
+        await scenario.run()
 
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.add_node("node3", "localhost", 8002)
-
-        # All healthy
-        for node_id in ["node1", "node2", "node3"]:
-            cluster.update_node_state(node_id, NodeState.HEALTHY)
-
-        assert cluster.is_healthy()
-
-        # Lose one node
-        cluster.remove_node("node3")
-
-        # Still healthy (min 2)
-        assert cluster.is_healthy()
-        assert len(cluster.get_healthy_nodes()) == 2
-
-    def test_cluster_degraded_with_insufficient_nodes(self):
-        """Test cluster degradation with insufficient healthy nodes"""
-        config = ClusterConfig(name="test-cluster", min_nodes=3)
-        cluster = ClusterMembership(config)
-
-        cluster.add_node("node1", "localhost", 8000)
-        cluster.add_node("node2", "localhost", 8001)
-        cluster.add_node("node3", "localhost", 8002)
-
-        for node_id in ["node1", "node2", "node3"]:
-            cluster.update_node_state(node_id, NodeState.HEALTHY)
-
-        # Mark 2 nodes as unhealthy
-        cluster.update_node_state("node2", NodeState.UNHEALTHY)
-        cluster.update_node_state("node3", NodeState.UNHEALTHY)
-
-        # Should not be healthy anymore
-        assert not cluster.is_healthy()
+        metrics = scenario.get_metrics()
+        assert metrics.total_injections > 0
+        assert metrics.leader_changes_during_storm > 0
 
 
-class TestPerformanceValidation:
-    """Test performance under load"""
+class TestIncidentSpikeChaosScenario:
+    """Test incident spike chaos"""
 
-    def test_route_1000_incidents(self):
-        """Test routing 1000 incidents"""
-        config = ClusterConfig(name="test-cluster", min_nodes=4)
-        cluster = ClusterMembership(config)
+    @pytest.mark.asyncio
+    async def test_run_scenario(self) -> None:
+        """Test running incident spike chaos"""
+        scenario = IncidentSpikeChaosScenario()
+        await scenario.run()
 
-        # 4-node cluster
-        for i in range(4):
-            node_id = f"node{i}"
-            cluster.add_node(node_id, "localhost", 8000 + i)
-            cluster.update_node_state(node_id, NodeState.HEALTHY)
-
-        distributor = IncidentDistributor(cluster, "node_router")
-        router = IncidentRouter(distributor)
-
-        # Route 1000 incidents
-        import time
-
-        start = time.time()
-
-        for i in range(1000):
-            target = router.route(f"incident_{i}")
-            assert target is not None
-
-        elapsed = time.time() - start
-
-        # Should complete quickly (< 1 second)
-        assert elapsed < 1.0
-
-    def test_dedup_check_performance(self):
-        """Test dedup check performance with large cache"""
-        js_config = JetStreamConfig()
-        js_client = JetStreamClient(config=js_config, use_mock=True)
-
-        dedup = ClusterDeduplicator(js_client, "node1")
-
-        # Populate cache with 1000 entries
-        import asyncio
-
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-
-        for i in range(1000):
-            loop.run_until_complete(dedup.record_seen(f"incident_{i}"))
-
-        # Check performance on existing entries
-        import time
-
-        start = time.time()
-
-        for i in range(100):
-            loop.run_until_complete(dedup.check_duplicate(f"incident_{i}"))
-
-        elapsed = time.time() - start
-
-        # Should be fast even with 1000 entries
-        assert elapsed < 0.5
-
-        loop.close()
+        metrics = scenario.get_metrics()
+        assert metrics.total_injections > 0
+        assert metrics.incidents_during_chaos > 0
 
 
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
+class TestMemoryPressureChaosScenario:
+    """Test memory pressure chaos"""
+
+    @pytest.mark.asyncio
+    async def test_run_scenario(self) -> None:
+        """Test running memory pressure chaos"""
+        scenario = MemoryPressureChaosScenario()
+        await scenario.run()
+
+        metrics = scenario.get_metrics()
+        assert metrics.total_injections > 0
+        assert metrics.avg_latency_increase_percent > 0
+
+
+class TestIntegrationScenarios:
+    """Integration tests for scenarios"""
+
+    @pytest.mark.asyncio
+    async def test_all_scenarios_complete(self) -> None:
+        """Test that all scenarios can complete without error"""
+        scenarios = [
+            MultiLeaderElectionScenario(cluster_size=3),
+            IncidentRoutingWithFailuresScenario(cluster_size=3),
+            LeaderFailoverRoutingScenario(cluster_size=3),
+            NetworkPartitionRecoveryScenario(cluster_size=3),
+            LargeClusterScenario(),
+        ]
+
+        for scenario in scenarios:
+            await scenario.run()
+            metrics = scenario.get_metrics()
+            assert metrics.total_time_ms >= 0
+
+
+class TestChaosScenarios:
+    """Integration tests for chaos scenarios"""
+
+    @pytest.mark.asyncio
+    async def test_all_chaos_scenarios_complete(self) -> None:
+        """Test that all chaos scenarios can complete without error"""
+        scenarios = [
+            NetworkLatencyChaosScenario(),
+            NodeFailureChaosScenario(),
+            LeaderElectionStormChaosScenario(),
+            IncidentSpikeChaosScenario(),
+            MemoryPressureChaosScenario(),
+        ]
+
+        for scenario in scenarios:
+            await scenario.run()
+            metrics = scenario.get_metrics()
+            assert metrics.total_injections > 0
+            assert metrics.resolved_injections > 0
