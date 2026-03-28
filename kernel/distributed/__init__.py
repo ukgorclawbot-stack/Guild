@@ -15,6 +15,8 @@ from .cluster import ClusterMembership, NodeRegistry
 from .constants import NodeState, ClusterState
 from .exceptions import DistributedError, ClusterError, LeaderElectionError
 from .health import HeartbeatMonitor, HealthChecker
+from .jetstream_integration import JetStreamClient, JetStreamConfig
+from .leader_election import LeaderElection, LeaderLease, LeaderCandidate
 
 __all__ = [
     "ClusterMembership",
@@ -26,4 +28,9 @@ __all__ = [
     "LeaderElectionError",
     "HeartbeatMonitor",
     "HealthChecker",
+    "JetStreamClient",
+    "JetStreamConfig",
+    "LeaderElection",
+    "LeaderLease",
+    "LeaderCandidate",
 ]
