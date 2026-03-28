@@ -1,0 +1,234 @@
+PHASE 5 DISTRIBUTED AUTONOMY - MODULE INVENTORY BY CATEGORY
+===========================================================================
+
+1. OBSERVABILITY & MONITORING
+===========================================================================
+
+PROMETHEUS METRICS
+  kernel/reliability/metrics.py (80+ metrics defined)
+  - Counter: durability_outbox_messages_written_total, jetstream_lag_total
+  - Gauge: durability_outbox_size_bytes, consumer_lag_bytes
+  - Histogram: durability_outbox_latency_seconds
+  - Summary: jetstream_message_processing_duration_seconds
+
+METRICS ENDPOINTS
+  kernel/reliability/metrics_endpoint.py
+  - HTTP server: PrometheusMetricsEndpoint
+  - Endpoint: /metrics (Prometheus text format)
+  - Endpoint: /health (JSON health status)
+
+STRUCTURED LOGGING
+  core/structured_logging.py
+  - Classes: StructuredLogger, AgentContext, WorkflowContext
+  - Features: JSON logs, agent tracking, workflow tracing
+  - Integration: Guild, agent gateway, batch processing
+
+DISTRIBUTED TRACING
+  kernel/reliability/observability_consolidation.py
+  - Classes: TraceContext, Span, DistributedTracer
+  - Standard: W3C Trace Context (16-char trace_id, 8-char span_id)
+  - Features: Parent-child spans, events, links, error tracking
+
+MULTI-REGION MONITORING
+  core/monitoring/multi_region.py
+  - Class: MultiRegionMonitor
+  - Regions: US-West, EU-West, APAC-Southeast
+  - Features: Regional incident correlation, cascade detection
+
+OPENTELEMETRY
+  core/observability.py
+  - Function: configure_otel(service_name)
+  - Exporters: NewRelic, custom OTLP endpoints
+  - Auto-detection of endpoint from environment
+
+
+2. API LAYER
+===========================================================================
+
+FASTAPI SERVER
+  core/web_server.py
+  - FastAPI application with 100+ endpoints
+  - Exposed on port 8000
+  - WebSocket support for real-time updates
+  - Full request/response lifecycle
+
+REST ENDPOINTS BY MODULE:
+  core/web/agents.py - Agent CRUD and control
+  core/web/batch.py - Batch job management
+  core/web/tasks.py - Task assignment and tracking
+  core/web/health.py - Health checks
+  core/web/hives.py - Hive management
+  core/web/merlin.py - Merlin integration
+  core/web/maelstrom.py - Maelstrom integration
+  core/web/integrations.py - Third-party integrations
+  core/web/automation.py - Automation workflows
+  core/web/monitoring.py - Observability endpoints
+  core/web/auth.py - Authentication
+  core/web/knowledge.py - Knowledge base
+  core/web/intelligence.py - AI endpoints
+  core/web/code.py - Code intelligence
+  core/web/collaboration.py - Multi-agent collaboration
+  core/web/achievements.py - Achievement tracking
+  core/web/approvals.py - Approval workflows
+  core/web/chimera.py - Chimera synthesis
+  core/web/config.py - Configuration management
+  core/web/game_automation.py - Game automation
+  core/web/phase2.py - Phase 2 endpoints
+  core/web/plugins.py - Plugin management
+  core/web/research.py - Research tools
+  core/web/swarm.py - Swarm coordination
+  core/web/system.py - System information
+  core/web/tools_files.py - File management
+  core/web/webhooks.py - Webhook handling
+  core/web/patch.py - Patching
+  core/web/remote.py - Remote control
+  core/web/ui_imaging.py - UI rendering
+  core/web/public.py - Public endpoints
+  core/web/middleware.py - Request middleware
+
+API INTEGRATION
+  core/api_integration.py
+  - Class: APIIntegrationManager
+  - Methods: GET, POST, PUT, DELETE, PATCH
+  - Features: Retry logic, metrics, caching, auth
+
+SERVICE DISCOVERY
+  core/mesh_directory_api.py
+  - Class: MeshDirectoryAPI
+  - Capabilities: Publish, query, manage advertisements
+
+
+3. SECURITY
+===========================================================================
+
+SECURITY HARDENING
+  kernel/reliability/security_hardening.py (566 lines)
+  
+  RBAC:
+    - Roles: ADMIN, OPERATOR, VIEWER, SYSTEM
+    - Permissions: PREDICT_BREACH, CREATE_DECISION, EXECUTE_REMEDIATION,
+                   VIEW_METRICS, VIEW_HISTORY, MANAGE_USERS, MANAGE_CONFIG,
+                   MANAGE_SECRETS
+  
+  API KEY AUTHENTICATION:
+    - Class: APIKeyAuthenticator
+    - Generation: secrets.token_urlsafe(32)
+    - Tracking: metadata, status, expiry
+  
+  REQUEST SIGNING:
+    - Class: RequestSigningManager
+    - Algorithm: HMAC-SHA256
+    - Components: payload, signature, timestamp, nonce
+  
+  SECRETS MANAGEMENT:
+    - Class: SecretManager
+    - Storage: Encrypted JSON file
+    - Access: Logged with audit trail
+  
+  AUDIT LOGGING:
+    - Class: AuditLogEntry
+    - Fields: user_id, action, resource, status, ip_address, user_agent
+    - Integration: Security audit trail
+
+AUTHENTICATION ENDPOINTS
+  core/web/auth.py
+  - Token generation and validation
+  - Permission management
+  - Session handling
+
+
+4. PERSISTENCE & STATE
+===========================================================================
+
+MESH DIRECTORY PERSISTENCE
+  core/mesh_directory_persistence.py (443 lines)
+  - Backend: SQLite
+  - Features: Thread-safe, TTL cleanup, caching, schema migration
+  - Operations: Store, query, delete, batch operations
+  - Indices: capability_id, provider_key (dual indices)
+
+ASYNC PERSISTENCE
+  core/mesh_directory_persistence_async.py
+  - Wrapper: AsyncMeshDirectoryPersistence
+  - Executor: ThreadPoolExecutor for blocking operations
+  - Support: Context managers, batch flushing
+
+DURABLE OUTBOX
+  kernel/reliability/durable_outbox.py
+  - Pattern: Write-ahead logging
+  - Features: Guaranteed delivery, replay on restart, batching
+  - Integration: Message publishing
+
+STATE MANAGEMENT
+  core/state_management.py
+  - Class: ApplicationState
+  - Features: Snapshots, versioning, rollback, persistence
+  - Storage: JSON serialization to file
+
+
+5. DISTRIBUTED SYSTEMS & CLUSTERING
+===========================================================================
+
+CLUSTER MEMBERSHIP
+  kernel/distributed/cluster.py (294 lines)
+  - Classes: NodeInfo, ClusterTopology, NodeRegistry, ClusterMembership
+  - States: INITIALIZING, HEALTHY, DEGRADED, UNHEALTHY, LEAVING, LEFT
+  - Features: Dynamic discovery, health tracking, topology queries
+
+LEADER ELECTION
+  kernel/distributed/leader_election.py (301 lines)
+  - Class: LeaderElection
+  - Backend: JetStream KV store
+  - Consensus: Priority-based candidate selection
+  - Features: Automatic failover, lease renewal, listener callbacks
+  - Config: 30s lease, 10s renewal threshold, 5s check interval
+
+JETSTREAM INTEGRATION
+  kernel/distributed/jetstream_integration.py (193 lines)
+  - Classes: JetStreamClient, MockJetStreamClient
+  - Operations: connect, disconnect, kv_put, kv_get, kv_delete, kv_keys
+  - Features: Async operations, message persistence, consumer groups
+  - Config: NATS URL, KV bucket name, stream name, max age/bytes
+
+INCIDENT DISTRIBUTION
+  kernel/distributed/incident_distributor.py
+  - Class: IncidentDistributor
+  - Strategies: RoundRobinStrategy, LeastLoadedStrategy, RandomStrategy, WeightedStrategy
+  - Metrics: active_incidents, completed_incidents, failed_incidents
+  - Selection: Node filtering, load calculation
+
+HEALTH MONITORING
+  kernel/distributed/health.py
+  - Classes: HealthMonitor, HealthMetrics, NodeHealthChecker
+  - Checks: Ping-based, service connectivity, response time
+  - Tracking: Latency, heartbeats, status per node
+
+HIVE RUNTIME
+  kernel/hive/hive_runtime.py
+  - Class: HiveRuntime (singleton)
+  - Features: Memory coordination, cluster coordination, durability
+
+CROSS-CLUSTER RESILIENCE
+  kernel/reliability/cross_cluster_resilience.py
+  - State synchronization across clusters
+  - Conflict resolution strategies
+  - Cascade failure detection
+
+
+6. DEPLOYMENT & ORCHESTRATION
+===========================================================================
+
+DOCKER
+  Dockerfile
+  - Base: python:3.12-slim
+  - Build: Multi-stage, minimal deps
+  - Ports: 8000 (FastAPI), 50051 (gRPC), 50052 (gRPC)
+  - Storage: /app/artifacts, /app/logs
+
+DOCKER COMPOSE - OBSERVABILITY
+  docker-compose.observability.yml (138 lines)
+  Services:
+    - Prometheus 9090 (metrics, TSDB retention 100d)
+    - Grafana 3000 (visualization, provisioning)
+    - AlertManager 9093 (alert routing)
+    - NATS Exporter 7777 (NATS metric
