@@ -10,12 +10,13 @@ This plugin provides:
 - Adaptive content recognition
 """
 
-from .plugin import (
-    AutoScraperPlugin,
-    get_plugin,
-    MerlinAutoScraperPlugin,
-    get_merlin_plugin,
-)
+from .plugin import get_plugin, create_plugin, register
+
+# Import enhanced scraper if available
+try:
+    from .enhanced_autoscrap import EnhancedAutoScrapPlugin
+except ImportError:
+    EnhancedAutoScrapPlugin = None
 
 __version__ = "1.0.0"
 __author__ = "Mimic's Mission - AAS-258"
@@ -24,8 +25,8 @@ __description__ = (
 )
 
 __all__ = [
-    "AutoScraperPlugin",
     "get_plugin",
-    "MerlinAutoScraperPlugin",
-    "get_merlin_plugin",
+    "create_plugin",
+    "register",
+    "EnhancedAutoScrapPlugin",
 ]

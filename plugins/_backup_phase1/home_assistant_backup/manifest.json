@@ -1,0 +1,14 @@
+{
+  "name": "home_assistant",
+  "version": "0.1.0",
+  "description": "Home Assistant bridge",
+  "plugin_type": "automation",
+  "capabilities": [
+    "home.command",
+    "home.snapshot"
+  ],
+  "dependencies": [],
+  "intelligence_enabled": true,
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
+}

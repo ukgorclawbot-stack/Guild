@@ -1,0 +1,209 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "zyte_repo_discovery",
+  "display_name": "Zyte Repository Discovery",
+  "version": "1.0.0",
+  "description": "Discovers, analyzes, and scores GitHub repositories for AAS plugin expansion using Zyte API",
+  "owner": "Aaroneous Automation Suite",
+  "license": "MIT",
+  "homepage": "https://github.com/Aarogaming/AaroneousAutomationSuite",
+  "repository": "https://github.com/Aarogaming/AaroneousAutomationSuite.git",
+  "keywords": [
+    "github",
+    "repository",
+    "discovery",
+    "web-scraping",
+    "zyte",
+    "plugin-expansion",
+    "automation"
+  ],
+  "categories": [
+    "integration",
+    "research",
+    "automation",
+    "web-scraping"
+  ],
+  "entry": "__init__.py",
+  "python_version": ">=3.9",
+  "type": "plugin",
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "discover_repositories",
+      "version": "1.0.0",
+      "description": "Discover GitHub repositories matching criteria using Zyte"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "analyze_repositories",
+      "version": "1.0.0",
+      "description": "Perform detailed analysis on discovered repositories"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "score_fit",
+      "version": "1.0.0",
+      "description": "Score repositories for fit with AAS plugin architecture"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "export_analysis",
+      "version": "1.0.0",
+      "description": "Export analysis results to file or Linear"
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "get_cached_results",
+      "version": "1.0.0",
+      "description": "Retrieve cached discovery results"
+    }
+  ],
+  "dependencies": [
+    {
+      "type": "library",
+      "name": "zyte-api",
+      "version": ">=0.8.0",
+      "reason": "Zyte web scraping API client"
+    },
+    {
+      "type": "library",
+      "name": "requests",
+      "version": ">=2.28.0",
+      "reason": "HTTP client library"
+    },
+    {
+      "type": "library",
+      "name": "beautifulsoup4",
+      "version": ">=4.11.0",
+      "reason": "HTML parsing library"
+    },
+    {
+      "type": "library",
+      "name": "pygithub",
+      "version": ">=1.59.0",
+      "optional": true,
+      "reason": "GitHub API wrapper"
+    },
+    {
+      "type": "library",
+      "name": "sqlalchemy",
+      "version": ">=2.0.0",
+      "reason": "ORM for caching results"
+    },
+    {
+      "type": "library",
+      "name": "pydantic",
+      "version": ">=2.0.0",
+      "reason": "Data validation"
+    }
+  ],
+  "configuration": {
+    "schema": "config.schema.json",
+    "required_fields": [
+      "zyte.api_key"
+    ],
+    "optional_fields": [
+      "zyte.use_headless_browser",
+      "github.search_queries",
+      "caching.db_path"
+    ]
+  },
+  "events": [
+    {
+      "name": "discovery_started",
+      "description": "Emitted when repository discovery begins"
+    },
+    {
+      "name": "discovery_completed",
+      "description": "Emitted when discovery completes with results"
+    },
+    {
+      "name": "analysis_completed",
+      "description": "Emitted when repo analysis finishes"
+    },
+    {
+      "name": "high_potential_found",
+      "description": "Emitted when a high-fit-score repo is discovered"
+    },
+    {
+      "name": "error_occurred",
+      "description": "Emitted on scraping or analysis errors"
+    }
+  ],
+  "configuration_ui": {
+    "sections": [
+      {
+        "title": "Zyte Configuration",
+        "fields": [
+          {
+            "name": "zyte.api_key",
+            "type": "secret",
+            "label": "Zyte API Key",
+            "help_text": "Your Zyte API key from https://app.zyte.com"
+          },
+          {
+            "name": "zyte.use_headless_browser",
+            "type": "boolean",
+            "label": "Use Headless Browser",
+            "default": false,
+            "help_text": "Enable for JavaScript-heavy websites (higher cost)"
+          }
+        ]
+      },
+      {
+        "title": "GitHub Search",
+        "fields": [
+          {
+            "name": "github.search_queries",
+            "type": "text_array",
+            "label": "Search Queries",
+            "help_text": "GitHub search queries to discover repos"
+          }
+        ]
+      },
+      {
+        "title": "Analysis",
+        "fields": [
+          {
+            "name": "analysis.ai_classification",
+            "type": "boolean",
+            "label": "Enable AI Classification",
+            "default": true,
+            "help_text": "Use AI to classify repos by use case"
+          }
+        ]
+      }
+    ]
+  },
+  "health_checks": [
+    {
+      "name": "zyte_connectivity",
+      "description": "Verify Zyte API key and connectivity"
+    },
+    {
+      "name": "github_accessibility",
+      "description": "Check GitHub is accessible"
+    },
+    {
+      "name": "cache_database",
+      "description": "Verify cache database is accessible"
+    }
+  ],
+  "scheduling": {
+    "enabled": true,
+    "default_interval": "weekly",
+    "configurable": true
+  },
+  "tags": [
+    "stable",
+    "plugin-expansion",
+    "research",
+    "web-scraping"
+  ]
+}

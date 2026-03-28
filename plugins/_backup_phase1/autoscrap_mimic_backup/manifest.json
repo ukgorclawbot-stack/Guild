@@ -1,0 +1,17 @@
+{
+  "name": "autoscrap_mimic",
+  "version": "1.0.0",
+  "description": "Intelligent web content extraction with Merlin multi-model integration for AutoScraper",
+  "plugin_type": "intelligence",
+  "capabilities": [
+    "autoscrap.scrape",
+    "autoscrap.batch_scrape",
+    "autoscrap.pattern_learning",
+    "autoscrap.multi_model_analysis",
+    "autoscrap.entity_extraction"
+  ],
+  "dependencies": [],
+  "intelligence_enabled": true,
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
+}
