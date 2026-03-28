@@ -6,7 +6,9 @@ Exports:
 - EventAlertGenerator: Converts metrics to alerts based on configurable rules
 - AlertRule: Configuration for alert generation
 - EventCorrelator: Detects cascading failure patterns
-- CorrelationPattern: Represents detected alert correlations
+- IncidentGroup: Represents grouped incidents
+- PatternSynthesizer: Extracts remediation patterns
+- RemediationPattern: Extracted remediation patterns
 - MeshEventSubscriber: Listens to NATS mesh events and updates topology
 """
 
@@ -18,9 +20,18 @@ from core.events.alert_generator import (
 )
 from core.events.event_correlator import (
     EventCorrelator,
-    CorrelationPattern,
+    IncidentGroup,
+    IncidentReference,
+    CorrelationLink,
+    CorrelationType,
     get_event_correlator,
-    reset_event_correlator,
+)
+from core.events.pattern_synthesizer import (
+    PatternSynthesizer,
+    RemediationPattern,
+    RootCauseAnalysis,
+    PatternType,
+    get_pattern_synthesizer,
 )
 from core.events.mesh_event_subscriber import (
     MeshEventSubscriber,
@@ -35,9 +46,16 @@ __all__ = [
     "get_alert_generator",
     "reset_alert_generator",
     "EventCorrelator",
-    "CorrelationPattern",
+    "IncidentGroup",
+    "IncidentReference",
+    "CorrelationLink",
+    "CorrelationType",
     "get_event_correlator",
-    "reset_event_correlator",
+    "PatternSynthesizer",
+    "RemediationPattern",
+    "RootCauseAnalysis",
+    "PatternType",
+    "get_pattern_synthesizer",
     "MeshEventSubscriber",
     "MeshEventIntegration",
     "get_mesh_event_subscriber",
