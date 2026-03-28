@@ -1,7 +1,53 @@
 # AAS Roadmap (Repo)
 
+> **⭐ START HERE**: New continuous phase roadmap consolidating Phases 2C–6 is now available at [PHASE_CONTINUOUS_ROADMAP.md](PHASE_CONTINUOUS_ROADMAP.md)
+
 This is the single, repo-specific roadmap for AaroneousAutomationSuite.
 For cross-repo alignment, see `guild/ROADMAP.md`.
+
+---
+
+## 🗺️ Strategic Navigation (Updated 2026-03-28)
+
+### Current Execution Status
+
+- **Status**: Phase 6 (Integration & Observability) Complete ✅
+- **Total Tests**: 568 (all passing)
+- **Current Stage**: Stage 2 (Converge) — from PHASE_X authority model
+- **Delivery Model**: Continuous, trigger-based progression (no calendar lock)
+
+### Consolidated Phase Documents
+
+Start with one of these based on your needs:
+
+| Resource | Purpose | Link |
+|---|---|---|
+| **Continuous Roadmap** | Shows all Phases 2C–6 as integrated progression with swim lanes | [PHASE_CONTINUOUS_ROADMAP.md](PHASE_CONTINUOUS_ROADMAP.md) |
+| **Navigation Hub** | Quick reference with phase overview, lane ownership, authority hierarchy | [PHASE_CONTINUOUS_NAVIGATION.md](PHASE_CONTINUOUS_NAVIGATION.md) |
+| **Phase 2C Kickoff** | Reliability kernel (durability, dedup, JetStream) | [../PHASE_2C_KICKOFF.md](../PHASE_2C_KICKOFF.md) |
+| **Phase 3 Kickoff** | Memory substrate (hive runtime, cluster coordination) | [../PHASE_3_KICKOFF.md](../PHASE_3_KICKOFF.md) |
+| **Phase 4 Kickoff** | Autonomy engine (incident lifecycle, action execution) | [../PHASE_4_KICKOFF.md](../PHASE_4_KICKOFF.md) |
+| **Phase 5 Kickoff** | Distributed autonomy (multi-node cluster, leader election) | [../PHASE_5_KICKOFF.md](../PHASE_5_KICKOFF.md) |
+| **Phase 6 Kickoff** | Integration & observability (metrics, API, security, logging) | [../PHASE_6_KICKOFF.md](../PHASE_6_KICKOFF.md) |
+
+### Strategic Authority Hierarchy
+
+All decisions follow this order:
+
+1. **[Omnidirectional Map](planning/OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md)** — Strategic vectors + direction
+2. **[Master Roadmap Sync](MASTER_ROADMAP_SYNC.md)** — Federation coordination
+3. **[PHASE_X Continuous Model](planning/PHASE_X_LONG_TERM_DEVELOPMENT_ROADMAP_2026_2027.md)** — Execution stages + gates
+4. **Lane Plans A–D** — Implementation pathways
+5. **Phase Kickoffs** — Detailed execution
+
+### Lane Ownership
+
+| Lane | Phases | Responsibility | Details |
+|------|--------|---|---|
+| **Lane A** | All | Governance + contracts | [LANE_A docs](planning/LANE_A_CONTRACT_DESIGN_2026-03-07.md) |
+| **Lane B** | 3–6 | Producer intelligence + routing | [LANE_B docs](planning/LANE_B_PRODUCER_INTELLIGENCE_PLAN_2026-03-07.md) |
+| **Lane C** | All | Runtime + orchestration | [LANE_C docs](planning/LANE_C_RUNTIME_CONVERGENCE_PLAN_2026-03-07.md) |
+| **Lane D** | All | Reliability + observability | [LANE_D docs](planning/LANE_D_RELIABILITY_FLYWHEEL_PLAN_2026-03-07.md) |
 
 ---
 
