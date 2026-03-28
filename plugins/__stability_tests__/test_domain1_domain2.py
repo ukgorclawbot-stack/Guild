@@ -1,8 +1,12 @@
 """
-Domain 1, 2, 3 & 4 Stability Framework Validation Tests
+Domain 1-5 Stability Framework Validation Tests
 
-Validates that all 24 plugins (Infrastructure + Web & Automation + AI/LM Services + Capabilities & Mapping)
-have been wrapped with the stability framework.
+Validates that all 30 plugins across 5 domains have been wrapped with the stability framework:
+- Domain 1: Infrastructure (6 plugins)
+- Domain 2: Web & Automation (6 plugins)
+- Domain 3: AI/LM Services (6 plugins)
+- Domain 4: Capabilities & Mapping (6 plugins)
+- Domain 5: Knowledge & Utilities (6 plugins)
 """
 
 from pathlib import Path
@@ -45,11 +49,26 @@ DOMAIN4_PLUGINS = [
     "plugin_inventory",
 ]
 
-ALL_PLUGINS = DOMAIN1_PLUGINS + DOMAIN2_PLUGINS + DOMAIN3_PLUGINS + DOMAIN4_PLUGINS
+DOMAIN5_PLUGINS = [
+    "knowledge_ingest",
+    "vector_store",
+    "observability",
+    "notification_hub",
+    "resource_broker",
+    "scheduler",
+]
+
+ALL_PLUGINS = (
+    DOMAIN1_PLUGINS
+    + DOMAIN2_PLUGINS
+    + DOMAIN3_PLUGINS
+    + DOMAIN4_PLUGINS
+    + DOMAIN5_PLUGINS
+)
 
 
 def test_all_plugins_have_core_files():
-    """All 24 plugins should have 4 core stability files."""
+    """All 30 plugins should have 4 core stability files."""
     core_files = [
         "error_classifier.py",
         "fallback_strategies.py",
@@ -185,10 +204,15 @@ def test_domain4_plugins():
     assert len(DOMAIN4_PLUGINS) == 6
 
 
+def test_domain5_plugins():
+    """Domain 5 (Knowledge & Utilities) has 6 plugins."""
+    assert len(DOMAIN5_PLUGINS) == 6
+
+
 def test_total_plugins():
-    """Total 24 plugins wrapped."""
-    assert len(ALL_PLUGINS) == 24
-    assert len(set(ALL_PLUGINS)) == 24  # No duplicates
+    """Total 30 plugins wrapped."""
+    assert len(ALL_PLUGINS) == 30
+    assert len(set(ALL_PLUGINS)) == 30  # No duplicates
 
 
 def test_framework_accessible():
