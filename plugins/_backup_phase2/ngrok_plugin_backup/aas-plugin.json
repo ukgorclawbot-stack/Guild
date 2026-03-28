@@ -1,0 +1,20 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "ngrok_plugin",
+  "version": "0.1.0",
+  "description": "ngrok tunneling for development",
+  "entry": "ngrok_plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "tunnel.ngrok",
+      "version": "1.0.0",
+      "description": "Expose local services via ngrok"
+    }
+  ],
+  "tags": ["network", "devtools"]
+}

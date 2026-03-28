@@ -1,0 +1,15 @@
+{
+  "name": "maelstrom",
+  "version": "0.1.0",
+  "description": "Bridge to Project Maelstrom C# game client for Wizard101 automation",
+  "plugin_type": "automation",
+  "capabilities": [
+    "game.snapshot",
+    "game.command",
+    "maelstrom.lifecycle"
+  ],
+  "dependencies": [],
+  "intelligence_enabled": true,
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
+}

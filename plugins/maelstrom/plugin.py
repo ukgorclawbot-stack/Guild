@@ -48,21 +48,6 @@ class Plugin(UnifiedPluginBase):
             await self.maelstrom_plugin.shutdown()
         logger.success("✅ Maelstrom plugin stopped")
 
-    async def _delegate_game_command(self, payload: Dict[str, Any]) -> Any:
-        """Route canonical game.command to the legacy adapter during CP2."""
-        router = getattr(self.hub, "capability_router", None)
-        if router is None:
-            return {
-                "success": False,
-                "error": "capability_router_unavailable",
-                "capability": "game.command",
-            }
-        return await router.invoke(
-            "game.command.legacy",
-            args=payload,
-            provider="game_automation",
-        )
-
     async def _execute_capability_impl(
         self,
         capability_name: str,
@@ -71,16 +56,6 @@ class Plugin(UnifiedPluginBase):
         workflow_id: Optional[str] = None,
     ) -> Any:
         """Execute a specific capability."""
-
-        if capability_name == "game.command":
-            payload: Dict[str, Any]
-            if isinstance(data, dict):
-                payload = dict(data)
-            elif data is None:
-                payload = {}
-            else:
-                payload = {"payload": data}
-            return await self._delegate_game_command(payload)
 
         if self.maelstrom_plugin:
             if capability_name == "Start Maelstrom":

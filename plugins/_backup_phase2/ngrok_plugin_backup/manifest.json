@@ -1,0 +1,16 @@
+{
+  "name": "ngrok_plugin",
+  "version": "0.1.0",
+  "description": "ngrok tunneling for development",
+  "plugin_type": "utility",
+  "capabilities": [
+    "tunnel.ngrok"
+  ],
+  "dependencies": [],
+  "git_repository": null,
+  "author": "AAS",
+  "entry_point": "ngrok_plugin.py",
+  "config_schema": {},
+  "intelligence_enabled": true,
+  "mesh_integration": true
+}

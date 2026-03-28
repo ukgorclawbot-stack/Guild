@@ -1,13 +1,6 @@
 # Maelstrom Plugin - Project Maelstrom Integration
 # Manages the C# game client bridge for Wizard101 automation
 
+from .plugin import register, create_plugin, get_plugin
 
-def __getattr__(name: str):
-    if name in {"MaelstromPlugin", "register"}:
-        from .plugin import MaelstromPlugin, register
-
-        return {"MaelstromPlugin": MaelstromPlugin, "register": register}[name]
-    raise AttributeError(name)
-
-
-__all__ = ["MaelstromPlugin", "register"]
+__all__ = ["register", "create_plugin", "get_plugin"]
