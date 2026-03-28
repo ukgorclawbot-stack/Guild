@@ -18,6 +18,7 @@ from .health import HeartbeatMonitor, HealthChecker
 from .jetstream_integration import JetStreamClient, JetStreamConfig
 from .leader_election import LeaderElection, LeaderLease, LeaderCandidate
 from .metrics_collector import MetricsCollector, MetricEvent, MetricEventType
+from .api import DistributedAutonomyAPI
 
 __all__ = [
     "ClusterMembership",
@@ -37,4 +38,5 @@ __all__ = [
     "MetricsCollector",
     "MetricEvent",
     "MetricEventType",
+    "DistributedAutonomyAPI",
 ]
