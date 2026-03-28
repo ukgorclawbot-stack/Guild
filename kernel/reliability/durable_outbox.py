@@ -1,555 +1,368 @@
 """
-Durable Outbox for Hive Reliability Runtime (Phase 3.0)
+Durable Outbox - Write-ahead logging for guaranteed message delivery.
 
-Provides write-before-send durability for all outbound messages.
-Enables safe restart and replay of unacked messages.
+Implements file-based persistence of outgoing messages with state tracking:
+- PENDING: Message written but not yet sent
+- SENT: Message sent but not yet acknowledged
+- ACKED: Message delivered and acknowledged (ready for cleanup)
 
-Usage:
-    outbox = DurableOutbox(root_dir="/path/to/hive/data")
-    
-    # Write message to durable log before sending
-    entry = await outbox.write_message(
-        message=envelope,
-        target_topic="operations.guild.scheduler",
-        require_ack=True
-    )
-    
-    # Send the message (outside this module)
-    await transport.send(entry.envelope, topic=entry.target_topic)
-    
-    # Mark as sent after successful transmission
-    await outbox.mark_sent(entry.entry_id, transport="nats")
-    
-    # Mark as acked when receiver confirms
-    await outbox.mark_acked(entry.message_id)
-    
-    # On restart, replay all pending
-    pending = await outbox.list_pending()
-    for entry in pending:
-        await replay_engine.replay(entry)
+Startup replay ensures no messages are lost on restart.
 """
 
 import json
 import os
-from datetime import datetime, timedelta
-from pathlib import Path
-from typing import List, Optional, Any
-from dataclasses import dataclass, asdict
-from enum import Enum
 import uuid
-import asyncio
-import time
-import logging
-
-logger = logging.getLogger(__name__)
-
-
-class OutboxStatus(str, Enum):
-    """Status of an outbox entry."""
-    PENDING = "pending"
-    SENT = "sent"
-    ACKED = "acked"
-    FAILED = "failed"
-    EXPIRED = "expired"
+from dataclasses import dataclass, field, asdict
+from datetime import datetime, timedelta
+from typing import Dict, List, Optional
+from enum import Enum
+from pathlib import Path
 
 
-class OutboxTransport(str, Enum):
-    """Transport method used for delivery."""
-    NATS = "nats"
-    FILE = "file"
-    MEMORY = "memory"
-    HTTP = "http"
+class OutboxEntryState(Enum):
+    """State of an outbox entry."""
+
+    PENDING = "pending"  # Written but not sent
+    SENT = "sent"  # Sent but not acknowledged
+    ACKED = "acked"  # Delivered and acknowledged
 
 
 @dataclass
 class OutboxEntry:
-    """Single entry in the durable outbox."""
-    entry_id: str
-    message_id: str
-    target_topic: str
-    envelope: dict
-    status: str = OutboxStatus.PENDING.value
-    require_ack: bool = False
-    created_utc: str = None
-    sent_utc: Optional[str] = None
-    acked_utc: Optional[str] = None
-    delivery_attempts: int = 0
-    last_error: Optional[str] = None
-    transport: str = OutboxTransport.NATS.value
-    ttl_seconds: int = 2592000  # 30 days default
-    # Phase 3.2 JetStream integration fields
-    jetstream_sequence: Optional[int] = None
-    jetstream_stream: Optional[str] = None
-    jetstream_published: bool = False
-    
-    def __post_init__(self):
-        """Initialize timestamps if not provided."""
-        if self.created_utc is None:
-            self.created_utc = datetime.utcnow().isoformat() + "Z"
-    
-    @classmethod
-    def from_dict(cls, data: dict) -> "OutboxEntry":
-        """Create from dictionary."""
-        return cls(**data)
-    
-    def to_dict(self) -> dict:
-        """Convert to dictionary for JSON serialization."""
-        return asdict(self)
-    
-    def is_pending(self) -> bool:
-        """Check if message is still pending delivery."""
-        return self.status == OutboxStatus.PENDING.value
-    
-    def is_expired(self) -> bool:
-        """Check if message has exceeded TTL."""
-        created = datetime.fromisoformat(self.created_utc.replace('Z', '+00:00'))
-        ttl_delta = timedelta(seconds=self.ttl_seconds)
-        now = datetime.now(created.tzinfo) if created.tzinfo else datetime.utcnow()
-        return now > (created + ttl_delta)
+    """Single message in the outbox."""
+
+    id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    state: OutboxEntryState = OutboxEntryState.PENDING
+    service_name: str = ""
+    message_type: str = ""
+    payload: Dict = field(default_factory=dict)
+    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat() + "Z")
+    sent_at: Optional[str] = None
+    acked_at: Optional[str] = None
+    retry_count: int = 0
+    max_retries: int = 3
+    error_message: Optional[str] = None
+
+    def to_dict(self) -> Dict:
+        """Serialize to dict for file storage."""
+        return {
+            "id": self.id,
+            "state": self.state.value,
+            "service_name": self.service_name,
+            "message_type": self.message_type,
+            "payload": self.payload,
+            "created_at": self.created_at,
+            "sent_at": self.sent_at,
+            "acked_at": self.acked_at,
+            "retry_count": self.retry_count,
+            "max_retries": self.max_retries,
+            "error_message": self.error_message,
+        }
+
+    @staticmethod
+    def from_dict(d: Dict) -> "OutboxEntry":
+        """Deserialize from dict."""
+        entry = OutboxEntry(
+            id=d.get("id", str(uuid.uuid4())),
+            state=OutboxEntryState(d.get("state", "pending")),
+            service_name=d.get("service_name", ""),
+            message_type=d.get("message_type", ""),
+            payload=d.get("payload", {}),
+            created_at=d.get("created_at", datetime.utcnow().isoformat() + "Z"),
+            sent_at=d.get("sent_at"),
+            acked_at=d.get("acked_at"),
+            retry_count=d.get("retry_count", 0),
+            max_retries=d.get("max_retries", 3),
+            error_message=d.get("error_message"),
+        )
+        return entry
 
 
 class DurableOutbox:
     """
-    Hive-local durable message store for guaranteed delivery.
-    
-    Stores all outbound messages before transmission, tracks delivery state,
-    and enables replay on restart.
-    
-    Phase 3.2 Enhancement: Optional JetStream replication for cluster-wide durability.
-    When jetstream_publisher is provided, messages are replicated to JetStream cluster
-    after local disk write (hybrid durability model).
-    
-    Storage: File-based (JSON lines) with optional upgrade to SQLite.
-    Concurrency: Thread-safe via asyncio lock.
+    File-based write-ahead log for guaranteed message delivery.
+
+    Persists messages before sending, tracks state changes, and supports
+    startup replay to recover undelivered messages.
+
+    Thread-safe (requires external locking for concurrent access).
     """
-    
-    def __init__(self, root_dir: str = None, jetstream_publisher=None):
+
+    def __init__(self, storage_dir: str = "./outbox"):
         """
         Initialize durable outbox.
-        
+
         Args:
-            root_dir: Root directory for outbox data.
-                     Defaults to current working directory.
-            jetstream_publisher: Optional JetStreamPublisher for cluster replication.
-                                If provided, enables Phase 3.2 hybrid durability.
+            storage_dir: Directory to store outbox files
         """
-        if root_dir is None:
-            root_dir = os.getcwd()
-        
-        self.root_dir = Path(root_dir)
-        self.outbox_dir = self.root_dir / "outbox"
-        self.outbox_dir.mkdir(parents=True, exist_ok=True)
-        
-        # Main outbox log (append-only)
-        self.outbox_log = self.outbox_dir / "outbox.jsonl"
-        
-        # Index for fast lookups: entry_id -> file offset
-        self.index_file = self.outbox_dir / "outbox.index.json"
-        
-        # In-memory cache of all entries
-        self._entries: dict[str, OutboxEntry] = {}
-        self._lock = asyncio.Lock()
-        
-        # Phase 3.2: Optional JetStream integration
-        self._jetstream_publisher = jetstream_publisher
-        self._jetstream_enabled = jetstream_publisher is not None
-        
-        # Phase 3.3: Metrics integration
-        try:
-            from kernel.reliability.metrics import get_collector
-            self._metrics = get_collector()
-        except ImportError:
-            self._metrics = None
-        
-        # Note: Call _load_entries() explicitly after construction
-        # (removed auto-load to avoid event loop issues in __init__)
-    
-    async def _load_entries(self) -> None:
-        """Load all existing entries from disk on startup."""
-        if not self.outbox_log.exists():
+        self.storage_dir = Path(storage_dir)
+        self.storage_dir.mkdir(parents=True, exist_ok=True)
+
+        # Main outbox file (append-only log)
+        self.outbox_file = self.storage_dir / "outbox.jsonl"
+
+        # Index for fast lookups (in-memory, can be rebuilt from log)
+        self._entries: Dict[str, OutboxEntry] = {}
+
+        # Load existing entries from file
+        self._load_from_file()
+
+    def _load_from_file(self) -> None:
+        """Load all entries from outbox file."""
+        if not self.outbox_file.exists():
             return
-        
-        async with self._lock:
-            with open(self.outbox_log, 'r') as f:
+
+        try:
+            with open(self.outbox_file, "r") as f:
                 for line in f:
-                    if not line.strip():
-                        continue
-                    try:
-                        data = json.loads(line.strip())
+                    if line.strip():
+                        data = json.loads(line)
                         entry = OutboxEntry.from_dict(data)
-                        self._entries[entry.entry_id] = entry
-                    except Exception as e:
-                        print(f"Warning: Failed to load outbox entry: {e}")
-    
-    async def write_message(
+                        self._entries[entry.id] = entry
+        except (json.JSONDecodeError, IOError) as e:
+            # Log but don't fail - partial file corruption is acceptable
+            print(f"Warning: Could not load outbox file: {e}")
+
+    def write_message(
         self,
-        message: dict,
-        target_topic: str,
-        require_ack: bool = False,
-        ttl_seconds: int = 2592000
+        service_name: str,
+        message_type: str,
+        payload: Dict,
+        entry_id: Optional[str] = None,
     ) -> OutboxEntry:
         """
-        Write message to durable outbox before transmission.
-        
-        Phase 3.0: Write to local disk first (synchronous durability)
-        Phase 3.2: Optionally replicate to JetStream cluster (async replication)
-        Phase 3.3: Collect metrics on writes and latency
-        
+        Write a message to the outbox before sending.
+
         Args:
-            message: Operation envelope dict to store
-            target_topic: NATS topic or transport destination
-            require_ack: Whether this message requires ACK
-            ttl_seconds: Time-to-live before auto-expiry
-        
+            service_name: Target service name
+            message_type: Type of message
+            payload: Message payload (dict)
+            entry_id: Optional specific ID (for idempotency)
+
         Returns:
-            OutboxEntry with entry_id for tracking
-        
-        Raises:
-            ValueError: If message format invalid
-            IOError: If write to disk fails
+            OutboxEntry that was created
         """
-        write_start_time = time.time()
-        
-        # Validate required fields
-        if not isinstance(message, dict):
-            raise ValueError("message must be a dict")
-        if "message_id" not in message:
-            raise ValueError("message must contain message_id")
-        if not target_topic:
-            raise ValueError("target_topic required")
-        
-        # Create entry
         entry = OutboxEntry(
-            entry_id=str(uuid.uuid4()),
-            message_id=message.get("message_id"),
-            target_topic=target_topic,
-            envelope=message,
-            require_ack=require_ack,
-            ttl_seconds=ttl_seconds,
-            created_utc=datetime.utcnow().isoformat() + "Z"
+            id=entry_id or str(uuid.uuid4()),
+            state=OutboxEntryState.PENDING,
+            service_name=service_name,
+            message_type=message_type,
+            payload=payload.copy(),
         )
-        
-        try:
-            async with self._lock:
-                # Phase 3.0: Write to local disk first (MUST be synchronous)
-                with open(self.outbox_log, 'a') as f:
-                    f.write(json.dumps(entry.to_dict()) + '\n')
-                
-                # Store in memory
-                self._entries[entry.entry_id] = entry
-            
-            # Phase 3.2: Replicate to JetStream asynchronously
-            if self._jetstream_enabled:
-                try:
-                    ack = await self._jetstream_publisher.publish_with_confirmation(
-                        subject=target_topic,
-                        envelope=message,
-                        timeout_seconds=5.0,
-                    )
-                    # Update entry with JetStream metadata
-                    entry.jetstream_sequence = ack.sequence
-                    entry.jetstream_stream = ack.stream
-                    entry.jetstream_published = True
-                    await self._append_entry(entry)
-                except Exception as e:
-                    # Fallback: DurableOutbox will handle on restart
-                    # Log warning but don't fail the write
-                    logger.warning(f"JetStream publish failed for {entry.entry_id}: {e}")
-                    entry.last_error = str(e)
-                    await self._append_entry(entry)
-            
-            # Phase 3.3: Record metrics
-            write_latency = time.time() - write_start_time
-            if self._metrics:
-                self._metrics.record_outbox_write("success", write_latency)
-                # Update size metrics asynchronously
-                asyncio.create_task(self._update_outbox_metrics())
-            
-            return entry
-        
-        except Exception as e:
-            # Phase 3.3: Record failure metric
-            write_latency = time.time() - write_start_time
-            if self._metrics:
-                self._metrics.record_outbox_write("error", write_latency)
-                error_type = type(e).__name__.lower()
-                self._metrics.record_outbox_error(error_type)
-            raise
-    
-    async def _update_outbox_metrics(self) -> None:
-        """Update outbox size and message count metrics"""
-        if not self._metrics or not self.outbox_log.exists():
-            return
-        
-        try:
-            # Get current file size
-            size_bytes = self.outbox_log.stat().st_size
-            message_count = len(self._entries)
-            self._metrics.set_outbox_size(size_bytes, message_count)
-        except Exception as e:
-            logger.debug(f"Failed to update outbox metrics: {e}")
-    
-    async def mark_sent(self, entry_id: str, transport: str = "nats") -> None:
+
+        # Store in memory
+        self._entries[entry.id] = entry
+
+        # Append to file (append-only, immutable history)
+        self._append_entry_to_file(entry)
+
+        return entry
+
+    def _append_entry_to_file(self, entry: OutboxEntry) -> None:
+        """Append entry to outbox file."""
+        with open(self.outbox_file, "a") as f:
+            f.write(json.dumps(entry.to_dict()) + "\n")
+
+    def mark_sent(self, entry_id: str) -> Optional[OutboxEntry]:
         """
-        Record that message was successfully sent.
-        
+        Mark entry as sent (waiting for acknowledgment).
+
         Args:
-            entry_id: Entry ID to mark as sent
-            transport: Transport used (nats, file, http, etc.)
-        
-        Raises:
-            KeyError: If entry_id not found
-        """
-        async with self._lock:
-            if entry_id not in self._entries:
-                raise KeyError(f"Entry {entry_id} not found")
-            
-            entry = self._entries[entry_id]
-            entry.status = OutboxStatus.SENT.value
-            entry.sent_utc = datetime.utcnow().isoformat() + "Z"
-            entry.transport = transport
-            entry.delivery_attempts += 1
-            
-            # Write updated entry
-            await self._append_entry(entry)
-    
-    async def mark_acked(self, message_id: str) -> None:
-        """
-        Record that message was acknowledged by receiver.
-        
-        Args:
-            message_id: Message ID that was acked
-        
+            entry_id: ID of entry to mark
+
         Returns:
-            True if entry found and marked, False otherwise
+            Updated entry, or None if not found
         """
-        async with self._lock:
-            # Find entry by message_id
-            for entry_id, entry in self._entries.items():
-                if entry.message_id == message_id:
-                    entry.status = OutboxStatus.ACKED.value
-                    entry.acked_utc = datetime.utcnow().isoformat() + "Z"
-                    await self._append_entry(entry)
-                    return
-    
-    async def list_pending(self) -> List[OutboxEntry]:
-        """
-        Get all pending (non-acked) messages for replay.
-        
-        Returns:
-            List of OutboxEntry objects with status=pending or sent
-        """
-        async with self._lock:
-            return [
-                entry for entry in self._entries.values()
-                if entry.status in [OutboxStatus.PENDING.value, OutboxStatus.SENT.value]
-                and not entry.is_expired()
-            ]
-    
-    async def cleanup_acked(self, before_utc: datetime = None) -> int:
-        """
-        Remove acked messages older than cutoff.
-        
-        Args:
-            before_utc: Delete acked messages before this time.
-                       Defaults to 7 days ago.
-        
-        Returns:
-            Count of entries deleted
-        """
-        if before_utc is None:
-            before_utc = datetime.utcnow() - timedelta(days=7)
-        
-        # Ensure timezone consistency
-        if before_utc.tzinfo is None:
-            # If before_utc is naive, we compare with naive datetimes
-            pass
-        
-        async with self._lock:
-            to_delete = []
-            for entry_id, entry in self._entries.items():
-                if entry.status == OutboxStatus.ACKED.value:
-                    if entry.acked_utc:
-                        acked_time = datetime.fromisoformat(
-                            entry.acked_utc.replace('Z', '+00:00')
-                        )
-                        # Make acked_time naive if before_utc is naive
-                        if before_utc.tzinfo is None and acked_time.tzinfo is not None:
-                            acked_time = acked_time.replace(tzinfo=None)
-                        if acked_time < before_utc:
-                            to_delete.append(entry_id)
-            
-            # Remove from memory
-            for entry_id in to_delete:
-                del self._entries[entry_id]
-            
-            # Rewrite log without deleted entries
-            await self._rewrite_log()
-            
-            return len(to_delete)
-    
-    async def cleanup_expired(self) -> int:
-        """
-        Remove expired entries (exceeded TTL).
-        
-        Returns:
-            Count of entries deleted
-        """
-        async with self._lock:
-            to_delete = [
-                entry_id for entry_id, entry in self._entries.items()
-                if entry.is_expired()
-            ]
-            
-            for entry_id in to_delete:
-                del self._entries[entry_id]
-            
-            if to_delete:
-                await self._rewrite_log()
-            
-            return len(to_delete)
-    
-    async def get_entry(self, entry_id: str) -> Optional[OutboxEntry]:
-        """
-        Retrieve a single entry by ID.
-        
-        Args:
-            entry_id: Entry ID to retrieve
-        
-        Returns:
-            OutboxEntry or None if not found
-        """
-        async with self._lock:
-            return self._entries.get(entry_id)
-    
-    async def get_by_message_id(self, message_id: str) -> Optional[OutboxEntry]:
-        """
-        Find entry by original message_id.
-        
-        Args:
-            message_id: Message ID to search for
-        
-        Returns:
-            OutboxEntry or None if not found
-        """
-        async with self._lock:
-            for entry in self._entries.values():
-                if entry.message_id == message_id:
-                    return entry
+        if entry_id not in self._entries:
             return None
-    
-    async def count_by_status(self) -> dict[str, int]:
+
+        entry = self._entries[entry_id]
+        if entry.state != OutboxEntryState.PENDING:
+            return None
+
+        entry.state = OutboxEntryState.SENT
+        entry.sent_at = datetime.utcnow().isoformat() + "Z"
+        entry.retry_count = 0
+
+        self._update_entry_in_file(entry)
+        return entry
+
+    def mark_acked(self, entry_id: str) -> Optional[OutboxEntry]:
         """
-        Get count of entries by status.
-        
+        Mark entry as acknowledged (delivery confirmed).
+
+        Args:
+            entry_id: ID of entry to mark
+
         Returns:
-            Dict mapping status to count
+            Updated entry, or None if not found
         """
-        async with self._lock:
-            counts = {}
-            for status in OutboxStatus:
-                counts[status.value] = 0
-            
-            for entry in self._entries.values():
-                counts[entry.status] = counts.get(entry.status, 0) + 1
-            
-            return counts
-    
-    async def _append_entry(self, entry: OutboxEntry) -> None:
-        """Append updated entry to log (internal)."""
-        with open(self.outbox_log, 'a') as f:
-            f.write(json.dumps(entry.to_dict()) + '\n')
-    
-    async def _rewrite_log(self) -> None:
-        """Rewrite log file with only current entries (internal)."""
-        with open(self.outbox_log, 'w') as f:
-            for entry in self._entries.values():
-                f.write(json.dumps(entry.to_dict()) + '\n')
-    
-    async def health_check(self) -> dict[str, Any]:
+        if entry_id not in self._entries:
+            return None
+
+        entry = self._entries[entry_id]
+        if entry.state not in [OutboxEntryState.PENDING, OutboxEntryState.SENT]:
+            return None
+
+        entry.state = OutboxEntryState.ACKED
+        entry.acked_at = datetime.utcnow().isoformat() + "Z"
+
+        self._update_entry_in_file(entry)
+        return entry
+
+    def mark_failed(self, entry_id: str, error: str) -> Optional[OutboxEntry]:
         """
-        Get health status of outbox.
-        
+        Mark entry as failed with error message.
+
+        Args:
+            entry_id: ID of entry
+            error: Error message
+
         Returns:
-            Dict with health metrics
+            Updated entry, or None if not found
         """
-        counts = await self.count_by_status()
+        if entry_id not in self._entries:
+            return None
+
+        entry = self._entries[entry_id]
+        entry.error_message = error
+        entry.retry_count += 1
+
+        self._update_entry_in_file(entry)
+        return entry
+
+    def _update_entry_in_file(self, entry: OutboxEntry) -> None:
+        """Update entry in file (rewrite entire file)."""
+        # For simplicity, we rewrite the entire file
+        # In production, could use a more sophisticated append-log with compaction
+        with open(self.outbox_file, "w") as f:
+            for e_id in sorted(self._entries.keys()):
+                e = self._entries[e_id]
+                f.write(json.dumps(e.to_dict()) + "\n")
+
+    def get_entry(self, entry_id: str) -> Optional[OutboxEntry]:
+        """Get entry by ID."""
+        return self._entries.get(entry_id)
+
+    def list_pending(self) -> List[OutboxEntry]:
+        """List all PENDING entries (not yet sent)."""
+        return [
+            e for e in self._entries.values() if e.state == OutboxEntryState.PENDING
+        ]
+
+    def list_sent(self) -> List[OutboxEntry]:
+        """List all SENT entries (sent but not acked)."""
+        return [e for e in self._entries.values() if e.state == OutboxEntryState.SENT]
+
+    def list_all(self, state: Optional[OutboxEntryState] = None) -> List[OutboxEntry]:
+        """
+        List all entries, optionally filtered by state.
+
+        Args:
+            state: Optional state to filter by
+
+        Returns:
+            List of matching entries
+        """
+        if state:
+            return [e for e in self._entries.values() if e.state == state]
+        return list(self._entries.values())
+
+    def cleanup_acked(self, older_than_hours: int = 24) -> int:
+        """
+        Remove acknowledged entries older than specified duration.
+
+        Args:
+            older_than_hours: Remove entries acked longer ago than this
+
+        Returns:
+            Number of entries removed
+        """
+        cutoff_time = datetime.utcnow() - timedelta(hours=older_than_hours)
+        cutoff_iso = cutoff_time.isoformat() + "Z"
+
+        to_remove = []
+        for entry_id, entry in self._entries.items():
+            if (
+                entry.state == OutboxEntryState.ACKED
+                and entry.acked_at
+                and entry.acked_at < cutoff_iso
+            ):
+                to_remove.append(entry_id)
+
+        # Remove from memory
+        for entry_id in to_remove:
+            del self._entries[entry_id]
+
+        # Rewrite file without removed entries
+        if to_remove:
+            self._update_entry_in_file(self.get_entry("dummy") or OutboxEntry())
+            # Actually rewrite with remaining entries
+            with open(self.outbox_file, "w") as f:
+                for e_id in sorted(self._entries.keys()):
+                    e = self._entries[e_id]
+                    f.write(json.dumps(e.to_dict()) + "\n")
+
+        return len(to_remove)
+
+    def get_stats(self) -> Dict:
+        """Get outbox statistics."""
+        total = len(self._entries)
+        pending = len(
+            [e for e in self._entries.values() if e.state == OutboxEntryState.PENDING]
+        )
+        sent = len(
+            [e for e in self._entries.values() if e.state == OutboxEntryState.SENT]
+        )
+        acked = len(
+            [e for e in self._entries.values() if e.state == OutboxEntryState.ACKED]
+        )
+
         return {
-            "status": "healthy" if counts[OutboxStatus.FAILED.value] == 0 else "degraded",
-            "total_entries": len(self._entries),
-            "counts": counts,
-            "outbox_size_mb": self.outbox_log.stat().st_size / (1024 * 1024) if self.outbox_log.exists() else 0,
-            "jetstream_enabled": self._jetstream_enabled,
+            "total_entries": total,
+            "pending": pending,
+            "sent": sent,
+            "acked": acked,
+            "file_size_bytes": self.outbox_file.stat().st_size
+            if self.outbox_file.exists()
+            else 0,
         }
-    
-    async def on_startup_recover(self) -> dict[str, int]:
+
+    def replay_pending(self) -> List[OutboxEntry]:
         """
-        Phase 3.2: Unified restart recovery with JetStream.
-        
-        On Hive startup, this method:
-        1. Loads all pending entries from local disk (Phase 3.0)
-        2. Checks if already replicated to JetStream (Phase 3.2)
-        3. Re-publishes to JetStream if needed
-        
+        Get all entries that need to be resent (PENDING or SENT).
+
+        Called at startup to recover from failures.
+
         Returns:
-            Dict with recovery statistics
+            List of entries to resend
         """
-        stats = {
-            "total_pending": 0,
-            "jetstream_already_replicated": 0,
-            "jetstream_republished": 0,
-            "jetstream_failed": 0,
-            "local_only": 0,
-        }
-        
-        pending = await self.list_pending()
-        stats["total_pending"] = len(pending)
-        
-        if not self._jetstream_enabled:
-            # No JetStream, all messages are local only
-            stats["local_only"] = len(pending)
-            return stats
-        
-        for entry in pending:
-            if entry.jetstream_published and entry.jetstream_sequence:
-                # Already replicated to JetStream
-                stats["jetstream_already_replicated"] += 1
-            else:
-                # Not yet replicated, re-publish
-                try:
-                    ack = await self._jetstream_publisher.publish_with_confirmation(
-                        subject=entry.target_topic,
-                        envelope=entry.envelope,
-                        timeout_seconds=5.0,
-                    )
-                    entry.jetstream_sequence = ack.sequence
-                    entry.jetstream_stream = ack.stream
-                    entry.jetstream_published = True
-                    await self._append_entry(entry)
-                    stats["jetstream_republished"] += 1
-                except Exception as e:
-                    print(f"Warning: JetStream republish failed for {entry.entry_id}: {e}")
-                    stats["jetstream_failed"] += 1
-        
-        return stats
+        return [
+            e
+            for e in self._entries.values()
+            if e.state in [OutboxEntryState.PENDING, OutboxEntryState.SENT]
+        ]
+
+    def clear_all(self) -> None:
+        """Clear all entries (for testing)."""
+        self._entries.clear()
+        if self.outbox_file.exists():
+            self.outbox_file.unlink()
 
 
-# Singleton instance (will be created in kernel init)
+# Global singleton
 _outbox_instance: Optional[DurableOutbox] = None
 
 
-async def get_outbox(root_dir: str = None) -> DurableOutbox:
-    """
-    Get or create the global DurableOutbox instance.
-    
-    Args:
-        root_dir: Root directory for outbox data
-    
-    Returns:
-        DurableOutbox singleton
-    """
+def get_outbox(storage_dir: str = "./outbox") -> DurableOutbox:
+    """Get or create global DurableOutbox instance."""
     global _outbox_instance
     if _outbox_instance is None:
-        _outbox_instance = DurableOutbox(root_dir)
-        await _outbox_instance._load_entries()
+        _outbox_instance = DurableOutbox(storage_dir)
     return _outbox_instance
+
+
+def reset_outbox() -> None:
+    """Reset global outbox instance (for testing)."""
+    global _outbox_instance
+    _outbox_instance = None

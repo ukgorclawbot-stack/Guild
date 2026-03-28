@@ -1,5 +1,5 @@
 """
-Kernel Reliability Module (Phase 3)
+Kernel Reliability Module (Phase 2C/3)
 
 Provides durability and fault tolerance primitives:
 - Durable Outbox: Write-before-send message durability
@@ -11,9 +11,9 @@ Provides durability and fault tolerance primitives:
 from .durable_outbox import (
     DurableOutbox,
     OutboxEntry,
-    OutboxStatus,
-    OutboxTransport,
+    OutboxEntryState,
     get_outbox,
+    reset_outbox,
 )
 from .receiver_dedup import (
     ReceiverDedupLog,
@@ -33,9 +33,9 @@ from .ack_listener import (
 __all__ = [
     "DurableOutbox",
     "OutboxEntry",
-    "OutboxStatus",
-    "OutboxTransport",
+    "OutboxEntryState",
     "get_outbox",
+    "reset_outbox",
     "ReceiverDedupLog",
     "DedupEntry",
     "get_dedup_log",
@@ -45,4 +45,3 @@ __all__ = [
     "AckListener",
     "create_ack_listener",
 ]
-
