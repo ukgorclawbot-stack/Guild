@@ -1,0 +1,29 @@
+"""
+Distributed Autonomy Module
+
+Phase 5: Distributed Autonomy with JetStream-based coordination.
+
+Enables multi-node autonomy platforms with:
+- Dynamic node discovery and cluster formation
+- JetStream-based leader election
+- Distributed incident delegation across nodes
+- Cross-cluster deduplication
+- Multi-node incident coordination with failure recovery
+"""
+
+from .cluster import ClusterMembership, NodeRegistry
+from .constants import NodeState, ClusterState
+from .exceptions import DistributedError, ClusterError, LeaderElectionError
+from .health import HeartbeatMonitor, HealthChecker
+
+__all__ = [
+    "ClusterMembership",
+    "NodeRegistry",
+    "NodeState",
+    "ClusterState",
+    "DistributedError",
+    "ClusterError",
+    "LeaderElectionError",
+    "HeartbeatMonitor",
+    "HealthChecker",
+]

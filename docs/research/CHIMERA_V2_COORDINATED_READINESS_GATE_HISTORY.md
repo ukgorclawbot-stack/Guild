@@ -2,6 +2,7 @@
 
 | Generated (UTC) | Date | Overall | Steps Passed | Include Strict | Report JSON |
 |---|---|---|---:|---|---|
+| `2026-03-28T15:41:25Z` | `2026-03-28` | `FAIL` | `0/2` | `no` | `docs/research/CHIMERA_V2_COORDINATED_READINESS_GATE_REPORT_2026-03-28.json` |
 | `2026-03-28T15:11:22Z` | `2026-03-28` | `FAIL` | `0/2` | `no` | `docs/research/CHIMERA_V2_COORDINATED_READINESS_GATE_REPORT_2026-03-28.json` |
 | `2026-03-28T14:41:25Z` | `2026-03-28` | `FAIL` | `0/2` | `no` | `docs/research/CHIMERA_V2_COORDINATED_READINESS_GATE_REPORT_2026-03-28.json` |
 | `2026-03-28T14:11:23Z` | `2026-03-28` | `FAIL` | `0/2` | `no` | `docs/research/CHIMERA_V2_COORDINATED_READINESS_GATE_REPORT_2026-03-28.json` |
@@ -201,5 +202,4 @@
 | `2026-03-24T12:41:22Z` | `2026-03-24` | `PASS` | `2/2` | `no` | `docs/research/CHIMERA_V2_COORDINATED_READINESS_GATE_REPORT_2026-03-24.json` |
 | `2026-03-24T12:11:21Z` | `2026-03-24` | `PASS` | `2/2` | `no` | `docs/research/CHIMERA_V2_COORDINATED_READINESS_GATE_REPORT_2026-03-24.json` |
 | `2026-03-24T11:41:21Z` | `2026-03-24` | `PASS` | `2/2` | `no` | `docs/research/CHIMERA_V2_COORDINATED_READINESS_GATE_REPORT_2026-03-24.json` |
-| `2026-03-24T11:11:21Z` | `2026-03-24` | `PASS` | `2/2` | `no` | `docs/research/CHIMERA_V2_COORDINATED_READINESS_GATE_REPORT_2026-03-24.json` |
 
