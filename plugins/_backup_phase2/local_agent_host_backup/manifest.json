@@ -1,0 +1,15 @@
+{
+  "name": "local_agent_host",
+  "version": "1.0.0",
+  "description": "Local agent host with HTTP/WS API, LM Studio proxy, and tool execution.",
+  "plugin_type": "utility",
+  "capabilities": [
+    "Start Host",
+    "Stop Host",
+    "Get Status"
+  ],
+  "dependencies": [],
+  "intelligence_enabled": true,
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
+}

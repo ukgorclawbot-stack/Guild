@@ -1,0 +1,19 @@
+{
+  "name": "game_automation",
+  "version": "0.2.0",
+  "description": "Unified Wizard101 game automation via Project Maelstrom integration",
+  "plugin_type": "automation",
+  "capabilities": [
+    "game.movement",
+    "game.trainer",
+    "game.command",
+    "game.action",
+    "game.state",
+    "game.imitation",
+    "game.template"
+  ],
+  "dependencies": [],
+  "intelligence_enabled": true,
+  "mesh_integration": true,
+  "entry_point": "plugin.py"
+}
