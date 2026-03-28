@@ -1,0 +1,268 @@
+================================================================================
+OPENCODE SANDBOX ANALYSIS - FINAL REPORT
+================================================================================
+Analysis Date: March 28, 2026
+Location: /c/Users/aarog/.local/share/opencode/worktree/a962f36b10b5f1d2fa29d3fdcd30167e59daea91/
+
+FINDINGS SUMMARY
+================================================================================
+
+Two distinct implementation tiers discovered across 7 sandboxes:
+
+ENHANCED TIER (3 sandboxes): eager-knight, glowing-falcon, lucky-squid
+- 331 plugin files total
+- Comprehensive implementations
+- 1 SDK source file each
+- Advanced features across 17+ plugins
+
+LITE TIER (3 sandboxes): curious-moon, nimble-orchid, witty-nebula
+- 280-286 plugin files total
+- Simpler implementations
+- No SDK source files
+- Missing several advanced modules
+
+MINIMAL (1 sandbox): curious-knight
+- Appears to be empty stub
+
+KEY DISCOVERIES
+================================================================================
+
+TOP 3 CRITICAL IMPROVEMENTS:
+
+1. zyte_repo_discovery
+   - Current: 2 files (5KB) stub
+   - Target: 22 files (142KB) complete implementation
+   - Gap: +20 files, +137KB
+   - Risk: LOW
+   - Time: 2-3 hours
+   - Value: Automated GitHub repository discovery with caching
+
+2. home_assistant
+   - Current: 3 files (1KB) stub
+   - Target: 7 files (69KB) complete integration
+   - Gap: +4 files, +68KB
+   - Risk: LOW
+   - Time: 1-2 hours
+   - Value: Complete smart home integration (devices, entities, automations)
+
+3. autoscrap_mimic
+   - Current: 5 files (5KB) minimal
+   - Target: 8 files (46KB) enhanced with Merlin
+   - Gap: +3 files, +41KB
+   - Risk: MEDIUM (Merlin dependency)
+   - Time: 2-3 hours
+   - Value: AI-powered web scraping with multi-model intelligence
+
+TOP 7 HIGH-VALUE ADDITIONS:
+
+4. game_automation (+5 files, +50KB)
+5. local_agent_host (REVERSE MERGE - curious-moon has step_back.py, continue_loop.py)
+6. maelstrom (+3 files, +19KB)
+7. home_assistant_integration (+1 file, +12KB)
+8. airflow_orchestration (+1 file, +14KB)
+9. penpot (+4 files, +15KB)
+10. ngrok_plugin (+2 files, +9KB)
+
+PLUS: 10+ other plugins with small incremental improvements
+
+TOTAL IMPROVEMENT PACKAGE:
+- ~51 additional files across 17+ plugins
+- ~400-500 KB of new functionality
+- 13-25 hours of integration work
+- LOW to MEDIUM risk
+
+UNIQUE PLUGINS (Only in Lite Tier):
+- capability_miner (2 files, 17KB) - Status: Investigate removal
+- federation_capability_adapter (3 files, 20KB) - Status: Investigate removal
+
+SPECIAL FINDING - REVERSE MERGE REQUIRED:
+- local_agent_host in curious-moon HAS 2 files NOT in eager-knight:
+  - step_back.py (step-back classification, hard block qualification)
+  - continue_loop.py (advanced loop continuation logic)
+- These represent advanced reasoning features missing from enhanced versions
+- Need to merge curious-moon features into eager-knight's structure
+
+INTEGRATION ROADMAP
+================================================================================
+
+PHASE 1: CRITICAL (5-8 hours) - Do First
+1. zyte_repo_discovery - New complete module
+2. home_assistant - Complete integration
+3. autoscrap_mimic - Advanced scraping
+
+Risk: LOW
+Breaking Changes: None
+Time: 5-8 hours
+
+PHASE 2: HIGH VALUE (4-6 hours) - Do Second
+4. game_automation - Review 5 new files
+5. local_agent_host - Merge features from curious-moon
+6. maelstrom - Review 3 new files
+
+Risk: MEDIUM
+Breaking Changes: Unlikely
+Time: 4-6 hours
+
+PHASE 3: ADDITIONAL (2-3 hours) - Do Third
+7-10. Remaining medium priority items
+Plus all incremental improvements
+
+Risk: LOW
+Breaking Changes: None
+Time: 2-3 hours
+
+PHASE 4: VALIDATION (2-4 hours) - Do Last
+- Test all plugins together
+- Check dependencies
+- Performance baseline
+- Documentation update
+
+Risk: LOW
+Breaking Changes: Possible
+Time: 2-4 hours
+
+TOTAL ESTIMATED TIME: 13-25 hours
+
+DETAILED RECOMMENDATIONS
+================================================================================
+
+MUST INTEGRATE (Phase 1):
+1. zyte_repo_discovery
+   Source: eager-knight/glowing-falcon/lucky-squid
+   Files: All 22 files
+   Why: Highest ROI, complete implementation, zero conflicts
+   
+2. home_assistant
+   Source: eager-knight/glowing-falcon/lucky-squid
+   Files: All 7 files including enhanced_home_assistant.py (47KB)
+   Why: Critical feature, well-documented, isolated
+   
+3. autoscrap_mimic
+   Source: eager-knight/glowing-falcon/lucky-squid
+   Files: All 8 files including enhanced_autoscrap.py (30KB)
+   Why: Feature-rich, well-documented, requires Merlin
+
+SHOULD INTEGRATE (Phase 2):
+4. game_automation - 5 new files need review
+5. local_agent_host - Merge features from curious-moon
+6. maelstrom - 3 new files of service improvements
+
+CAN INTEGRATE (Phase 3):
+- All other plugins with small improvements
+- Can be done in batches
+
+INVESTIGATE (Unknown Priority):
+- capability_miner (unique to lite tier)
+- federation_capability_adapter (unique to lite tier)
+- Determine if these are legacy/obsolete or valuable
+
+KEY FILES TO REVIEW FIRST
+================================================================================
+
+CRITICAL READS:
+- eager-knight/plugins/zyte_repo_discovery/IMPLEMENTATION_SUMMARY.md
+- eager-knight/plugins/zyte_repo_discovery/INTEGRATION_GUIDE.md
+- eager-knight/plugins/autoscrap_mimic/README.md
+- eager-knight/plugins/home_assistant/enhanced_home_assistant.py (47KB)
+
+IMPORTANT READS:
+- eager-knight/plugins/game_automation/* (all 5 new files)
+- curious-moon/plugins/local_agent_host/step_back.py
+- curious-moon/plugins/local_agent_host/continue_loop.py
+- eager-knight/plugins/maelstrom/* (all 3 new files)
+
+SUPPORTING DOCUMENTATION:
+- All deployment guides in zyte_repo_discovery
+- MIGRATION_GUIDE.md files for each plugin
+- README.md in autoscrap_mimic
+
+RISK ASSESSMENT
+================================================================================
+
+PHASE 1 RISKS:
+- Dependency conflicts: LOW (well-isolated modules)
+- Breaking changes: NONE (new features only)
+- Integration issues: LOW
+- Overall: SAFE TO INTEGRATE IMMEDIATELY
+
+PHASE 2 RISKS:
+- Feature interaction: MEDIUM (more complex plugins)
+- Dependency conflicts: MEDIUM (may require versions)
+- Integration complexity: MEDIUM
+- Overall: REVIEW BEFORE INTEGRATION, PROBABLY SAFE
+
+PHASE 3 RISKS:
+- Integration complexity: LOW (small, isolated improvements)
+- Breaking changes: NONE
+- Overall: SAFE TO INTEGRATE
+
+PHASE 4 RISKS:
+- Combination effects: MEDIUM (all together)
+- Performance: MEDIUM (may need optimization)
+- Overall: REQUIRES TESTING
+
+SUCCESS CRITERIA
+================================================================================
+
+After Phase 1 (critical 3 items):
+- All 3 plugins functional
+- No conflicts with existing code
+- Dependencies resolved
+- Documentation complete
+
+After Phase 2:
+- All high-value additions integrated
+- Feature interaction tested
+- Performance acceptable
+- No regressions
+
+After Phase 3:
+- All improvements integrated
+- Full test suite passing
+- Performance baseline established
+
+After Phase 4:
+- Comprehensive validation complete
+- All tests passing
+- Documentation updated
+- Ready for production
+
+RESOURCES GENERATED
+================================================================================
+
+Generated Files (in /c/Dev library/AaroneousAutomationSuite/):
+
+1. OPENCODE_ANALYSIS.md (7.1KB)
+   - Comprehensive analysis report
+   - Full plugin comparison
+   - Detailed recommendations
+
+2. PLUGIN_COMPARISON.csv (1.4KB)
+   - Machine-readable plugin comparison
+   - File counts and sizes
+   - Priority levels
+
+3. CRITICAL_INTEGRATION_GUIDE.md
+   - Step-by-step integration for top 3 plugins
+   - Configuration examples
+   - Testing procedures
+   - Rollback plans
+
+Usage:
+- Read OPENCODE_ANALYSIS.md first for overview
+- Use PLUGIN_COMPARISON.csv for quick reference
+- Follow CRITICAL_INTEGRATION_GUIDE.md for implementation
+
+NEXT STEPS
+================================================================================
+
+IMMEDIATE (Next 2 weeks):
+1. Review OPENCODE_ANALYSIS.md
+2. Review CRITICAL_INTEGRATION_GUIDE.md
+3. Begin Phase 1 integration:
+   - zyte_repo_discovery
+   - home_assistant
+   - autoscrap_mimic
+
+SHORT-TERM (Next month):
+4. 

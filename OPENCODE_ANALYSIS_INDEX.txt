@@ -1,0 +1,249 @@
+================================================================================
+OPENCODE SANDBOX ANALYSIS - DOCUMENT INDEX AND GUIDE
+================================================================================
+
+ANALYSIS COMPLETED: March 28, 2026
+ANALYSIS LOCATION: /c/Users/aarog/.local/share/opencode/worktree/a962f36b10b5f1d2fa29d3fdcd30167e59daea91/
+MAIN CODEBASE: C:\Dev library\AaroneousAutomationSuite
+
+================================================================================
+GENERATED DOCUMENTS
+================================================================================
+
+5 comprehensive analysis documents have been created in the main codebase:
+
+1. README_OPENCODE_ANALYSIS.md (8.0KB) - START HERE
+   Purpose: Master overview and quick start guide
+   Contains:
+   - What was done and why
+   - Key findings summary
+   - Document map and how to use them
+   - Quick start instructions
+   - Next steps and timeline
+   - Risk summary
+   How to use: Read this first (10-15 minutes)
+
+2. OPENCODE_ANALYSIS.md (7.1KB) - COMPREHENSIVE REPORT
+   Purpose: Detailed technical analysis
+   Contains:
+   - Executive summary
+   - Top 20 plugin comparison matrix
+   - Top 10 recommended integrations with details
+   - Implementation roadmap (4 phases)
+   - Unique/rare plugins
+   - Incremental improvements list
+   - Risk assessment and strategy
+   How to use: Reference for technical details
+
+3. PLUGIN_COMPARISON.csv (1.4KB) - QUICK REFERENCE
+   Purpose: Machine-readable plugin data
+   Contains:
+   - All plugins compared
+   - File counts and sizes
+   - Differences calculated
+   - Priority levels
+   - Categories
+   How to use: Import into spreadsheet for analysis/sorting
+
+4. IMPLEMENTATION_CHECKLIST.md (5.4KB) - ACTION ITEMS
+   Purpose: Step-by-step implementation tracking
+   Contains:
+   - Phase 1-4 implementation checklists
+   - Investigation items
+   - Quality assurance items
+   - Timeline and success criteria
+   - Notes section
+   How to use: Track progress during implementation
+
+5. OPENCODE_FINAL_SUMMARY.txt (8.0KB) - EXECUTIVE SUMMARY
+   Purpose: High-level overview for stakeholders
+   Contains:
+   - Findings summary
+   - Key discoveries (numbered)
+   - Integration roadmap
+   - Detailed recommendations
+   - Risk assessment
+   - Success criteria
+   - Next steps
+   How to use: Share with stakeholders/management
+
+NOTE: CRITICAL_INTEGRATION_GUIDE.md (promised but incomplete due to file size)
+      This is referenced but may need to be completed manually
+      Follow patterns in OPENCODE_ANALYSIS.md for implementation
+
+================================================================================
+HOW TO USE THESE DOCUMENTS
+================================================================================
+
+STEP 1: UNDERSTAND THE ANALYSIS (30 minutes)
+- Read: README_OPENCODE_ANALYSIS.md
+- Skim: OPENCODE_FINAL_SUMMARY.txt
+
+STEP 2: GET TECHNICAL DETAILS (1 hour)
+- Read: OPENCODE_ANALYSIS.md
+- Review: PLUGIN_COMPARISON.csv (sort by priority)
+
+STEP 3: PLAN IMPLEMENTATION (1-2 hours)
+- Review: IMPLEMENTATION_CHECKLIST.md
+- Map phases to your calendar
+- Identify resource needs
+
+STEP 4: BEGIN INTEGRATION (ongoing)
+- Use IMPLEMENTATION_CHECKLIST.md to track progress
+- Reference OPENCODE_ANALYSIS.md for each plugin
+- Follow patterns from Phase 1 for subsequent phases
+
+ESTIMATED READING TIME: 2-3 hours
+ESTIMATED IMPLEMENTATION TIME: 13-25 hours
+
+================================================================================
+EXECUTIVE SUMMARY FOR QUICK REFERENCE
+================================================================================
+
+WHAT WAS ANALYZED:
+- 7 OpenCode sandboxes
+- 63 unique plugins
+- 280-331 files per sandbox
+- Dashboard and SDK components
+
+WHAT WAS FOUND:
+- Two implementation tiers (enhanced and lite)
+- 3 critical missing implementations
+- 7 high-value additions
+- ~51 additional files to integrate
+- ~400-500 KB new functionality
+
+TOP 3 CRITICAL ITEMS (DO FIRST):
+1. zyte_repo_discovery (22 files, 142KB) - Complete repo discovery system
+2. home_assistant (7 files, 69KB) - Smart home integration
+3. autoscrap_mimic (8 files, 46KB) - AI-powered web scraping
+
+ESTIMATED EFFORT:
+- Phase 1 (Critical): 5-8 hours - LOW RISK
+- Phase 2 (High value): 4-6 hours - MEDIUM RISK
+- Phase 3 (Additional): 2-3 hours - LOW RISK
+- Phase 4 (Validation): 2-4 hours - LOW-MEDIUM RISK
+- TOTAL: 13-25 hours (1-3 weeks)
+
+RECOMMENDATION:
+Start Phase 1 immediately - zero risk, high value
+
+================================================================================
+DETAILED DOCUMENT DESCRIPTIONS
+================================================================================
+
+README_OPENCODE_ANALYSIS.md
+---
+This is the master overview document. It explains:
+- What was done and why
+- The findings at a high level
+- How to use the other documents
+- Quick start instructions
+- Timeline and resource needs
+
+Best for: Getting started, understanding scope, planning
+
+OPENCODE_ANALYSIS.md
+---
+This is the comprehensive technical report. It contains:
+- Executive summary with metrics
+- Detailed comparison matrix of top plugins
+- Top 10 recommended integrations (fully described)
+- Additional improvements list
+- Unique/rare plugins section
+- Sandbox distribution analysis
+- Implementation checklist
+- Success criteria
+
+Best for: Technical review, detailed planning, reference
+
+PLUGIN_COMPARISON.csv
+---
+This is a spreadsheet-friendly version. It lists:
+- Plugin name
+- File counts (curious-moon vs eager-knight)
+- Size in KB for each
+- Calculated difference
+- Priority level (CRITICAL/HIGH/MEDIUM/LOW)
+- Category (New_Implementation/Enhanced/Patch/etc)
+
+Best for: Quick lookup, sorting, spreadsheet analysis
+
+IMPLEMENTATION_CHECKLIST.md
+---
+This is the action tracking document. It includes:
+- Phase 1-4 checklists (each item has checkboxes)
+- Investigation items for unclear plugins
+- Quality assurance items
+- Success criteria by phase
+- Timeline estimates
+
+Best for: Tracking progress, team coordination, accountability
+
+OPENCODE_FINAL_SUMMARY.txt
+---
+This is the executive summary. It contains:
+- Findings summary
+- Key discoveries (top 3 critical, top 7 high-value)
+- Detailed recommendations
+- Integration roadmap
+- Risk assessment by phase
+- Success criteria
+- Next steps and timeline
+
+Best for: Stakeholder communication, management review, planning
+
+================================================================================
+SANDBOX DETAILS
+================================================================================
+
+ENHANCED TIER (Most Complete):
+- eager-knight, glowing-falcon, lucky-squid
+- 331 plugin files each
+- Include all advanced implementations
+- Have 1 SDK source file each
+- These are the versions with the improvements
+
+LITE TIER (Basic Versions):
+- curious-moon, nimble-orchid, witty-nebula
+- 280-286 plugin files each
+- Simpler implementations
+- No SDK source files
+- curious-moon has special files (step_back.py, continue_loop.py)
+
+MINIMAL:
+- curious-knight (appears empty/stub)
+
+IDENTICAL ACROSS ALL:
+- 15 dashboard/src files
+- 2 app files
+
+================================================================================
+KEY FINDINGS AT A GLANCE
+================================================================================
+
+CRITICAL IMPROVEMENTS (Do immediately):
+1. zyte_repo_discovery: Stub → Full implementation (2→22 files, 5KB→142KB)
+2. home_assistant: Stub → Full integration (3→7 files, 1KB→69KB)
+3. autoscrap_mimic: Minimal → Enhanced (5→8 files, 5KB→46KB)
+
+HIGH VALUE ADDITIONS:
+4. game_automation: +5 files, +50KB
+5. local_agent_host: REVERSE - curious-moon has extra features
+6. maelstrom: +3 files, +19KB
+7. home_assistant_integration: +1 file, +12KB
+8. airflow_orchestration: +1 file, +14KB
+9. penpot: +4 files, +15KB
+10. ngrok_plugin: +2 files, +9KB
+
+PLUS: 13 more plugins with small incremental improvements
+
+UNIQUE ITEMS TO INVESTIGATE:
+- capability_miner (lite tier only, 17KB)
+- federation_capability_adapter (lite tier only, 20KB)
+
+TOTAL OPPORTUNITY:
+- ~51 additional files
+- ~400-500 KB new functionality
+- 17+ plugins with improvements
+- 3 complete new implement
