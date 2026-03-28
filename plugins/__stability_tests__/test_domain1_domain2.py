@@ -1,7 +1,7 @@
 """
-Domain 1, 2 & 3 Stability Framework Validation Tests
+Domain 1, 2, 3 & 4 Stability Framework Validation Tests
 
-Validates that all 18 plugins (Infrastructure + Web & Automation + AI/LM Services)
+Validates that all 24 plugins (Infrastructure + Web & Automation + AI/LM Services + Capabilities & Mapping)
 have been wrapped with the stability framework.
 """
 
@@ -36,11 +36,20 @@ DOMAIN3_PLUGINS = [
     "myfortress_service_adapter",
 ]
 
-ALL_PLUGINS = DOMAIN1_PLUGINS + DOMAIN2_PLUGINS + DOMAIN3_PLUGINS
+DOMAIN4_PLUGINS = [
+    "capability_miner",
+    "capability_registry",
+    "discovery_engine",
+    "plugin_capability_mapper",
+    "plugin_intent_router",
+    "plugin_inventory",
+]
+
+ALL_PLUGINS = DOMAIN1_PLUGINS + DOMAIN2_PLUGINS + DOMAIN3_PLUGINS + DOMAIN4_PLUGINS
 
 
 def test_all_plugins_have_core_files():
-    """All 18 plugins should have 4 core stability files."""
+    """All 24 plugins should have 4 core stability files."""
     core_files = [
         "error_classifier.py",
         "fallback_strategies.py",
@@ -171,10 +180,15 @@ def test_domain3_plugins():
     assert len(DOMAIN3_PLUGINS) == 6
 
 
+def test_domain4_plugins():
+    """Domain 4 (Capabilities & Mapping) has 6 plugins."""
+    assert len(DOMAIN4_PLUGINS) == 6
+
+
 def test_total_plugins():
-    """Total 18 plugins wrapped."""
-    assert len(ALL_PLUGINS) == 18
-    assert len(set(ALL_PLUGINS)) == 18  # No duplicates
+    """Total 24 plugins wrapped."""
+    assert len(ALL_PLUGINS) == 24
+    assert len(set(ALL_PLUGINS)) == 24  # No duplicates
 
 
 def test_framework_accessible():
