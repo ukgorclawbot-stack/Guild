@@ -39,6 +39,29 @@ from core.events.mesh_event_subscriber import (
     get_mesh_event_subscriber,
     reset_mesh_event_subscriber,
 )
+from core.events.pattern_handler import (
+    PatternHandler,
+    RemediationAction,
+    ActionPlan,
+    PatternHandlerEvent,
+    PatternStatus,
+    ExecutionStrategy,
+    get_handler,
+)
+from core.events.action_executor import (
+    ActionExecutor,
+    ActionExecution,
+    ExecutionResult,
+    ExecutionMetrics,
+    get_executor,
+)
+from core.events.approval_manager import (
+    ApprovalManager,
+    ApprovalRequest,
+    ApprovalPolicy,
+    ApprovalStatus,
+    get_approval_manager,
+)
 
 __all__ = [
     "EventAlertGenerator",
@@ -60,4 +83,21 @@ __all__ = [
     "MeshEventIntegration",
     "get_mesh_event_subscriber",
     "reset_mesh_event_subscriber",
+    "PatternHandler",
+    "RemediationAction",
+    "ActionPlan",
+    "PatternHandlerEvent",
+    "PatternStatus",
+    "ExecutionStrategy",
+    "get_handler",
+    "ActionExecutor",
+    "ActionExecution",
+    "ExecutionResult",
+    "ExecutionMetrics",
+    "get_executor",
+    "ApprovalManager",
+    "ApprovalRequest",
+    "ApprovalPolicy",
+    "ApprovalStatus",
+    "get_approval_manager",
 ]
