@@ -8,7 +8,7 @@ import inspect
 import secrets
 import uuid
 from urllib.parse import urlencode
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Any, Optional, List, cast
 from asyncio.subprocess import PIPE
@@ -5188,5 +5188,153 @@ def create_app(hub: ManagerHub) -> FastAPI:
         register_achievements_routes(app, hub)
     except Exception as e:
         logger.error(f"Failed to register achievements routes: {e}")
+
+    # --- Custom Metrics Endpoints (Phase 2B Tier 1) ---
+    from core.metrics.custom_registry import get_custom_metrics_registry, MetricType
+
+    custom_metrics_registry = get_custom_metrics_registry(
+        phase2_registry.metrics_hub.registry
+        if hasattr(phase2_registry, "metrics_hub")
+        else None
+    )
+
+    @app.post("/metrics/custom/submit")
+    async def submit_custom_metric(request: Request):
+        """Submit a custom metric.
+
+        Request body:
+        {
+            "metric_name": "request_latency_ms",
+            "metric_type": "gauge",  # gauge, counter, histogram
+            "value": 42.5,
+            "labels": {"service": "api", "endpoint": "/health"},
+            "ttl_seconds": 3600,
+            "help_text": "Request latency in milliseconds",
+            "unit": "ms"
+        }
+        """
+        try:
+            payload = await request.json()
+
+            metric_name = payload.get("metric_name")
+            metric_type = payload.get("metric_type", "gauge")
+            value = payload.get("value")
+            labels = payload.get("labels", {})
+            ttl_seconds = payload.get("ttl_seconds")
+            help_text = payload.get("help_text")
+            unit = payload.get("unit")
+
+            if not metric_name or value is None:
+                return {"success": False, "error": "metric_name and value are required"}
+
+            success, error = custom_metrics_registry.submit_metric(
+                metric_name=metric_name,
+                metric_type=metric_type,
+                value=value,
+                labels=labels,
+                ttl_seconds=ttl_seconds,
+                help_text=help_text,
+                unit=unit,
+            )
+
+            if success:
+                return {
+                    "success": True,
+                    "message": f"Metric '{metric_name}' submitted successfully",
+                    "metric_name": metric_name,
+                    "metric_type": metric_type,
+                    "value": value,
+                }
+            else:
+                return {"success": False, "error": error}
+
+        except Exception as e:
+            logger.error(f"Failed to submit custom metric: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.get("/metrics/custom")
+    async def list_custom_metrics(request: Request):
+        """List all active custom metrics."""
+        try:
+            metrics = custom_metrics_registry.list_metrics()
+            stats = custom_metrics_registry.get_stats()
+
+            return {
+                "success": True,
+                "metrics": metrics,
+                "stats": stats,
+            }
+
+        except Exception as e:
+            logger.error(f"Failed to list custom metrics: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.get("/metrics/custom/{metric_name}")
+    async def get_custom_metric(metric_name: str, request: Request):
+        """Get a specific custom metric."""
+        try:
+            entry = custom_metrics_registry.get_metric(metric_name)
+
+            if entry:
+                return {
+                    "success": True,
+                    "metric_name": metric_name,
+                    "metric_type": entry.schema.metric_type.value,
+                    "value": entry.schema.value,
+                    "labels": entry.schema.labels,
+                    "unit": entry.schema.unit,
+                    "created_at": datetime.fromtimestamp(
+                        entry.created_at, tz=timezone.utc
+                    ).isoformat(),
+                    "ttl_remaining_seconds": int(entry.time_to_live()),
+                    "help_text": entry.schema.help_text,
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": f"Metric '{metric_name}' not found or expired",
+                }
+
+        except Exception as e:
+            logger.error(f"Failed to get custom metric: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.delete("/metrics/custom/{metric_name}")
+    async def delete_custom_metric(metric_name: str, request: Request):
+        """Delete a custom metric."""
+        try:
+            deleted = custom_metrics_registry.delete_metric(metric_name)
+
+            if deleted:
+                return {
+                    "success": True,
+                    "message": f"Metric '{metric_name}' deleted",
+                    "metric_name": metric_name,
+                }
+            else:
+                return {"success": False, "error": f"Metric '{metric_name}' not found"}
+
+        except Exception as e:
+            logger.error(f"Failed to delete custom metric: {e}")
+            return {"success": False, "error": str(e)}
+
+    @app.post("/metrics/custom/cleanup")
+    async def cleanup_custom_metrics(request: Request):
+        """Manually trigger cleanup of expired metrics."""
+        try:
+            removed = custom_metrics_registry.cleanup()
+
+            return {
+                "success": True,
+                "message": f"Cleaned up {removed} expired metrics",
+                "metrics_removed": removed,
+                "stats": custom_metrics_registry.get_stats(),
+            }
+
+        except Exception as e:
+            logger.error(f"Failed to cleanup custom metrics: {e}")
+            return {"success": False, "error": str(e)}
+
+    # --- End Custom Metrics Endpoints ---
 
     return app
