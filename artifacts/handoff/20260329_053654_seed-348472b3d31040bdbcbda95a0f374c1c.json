@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-348472b3d31040bdbcbda95a0f374c1c",
+  "topic": "Bounty [The Tactician]: Abstract 'adapt_strategy_selection' for Swarm Intelligence",
+  "query": "The adapt_strategy_selection function in core/game_automation/strategy_optimizer.py is currently coupled to game states. Abstract this algorithm into a generalized 'Swarm Context Optimizer' in core/ so Guild agents can use it to pivot coding/planning strategies dynamically when encountering unexpected issues like test failures. Submit a PR.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:36:54.518741+00:00"
+}

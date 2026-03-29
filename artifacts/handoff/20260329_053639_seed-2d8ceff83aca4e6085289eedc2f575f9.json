@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-2d8ceff83aca4e6085289eedc2f575f9",
+  "topic": "Bounty [The Quartermaster]: Expose 'automate_batch_quest' as a Guild Tool",
+  "query": "The CLI functions automate_pipeline and automate_batch_quest in scripts/aas_cli.py manage task queueing. Refactor these into a core service accessible via the Guild's tool registry. This will allow the Guildmaster to dynamically spin up local AAS daemon workers from within an agentic workflow.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:36:39.063282+00:00"
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-0a05c425ac3c4244927654663b699bef",
+  "topic": "Bounty [The Blacksmith]: Extract and Register 'siphon_feature' Capability",
+  "query": "The capability miner found 'siphon_feature' in core/mimic_manager.py (Score 8.0). It converts feature descriptions/code into AAS plugins. Refactor this to be a standalone, registered capability/tool that Guild agents can invoke natively to generate plugins on demand. Ensure it adheres to the v1.0.0 Plugin schemas and submit a PR.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:36:32.388605+00:00"
+}
