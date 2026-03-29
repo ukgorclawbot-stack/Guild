@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-fc7d991e27d14cc788577de9cbf91452",
+  "topic": "Bounty [For AAS Core]: Adopt Library's 'infer_hindsight_fixes' Algorithm",
+  "query": "The AAS core orchestration engine (unified_orchestrator.py) lacks strong self-repair. The capability miner found an incredible 'infer_hindsight_fixes' algorithm hidden inside the Library repository's CI scripts. The Guild must extract this logic and integrate it into AAS core's error recovery loop.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:05:38.805088+00:00"
+}

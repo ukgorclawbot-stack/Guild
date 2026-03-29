@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-5c69ca88a51e4a8298ce9c388d6ce794",
+  "topic": "Bounty [For Maelstrom]: Upgrade Game Injection via 'Games' Repo Tools",
+  "query": "Maelstrom needs better ways to manage game clients. The Games repo contains highly scored advanced_process_manager and service_manager capabilities. The Guild must integrate these capabilities into Maelstrom's core engine, upgrading Maelstrom's ability to gracefully hook, pause, and kill game instances.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:05:22.744564+00:00"
+}

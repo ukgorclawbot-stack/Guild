@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-f1bf7340e6c6432d93853a930bee4cf2",
+  "topic": "Bounty [For MyFortress]: Integrate Advanced Metrics from 'Games' Repo",
+  "query": "MyFortress serves as our intelligence gateway, but the Games repo has superior health tools (system_health_check, mysql_comprehensive_health_check, network_speed_test). The Guild must migrate and wire up these advanced diagnostic tools directly into the MyFortress intelligence dashboard endpoints.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:05:30.563768+00:00"
+}

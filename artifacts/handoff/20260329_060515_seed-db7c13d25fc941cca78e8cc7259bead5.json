@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-db7c13d25fc941cca78e8cc7259bead5",
+  "topic": "Bounty [For Merlin]: Integrate Chatterbox TTS for Voice-Enabled Agents",
+  "query": "The capability miner revealed powerful TTS capabilities (generate_tts_audio) in the chatterbox repository. To enhance Merlin's AI agents, the Guild must create a bridge plugin inside Merlin that consumes the modularized Chatterbox API, allowing Merlin to optionally output spoken audio responses.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:05:15.605330+00:00"
+}
