@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-b325aaf448b7486792b25c9c042fac37",
+  "topic": "Bounty [MyFortress]: Expose Intelligence Dashboards as APIs",
+  "query": "The capability miner found that MyFortress implements 'intelligence_health_check', 'get_collaboration_opportunities', and 'get_plugin_analytics' inside API route wrappers. Decouple the core logic from the FastAPI routes into an internal Service layer. This allows the Guildmaster to directly query MyFortress analytics without making HTTP calls.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:50:57.828622+00:00"
+}

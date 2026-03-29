@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-af4ff04aee124ef6bb620e776e08054a",
+  "topic": "Bounty [Maelstrom]: Refactor Game Client API for Capability Registry",
+  "query": "The capability miner revealed that Maelstrom contains powerful hooks for game client automation like 'teleport_to_friend_from_list', 'is_in_dialog', 'attempt_cast', and 'build_collision_shapes'. Wrap these embedded extension hooks into a standardized MaelstromPlugin format so the Guild can execute them directly over the NATS bus.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:50:39.024855+00:00"
+}

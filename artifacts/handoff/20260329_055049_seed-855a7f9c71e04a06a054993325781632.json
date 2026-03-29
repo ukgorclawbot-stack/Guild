@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-855a7f9c71e04a06a054993325781632",
+  "topic": "Bounty [Library]: Extract Contract Inference Algorithms",
+  "query": "The capability miner found 'infer_hindsight_fixes' and 'run_recursive' inside AaroneousAutomationSuite/Library/scripts/recursive_hardening.py. Extract this logic into a formal Library module so Guild agents can programmatically call it to self-repair failing discovery schema checks.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:50:49.155051+00:00"
+}
