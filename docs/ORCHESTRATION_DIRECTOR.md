@@ -121,6 +121,22 @@ The validator checks:
 - **Linkage integrity**: All `outcome_record.work_packet_id` references point to valid work-packet records
 - **JSON validity**: All record files parse correctly
 
+Direct module usage is also supported for Guild agents and CI helpers:
+
+```python
+from pathlib import Path
+
+from core.orchestration_validation import run_validation
+
+results = run_validation(
+    repo_root=Path("."),
+    skip_schema=True,
+)
+
+if not results.is_valid():
+    raise SystemExit(1)
+```
+
 Exit codes:
 - `0` = All validations passed
 - `1` = One or more validation failures (CI-friendly)
