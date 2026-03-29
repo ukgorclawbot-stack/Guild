@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-ffcd1a69df2c4891954655b30c611239",
+  "topic": "Bounty [Workbench]: Enforce ephemeral-job runners and PR Handoff SLAs",
+  "query": "Adopt two top-priority Workbench hygiene changes: 1. If self-hosted is adopted, enforce ephemeral-job runners and forbid long-lived shared runner state (WB-SUG-072). 2. Add 'PR Handoff Aging and Assignment SLA' policies (WB-RS-021) into the core CI workflow checks to ensure stale PRs are flagged or auto-assigned.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:21:15.306253+00:00"
+}

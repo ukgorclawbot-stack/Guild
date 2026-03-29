@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-3ae5155b4a7e44e29315ff3eb69fa029",
+  "topic": "Bounty [Merlin]: Uncertainty-Aware DMS Escalation",
+  "query": "Implement Uncertainty-Aware DMS Escalation in Merlin based on suggestion 897afe06. DMS is currently selected using simple length/task heuristics. Instead, evaluate uncertainty or confidence signals before escalating to the more expensive oracle DMS model. Add this logic to _should_prefer_dms in merlin_adaptive_llm.py, merlin_parallel_llm.py, and merlin_streaming_llm.py. Protect with a feature flag.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:20:56.877297+00:00"
+}

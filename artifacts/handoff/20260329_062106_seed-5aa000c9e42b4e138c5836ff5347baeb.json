@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-5aa000c9e42b4e138c5836ff5347baeb",
+  "topic": "Bounty [AndroidApp]: Fix redundant status check debounce",
+  "query": "Implement 'Chronos Gate' debounce and dedupe in AndroidApp's MainViewModel.refreshStatus. Currently, auto-refresh loops and manual refreshes can trigger redundant status checks in short windows, wasting resources. Prevent duplicate network requests within short timeframes. Ensure all tests still pass.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:21:06.066520+00:00"
+}
