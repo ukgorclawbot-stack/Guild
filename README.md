@@ -7,7 +7,22 @@ AAS serves as the **central integration hub** for the Aaroneous Dev Library, ena
 - **Want the UI?** See `dashboard/README.md` for the Mission Control dashboard.
 - **Monitoring System?** See `monitoring/README.md` - Docker Compose monitoring stack for Mesh Coordinator
 
-Quick path:
+## Quick Start (Windows)
+For a fresh Windows installation:
+1. Ensure Python 3.11+ is installed.
+2. Open PowerShell as Administrator and run:
+```powershell
+.\scripts\windows\setup_windows_env.ps1 -Full
+```
+3. Edit the newly created `.env` file to add your API keys.
+4. Start the hub:
+```powershell
+.\.venv\Scripts\Activate.ps1
+python hub.py
+```
+For more details, check out `docs/WINDOWS_SETUP.md`.
+
+## Quick Start (Linux/macOS)
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # Windows: .\.venv\Scripts\Activate.ps1

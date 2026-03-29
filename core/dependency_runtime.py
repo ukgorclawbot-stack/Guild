@@ -111,10 +111,17 @@ def ensure_dependencies(
 
     if process.returncode != 0:
         detail = process.stderr.strip() or process.stdout.strip() or "pip failed"
+
+        # Provide more context if it's a known C++ build tools issue
+        if "Microsoft Visual C++" in detail or "vcvarsall.bat" in detail:
+            detail = f"Missing C++ Build Tools. Please install from https://visualstudio.microsoft.com/visual-cpp-build-tools/.\n\nRaw error: {detail[:3000]}"
+        else:
+            detail = f"pip install failed with code {process.returncode}. Output:\n{detail[:3000]}"
+
         result = DependencyResult(
             ok=False,
             status="install_failed",
-            detail=detail[:4000],
+            detail=detail,
             signature=signature,
             installed=False,
             duration_seconds=time.time() - start,

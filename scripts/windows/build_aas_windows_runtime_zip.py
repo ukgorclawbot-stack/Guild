@@ -5,10 +5,13 @@ import argparse
 import json
 import shutil
 from pathlib import Path
+import urllib.request
 from zipfile import ZIP_DEFLATED, ZipFile
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+NATS_VERSION = "2.10.14"
+NATS_WIN_URL = f"https://github.com/nats-io/nats-server/releases/download/v{NATS_VERSION}/nats-server-v{NATS_VERSION}-windows-amd64.zip"
 
 INCLUDE_PATHS = [
     "hub.py",
@@ -17,6 +20,11 @@ INCLUDE_PATHS = [
     "plugins",
     "contracts",
     "requirements.txt",
+    "requirements-core.txt",
+    "requirements-ui.txt",
+    "requirements-ml.txt",
+    "requirements-automation.txt",
+    "requirements-dev.txt",
     "constraints.txt",
     ".env.example",
     "README.md",
@@ -71,6 +79,29 @@ def _zip_dir(source_root: Path, zip_path: Path) -> None:
             zf.write(path, rel.as_posix())
 
 
+def _download_and_extract_nats(payload_root: Path) -> None:
+    nats_dir = payload_root / "nats" / "bin"
+    nats_dir.mkdir(parents=True, exist_ok=True)
+    nats_exe = nats_dir / "nats-server.exe"
+
+    if nats_exe.exists():
+        return
+
+    print(f"Downloading NATS server from {NATS_WIN_URL}...")
+    zip_path = payload_root / "nats.zip"
+    try:
+        urllib.request.urlretrieve(NATS_WIN_URL, zip_path)
+        with ZipFile(zip_path, "r") as zf:
+            for info in zf.infolist():
+                if info.filename.endswith("nats-server.exe"):
+                    info.filename = "nats-server.exe"
+                    zf.extract(info, nats_dir)
+                    break
+    finally:
+        if zip_path.exists():
+            zip_path.unlink()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Build a portable AAS Windows runtime zip payload"
@@ -98,6 +129,9 @@ def main(argv: list[str] | None = None) -> int:
         dst = payload_root / relative
         _copy_entry(src, dst)
         copied.append(relative)
+
+    _download_and_extract_nats(payload_root)
+    copied.append("nats/bin/nats-server.exe")
 
     (payload_root / "VERSION").write_text(version, encoding="utf-8")
     metadata = {

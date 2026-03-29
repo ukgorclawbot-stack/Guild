@@ -133,6 +133,12 @@ def render_inno_script(
         "[Run]",
         (
             'Filename: "powershell.exe"; '
+            'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\\scripts\\windows\\setup_windows_env.ps1"""; '
+            "Flags: runhidden waituntilterminated; "
+            'StatusMsg: "Setting up Python environment and dependencies..."'
+        ),
+        (
+            'Filename: "powershell.exe"; '
             'Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\\scripts\\windows\\register_aas_orchestrator_startup_task.ps1"" '
             '-InstallRoot ""{app}"" -ExecutablePath ""{app}\\AAS Hub.exe"" -FallbackRepoPath ""{app}"""; '
             "Flags: runhidden; "
