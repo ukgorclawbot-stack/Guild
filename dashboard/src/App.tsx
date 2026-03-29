@@ -22,6 +22,7 @@ import ControlCenterTab from './tabs/ControlCenterTab';
 import OverviewTab from './tabs/OverviewTab';
 import TasksTab from './tabs/TasksTab';
 import HealthTab from './tabs/HealthTab';
+import StabilityTab from './tabs/StabilityTab';
 import { fetchWithTimeout, fetchJson } from './data/api';
 import { useRegistry } from './hooks/useRegistry';
 import useHealth from './hooks/useHealth';
@@ -451,6 +452,7 @@ const ACTIVE_TABS = [
   'game-automation',
   'systems',
   'github',
+  'stability',
   'security',
   'settings',
 ] as const;
@@ -888,6 +890,7 @@ function App() {
   const [dataErrors, setDataErrors] = useState<Record<string, string>>({});
   const [hivesStatus, setHivesStatus] = useState<HiveStatusSummary | null>(null);
   const [swarmNodes, setSwarmNodes] = useState<SwarmNodeStatus[]>([]);
+  const [stabilityData, setStabilityData] = useState<any>(null);
   const [swarmActionBusyId, setSwarmActionBusyId] = useState<string | null>(null);
   const [guildStatus, setGuildStatus] = useState<GuildStatusResponse | null>(null);
   const [merlinStatus, setMerlinStatus] = useState<MerlinStatus | null>(null);
@@ -2835,6 +2838,17 @@ function App() {
         recordError('lm_studio', err);
         setLmStudioStatus('offline');
         setLmStudioModels([]);
+      }
+
+      try {
+        const stabilityRes = await fetchWithTimeout(`${API_BASE}/stability/metrics`);
+        if (stabilityRes.ok) {
+          recordApiCall(true);
+          setStabilityData(await stabilityRes.json());
+        }
+      } catch (err) {
+        recordApiCall(false);
+        recordError('stability', err);
       }
     } finally {
       hasLoadedRef.current = true;
@@ -5501,6 +5515,7 @@ function App() {
           <NavItem icon={<Gamepad2 size={20} />} label="Game Automation" active={activeTab === 'game-automation'} onClick={() => setActiveTab('game-automation')} />
           <NavItem icon={<Server size={20} />} label="Systems" active={activeTab === 'systems'} onClick={() => setActiveTab('systems')} />
           <NavItem icon={<Github size={20} />} label="GitHub Jobs" active={activeTab === 'github'} onClick={() => setActiveTab('github')} />
+          <NavItem icon={<Shield size={20} />} label="Stability" active={activeTab === 'stability'} onClick={() => setActiveTab('stability')} />
           <div className="pt-4 mt-4 border-t border-slate-800">
             <NavItem icon={<Shield size={20} />} label="Security" active={activeTab === 'security'} onClick={() => setActiveTab('security')} />
             <NavItem icon={<Settings size={20} />} label="Settings" active={activeTab === 'settings'} onClick={() => setActiveTab('settings')} />
@@ -7534,6 +7549,78 @@ function App() {
                   </p>
                 </div>
               </div>
+            </section>
+          </div>
+        )}
+
+        {activeTab === 'stability' && (
+          <div className="space-y-8">
+            <section className="bg-slate-900 rounded-2xl border border-slate-800 p-6">
+              <h3 className="text-lg font-semibold text-white mb-6">Plugin Stability (Lane D)</h3>
+              <StabilityTab 
+                metrics={stabilityData} 
+                isLoading={isLoading && !stabilityData} 
+                error={dataErrors.stability || null}
+                formatAgeFromMs={formatAgeFromMs}
+                onReset={async () => {
+                  try {
+                    const res = await fetchWithTimeout(`${API_BASE}/stability/reset`, { method: 'POST' });
+                    if (res.ok) {
+                      await fetchData();
+                      setToast({ message: 'Stability metrics reset successfully', color: 'bg-emerald-600' });
+                    }
+                  } catch (err) {
+                    setToast({ message: `Reset failed: ${getErrorMessage(err)}`, color: 'bg-rose-600' });
+                  }
+                }}
+                onUpdateConfig={async (pluginName, config) => {
+                  try {
+                    const res = await fetchWithTimeout(`${API_BASE}/stability/config/${pluginName}`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(config)
+                    });
+                    if (res.ok) {
+                      await fetchData();
+                      setToast({ message: `Config for ${pluginName} updated`, color: 'bg-emerald-600' });
+                    }
+                  } catch (err) {
+                    setToast({ message: `Update failed: ${getErrorMessage(err)}`, color: 'bg-rose-600' });
+                  }
+                }}
+                onRunStressTest={async (pluginName) => {
+                  try {
+                    const res = await fetchWithTimeout(`${API_BASE}/stability/stress-test/${pluginName}`, {
+                      method: 'POST'
+                    });
+                    if (res.ok) {
+                      const result = await res.json();
+                      await fetchData();
+                      setToast({ message: `Stress test for ${pluginName} complete`, color: 'bg-amber-600' });
+                      return result;
+                    }
+                  } catch (err) {
+                    setToast({ message: `Stress test failed: ${getErrorMessage(err)}`, color: 'bg-rose-600' });
+                    return null;
+                  }
+                }}
+                onAutoTune={async (pluginName) => {
+                  try {
+                    const res = await fetchWithTimeout(`${API_BASE}/stability/auto-tune/${pluginName}`, {
+                      method: 'POST'
+                    });
+                    if (res.ok) {
+                      const result = await res.json();
+                      await fetchData();
+                      setToast({ message: `Auto-tune for ${pluginName} complete`, color: 'bg-indigo-600' });
+                      return result;
+                    }
+                  } catch (err) {
+                    setToast({ message: `Auto-tune failed: ${getErrorMessage(err)}`, color: 'bg-rose-600' });
+                    return null;
+                  }
+                }}
+              />
             </section>
           </div>
         )}

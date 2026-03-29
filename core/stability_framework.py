@@ -136,9 +136,12 @@ class DefaultErrorClassifier(ErrorClassifier):
         }
 
     def classify(
-        self, error: Exception, context: Dict[str, Any]
+        self, error: Exception, context: Dict[str, Any] = None
     ) -> ErrorClassification:
         """Classify error and determine remediation"""
+        # Ensure context is a dict
+        if context is None:
+            context = {}
 
         error_type = type(error).__name__
         category, severity = self.classification_rules.get(

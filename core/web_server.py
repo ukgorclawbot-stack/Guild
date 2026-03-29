@@ -37,6 +37,7 @@ from core.web.middleware import (
     register_honeybadger_middleware,
 )
 from core.monitoring.multi_region import get_multi_region_monitor
+from core.plugin_stability_integration import get_integration_engine
 
 
 def create_app(hub: ManagerHub) -> FastAPI:
@@ -1157,6 +1158,57 @@ def create_app(hub: ManagerHub) -> FastAPI:
             return {"providers": providers, "summary": summary}
         except Exception as e:
             logger.error(f"Web: Failed to list capability providers: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.get("/stability/metrics")
+    async def stability_metrics():
+        try:
+            return get_integration_engine().get_lane_d_export()
+        except Exception as e:
+            logger.error(f"Web: Failed to get stability metrics: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/stability/reset")
+    async def stability_reset():
+        try:
+            get_integration_engine().reset_metrics()
+            return {"ok": True}
+        except Exception as e:
+            logger.error(f"Web: Failed to reset stability metrics: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/stability/config/{plugin_name}")
+    async def stability_update_config(plugin_name: str, config: Dict[str, Any]):
+        try:
+            get_integration_engine().update_plugin_config(plugin_name, config)
+            return {"ok": True}
+        except Exception as e:
+            logger.error(
+                f"Web: Failed to update stability config for {plugin_name}: {e}"
+            )
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/stability/stress-test/{plugin_name}")
+    async def stability_stress_test(plugin_name: str, iterations: int = 20):
+        try:
+            # Running as thread since it takes time
+            return await asyncio.to_thread(
+                get_integration_engine().run_stress_test,
+                plugin_name,
+                iterations=iterations,
+            )
+        except Exception as e:
+            logger.error(f"Web: Stability stress test failed: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+
+    @app.post("/stability/auto-tune/{plugin_name}")
+    async def stability_auto_tune(plugin_name: str):
+        try:
+            return await asyncio.to_thread(
+                get_integration_engine().auto_tune_plugin, plugin_name
+            )
+        except Exception as e:
+            logger.error(f"Web: Stability auto-tune failed: {e}")
             raise HTTPException(status_code=500, detail=str(e))
 
     @app.post("/plugins/{plugin_id}/start")

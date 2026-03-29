@@ -1,0 +1,30 @@
+{
+  "name": "operation-ack.processed.example",
+  "description": "ACK envelope for successful message processing",
+  "schemaName": "OperationAck",
+  "schemaVersion": "1.0.0",
+  "kind": "operation-ack",
+  "topic": "operations.hive-1.operation.ack",
+  "message_id": "ack-2026-03-06-002-uuid",
+  "emitted_utc": "2026-03-06T10:15:35.789012Z",
+  "trace_id": "trace-uuid-456",
+  "correlation_id": null,
+  "payload": {
+    "original_message_id": "msg-2026-03-06-001-uuid",
+    "original_topic": "operations.hive-1.operation",
+    "ack_status": "processed",
+    "error_message": null,
+    "error_code": null,
+    "processing_duration_ms": 5342,
+    "metadata": {
+      "result_status": "success",
+      "operations_processed": 1,
+      "side_effects_count": 2
+    }
+  },
+  "source": {
+    "agent_id": "agent-receiver-001",
+    "hive_id": "hive-1",
+    "transport": "nats"
+  }
+}
