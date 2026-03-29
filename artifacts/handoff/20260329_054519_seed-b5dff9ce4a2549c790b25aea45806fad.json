@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-b5dff9ce4a2549c790b25aea45806fad",
+  "topic": "Bounty [The Scout]: Extract 'advanced_process_manager' from Games Repo",
+  "query": "The capability miner found an extremely powerful 'advanced_process_manager' tool hidden in the Games repository at Games/AutoWizard101/ProjectMaelstrom/tmp_master/mcp/mcp-windows-automation-master/unified_server.py. Extract this function and integrate it into AAS core/ so the Guild can autonomously manage local processes.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:45:19.323786+00:00"
+}

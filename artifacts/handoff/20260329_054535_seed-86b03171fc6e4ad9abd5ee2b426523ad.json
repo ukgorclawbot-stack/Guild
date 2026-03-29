@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-86b03171fc6e4ad9abd5ee2b426523ad",
+  "topic": "Bounty [The Scout]: Extract 'sync_directories' from Games Repo",
+  "query": "The capability miner found 'sync_directories(source_dir, target_dir, sync_mode, dry_run)' in Games/AutoWizard101/ProjectMaelstrom/tmp_master/mcp/mcp-windows-automation-master/unified_server.py. This is a highly reusable cross-repo synchronization tool. Extract it into AAS core/ so the Guild can use it to sync artifacts safely.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:45:35.389254+00:00"
+}
