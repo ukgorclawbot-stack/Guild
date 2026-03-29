@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-674970046cf94e9989e33cb36e92c245",
+  "topic": "Bounty [AAS CLI]: Convert Click CLI Commands to Autonomous Services",
+  "query": "The capability miner found that almost all orchestration and automation power in AAS (automate_pipeline, automate_batch_quest, plugin_validate, automate_resume) is hardcoded to Click CLI context objects in scripts/aas_cli.py. The Guild must decouple the core logic from Click and wrap it in Python Service classes so that both humans (via CLI) and LLM Agents (via RPC/NATS) can trigger system-wide automation.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:15:58.902704+00:00"
+}

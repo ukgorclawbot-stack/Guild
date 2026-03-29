@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-2453cd1307ed45cba0ca1dab1b7c30da",
+  "topic": "Bounty [AndroidApp]: Native AAS Daemon Integration",
+  "query": "The capability miner found 'build_tasks', 'commands', and 'hive_status' inside the AndroidApp scripts/plugins. Right now AndroidApp operates on standalone scripts. The Guild must refactor AndroidApp to run as a native AAS daemon, exposing its build/test workflows directly over the NATS bus for autonomous CI testing.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:15:48.398796+00:00"
+}
