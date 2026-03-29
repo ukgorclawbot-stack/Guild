@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from plugins.local_agent_host.step_back import summarize_step_back_telemetry
+from core.step_back_telemetry import summarize_step_back_telemetry
 
 
 DEFAULT_TRACE_DIR = Path("artifacts/local_agent/work_packet_traces")
