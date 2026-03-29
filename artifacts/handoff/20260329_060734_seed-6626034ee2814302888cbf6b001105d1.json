@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-6626034ee2814302888cbf6b001105d1",
+  "topic": "Bounty [UAF]: Expose 'execute_dag' and 'extract_patterns' as Core Guild Tools",
+  "query": "The capability miner revealed incredibly powerful logic hidden in the UAF module (Unified Agent Framework). Specifically, execute_dag in workflows.py and extract_patterns in pattern_detector.py. The Guild must extract these into highly accessible plugins or NATS capabilities so that ALL agents in the federation can utilize advanced parallel workflow DAGs and analyze telemetry patterns.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:07:34.910033+00:00"
+}

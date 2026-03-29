@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-e104d707812845caad03ac59d31f4970",
+  "topic": "Bounty [Workbench]: Generalize 'validate_build_configuration'",
+  "query": "The highest scored capability in the Workbench module is 'validate_build_configuration' locked inside the https_release_enforcer plugin. The Guild must extract this validation logic into a global pipeline utility so that the Guild CI can use it to definitively validate all internal builds before merging PRs.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:07:53.962570+00:00"
+}

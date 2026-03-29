@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-2f3cc041200240ffab7c79fbf05ed983",
+  "topic": "Bounty [Plugins]: Globalize 'summarize_step_back_telemetry'",
+  "query": "The capability miner found 'summarize_step_back_telemetry' buried inside the local_agent_host plugin. This function appears to analyze tracing payloads to provide high-level summaries of an agent's failure context. The Guild must extract this and globalize it into a generic tracing summarization capability that ANY agent or orchestrator can call during an error loop.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T06:07:44.490856+00:00"
+}
