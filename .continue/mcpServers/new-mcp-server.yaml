@@ -1,0 +1,13 @@
+{
+  "mcp": {
+    "aas-local": {
+      "command": "python",
+      "args": [
+        "C:/Dev library/AaroneousAutomationSuite/mcp_server_local/server.py"
+      ],
+      "env": {
+        "PYTHONPATH": "C:/Dev library/AaroneousAutomationSuite"
+      }
+    }
+  }
+}

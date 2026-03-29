@@ -466,6 +466,77 @@ fn tray_toggle_dnd(app: AppHandle) -> Result<bool, String> {
     Ok(next)
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+struct WindowSpawnOptions {
+    label: String,
+    title: String,
+    url: String,
+    width: f64,
+    height: f64,
+    x: Option<f64>,
+    y: Option<f64>,
+    resizable: bool,
+}
+
+#[tauri::command]
+async fn spawn_window(app: AppHandle, options: WindowSpawnOptions) -> Result<(), String> {
+    let mut window_builder = tauri::WebviewWindowBuilder::new(
+        &app,
+        &options.label,
+        tauri::WebviewUrl::App(options.url.into()),
+    )
+    .title(options.title)
+    .inner_size(options.width, options.height)
+    .resizable(options.resizable)
+    .decorations(options.decorations)
+    .transparent(options.transparent)
+    .always_on_top(options.always_on_top);
+
+    if let (Some(x), Some(y)) = (options.x, options.y) {
+        window_builder = window_builder.position(x, y);
+    }
+
+    if let Some(window) = app.get_webview_window(&options.label) {
+        window.emit("aas://window-context-update", &options.url).map_err(|e| e.to_string())?;
+        window.show().map_err(|e| e.to_string())?;
+        window.set_focus().map_err(|e| e.to_string())?;
+        return Ok(());
+    }
+
+    window_builder.build().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn dismiss_window(app: AppHandle, label: String) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(&label) {
+        window.close().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn focus_window(app: AppHandle, label: String) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(&label) {
+        window.show().map_err(|e| e.to_string())?;
+        window.set_focus().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn set_window_position(app: AppHandle, label: String, x: f64, y: f64) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window(&label) {
+        window
+            .set_position(tauri::Position::Physical(tauri::PhysicalPosition {
+                x: x as i32,
+                y: y as i32,
+            }))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn main() {
     let disable_tray = env::var_os("AAS_DISABLE_TRAY").is_some();
 
@@ -564,7 +635,11 @@ fn main() {
             open_workspace_dir,
             open_guild_board,
             tray_get_dnd,
-            tray_set_dnd
+            tray_set_dnd,
+            spawn_window,
+            dismiss_window,
+            focus_window,
+            set_window_position
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

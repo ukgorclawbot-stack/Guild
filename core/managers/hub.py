@@ -71,6 +71,7 @@ class ManagerHub:
         self._unified_discovery = None
         self._unified_batch = None
         self._preventive_maintenance = None
+        self._environment_scanner = None
 
     @classmethod
     def create(cls, config: Optional[AASConfig] = None):
@@ -459,7 +460,7 @@ class ManagerHub:
         """
         Unified intelligence system consolidating SwarmIntelligenceEngine,
         CollectiveIntelligenceEngine, and FleetIntelligenceEngine.
-        
+
         Provides:
         - Multi-source insight aggregation
         - Collective decision-making
@@ -477,7 +478,7 @@ class ManagerHub:
         """
         Unified orchestration system consolidating MasterOrchestrator,
         WorkflowOrchestrator, AsyncTaskOrchestrator, and domain orchestrators.
-        
+
         Provides:
         - Goal-driven implementation pipeline
         - Workflow execution with resilience patterns
@@ -567,6 +568,15 @@ class ManagerHub:
                 self, workspace_root
             )
         return self._preventive_maintenance
+
+    @property
+    def environment_scanner(self):
+        """Access environment scanner for active window context (Mimicry Engine)."""
+        if self._environment_scanner is None:
+            from core.environment_scanner import EnvironmentScanner
+
+            self._environment_scanner = EnvironmentScanner(ws_manager=self.ws)
+        return self._environment_scanner
 
     @property
     def swarm_registry(self):

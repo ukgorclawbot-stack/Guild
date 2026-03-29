@@ -1,0 +1,28 @@
+# .continue/config.yaml
+
+completion:
+  enabled: true
+  provider: lm_studio
+  options:
+    temperature: 0.7
+    max_tokens: 4096
+
+lm_studio:
+  host: "http://localhost:1234"
+  auto_detect_models: true
+  polling_interval: 5000
+  timeout: 10000
+  # Optional: Explicitly list your models (uncomment and use if auto-detection fails)
+  # model_whitelist:
+  #   - "aas-local-mistralai-devstral-small-2-2512"
+  #   - "qwen/qwen3.5-35b-a3b"
+
+agents:
+  path: ".continue/agents"
+  file_patterns:
+    - "*.json"
+    - "*.yaml"
+    - "*.yml"
+
+debug:
+  log_level: debug

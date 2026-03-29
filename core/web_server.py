@@ -3330,6 +3330,12 @@ def create_app(hub: ManagerHub) -> FastAPI:
         asyncio.create_task(_snapshot_poller())
 
     @app.on_event("startup")
+    async def start_environment_scanner():
+        """Start the active window monitoring for Mimicry Engine."""
+        scanner = hub.environment_scanner
+        asyncio.create_task(scanner.scan_loop(interval=1.0))
+
+    @app.on_event("startup")
     async def start_fake_maelstrom_stream():
         if _fake_maelstrom_enabled():
             asyncio.create_task(_fake_maelstrom_stream())
@@ -5518,5 +5524,96 @@ def create_app(hub: ManagerHub) -> FastAPI:
             return {"success": False, "error": str(e)}
 
     # --- End Multi-Region Monitoring Endpoints ---
+
+    @app.get("/governance/chimera/status")
+    async def get_chimera_governance_status():
+        """Run the Chimera V2 contract suite and return structured results."""
+        try:
+            import sys
+            import re
+            from core.paths import repo_root, artifacts_dir
+
+            summary_rel_path = "artifacts/chimera/live_status.md"
+            summary_abs_path = repo_root() / summary_rel_path
+
+            # Ensure the directory exists
+            summary_abs_path.parent.mkdir(parents=True, exist_ok=True)
+
+            script_path = (
+                repo_root() / "Library/scripts/run_chimera_v2_contract_suite.py"
+            )
+
+            cmd = [
+                sys.executable,
+                str(script_path),
+                "--summary-md",
+                str(summary_rel_path),
+            ]
+
+            process = await asyncio.create_subprocess_exec(
+                *cmd,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                cwd=str(repo_root()),
+            )
+            stdout, stderr = await process.communicate()
+
+            stdout_text = stdout.decode()
+            stderr_text = stderr.decode()
+
+            # Parse markers
+            # [CHIMERA_CONTRACT_STEP] index=1 status=PASS code=STEP_OK label="Validate Chimera V2 contract surfaces"
+            # [CHIMERA_CONTRACT_SUITE] status=PASS code=ALL_CHECKS_PASS commands_run=7 summary_md=artifacts/chimera/live_status.md
+
+            steps = []
+            step_pattern = re.compile(
+                r"\[CHIMERA_CONTRACT_STEP\] index=(\d+) status=(\w+) code=(\w+) label=(.*)"
+            )
+            suite_pattern = re.compile(
+                r"\[CHIMERA_CONTRACT_SUITE\] status=(\w+) code=(\w+) commands_run=(\d+) summary_md=(.*)"
+            )
+
+            overall_status = "UNKNOWN"
+            suite_code = "UNKNOWN"
+
+            for line in stdout_text.splitlines():
+                step_match = step_pattern.search(line)
+                if step_match:
+                    steps.append(
+                        {
+                            "index": int(step_match.group(1)),
+                            "status": step_match.group(2),
+                            "code": step_match.group(3),
+                            "label": json.loads(step_match.group(4)),
+                        }
+                    )
+
+                suite_match = suite_pattern.search(line)
+                if suite_match:
+                    overall_status = suite_match.group(1)
+                    suite_code = suite_match.group(2)
+
+            # Read the markdown for any additional context if needed,
+            # but for now, we return the structured data.
+
+            warnings = []
+            if "overlap" in stdout_text.lower() or "overlap" in stderr_text.lower():
+                warnings.append(
+                    "Detected potential authority overlap in contract validation."
+                )
+
+            return {
+                "success": True,
+                "overall_status": overall_status,
+                "suite_code": suite_code,
+                "steps": steps,
+                "warnings": warnings,
+                "timestamp": datetime.now().isoformat(),
+                "summary_md_path": summary_rel_path,
+            }
+
+        except Exception as e:
+            logger.error(f"Failed to get Chimera governance status: {e}")
+            return {"success": False, "error": str(e)}
 
     return app

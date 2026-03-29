@@ -1,0 +1,6 @@
+name: Test Agent
+description: Basic testing agent
+model: "aas-local-mistralai-devstral-small-2-2512"  # Use one of your actual model IDs
+instructions: |
+  You are a helpful assistant.
+  Be concise in your responses.

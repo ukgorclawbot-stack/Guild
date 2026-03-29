@@ -1,7 +1,7 @@
 # Master Roadmap Synchronization Baseline
 
 Status: Active
-Generated UTC: 2026-03-28T22:41:10Z
+Generated UTC: 2026-03-29T06:41:10Z
 Workspace root: `C:\Dev library\AaroneousAutomationSuite`
 
 ## Purpose
@@ -43,7 +43,7 @@ Reference plans:
 
 ## Sweep inventory
 
-Reviewed roadmap/planning docs in sweep: **21** across **6** repos.
+Reviewed roadmap/planning docs in sweep: **22** across **6** repos.
 
 | Repo | Path | Title |
 |---|---|---|
@@ -60,6 +60,7 @@ Reviewed roadmap/planning docs in sweep: **21** across **6** repos.
 | AaroneousAutomationSuite | `docs/planning/PHASE_X_LONG_TERM_DEVELOPMENT_ROADMAP_2026_2027.md` | Phase X Long-Term Development Roadmap (2026-2027) |
 | AaroneousAutomationSuite | `docs/ROADMAP.md` | AAS Roadmap (Repo) |
 | AaroneousAutomationSuite | `PHASE4_EXECUTION_PLAN.md` | Phase 4 Execution Plan: Stability & Configurability |
+| AaroneousAutomationSuite | `PHASE4C_DOMAIN4_5_EXECUTION_PLAN.md` | Phase 4C Domain 4 & 5 Execution Plan |
 | AaroneousAutomationSuite | `PHASE_3_EXECUTION_PLAN_2026_03_09.md` | Phase 3 Execution Plan: Subsystem Bridge Expansion |
 | AndroidApp | `AndroidApp/docs/ANDROIDAPP_LONG_TERM_ROADMAP_2026-02-16.md` | AndroidApp Long-Term Roadmap (2026-02-16 → 2027-02-14) |
 | Library | `Library/docs/source-of-truth/LONG_TERM_DEVELOPMENT_ROADMAP.md` | Library Long-Term Development Roadmap (Pre-Vetted Extended Runs) |

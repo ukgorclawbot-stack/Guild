@@ -15,7 +15,12 @@ Usage:
 
 import sys
 import json
+import io
 from typing import List
+
+# Force UTF-8 output to prevent Windows cp1252 encoding crashes with emojis
+if sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 
 # Add the project root to Python path
 sys.path.insert(0, ".")
@@ -175,7 +180,7 @@ def cmd_status(args: List[str]):
         status = guild_status()
 
         print(f"\n🏰 GUILD STATUS REPORT")
-        print(f"{'='*40}")
+        print(f"{'=' * 40}")
 
         # Progress
         progress = status["progress_percent"]
@@ -231,7 +236,7 @@ def cmd_tasks(args: List[str]):
             return
 
         print(f"\n🎯 AVAILABLE TASKS ({len(tasks)} total)")
-        print(f"{'='*50}")
+        print(f"{'=' * 50}")
 
         # Group by priority
         by_priority = {}
