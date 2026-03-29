@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "uaf_core_tools",
+  "version": "0.1.0",
+  "description": "Expose selected UAF workflow and incident-pattern capabilities as reusable Guild tools.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "uaf.workflow.execute_dag",
+      "version": "1.0.0",
+      "description": "Execute a dependency-aware UAF DAG workflow from serialized task specs."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "uaf.patterns.extract",
+      "version": "1.0.0",
+      "description": "Extract serialized incident patterns from UAF event streams."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "uaf.tools.health",
+      "version": "1.0.0",
+      "description": "Return health details for the UAF core tools plugin."
+    }
+  ],
+  "tags": ["uaf", "workflow", "patterns", "plugin"]
+}
