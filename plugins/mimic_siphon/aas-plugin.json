@@ -1,0 +1,27 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "mimic_siphon",
+  "version": "0.1.0",
+  "description": "Expose Mimic feature siphoning as a registered Guild capability.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "mimic.siphon_feature",
+      "version": "1.0.0",
+      "description": "Generate a Mimic scaffold from a feature description."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "mimic.tools.health",
+      "version": "1.0.0",
+      "description": "Return health details for the Mimic siphon plugin."
+    }
+  ],
+  "tags": ["mimic", "plugin", "scaffold", "generation"]
+}

@@ -13,6 +13,7 @@ from core.manager_health_protocol import (
     HealthStatus,
     LifecycleState,
 )
+from core.mimic_siphon import siphon_feature as siphon_feature_core
 
 
 class MimicManager(LifecycleStateMixin):
@@ -72,108 +73,45 @@ class MimicManager(LifecycleStateMixin):
         If source_code is provided, uses LLM to extract functional logic.
         """
         logger.info(f"Mimic: Siphoning feature '{target_name}'...")
+        if source_code:
+            logger.info("Mimic: Using LLM to extract logic from source code...")
 
-        plugin_id = f"mimic_{target_name.lower().replace(' ', '_')}"
+        result = await siphon_feature_core(
+            source_description=source_description,
+            target_name=target_name,
+            plugin_dir=self.plugin_dir,
+            master_adapter=master_adapter,
+            source_code=source_code,
+            logic_extractor=self._llm_extract_logic,
+            master_adapter_root=Path("tools/master_adapter"),
+        )
 
-        if master_adapter:
-            plugin_path = Path("tools/master_adapter/plugins")
-            plugin_path.mkdir(parents=True, exist_ok=True)
-            converted_path = plugin_path / f"{plugin_id}_converted.py"
+        logger.success(
+            f"Mimic: Successfully adapted '{target_name}' into plugin at {result['path']}"
+        )
 
-            logic = "# Converted logic\n    print(f'Mimic: Executing {target_name}')\n    return True"
+        # Broadcast success event
+        try:
+            from core.managers import ManagerHub
 
-            if source_code:
-                logger.info("Mimic: Using LLM to extract logic from source code...")
-                # Simulated LLM extraction
-                logic = self._llm_extract_logic(source_code, target_name)
+            hub = ManagerHub.create()
+            if hub.ws:
+                import asyncio
 
-            with open(converted_path, "w") as f:
-                f.write(f"""
-def {plugin_id}_run(contract, log_file=None):
-    {logic}
-
-def register_plugin():
-    return "{plugin_id}", {plugin_id}_run
-""")
-
-            # Update adapter_registry.json
-            registry_path = Path("tools/master_adapter/adapter_registry.json")
-            if registry_path.exists():
-                with open(registry_path, "r") as f:
-                    registry = json.load(f)
-
-                registry["plugins"][plugin_id] = {
-                    "version": "0.1.0",
-                    "path": f"mimic/{target_name}",
-                    "converted": True,
-                    "capabilities": ["mimicry"],
-                    "priority": 3,
-                }
-
-                with open(registry_path, "w") as f:
-                    json.dump(registry, f, indent=2)
-
-            logger.success(
-                f"Mimic: Successfully adapted '{target_name}' into Master Adapter plugin at {converted_path}"
-            )
-
-            # Broadcast success event
-            try:
-                from core.managers import ManagerHub
-
-                hub = ManagerHub.create()
-                if hub.ws:
-                    import asyncio
-
-                    asyncio.create_task(
-                        hub.ws.broadcast(
-                            {
-                                "event_type": "MIMIC_SIPHON_COMPLETED",
-                                "plugin_id": plugin_id,
-                                "target": target_name,
-                                "path": str(converted_path),
-                            }
-                        )
+                asyncio.create_task(
+                    hub.ws.broadcast(
+                        {
+                            "event_type": "MIMIC_SIPHON_COMPLETED",
+                            "plugin_id": result["plugin_id"],
+                            "target": target_name,
+                            "path": result["path"],
+                        }
                     )
-            except Exception:
-                pass
+                )
+        except Exception:
+            pass
 
-            return {
-                "status": "success",
-                "plugin_id": plugin_id,
-                "path": str(converted_path),
-            }
-
-        else:
-            # Legacy/Standard plugin structure
-            manifest = {
-                "pluginId": plugin_id,
-                "name": target_name,
-                "version": "0.1.0",
-                "description": f"Mimicked feature: {source_description[:100]}...",
-                "author": "AAS Mimic",
-                "declaredCapabilities": ["Mimicry"],
-                "entryPoint": "main.py",
-            }
-
-            plugin_path = self.plugin_dir / manifest["pluginId"]
-            plugin_path.mkdir(parents=True, exist_ok=True)
-
-            with open(plugin_path / "plugin.manifest.json", "w") as f:
-                json.dump(manifest, f, indent=2)
-
-            entry_code = f'"""\n{target_name} - Mimicked Plugin\n"""\n\ndef run():\n    print("Executing mimicked feature: {target_name}")\n\nif __name__ == "__main__":\n    run()\n'
-            with open(plugin_path / "main.py", "w") as f:
-                f.write(entry_code)
-
-            logger.success(
-                f"Mimic: Successfully adapted '{target_name}' into plugin at {plugin_path}"
-            )
-            return {
-                "status": "success",
-                "plugin_id": plugin_id,
-                "path": str(plugin_path),
-            }
+        return result
 
     def list_mimicked_plugins(self) -> List[str]:
         """List all plugins created by the Mimic."""
