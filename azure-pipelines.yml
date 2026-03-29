@@ -1,0 +1,57 @@
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  PYTHON_VERSION: '3.12'
+
+stages:
+- stage: Test
+  displayName: 'Run AAS Test Suite'
+  jobs:
+  - job: PythonTests
+    displayName: 'Phase 2 Health Protocol & Core Tests'
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '$(PYTHON_VERSION)'
+      displayName: 'Use Python $(PYTHON_VERSION)'
+
+    - script: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install pytest pytest-asyncio
+      displayName: 'Install dependencies'
+
+    - script: |
+        python -m pytest tests/
+      displayName: 'Run pytest suite'
+
+- stage: Build
+  displayName: 'Build Mission Control Tauri App'
+  dependsOn: Test
+  condition: succeeded()
+  jobs:
+  - job: TauriBuild
+    displayName: 'Compile Rust/Tauri UI'
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: '20.x'
+      displayName: 'Install Node.js'
+
+    - script: |
+        curl -sSf https://sh.rustup.rs | sh -s -- -y
+        echo "##vso[task.setvariable variable=PATH]%USERPROFILE%\.cargo\bin;%PATH%"
+      displayName: 'Install Rust'
+
+    - script: |
+        cd dashboard
+        npm install
+        npm run tauri build
+      displayName: 'Build Tauri Application'
