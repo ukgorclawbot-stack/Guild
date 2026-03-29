@@ -16,8 +16,8 @@ from core.stability_framework import (
     ErrorClassification,
     ErrorCategory,
 )
-from .error_classifier import NgrokErrorClassifier
-from .fallback_strategies import NgrokFallbacks
+from .error_classifier import NgrokPluginErrorClassifier as NgrokErrorClassifier
+from .fallback_strategies import NgrokPluginFallbacks as NgrokFallbacks
 from .resilience_config import (
     create_resilience_config,
     Environment,

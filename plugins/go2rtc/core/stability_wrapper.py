@@ -16,8 +16,8 @@ from core.stability_framework import (
     ErrorClassification,
     ErrorCategory,
 )
-from .error_classifier import Go2RTCErrorClassifier
-from .fallback_strategies import Go2RTCFallbacks
+from .error_classifier import Go2rtcErrorClassifier as Go2RTCErrorClassifier
+from .fallback_strategies import Go2rtcFallbacks as Go2RTCFallbacks
 from .resilience_config import (
     create_resilience_config,
     Environment,

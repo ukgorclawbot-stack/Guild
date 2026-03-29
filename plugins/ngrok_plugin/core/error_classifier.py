@@ -67,7 +67,7 @@ class NgrokPluginErrorClassifier(ErrorClassifier):
         # Authentication failures
         if self._is_auth_failure_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.HIGH,
                 is_transient=False,
                 can_retry=False,
@@ -115,7 +115,7 @@ class NgrokPluginErrorClassifier(ErrorClassifier):
         # Already running tunnel
         if self._is_already_running_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.MEDIUM,
                 is_transient=False,
                 can_retry=False,

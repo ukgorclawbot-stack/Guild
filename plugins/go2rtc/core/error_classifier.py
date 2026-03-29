@@ -44,7 +44,7 @@ class Go2rtcErrorClassifier(ErrorClassifier):
         # Configuration not set - graceful disable
         if self._is_config_missing_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.MEDIUM,
                 is_transient=False,
                 can_retry=False,
@@ -92,7 +92,7 @@ class Go2rtcErrorClassifier(ErrorClassifier):
         # Authentication failures
         if self._is_auth_failure_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.HIGH,
                 is_transient=False,
                 can_retry=False,
@@ -116,7 +116,7 @@ class Go2rtcErrorClassifier(ErrorClassifier):
         # Missing required path parameters
         if self._is_missing_parameter_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.MEDIUM,
                 is_transient=False,
                 can_retry=False,

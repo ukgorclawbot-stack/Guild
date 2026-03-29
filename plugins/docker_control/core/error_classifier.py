@@ -103,7 +103,7 @@ class DockerControlErrorClassifier(ErrorClassifier):
         # Invalid command or missing parameters
         if self._is_invalid_command_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.MEDIUM,
                 is_transient=False,
                 can_retry=False,
@@ -115,7 +115,7 @@ class DockerControlErrorClassifier(ErrorClassifier):
         # Authentication and permission failures
         if self._is_auth_failure_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.HIGH,
                 is_transient=False,
                 can_retry=False,

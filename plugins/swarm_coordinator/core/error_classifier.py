@@ -56,7 +56,7 @@ class SwarmCoordinatorErrorClassifier(ErrorClassifier):
         # Orchestrator None or missing
         if self._is_orchestrator_missing_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.HIGH,
                 is_transient=False,
                 can_retry=False,
@@ -68,7 +68,7 @@ class SwarmCoordinatorErrorClassifier(ErrorClassifier):
         # Required parameter missing
         if self._is_missing_parameter_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.MEDIUM,
                 is_transient=False,
                 can_retry=False,
@@ -104,7 +104,7 @@ class SwarmCoordinatorErrorClassifier(ErrorClassifier):
         # Validation error
         if self._is_validation_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.MEDIUM,
                 is_transient=False,
                 can_retry=False,

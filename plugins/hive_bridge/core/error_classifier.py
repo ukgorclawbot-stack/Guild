@@ -56,7 +56,7 @@ class HiveBridgeErrorClassifier(ErrorClassifier):
         # Hive router missing or None
         if self._is_router_missing_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.HIGH,
                 is_transient=False,
                 can_retry=False,

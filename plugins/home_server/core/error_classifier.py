@@ -54,7 +54,7 @@ class HomeServerErrorClassifier(ErrorClassifier):
         # Permission errors on restricted systems
         if self._is_permission_error(error):
             return ErrorClassification(
-                category=ErrorCategory.CONFIGURATION_ERROR
+                category=ErrorCategory.CONFIGURATION_ERROR,
                 severity=ErrorSeverity.HIGH,
                 is_transient=False,
                 can_retry=False,
