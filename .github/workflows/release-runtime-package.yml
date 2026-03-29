@@ -1,4 +1,4 @@
-name: Windows Runtime Package
+name: Runtime Release Package
 
 on:
   workflow_dispatch:
@@ -189,7 +189,7 @@ jobs:
           python scripts/windows/verify_release_bundle.py --runtime-zip "artifacts/releases/${{ env.AAS_RELEASE_ZIP }}" --installer "artifacts/releases/${{ env.AAS_RELEASE_INSTALLER }}" --manifest "artifacts/releases/${{ env.AAS_RELEASE_MANIFEST }}" --channel-manifest "artifacts/releases/${{ env.AAS_RELEASE_CHANNEL_MANIFEST }}" --key-ring "artifacts/releases/release_public_key_ring.json" --asset-id windows-x64 --key-id "${{ env.AAS_RELEASE_KEY_ID }}"
 
       - name: Upload runtime release artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: aas-windows-runtime-${{ env.AAS_RELEASE_VERSION }}
           path: |
@@ -201,12 +201,66 @@ jobs:
             artifacts/releases/${{ env.AAS_RELEASE_INSTALLER }}
           if-no-files-found: error
 
+
+  package-linux-runtime:
+    runs-on: ubuntu-latest
+    outputs:
+      release_version: ${{ steps.meta.outputs.release_version }}
+      release_channel: ${{ steps.meta.outputs.release_channel }}
+      release_tar: ${{ steps.meta.outputs.release_tar }}
+      publish_release: ${{ steps.meta.outputs.publish_release }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve release metadata
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+            CHANNEL="${{ github.event.inputs.channel }}"
+            PUBLISH="${{ github.event.inputs.publish_release }}"
+          else
+            VERSION="${{ github.ref_name }}"
+            VERSION="${VERSION#v}"
+            CHANNEL="stable"
+            PUBLISH="true"
+          fi
+          TAR_NAME="AASHubRuntime-${VERSION}-linux-x64.tar.gz"
+
+          echo "AAS_RELEASE_VERSION=$VERSION" >> $GITHUB_ENV
+          echo "AAS_RELEASE_CHANNEL=$CHANNEL" >> $GITHUB_ENV
+          echo "AAS_RELEASE_TAR=$TAR_NAME" >> $GITHUB_ENV
+          echo "AAS_PUBLISH_RELEASE=$PUBLISH" >> $GITHUB_ENV
+
+          echo "release_version=$VERSION" >> $GITHUB_OUTPUT
+          echo "release_channel=$CHANNEL" >> $GITHUB_OUTPUT
+          echo "release_tar=$TAR_NAME" >> $GITHUB_OUTPUT
+          echo "publish_release=$PUBLISH" >> $GITHUB_OUTPUT
+
+      - name: Build Linux runtime tar payload
+        run: |
+          mkdir -p artifacts/releases
+          python scripts/linux/build_aas_linux_runtime_tar.py --version "${{ env.AAS_RELEASE_VERSION }}" --output-tar "artifacts/releases/${{ env.AAS_RELEASE_TAR }}"
+
+      - name: Upload runtime release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: aas-linux-runtime-${{ env.AAS_RELEASE_VERSION }}
+          path: |
+            artifacts/releases/${{ env.AAS_RELEASE_TAR }}
+          if-no-files-found: error
+
   smoke-install-windows:
     needs: package-windows-runtime
     runs-on: windows-latest
     steps:
       - name: Download packaged artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v4
         with:
           name: aas-windows-runtime-${{ needs.package-windows-runtime.outputs.release_version }}
           path: artifacts/smoke
@@ -260,14 +314,22 @@ jobs:
   publish-github-release:
     needs:
       - package-windows-runtime
+      - package-linux-runtime
       - smoke-install-windows
     if: needs.package-windows-runtime.outputs.publish_release == 'true'
     runs-on: windows-latest
     steps:
       - name: Download packaged artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v4
         with:
           name: aas-windows-runtime-${{ needs.package-windows-runtime.outputs.release_version }}
+          path: artifacts/publish
+
+
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aas-linux-runtime-${{ needs.package-linux-runtime.outputs.release_version }}
           path: artifacts/publish
 
       - name: Publish GitHub release assets
@@ -283,3 +345,4 @@ jobs:
             artifacts/publish/release_public_key.pem
             artifacts/publish/release_public_key_ring.json
             artifacts/publish/${{ needs.package-windows-runtime.outputs.release_installer }}
+            artifacts/publish/${{ needs.package-linux-runtime.outputs.release_tar }}
