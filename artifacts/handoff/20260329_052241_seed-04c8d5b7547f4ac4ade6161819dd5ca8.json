@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-04c8d5b7547f4ac4ade6161819dd5ca8",
+  "topic": "Bounty [The Scribe]: Stale Artifact & Path Cleansing",
+  "query": "Search the entire AAS codebase for hardcoded references to the old artifacts/guild/ or artifacts/handoff/ACTIVE_TASKS.md paths. Refactor them to point to the new library/contracts/discovery/ schemas, or deprecate the scripts entirely. Submit a PR to clean up the technical debt.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:22:41.087169+00:00"
+}

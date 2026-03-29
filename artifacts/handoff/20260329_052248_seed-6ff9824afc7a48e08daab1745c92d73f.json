@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-6ff9824afc7a48e08daab1745c92d73f",
+  "topic": "Bounty [The Blacksmith]: CI Pipeline Consolidation",
+  "query": "Analyze the current GitHub Actions workflows in AAS. Create a unified 'Guildmaster-CI' pipeline that aggregates the Python linting, Typescript building, and test execution into a faster, parallelized workflow matrix. Ensure it reports metrics back via PR comments.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:22:48.577825+00:00"
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-090c7779a5324c3bb81805f642a1c386",
+  "topic": "Bounty [The Quartermaster]: Linear <-> Federation Bridge",
+  "query": "Refactor the AAS sync_linear.py script so that whenever a Linear ticket is tagged with 'Guild-Bounty', it automatically generates a compliant library/contracts/discovery/seed.schema.json payload in the artifacts/handoff/ directory and creates a GitHub issue in Aarogaming/Guild.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:22:32.499569+00:00"
+}

@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-a107887896d14e8b9fb2d07e2dc5d9c1",
+  "topic": "AAS Bootstrapping: Type-check core/ directory",
+  "query": "Run a complete type-check (`tsc` or `pyright`) on the AAS `core/` directory and fix at least one minor typing inconsistency, then submit a PR back to Aarogaming/AaroneousAutomationSuite. Adhere strictly to the new v1.0.0 Guild federation discovery contracts.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T04:58:01.226243+00:00"
+}

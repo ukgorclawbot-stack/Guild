@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-25dff151c15643b8abc7c7a7bc45018c",
+  "topic": "Bounty [The Watchman]: Dependency Drift Resolution",
+  "query": "Audit all requirements.txt, constraints.txt, package.json, and Cargo.toml files across the AAS repository. Identify any version conflicts or deprecated packages, and submit a PR that aligns them into a single, unified dependency matrix.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:22:25.903796+00:00"
+}
