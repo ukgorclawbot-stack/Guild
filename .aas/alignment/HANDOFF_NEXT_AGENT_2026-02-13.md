@@ -1,3 +1,4 @@
+<!-- NEXT_AGENT_PROMPT_BEGIN -->
 # AAS Stabilization Handoff (Next Agent)
 
 Date: 2026-02-13
@@ -104,3 +105,5 @@ Refresh command:
 ./scripts/print_subrepo_snapshot.sh
 git ls-tree HEAD AndroidApp Library Maelstrom Merlin MyFortress Workbench
 ```
+<!-- NEXT_AGENT_PROMPT_END -->
+<!-- NEXT_AGENT_PROMPT_END -->

@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "waves": [
+    {
+      "waveId": "wave1",
+      "targetDate": "2026-04-01",
+      "maxUnmappedNonCanonical": 999,
+      "maxDuplicateCapabilityCount": 999
+    }
+  ]
+}

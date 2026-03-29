@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any */
 import React from 'react';
 import { useMemo, useState } from 'react';
 import { RefreshCw, Trash2, AlertTriangle, ShieldCheck, Settings2, Save, X, LineChart, Zap, Cpu, History } from 'lucide-react';

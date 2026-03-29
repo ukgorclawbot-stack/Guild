@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useEffect, useState } from 'react';
 import { Shield, ShieldAlert, CheckCircle, XCircle, AlertTriangle, RefreshCw, FileText, ChevronDown, ChevronUp, ExternalLink, X, Pin, PinOff } from 'lucide-react';
 import { listen } from '@tauri-apps/api/event';

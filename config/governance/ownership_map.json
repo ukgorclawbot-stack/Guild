@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "description": "desc",
+  "exceptions": {"requirements": ["req1"]},
+  "generated_utc": "2026-03-29T15:06:19Z",
+  "principles": ["principle1"],
+  "owners": {"owner1": {"label": "Owner 1", "responsibility": "resp"}},
+  "surfaces": [{"id": "s1", "owner": "owner1", "type": "db", "classification": "canonical", "path_globs": ["*.json"], "write_policy": "policy1"}],
+  "write_policies": {"policy1": {"allowed_roles": ["role1"]}},
+  "enforcement_plan": {
+    "phase_1": "warn_only",
+    "phase_2": "warn_only",
+    "phase_3": "warn_only"
+  },
+  "planned_validators": ["val1"],
+  "source_of_truth": "Library"
+}

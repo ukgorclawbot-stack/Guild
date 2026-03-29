@@ -1,7 +1,7 @@
 # Master Roadmap Synchronization Baseline
 
 Status: Active
-Generated UTC: 2026-03-29T14:11:12Z
+Generated UTC: 2026-03-29T15:19:47Z
 Workspace root: `C:\Dev library\AaroneousAutomationSuite`
 
 ## Purpose
@@ -43,7 +43,7 @@ Reference plans:
 
 ## Sweep inventory
 
-Reviewed roadmap/planning docs in sweep: **22** across **6** repos.
+Reviewed roadmap/planning docs in sweep: **24** across **7** repos.
 
 | Repo | Path | Title |
 |---|---|---|
@@ -55,6 +55,7 @@ Reviewed roadmap/planning docs in sweep: **22** across **6** repos.
 | AaroneousAutomationSuite | `docs/planning/ARCH_RESTRUCTURE_ROADMAP.md` | Macro Roadmap (Kernel/Plugin + Universal Network + Hive/Swarm/Mesh) |
 | AaroneousAutomationSuite | `docs/planning/ECOSYSTEM_LONG_TERM_ROADMAPS_2026.md` | Ecosystem Long-Term Roadmaps (2026-2036) |
 | AaroneousAutomationSuite | `docs/planning/EXPONENTIAL_GROWTH_ROADMAP_2026_2031.md` | Exponential Growth Roadmap: 2026-2031 |
+| AaroneousAutomationSuite | `docs/planning/HYBRID_FEDERATION_EXECUTION_PLAN_2026-02-25.md` | Pointer Contract |
 | AaroneousAutomationSuite | `docs/planning/OMNIDIRECTIONAL_DISCOVERY_ROADMAP_2026.md` | Omnidirectional Discovery Roadmap (No End Goal) |
 | AaroneousAutomationSuite | `docs/planning/OMNIDIRECTIONAL_VECTORED_BRANCHING_ROADMAP_UNIFIED_INDEX_2026.md` | Omnidirectional Vectored + Branching Roadmap — Unified Documentation Index (2026) |
 | AaroneousAutomationSuite | `docs/planning/PHASE_X_LONG_TERM_DEVELOPMENT_ROADMAP_2026_2027.md` | Phase X Long-Term Development Roadmap (2026-2027) |
@@ -63,6 +64,7 @@ Reviewed roadmap/planning docs in sweep: **22** across **6** repos.
 | AaroneousAutomationSuite | `PHASE4C_DOMAIN4_5_EXECUTION_PLAN.md` | Phase 4C Domain 4 & 5 Execution Plan |
 | AaroneousAutomationSuite | `PHASE_3_EXECUTION_PLAN_2026_03_09.md` | Phase 3 Execution Plan: Subsystem Bridge Expansion |
 | AndroidApp | `AndroidApp/docs/ANDROIDAPP_LONG_TERM_ROADMAP_2026-02-16.md` | AndroidApp Long-Term Roadmap (2026-02-16 → 2027-02-14) |
+| Guild | `Guild/ROADMAP.md` | Guild Roadmap (Master) |
 | Library | `Library/docs/source-of-truth/LONG_TERM_DEVELOPMENT_ROADMAP.md` | Library Long-Term Development Roadmap (Pre-Vetted Extended Runs) |
 | Library | `Library/docs/source-of-truth/MULTI_PHASE_PLAN.md` | Source-Of-Truth Multi-Phase Plan |
 | Library | `Library/docs/source-of-truth/ONE_YEAR_PARALLEL_EXECUTION_PLAN.md` | Library One-Year Parallel Execution Plan (8+ Agents) |

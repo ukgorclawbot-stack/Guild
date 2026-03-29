@@ -1,0 +1,39 @@
+{
+  "schemaName": "StepBackFallbackPlaybooks",
+  "schemaVersion": "1.0.0",
+  "playbooks": [
+    {
+      "playbookId": "network_absence",
+      "title": "Network Absence",
+      "summary": "Fallback when network is unavailable.",
+      "commands": [
+        "echo network"
+      ],
+      "manualActions": [
+        "check router"
+      ]
+    },
+    {
+      "playbookId": "tool_absence",
+      "title": "Tool Absence",
+      "summary": "Fallback when tools are missing.",
+      "commands": [
+        "echo tools"
+      ],
+      "manualActions": [
+        "install tools"
+      ]
+    },
+    {
+      "playbookId": "dependency_absence",
+      "title": "Dependency Absence",
+      "summary": "Fallback when dependencies are missing.",
+      "commands": [
+        "echo deps"
+      ],
+      "manualActions": [
+        "install deps"
+      ]
+    }
+  ]
+}

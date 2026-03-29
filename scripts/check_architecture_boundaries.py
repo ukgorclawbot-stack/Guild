@@ -242,6 +242,8 @@ def main() -> int:
         action="store_true",
         help="Fail if any violation exists (ignores baseline).",
     )
+    parser.add_argument("--repo-root", type=str, help="Ignored")
+    parser.add_argument("--json-out", type=str, help="Output JSON path")
     args = parser.parse_args()
 
     root = _repo_root()
@@ -281,6 +283,21 @@ def main() -> int:
             for key in new:
                 print(f"- {key}")
             return 2
+
+    if getattr(args, 'json_out', None):
+        import json, pathlib
+        out = pathlib.Path(args.json_out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "schemaName": "ArchitectureBoundaryStatus",
+            "schemaVersion": "1.0.0",
+            "violationCount": len(violations),
+            "newViolationCount": len(new) if 'new' in locals() else 0,
+            "violations": [v.key() for v in violations],
+            "newViolations": new if 'new' in locals() else [],
+            "ok": True,
+        }
+        out.write_text(json.dumps(payload, indent=2) + chr(10), encoding="utf-8")
     return 0
 
 

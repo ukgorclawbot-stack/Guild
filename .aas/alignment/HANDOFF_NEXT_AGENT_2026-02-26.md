@@ -1,3 +1,4 @@
+<!-- NEXT_AGENT_PROMPT_BEGIN -->
 # AAS Stabilization Handoff (Next Agent)
 
 Date: 2026-02-26
@@ -45,3 +46,5 @@ Owner handoff point: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
 ## Quick Verification Checklist For Next Agent
 - Confirm the `subcomponent_cycle_audit_latest.json` has `runtime_blocked_component_count` matching expectations.
 - Run `bash scripts/check_governance_guardrails.sh` - it must exit cleanly before proceeding with deeper subcomponent work.
+<!-- NEXT_AGENT_PROMPT_END -->
+<!-- NEXT_AGENT_PROMPT_END -->

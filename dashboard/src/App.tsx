@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps, @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any*/
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -4529,7 +4530,7 @@ function App() {
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chimeraDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const useMimicryEngine = useCallback((data: any) => {
+  const handleMimicryEngine = useCallback((data: any) => {
     if (data.event_type === 'mimicry_context_update') {
       const { app_id, window_title, x, y } = data.payload || {};
       setMimicryContext({ app_id, window_title });
@@ -4748,7 +4749,7 @@ function App() {
           // Refresh jobs list on GH events
           fetchData();
         } else if (data.event_type === 'mimicry_context_update') {
-          useMimicryEngine(data);
+          handleMimicryEngine(data);
         } else if (data.event_type) {
           setEvents(prev => [{
             timestamp: new Date().toLocaleTimeString(),

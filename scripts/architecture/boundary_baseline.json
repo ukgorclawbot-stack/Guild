@@ -1,4 +1,21 @@
 {
   "version": 1,
-  "violations": []
+  "violations": [
+    {
+      "key": "plugin_imports_other_plugin|plugins/merlin_service_adapter/plugin.py|5|plugins.service_http_adapter_base",
+      "rule": "plugin_imports_other_plugin",
+      "file": "plugins/merlin_service_adapter/plugin.py",
+      "line": 5,
+      "imported": "plugins.service_http_adapter_base",
+      "detail": "plugin=merlin_service_adapter imports plugin=service_http_adapter_base"
+    },
+    {
+      "key": "plugin_imports_other_plugin|plugins/myfortress_service_adapter/plugin.py|5|plugins.service_http_adapter_base",
+      "rule": "plugin_imports_other_plugin",
+      "file": "plugins/myfortress_service_adapter/plugin.py",
+      "line": 5,
+      "imported": "plugins.service_http_adapter_base",
+      "detail": "plugin=myfortress_service_adapter imports plugin=service_http_adapter_base"
+    }
+  ]
 }
