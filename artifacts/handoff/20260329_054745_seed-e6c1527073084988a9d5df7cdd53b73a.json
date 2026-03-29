@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-e6c1527073084988a9d5df7cdd53b73a",
+  "topic": "Bounty [Chatterbox Refactor]: Modularize Text-to-Speech Core Logic",
+  "query": "The capability miner found that Chatterbox relies heavily on several highly reusable but deeply embedded functions: generate_tts_audio, get_supported_languages, resolve_audio_prompt, and voice_similarity. Extract these from multilingual_app.py and voice_encoder.py into a clean, accessible Chatterbox API module so they can be consumed programmatically by other systems.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:47:45.822598+00:00"
+}

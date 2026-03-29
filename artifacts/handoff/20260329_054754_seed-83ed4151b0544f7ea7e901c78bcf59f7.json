@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "seed_id": "seed-83ed4151b0544f7ea7e901c78bcf59f7",
+  "topic": "Bounty [Games Refactor]: Deconstruct unified_server.py Monolith",
+  "query": "The capability miner found that Games/AutoWizard101/ProjectMaelstrom/tmp_master/mcp/mcp-windows-automation-master/unified_server.py is a massive monolith. Extract its internal capabilities like mysql_comprehensive_health_check, get_automation_recommendations, and mysql_comprehensive_performance_summary into dedicated submodules (e.g., db_health.py, automation_recommender.py) so they can be imported and reused independently across the Games repository.",
+  "source": "local",
+  "priority": 5,
+  "created_at_utc": "2026-03-29T05:47:54.671493+00:00"
+}
