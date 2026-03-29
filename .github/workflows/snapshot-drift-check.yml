@@ -45,8 +45,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-      - name: Initialize guild submodule (protocol checks)
-        run: git submodule update --init --depth 1 guild
 
       - name: Run unified Guild guardrails and emit status JSON
         run: bash scripts/check_guild_guardrails.sh --emit-json artifacts/interop/guild_guardrails_status.json
