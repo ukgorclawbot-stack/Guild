@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import urlparse
 
-from jsonschema import FormatChecker, RefResolver, exceptions, validators
+import referencing
+from jsonschema import FormatChecker, exceptions, validators
 
 
 DEFAULT_SCHEMA_GLOB = "contracts/schema/**/*.json"
@@ -57,7 +58,9 @@ def _extract_contract_identity(schema: dict[str, Any]) -> tuple[str | None, str 
     schema_version = properties.get("schemaVersion")
     name = schema_name.get("const") if isinstance(schema_name, dict) else None
     version = schema_version.get("const") if isinstance(schema_version, dict) else None
-    return name if isinstance(name, str) else None, version if isinstance(version, str) else None
+    return name if isinstance(name, str) else None, version if isinstance(
+        version, str
+    ) else None
 
 
 def discover_schemas(repo_root: Path, schema_glob: str) -> list[LoadedSchema]:
@@ -91,7 +94,9 @@ def _fixture_stem(fixture_path: Path) -> str | None:
     return None
 
 
-def discover_fixtures(repo_root: Path, include_examples: bool, include_samples: bool) -> list[Path]:
+def discover_fixtures(
+    repo_root: Path, include_examples: bool, include_samples: bool
+) -> list[Path]:
     fixture_paths: list[Path] = []
     if include_samples:
         fixture_paths.extend(sorted(repo_root.glob(DEFAULT_SAMPLE_GLOB)))
@@ -132,36 +137,94 @@ def build_schema_indexes(
     return by_contract, by_filename
 
 
-def build_ref_store(repo_root: Path, schemas: list[LoadedSchema]) -> dict[str, Any]:
-    store: dict[str, Any] = {}
+def build_ref_store(
+    repo_root: Path, schemas: list[LoadedSchema]
+) -> referencing.Registry[Any]:
+    registry: referencing.Registry[Any] = referencing.Registry()
+
+    # First pass: load all resources and store them by filename and absolute URI
+    filename_to_resource = {}
     for schema in schemas:
-        data = schema.data
-        absolute_uri = schema.path.resolve().as_uri()
-        store[absolute_uri] = data
-        store[schema.path.name] = data
+        resource = referencing.Resource.from_contents(schema.data)
+        filename_to_resource[schema.path.name] = resource
+
+        # Absolute URI
+        registry = registry.with_resource(schema.path.resolve().as_uri(), resource)
+        # Global filename (for root-level $refs)
+        registry = registry.with_resource(schema.path.name, resource)
+        # URN
+        registry = registry.with_resource(
+            f"urn:aas:contract:{schema.path.name}", resource
+        )
+        # ID if present
+        if schema.schema_id:
+            registry = registry.with_resource(schema.schema_id, resource)
+
         try:
             relative_path = schema.path.relative_to(repo_root).as_posix()
-            store[relative_path] = data
+            registry = registry.with_resource(relative_path, resource)
         except ValueError:
-            # Outside root should not happen for discovered schemas.
             pass
-        if schema.schema_id:
-            store[schema.schema_id] = data
-    return store
+
+    # Second pass: cross-register relative $refs for schemas with $ids
+    for schema in schemas:
+        if not schema.schema_id:
+            continue
+
+        try:
+            id_base = schema.schema_id.rsplit("/", 1)[0] + "/"
+
+            def _find_refs(obj, seen=None):
+                if seen is None:
+                    seen = set()
+                obj_id = id(obj)
+                if obj_id in seen:
+                    return
+                seen.add(obj_id)
+
+                if isinstance(obj, dict):
+                    for k, v in obj.items():
+                        if (
+                            k == "$ref"
+                            and isinstance(v, str)
+                            and not v.startswith("#")
+                            and ":" not in v
+                        ):
+                            yield v
+                        else:
+                            yield from _find_refs(v, seen)
+                elif isinstance(obj, list):
+                    for item in obj:
+                        yield from _find_refs(item, seen)
+
+            # We need to resolve refs recursively for the schema
+            # because some refs might be in sub-schemas that also have $ids.
+            # But the primary issue is when a schema with $id refs a file.
+            # That ref is relative to the $id base.
+
+            # For 2020-12, even nested $ids change the base.
+            # But for our simple flat directory, we can just ensure every schema
+            # is reachable from every $id's base.
+            for filename, resource in filename_to_resource.items():
+                target_uri = id_base + filename
+                registry = registry.with_resource(target_uri, resource)
+        except Exception:
+            pass
+
+    return registry
 
 
-def build_remote_ref_handler(schemas_by_filename: dict[str, LoadedSchema]):
-    def _resolve(uri: str) -> Any:
-        parsed = urlparse(uri)
-        if parsed.hostname == "aas.local":
-            filename = Path(parsed.path).name
-            if filename:
-                schema = schemas_by_filename.get(filename)
-                if schema:
-                    return schema.data
-        raise exceptions.RefResolutionError(f"Cannot resolve remote schema reference: {uri}")
-
-    return _resolve
+def build_remote_ref_handler(
+    schemas_by_filename: dict[str, LoadedSchema], registry: referencing.Registry[Any]
+) -> referencing.Registry[Any]:
+    updated_registry = registry
+    for filename, schema in schemas_by_filename.items():
+        # Pre-populate possible 'aas.local' URIs
+        resource = referencing.Resource.from_contents(schema.data)
+        for protocol in ("http", "https"):
+            uri = f"{protocol}://aas.local/{filename}"
+            updated_registry = updated_registry.with_resource(uri, resource)
+    return updated_registry
 
 
 def _resolve_schema_for_fixture(
@@ -186,8 +249,7 @@ def _resolve_schema_for_fixture(
 def validate_fixture(
     fixture_path: Path,
     schema: LoadedSchema,
-    store: dict[str, Any],
-    remote_ref_handler,
+    registry: referencing.Registry[Any],
 ) -> list[FixtureValidationFailure]:
     failures: list[FixtureValidationFailure] = []
 
@@ -215,16 +277,22 @@ def validate_fixture(
 
     validator_cls = validators.validator_for(schema.data)
     validator_cls.check_schema(schema.data)
-    resolver = RefResolver(
-        base_uri=schema.path.resolve().as_uri(),
-        referrer=schema.data,
-        store=store,
-        handlers={"http": remote_ref_handler, "https": remote_ref_handler},
+
+    # Scoped registry ensures the local schema's own ID and base URI are registered
+    resource = referencing.Resource.from_contents(schema.data)
+    scoped_registry = registry.with_resource(schema.path.resolve().as_uri(), resource)
+    if schema.schema_id:
+        scoped_registry = scoped_registry.with_resource(schema.schema_id, resource)
+
+    validator = validator_cls(
+        schema.data, registry=scoped_registry, format_checker=FormatChecker()
     )
-    validator = validator_cls(schema.data, resolver=resolver, format_checker=FormatChecker())
+
     try:
-        errors = sorted(validator.iter_errors(instance), key=lambda err: tuple(err.path))
-    except exceptions.RefResolutionError as exc:
+        errors = sorted(
+            validator.iter_errors(instance), key=lambda err: tuple(err.path)
+        )
+    except referencing.exceptions.Unresolvable as exc:
         failures.append(
             FixtureValidationFailure(
                 fixture_path=fixture_path,
@@ -261,8 +329,8 @@ def run_validation(
         include_samples=include_samples,
     )
     schemas_by_contract, schemas_by_filename = build_schema_indexes(schemas)
-    store = build_ref_store(repo_root, schemas)
-    remote_ref_handler = build_remote_ref_handler(schemas_by_filename)
+    registry = build_ref_store(repo_root, schemas)
+    registry = build_remote_ref_handler(schemas_by_filename, registry)
 
     all_failures: list[FixtureValidationFailure] = []
     validated_count = 0
@@ -312,8 +380,7 @@ def run_validation(
             validate_fixture(
                 fixture_path=fixture_path,
                 schema=schema,
-                store=store,
-                remote_ref_handler=remote_ref_handler,
+                registry=registry,
             )
         )
 
@@ -329,7 +396,9 @@ def run_validation(
     if all_failures:
         print("Validation failures:")
         for failure in all_failures:
-            schema_path = str(failure.schema_path) if failure.schema_path else "unresolved"
+            schema_path = (
+                str(failure.schema_path) if failure.schema_path else "unresolved"
+            )
             print(f"- fixture: {failure.fixture_path}")
             print(f"  schema: {schema_path}")
             if failure.pointer:
@@ -344,7 +413,9 @@ def run_validation(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     default_root = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="Validate contract fixtures against JSON schemas.")
+    parser = argparse.ArgumentParser(
+        description="Validate contract fixtures against JSON schemas."
+    )
     parser.add_argument(
         "--root",
         type=Path,
