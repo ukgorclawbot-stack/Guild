@@ -1,0 +1,27 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "swarm_context_optimizer",
+  "version": "0.1.0",
+  "description": "Expose generalized strategy adaptation as a swarm context optimizer tool.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "swarm.context.optimize",
+      "version": "1.0.0",
+      "description": "Adapt strategy selection for a generalized swarm context."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "swarm.tools.health",
+      "version": "1.0.0",
+      "description": "Return health details for the swarm context optimizer plugin."
+    }
+  ],
+  "tags": ["swarm", "strategy", "optimization", "meta-learning"]
+}
