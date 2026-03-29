@@ -476,6 +476,16 @@ struct WindowSpawnOptions {
     x: Option<f64>,
     y: Option<f64>,
     resizable: bool,
+    #[serde(default = "default_true")]
+    decorations: bool,
+    #[serde(default)]
+    transparent: bool,
+    #[serde(default)]
+    always_on_top: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 #[tauri::command]
@@ -483,7 +493,7 @@ async fn spawn_window(app: AppHandle, options: WindowSpawnOptions) -> Result<(),
     let mut window_builder = tauri::WebviewWindowBuilder::new(
         &app,
         &options.label,
-        tauri::WebviewUrl::App(options.url.into()),
+        tauri::WebviewUrl::App(options.url.clone().into()),
     )
     .title(options.title)
     .inner_size(options.width, options.height)
