@@ -1,17 +1,17 @@
 {
   "web_host": "0.0.0.0",
-  "web_port": 8001,
-  "ws_url": "ws://0.0.0.0:8001/ws/events",
+  "web_port": 9000,
+  "ws_url": "ws://0.0.0.0:9000/ws/events",
   "ipc_ports": [
-    50051,
-    50052,
-    50053
+    51051,
+    51052,
+    51053
   ],
-  "ipc_port": 50051,
+  "ipc_port": 51051,
   "venv": "C:\\Dev library\\AaroneousAutomationSuite\\.venv\\Scripts\\python.exe",
   "env": {
     "AAS_WEB_HOST": "0.0.0.0",
-    "AAS_WEB_PORT": "8001",
+    "AAS_WEB_PORT": "9000",
     "AAS_GRPC_PORT": null
   },
   "llm_routing": {

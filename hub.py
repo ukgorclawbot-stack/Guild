@@ -1056,7 +1056,7 @@ async def main():
 
     # Initialize TaskSupervisor for self-healing background services
     supervisor = TaskSupervisor(max_restarts=5)
-    hub.supervisor = supervisor
+    
 
     def _write_runtime_metadata(host: str, port: int) -> None:
         try:
@@ -1397,6 +1397,7 @@ async def main():
     from core.managers import ManagerHub
 
     hub = ManagerHub.create(config=config)
+    hub.supervisor = supervisor
     setattr(hub, "runtime_service_toggles", runtime_service_toggles)
     setattr(hub, "runtime_service_estimator", runtime_service_estimator)
     runtime_service_context["hub"] = hub
@@ -2584,9 +2585,7 @@ async def main():
     # 5. Start background batch monitor (always running, checks config dynamically)
     batch_monitor_task = None
     if hub.batch_manager:
-        batch_monitor_task = asyncio.create_task(
-            supervisor.supervise("batch_monitor", run_batch_monitor)
-        )
+        async def run_batch_monitor():
             """Background task to monitor and auto-submit batch jobs (checks config on each iteration)."""
             logger.info(
                 "Starting background batch monitor (config-driven intervals, toggle-enabled)"
@@ -2705,20 +2704,6 @@ async def main():
                 if not hub.ws:
                     continue
                 
-                # Check for changes and broadcast
-                current_health = hub.get_health_summary()
-                health_hash = hashlib.md5(json.dumps(current_health).encode()).hexdigest()
-                
-                if health_hash != last_health_hash:
-                    await hub.ws.broadcast({"type": "health_update", "data": current_health})
-                    last_health_hash = health_hash
-                    
-            except Exception as e:
-                logger.debug(f"WS broadcaster error: {e}")
-
-    ws_broadcast_task = asyncio.create_task(
-        supervisor.supervise("ws_broadcaster", run_ws_broadcaster)
-    )
                 # Offload sync health/agent aggregation to keep the loop responsive.
                 health = await asyncio.to_thread(hub.get_health_summary_cached)
                 agents = await asyncio.to_thread(hub.collaboration.get_active_agents)
@@ -2727,6 +2712,7 @@ async def main():
                 a_bytes = json.dumps(agents, sort_keys=True).encode()
                 health_hash = hashlib.sha256(h_bytes).hexdigest()
                 agents_hash = hashlib.sha256(a_bytes).hexdigest()
+                
                 if health_hash != last_health_hash:
                     last_health_hash = health_hash
                     await hub.ws.broadcast(
@@ -2743,7 +2729,9 @@ async def main():
                 logger.debug(f"WS broadcaster error: {e}")
         logger.info("WS broadcaster stopped")
 
-    ws_broadcast_task = asyncio.create_task(run_ws_broadcaster())
+    ws_broadcast_task = asyncio.create_task(
+        supervisor.supervise("ws_broadcaster", run_ws_broadcaster)
+    )
 
     # 8. GitHub poller + OpenAI reconcile (if configured)
     async def run_github_loop():
@@ -2793,15 +2781,17 @@ async def main():
     async def run_meta_learning_orchestration():
         """Activate meta-learning orchestration systems."""
         interval = int(os.getenv("AAS_META_LEARNING_INTERVAL", "300"))
+        evolution_interval = 86400  # 24 hours
+        last_evolution = asyncio.get_event_loop().time()
+        
         while True:
-            await asyncio.sleep(max(60, interval))
-            intel = hub.unified_intelligence
-            aggregated = await intel.aggregate_insights()
-            if aggregated:
-                logger.info(f"📊 Aggregated {len(aggregated)} collective insights")
-                
-    meta_learning_task = asyncio.create_task(supervisor.supervise("meta_learning", run_meta_learning_orchestration))
-                
+            try:
+                # 1. Unified Intelligence
+                intel = hub.unified_intelligence
+                aggregated = await intel.aggregate_insights()
+                if aggregated:
+                    logger.info(f"📊 Aggregated {len(aggregated)} collective insights")
+                    
                 # 2. Plugin Communication Hub - coordinate multi-plugin tasks
                 try:
                     comm_hub = hub.plugin_communication_hub
@@ -2824,7 +2814,7 @@ async def main():
                         logger.warning(f"Evolution cycle: {e}")
                 
                 # 4. Plugin Discovery Engine - scan for new capabilities (weekly)
-                if int(now / 604800) > int(last_evolution / 604800):  # Weekly scan
+                if int(now / 604800) > int((now - interval) / 604800):  # Simplified weekly scan trigger
                     try:
                         discovery = hub.plugin_communication_hub
                         if hasattr(discovery, 'discover_external_plugins'):
@@ -2836,9 +2826,11 @@ async def main():
             except Exception as e:
                 logger.error(f"Meta-learning orchestration error: {e}")
             
-            await asyncio.sleep(interval)
+            await asyncio.sleep(max(60, interval))
     
-    meta_learning_task = asyncio.create_task(run_meta_learning_orchestration())
+    meta_learning_task = asyncio.create_task(
+        supervisor.supervise("meta_learning", run_meta_learning_orchestration)
+    )
 
     gateway_tasks: dict[str, asyncio.Task] = {}
     if getattr(hub, "agent_gateway", None):
