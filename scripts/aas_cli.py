@@ -1215,9 +1215,11 @@ def automate_pipeline(
 
     try:
         import asyncio
+        from core.cli_automation_service import CLIAutomationService
 
+        service = CLIAutomationService(hub.integration_engine)
         run = asyncio.run(
-            hub.integration_engine.run_pipeline(
+            service.run_pipeline(
                 goal,
                 priority=priority,
                 task_type=task_type,
@@ -1231,22 +1233,22 @@ def automate_pipeline(
         )
 
         click.echo("✅ Pipeline run complete\n")
-        click.echo(f"Run ID:  {run.run_id}")
-        click.echo(f"Status:  {run.status}")
-        click.echo(f"Goal:    {run.goal}")
-        click.echo(f"Quest:   {run.quest_id or '-'}")
-        click.echo(f"Tasks:   {', '.join(run.task_ids) if run.task_ids else '-'}")
-        click.echo(f"Batches: {', '.join(run.batch_ids) if run.batch_ids else '-'}")
-        if run.stage_results:
+        click.echo(f"Run ID:  {run.get('run_id', '-')}")
+        click.echo(f"Status:  {run.get('status', '-')}")
+        click.echo(f"Goal:    {run.get('goal', '-')}")
+        click.echo(f"Quest:   {run.get('quest_id') or '-'}")
+        click.echo(f"Tasks:   {', '.join(run.get('task_ids', [])) if run.get('task_ids') else '-'}")
+        click.echo(f"Batches: {', '.join(run.get('batch_ids', [])) if run.get('batch_ids') else '-'}")
+        if run.get("stage_results"):
             click.echo("Stages:")
-            for stage in run.stage_results:
-                click.echo(f"  - {stage.stage}: {stage.status}")
-                if stage.errors:
-                    click.echo(f"    errors: {', '.join(stage.errors)}")
-                if stage.warnings:
-                    click.echo(f"    warnings: {', '.join(stage.warnings)}")
-        if run.errors:
-            click.echo(f"Errors: {', '.join(run.errors)}")
+            for stage in run["stage_results"]:
+                click.echo(f"  - {stage.get('stage', '-')}: {stage.get('status', '-')}")
+                if stage.get("errors"):
+                    click.echo(f"    errors: {', '.join(stage['errors'])}")
+                if stage.get("warnings"):
+                    click.echo(f"    warnings: {', '.join(stage['warnings'])}")
+        if run.get("errors"):
+            click.echo(f"Errors: {', '.join(run['errors'])}")
         click.echo("")
 
     except Exception as e:
@@ -1373,29 +1375,31 @@ def automate_resume(ctx, run_id, force):
 
     try:
         import asyncio
+        from core.cli_automation_service import CLIAutomationService
 
-        run = asyncio.run(hub.integration_engine.resume_pipeline(run_id, force=force))
+        service = CLIAutomationService(hub.integration_engine)
+        run = asyncio.run(service.resume_pipeline(run_id, force=force))
         if not run:
             click.echo(f"❌ Pipeline run not found: {run_id}", err=True)
             sys.exit(1)
 
         click.echo("✅ Pipeline resume complete\n")
-        click.echo(f"Run ID:  {run.run_id}")
-        click.echo(f"Status:  {run.status}")
-        click.echo(f"Goal:    {run.goal}")
-        click.echo(f"Quest:   {run.quest_id or '-'}")
-        click.echo(f"Tasks:   {', '.join(run.task_ids) if run.task_ids else '-'}")
-        click.echo(f"Batches: {', '.join(run.batch_ids) if run.batch_ids else '-'}")
-        if run.stage_results:
+        click.echo(f"Run ID:  {run.get('run_id', '-')}")
+        click.echo(f"Status:  {run.get('status', '-')}")
+        click.echo(f"Goal:    {run.get('goal', '-')}")
+        click.echo(f"Quest:   {run.get('quest_id') or '-'}")
+        click.echo(f"Tasks:   {', '.join(run.get('task_ids', [])) if run.get('task_ids') else '-'}")
+        click.echo(f"Batches: {', '.join(run.get('batch_ids', [])) if run.get('batch_ids') else '-'}")
+        if run.get("stage_results"):
             click.echo("Stages:")
-            for stage in run.stage_results:
-                click.echo(f"  - {stage.stage}: {stage.status}")
-                if stage.errors:
-                    click.echo(f"    errors: {', '.join(stage.errors)}")
-                if stage.warnings:
-                    click.echo(f"    warnings: {', '.join(stage.warnings)}")
-        if run.errors:
-            click.echo(f"Errors: {', '.join(run.errors)}")
+            for stage in run["stage_results"]:
+                click.echo(f"  - {stage.get('stage', '-')}: {stage.get('status', '-')}")
+                if stage.get("errors"):
+                    click.echo(f"    errors: {', '.join(stage['errors'])}")
+                if stage.get("warnings"):
+                    click.echo(f"    warnings: {', '.join(stage['warnings'])}")
+        if run.get("errors"):
+            click.echo(f"Errors: {', '.join(run['errors'])}")
         click.echo("")
 
     except Exception as e:
@@ -1458,9 +1462,11 @@ def automate_batch_quest(ctx, quest_id, include_non_queued, dry_run, max_tasks):
 
     try:
         import asyncio
+        from core.cli_automation_service import CLIAutomationService
 
+        service = CLIAutomationService(hub.integration_engine)
         result = asyncio.run(
-            hub.integration_engine.batch_quest(
+            service.batch_quest(
                 quest_id,
                 include_non_queued=include_non_queued,
                 dry_run=dry_run,
@@ -1469,16 +1475,16 @@ def automate_batch_quest(ctx, quest_id, include_non_queued, dry_run, max_tasks):
         )
 
         click.echo("✅ Quest batch submitted\n")
-        click.echo(f"Quest ID: {result.quest_id}")
-        if result.task_ids:
+        click.echo(f"Quest ID: {result.get('quest_id', '-')}")
+        if result.get("task_ids"):
             click.echo("Tasks:")
-            for task_id in result.task_ids:
+            for task_id in result["task_ids"]:
                 click.echo(f"  - {task_id}")
         else:
             click.echo("Tasks:    -")
-        click.echo(f"Batch ID: {result.batch_id or '-'}")
-        if result.errors:
-            click.echo(f"Errors:   {', '.join(result.errors)}")
+        click.echo(f"Batch ID: {result.get('batch_id') or '-'}")
+        if result.get("errors"):
+            click.echo(f"Errors:   {', '.join(result['errors'])}")
         click.echo("")
 
     except Exception as e:
@@ -2158,40 +2164,37 @@ def plugin_list(verbose):
 @click.argument("plugin_name", required=False)
 def plugin_validate(plugin_name):
     """Validate plugin manifests and structure"""
-    from core.plugin_registry import get_plugin_registry
-    from core.plugin_manifest import load_manifest
+    from core.cli_automation_service import CLIAutomationService
 
-    plugins = get_plugin_registry()
-    if plugin_name:
-        plugins = [p for p in plugins if p.name == plugin_name]
+    service = CLIAutomationService(integration_engine=None)
+    result = service.validate_plugins(plugin_name)
 
-    if not plugins:
+    if not result["plugins"]:
         click.echo(f"No plugins found matching '{plugin_name}'")
         return
 
-    click.echo(f"\nValidating {len(plugins)} plugin(s)...\n")
+    click.echo(f"\nValidating {result['count']} plugin(s)...\n")
 
-    for meta in plugins:
-        click.echo(f"Validating: {meta.name}")
+    for plugin_result in result["plugins"]:
+        click.echo(f"Validating: {plugin_result['name']}")
 
-        manifest = load_manifest(meta.path)
-        if not manifest:
+        if plugin_result["status"] == "missing_manifest":
             click.echo(
                 "  ❌ Manifest not found (aas-plugin.json, manifest.json, or pyproject.toml)"
             )
             click.echo("")
             continue
 
-        required_fields = ["name", "version", "description"]
-        missing_fields = [f for f in required_fields if f not in manifest]
-
-        if missing_fields:
-            click.echo(f"  ❌ Manifest missing fields: {', '.join(missing_fields)}")
+        if plugin_result["errors"]:
+            click.echo(f"  ❌ Manifest validation errors: {', '.join(plugin_result['errors'])}")
         else:
             click.echo("  ✓ Manifest valid")
-            click.echo(f"    Name: {manifest.get('name')}")
-            click.echo(f"    Version: {manifest.get('version')}")
-            click.echo(f"    Capabilities: {len(manifest.get('capabilities', []))}")
+        if plugin_result["warnings"]:
+            click.echo(f"  ⚠️  Manifest warnings: {', '.join(plugin_result['warnings'])}")
+        manifest = plugin_result["manifest"]
+        click.echo(f"    Name: {manifest.get('name')}")
+        click.echo(f"    Version: {manifest.get('version')}")
+        click.echo(f"    Capabilities: {plugin_result.get('capability_count', 0)}")
 
         click.echo("")
 

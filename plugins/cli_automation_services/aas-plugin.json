@@ -1,0 +1,48 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "cli_automation_services",
+  "version": "0.1.0",
+  "description": "Expose formerly Click-bound automation commands as reusable Guild services.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "automation.run_pipeline",
+      "version": "1.0.0",
+      "description": "Start an integration pipeline via the shared automation service."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "automation.batch_quest",
+      "version": "1.0.0",
+      "description": "Batch quest tasks via the shared automation service."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "automation.resume_pipeline",
+      "version": "1.0.0",
+      "description": "Resume a persisted integration pipeline via the shared automation service."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "plugins.validate",
+      "version": "1.0.0",
+      "description": "Validate plugin manifests and structure using the shared automation service."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "automation.tools.health",
+      "version": "1.0.0",
+      "description": "Return health details for the CLI automation services plugin."
+    }
+  ],
+  "tags": ["automation", "cli", "services", "plugins"]
+}
