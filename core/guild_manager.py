@@ -11,6 +11,7 @@ from core.manager_health_protocol import (
     HealthCheckResult,
 )
 from core.protocol_manager import ManagerProtocol
+from core.task_board_paths import resolve_task_artifact_dir, resolve_task_board_path
 
 
 class GuildManager(ManagerProtocol, LifecycleStateMixin):
@@ -22,45 +23,30 @@ class GuildManager(ManagerProtocol, LifecycleStateMixin):
     def __init__(
         self,
         config=None,
-        task_board_path: str = "artifacts/handoff/ACTIVE_TASKS.md",
-        artifact_dir: str = "artifacts/hando",
+        task_board_path: str = "guild/ACTIVE_TASKS.md",
+        artifact_dir: str = "artifacts/guild",
     ):
         LifecycleStateMixin.__init__(self)
         self._transition_state(LifecycleState.STARTING)
-        
+
         self.config = config
-        if (
-            config
-            and hasattr(config, "artifact_dir")
-            and task_board_path == "artifacts/handoff/ACTIVE_TASKS.md"
-        ):
-            task_board_path = str(Path(config.artifact_dir) / "ACTIVE_TASKS.md")
-            artifact_dir = str(config.artifact_dir)
-        self.task_board_path = Path(task_board_path)
-        self.artifact_dir = Path(artifact_dir)
+        self.task_board_path = resolve_task_board_path(
+            config=config,
+            explicit_path=task_board_path,
+        )
+        self.artifact_dir = resolve_task_artifact_dir(
+            config=config,
+            explicit_dir=artifact_dir,
+        )
         self.artifact_dir.mkdir(parents=True, exist_ok=True)
 
         # OpenAI batching is no longer used (deprecated)
         self.batch_processor = None
         logger.info("ℹ️ OpenAI batching disabled (deprecated asset)")
 
-        # Try alternative locations if default doesn't exist and we're using the default
-        is_default_path = task_board_path == "artifacts/handoff/ACTIVE_TASKS.md"
-        if is_default_path and not self.task_board_path.exists():
-            potential_paths = [
-                Path(os.getcwd()) / "artifacts" / "hando" / "ACTIVE_TASKS.md",
-                Path(os.getcwd()) / "artifacts" / "guild" / "ACTIVE_TASKS.md",
-                Path(os.getcwd()) / "guild" / "ACTIVE_TASKS.md",
-                Path("handoff/ACTIVE_TASKS.md"),  # Legacy fallback
-            ]
-            for p in potential_paths:
-                if p.exists():
-                    self.task_board_path = p
-                    break
-
         if not self.task_board_path.exists():
-            logger.warning(f"Task board not found at {task_board_path}")
-        
+            logger.warning(f"Task board not found at {self.task_board_path}")
+
         self._transition_state(LifecycleState.RUNNING)
 
     def get_status(self) -> Dict[str, Any]:

@@ -13,6 +13,7 @@ from core.manager_health_protocol import (
     HealthStatus,
     LifecycleState,
 )
+from core.task_board_paths import resolve_task_board_path
 
 
 class MimicManager(LifecycleStateMixin):
@@ -597,21 +598,8 @@ def register_plugin():
 
             hub = ManagerHub.create()
 
-            # Use the same board path logic as TaskManager
-            board_path = Path(hub.config.artifact_dir) / "ACTIVE_TASKS.md"
+            board_path = resolve_task_board_path(config=hub.config)
             logger.debug(f"Mimic: Attempting to sync to {board_path}")
-
-            if not board_path.exists():
-                # Try legacy locations
-                potential_paths = [
-                    Path(os.getcwd()) / "artifacts" / "guild" / "ACTIVE_TASKS.md",
-                    Path(os.getcwd()) / "guild" / "ACTIVE_TASKS.md",
-                ]
-                for p in potential_paths:
-                    if p.exists():
-                        board_path = p
-                        logger.debug(f"Mimic: Found board at legacy path: {board_path}")
-                        break
 
             if not board_path.exists():
                 logger.warning("Mimic: Task board not found. Skipping Markdown sync.")

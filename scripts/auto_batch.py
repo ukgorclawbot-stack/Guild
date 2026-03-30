@@ -8,6 +8,7 @@ from typing import List, Dict, Any, Optional
 from datetime import datetime
 from loguru import logger
 from core.managers import ManagerHub
+from core.task_board_paths import resolve_task_board_path
 
 
 class AutoBatcher:
@@ -19,7 +20,7 @@ class AutoBatcher:
         self.max_tasks = max_tasks
         self.hub = ManagerHub.create(config=config)
         self.unified_batch = self.hub.unified_batch
-        self.board_path = Path("handoff/ACTIVE_TASKS.md")
+        self.board_path = resolve_task_board_path(config=config)
 
     def archive_done_tasks(self) -> int:
         """Move completed tasks to archive file.

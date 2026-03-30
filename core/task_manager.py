@@ -28,6 +28,7 @@ from core.manager_health_protocol import (
     HealthStatus,
     HealthCheckResult,
 )
+from core.task_board_paths import resolve_task_board_path
 
 
 class TaskManager(ManagerProtocol, LifecycleStateMixin):  # type: ignore[misc]
@@ -118,24 +119,13 @@ class TaskManager(ManagerProtocol, LifecycleStateMixin):  # type: ignore[misc]
         self.worker = BackgroundWorker(self)
 
         # Task tracking
-        self.board_path = Path(self.config.artifact_dir) / "ACTIVE_TASKS.md"
+        self.board_path = resolve_task_board_path(config=self.config)
         try:
             self.board_path.parent.mkdir(parents=True, exist_ok=True)
         except Exception as e:
             logger.warning(
                 f"Could not create task board directory {self.board_path.parent}: {e}"
             )
-        if not self.board_path.exists():
-            # Try legacy locations for backward compatibility
-            potential_paths = [
-                Path(os.getcwd()) / "artifacts" / "guild" / "ACTIVE_TASKS.md",
-                Path(os.getcwd()) / "guild" / "ACTIVE_TASKS.md",
-            ]
-            for p in potential_paths:
-                if p.exists():
-                    self.board_path = p
-                    logger.debug(f"Using legacy task board path at {p}")
-                    break
 
         self.batch_history_path = Path("artifacts/batch/history.json")
         self.batch_history = self._load_batch_history()

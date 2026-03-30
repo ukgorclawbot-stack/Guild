@@ -27,6 +27,7 @@ from core.runtime_service_toggles import RuntimeServiceToggles
 from core.runtime_service_estimator import RuntimeServiceEstimator
 from core.cli.task_router import TaskCLI
 from core.cli.plugin_router import PluginCLI
+from core.task_board_paths import resolve_task_artifact_path
 from uaf.protection import TaskSupervisor
 
 try:
@@ -2446,7 +2447,11 @@ async def main():
                 print(f"\n--- TASK CLAIMED BY {actor.upper()} ---")
                 print(f"ID: {task['id']}")
                 print(f"Title: {_safe_text(task.get('title', ''))}")
-                print(f"Artifacts: artifacts/guild/{task['id']}/")
+                artifact_path = resolve_task_artifact_path(
+                    task["id"],
+                    config=getattr(hub.tasks, "config", None),
+                )
+                print(f"Artifacts: {artifact_path.as_posix()}/")
                 print("-----------------------------------\n")
             else:
                 print("\nNo queued tasks found on the board.\n")

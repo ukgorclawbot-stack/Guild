@@ -1,7 +1,7 @@
 """
 Migration Script - Markdown to Database
 
-Migrates tasks from handoff/ACTIVE_TASKS.md to the SQLAlchemy database.
+Migrates tasks from the active Guild task board to the SQLAlchemy database.
 """
 
 import sys
@@ -14,7 +14,7 @@ from loguru import logger
 from core.config import AASConfig
 from core.db_manager import DatabaseManager
 from core.db_models import Task, TaskStatus, TaskPriority
-from core.handoff_manager import HandoffManager
+from core.guild_manager import GuildManager
 
 
 def map_priority(p: str) -> TaskPriority:
@@ -53,9 +53,9 @@ def migrate():
     config = AASConfig()  # type: ignore
     db = DatabaseManager(db_path="artifacts/aas.db")
     db.create_tables()
-    handoff = HandoffManager(config)
+    guild = GuildManager(config=config)
 
-    lines, tasks, _ = handoff.parse_board()
+    _, tasks, _ = guild.parse_board()
     logger.info(f"Found {len(tasks)} tasks in ACTIVE_TASKS.md")
 
     with db.get_session() as session:

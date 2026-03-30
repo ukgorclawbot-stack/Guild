@@ -15,6 +15,7 @@ import json
 import sys
 from typing import Optional
 
+from core.task_board_paths import resolve_task_artifact_path
 
 # ---------------------------------------------------------------------------
 # Console encoding helper
@@ -112,7 +113,11 @@ class TaskCLI:
 
         print(f"\n[OK] Task {task_id} claimed by {actor}")
         print(f"     Title: {task['title']}")
-        print(f"     Artifacts: artifacts/guild/{task_id}/\n")
+        artifact_path = resolve_task_artifact_path(
+            task_id,
+            config=getattr(self.task_manager, "config", None),
+        )
+        print(f"     Artifacts: {artifact_path.as_posix()}/\n")
         return True
 
     def validate_dependencies(self):
