@@ -38,6 +38,7 @@ from core.web.middleware import (
 )
 from core.monitoring.multi_region import get_multi_region_monitor
 from core.plugin_stability_integration import get_integration_engine
+from core.intelligence_dashboard_service import build_intelligence_dashboard_service
 
 
 def create_app(hub: ManagerHub) -> FastAPI:
@@ -69,6 +70,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
         )
     )
     phase2_registry = get_phase2_registry()
+    intelligence_dashboard_service = build_intelligence_dashboard_service(hub)
     phase2_component_map = {
         "window_capture": (phase2_registry.window_capture, "capture_frame"),
         "input_replay": (phase2_registry.input_replay, "record_event"),
@@ -2479,11 +2481,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def get_plugin_mesh_status():
         """Get the current status of the Plugin Intelligence Mesh."""
         try:
-            if hasattr(hub, "plugin_mesh"):
-                report = hub.plugin_mesh.get_mesh_intelligence_report()
-                return {"ok": True, "mesh_report": report}
-            else:
-                return {"ok": False, "message": "Plugin mesh not available"}
+            return intelligence_dashboard_service.get_plugin_analytics()
         except Exception as e:
             logger.error(f"Web: Failed to get mesh status: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -2492,13 +2490,9 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def get_plugin_recommendations(capability: str):
         """Get plugin recommendations for a specific capability."""
         try:
-            if hasattr(hub, "plugin_mesh"):
-                recommendations = hub.plugin_mesh.get_plugin_recommendations(
-                    capability=capability, context={"source": "web_api"}
-                )
-                return {"ok": True, "recommendations": recommendations}
-            else:
-                return {"ok": False, "message": "Plugin mesh not available"}
+            return intelligence_dashboard_service.get_collaboration_opportunities(
+                capability
+            )
         except Exception as e:
             logger.error(f"Web: Failed to get plugin recommendations: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -2568,23 +2562,13 @@ def create_app(hub: ManagerHub) -> FastAPI:
     ):
         """Request collaboration between plugins via the mesh."""
         try:
-            if hasattr(hub, "plugin_mesh"):
-                if context is None:
-                    context = {}
-                collaboration_id = hub.plugin_mesh.request_collaboration(
-                    requesting_plugin=requesting_plugin,
-                    capability_needed=capability_needed,
-                    context=context,
-                    target_plugin=target_plugin,
-                    priority=priority,
-                )
-
-                if collaboration_id:
-                    return {"ok": True, "collaboration_id": collaboration_id}
-                else:
-                    return {"ok": False, "message": "Collaboration request failed"}
-            else:
-                return {"ok": False, "message": "Plugin mesh not available"}
+            return intelligence_dashboard_service.request_plugin_collaboration(
+                requesting_plugin=requesting_plugin,
+                capability_needed=capability_needed,
+                context=context,
+                target_plugin=target_plugin,
+                priority=priority,
+            )
         except Exception as e:
             logger.error(f"Web: Failed to request collaboration: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -5094,15 +5078,9 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def intelligence_health_check_api(component: str = "web_client"):
         """Check the health of the shared intelligence service."""
         try:
-            from core.intelligence_client import IntelligenceClient
-
-            async with IntelligenceClient(component) as client:
-                health = await client.health_check()
-                return {
-                    "success": True,
-                    "health": health,
-                    "timestamp": datetime.now().isoformat(),
-                }
+            return await intelligence_dashboard_service.get_intelligence_health(
+                component
+            )
         except Exception as e:
             logger.error(f"Intelligence health check failed: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -5111,15 +5089,7 @@ def create_app(hub: ManagerHub) -> FastAPI:
     async def get_intelligence_service_stats():
         """Get intelligence service statistics."""
         try:
-            from core.shared_intelligence_service import get_shared_intelligence_service
-
-            service = get_shared_intelligence_service(hub)
-            stats = service.get_service_statistics()
-            return {
-                "success": True,
-                "statistics": stats,
-                "timestamp": datetime.now().isoformat(),
-            }
+            return intelligence_dashboard_service.get_intelligence_service_stats()
         except Exception as e:
             logger.error(f"Failed to get intelligence stats: {e}")
             raise HTTPException(status_code=500, detail=str(e))

@@ -3,9 +3,12 @@ import inspect
 from typing import Dict, Any, List, Optional
 from fastapi import FastAPI, Request, HTTPException
 from loguru import logger
+from core.intelligence_dashboard_service import build_intelligence_dashboard_service
 from core.managers import ManagerHub
 
 def register_plugins_routes(app: FastAPI, hub: ManagerHub):
+    intelligence_dashboard_service = build_intelligence_dashboard_service(hub)
+
     @app.get("/plugins/list")
     async def list_plugins():
         try:
@@ -268,11 +271,7 @@ def register_plugins_routes(app: FastAPI, hub: ManagerHub):
     async def get_plugin_mesh_status():
         """Get the current status of the Plugin Intelligence Mesh."""
         try:
-            if hasattr(hub, "plugin_mesh"):
-                report = hub.plugin_mesh.get_mesh_intelligence_report()
-                return {"ok": True, "mesh_report": report}
-            else:
-                return {"ok": False, "message": "Plugin mesh not available"}
+            return intelligence_dashboard_service.get_plugin_analytics()
         except Exception as e:
             logger.error(f"Web: Failed to get mesh status: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -281,13 +280,9 @@ def register_plugins_routes(app: FastAPI, hub: ManagerHub):
     async def get_plugin_recommendations(capability: str):
         """Get plugin recommendations for a specific capability."""
         try:
-            if hasattr(hub, "plugin_mesh"):
-                recommendations = hub.plugin_mesh.get_plugin_recommendations(
-                    capability=capability, context={"source": "web_api"}
-                )
-                return {"ok": True, "recommendations": recommendations}
-            else:
-                return {"ok": False, "message": "Plugin mesh not available"}
+            return intelligence_dashboard_service.get_collaboration_opportunities(
+                capability
+            )
         except Exception as e:
             logger.error(f"Web: Failed to get plugin recommendations: {e}")
             raise HTTPException(status_code=500, detail=str(e))
@@ -302,23 +297,13 @@ def register_plugins_routes(app: FastAPI, hub: ManagerHub):
     ):
         """Request collaboration between plugins via the mesh."""
         try:
-            if hasattr(hub, "plugin_mesh"):
-                if context is None:
-                    context = {}
-                collaboration_id = hub.plugin_mesh.request_collaboration(
-                    requesting_plugin=requesting_plugin,
-                    capability_needed=capability_needed,
-                    context=context,
-                    target_plugin=target_plugin,
-                    priority=priority,
-                )
-
-                if collaboration_id:
-                    return {"ok": True, "collaboration_id": collaboration_id}
-                else:
-                    return {"ok": False, "message": "Collaboration request failed"}
-            else:
-                return {"ok": False, "message": "Plugin mesh not available"}
+            return intelligence_dashboard_service.request_plugin_collaboration(
+                requesting_plugin=requesting_plugin,
+                capability_needed=capability_needed,
+                context=context,
+                target_plugin=target_plugin,
+                priority=priority,
+            )
         except Exception as e:
             logger.error(f"Web: Failed to request collaboration: {e}")
             raise HTTPException(status_code=500, detail=str(e))
