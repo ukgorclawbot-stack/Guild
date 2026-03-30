@@ -1,0 +1,34 @@
+{
+  "schemaName": "PluginManifest",
+  "schemaVersion": "1.0.0",
+  "name": "quest_batch_tool",
+  "version": "0.1.0",
+  "description": "Expose pipeline queueing and quest batching as Guild tools.",
+  "entry": "plugin.py",
+  "type": "plugin",
+  "enabled": true,
+  "capabilities": [
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "automation.batch_quest",
+      "version": "1.0.0",
+      "description": "Batch all eligible tasks in a quest through the integration engine."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "automation.run_pipeline",
+      "version": "1.0.0",
+      "description": "Queue and run an integration pipeline through the integration engine."
+    },
+    {
+      "schemaName": "Capability",
+      "schemaVersion": "1.0.0",
+      "name": "automation.tools.health",
+      "version": "1.0.0",
+      "description": "Return health details for the quest batch tool plugin."
+    }
+  ],
+  "tags": ["automation", "queueing", "batch", "pipeline"]
+}

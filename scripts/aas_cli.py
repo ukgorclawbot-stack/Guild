@@ -1215,9 +1215,11 @@ def automate_pipeline(
 
     try:
         import asyncio
+        from core.quest_batch_service import QuestBatchToolService
 
+        service = QuestBatchToolService(hub.integration_engine)
         run = asyncio.run(
-            hub.integration_engine.run_pipeline(
+            service.run_pipeline(
                 goal,
                 priority=priority,
                 task_type=task_type,
@@ -1231,22 +1233,22 @@ def automate_pipeline(
         )
 
         click.echo("✅ Pipeline run complete\n")
-        click.echo(f"Run ID:  {run.run_id}")
-        click.echo(f"Status:  {run.status}")
-        click.echo(f"Goal:    {run.goal}")
-        click.echo(f"Quest:   {run.quest_id or '-'}")
-        click.echo(f"Tasks:   {', '.join(run.task_ids) if run.task_ids else '-'}")
-        click.echo(f"Batches: {', '.join(run.batch_ids) if run.batch_ids else '-'}")
-        if run.stage_results:
+        click.echo(f"Run ID:  {run.get('run_id', '-')}")
+        click.echo(f"Status:  {run.get('status', '-')}")
+        click.echo(f"Goal:    {run.get('goal', '-')}")
+        click.echo(f"Quest:   {run.get('quest_id') or '-'}")
+        click.echo(f"Tasks:   {', '.join(run.get('task_ids', [])) if run.get('task_ids') else '-'}")
+        click.echo(f"Batches: {', '.join(run.get('batch_ids', [])) if run.get('batch_ids') else '-'}")
+        if run.get("stage_results"):
             click.echo("Stages:")
-            for stage in run.stage_results:
-                click.echo(f"  - {stage.stage}: {stage.status}")
-                if stage.errors:
-                    click.echo(f"    errors: {', '.join(stage.errors)}")
-                if stage.warnings:
-                    click.echo(f"    warnings: {', '.join(stage.warnings)}")
-        if run.errors:
-            click.echo(f"Errors: {', '.join(run.errors)}")
+            for stage in run["stage_results"]:
+                click.echo(f"  - {stage.get('stage', '-')}: {stage.get('status', '-')}")
+                if stage.get("errors"):
+                    click.echo(f"    errors: {', '.join(stage['errors'])}")
+                if stage.get("warnings"):
+                    click.echo(f"    warnings: {', '.join(stage['warnings'])}")
+        if run.get("errors"):
+            click.echo(f"Errors: {', '.join(run['errors'])}")
         click.echo("")
 
     except Exception as e:
@@ -1458,9 +1460,11 @@ def automate_batch_quest(ctx, quest_id, include_non_queued, dry_run, max_tasks):
 
     try:
         import asyncio
+        from core.quest_batch_service import QuestBatchToolService
 
+        service = QuestBatchToolService(hub.integration_engine)
         result = asyncio.run(
-            hub.integration_engine.batch_quest(
+            service.batch_quest(
                 quest_id,
                 include_non_queued=include_non_queued,
                 dry_run=dry_run,
@@ -1469,16 +1473,16 @@ def automate_batch_quest(ctx, quest_id, include_non_queued, dry_run, max_tasks):
         )
 
         click.echo("✅ Quest batch submitted\n")
-        click.echo(f"Quest ID: {result.quest_id}")
-        if result.task_ids:
+        click.echo(f"Quest ID: {result.get('quest_id', '-')}")
+        if result.get("task_ids"):
             click.echo("Tasks:")
-            for task_id in result.task_ids:
+            for task_id in result["task_ids"]:
                 click.echo(f"  - {task_id}")
         else:
             click.echo("Tasks:    -")
-        click.echo(f"Batch ID: {result.batch_id or '-'}")
-        if result.errors:
-            click.echo(f"Errors:   {', '.join(result.errors)}")
+        click.echo(f"Batch ID: {result.get('batch_id') or '-'}")
+        if result.get("errors"):
+            click.echo(f"Errors:   {', '.join(result['errors'])}")
         click.echo("")
 
     except Exception as e:
